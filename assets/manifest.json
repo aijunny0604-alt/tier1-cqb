@@ -1,0 +1,4449 @@
+{
+ "generated": "2026-12-17",
+ "basePath": "public/ (paths are relative to the web root, e.g. fetch('/assets/models/characters/swat.glb'))",
+ "policy": "Only CC0 assets were kept. Every file was downloaded from the listed source; values in notes were measured from the files with a GLB/JPEG/ffprobe parser unless explicitly marked as a suggestion. | 예외(2026-12-18): models/v2 는 CC-BY 4.0(크레딧 필수, public/CREDITS.txt), soldier.glb 는 Mixamo(단독 재배포 불가), voice/ko 는 Windows SAPI 합성.",
+ "rawDownloads": "_downloads/<pack>/ (originals, not served)",
+ "totals": {
+  "files": 193,
+  "bytes": 61078513,
+  "byKind": {
+   "character": 5,
+   "weapon": 6,
+   "prop": 47,
+   "texture": 18,
+   "audio": 63,
+   "music": 8,
+   "ambience": 3,
+   "sfx": 24,
+   "voice": 18
+  }
+ },
+ "sharedCharacterRig": {
+  "appliesTo": [
+   "assets/models/characters/swat.glb",
+   "assets/models/characters/punk.glb",
+   "assets/models/characters/hoodie.glb",
+   "assets/models/characters/civilian-casual.glb",
+   "assets/models/characters/civilian-suit.glb"
+  ],
+  "forward": "+Z",
+  "up": "+Y",
+  "unitScale": "1 unit = 1 m (heights 1.82-1.94)",
+  "rightHandBone": "Wrist.R",
+  "leftHandBone": "Wrist.L",
+  "headBone": "Head",
+  "clipNamePrefix": "CharacterArmature|",
+  "clips": [
+   "CharacterArmature|Death",
+   "CharacterArmature|Gun_Shoot",
+   "CharacterArmature|HitRecieve",
+   "CharacterArmature|HitRecieve_2",
+   "CharacterArmature|Idle",
+   "CharacterArmature|Idle_Gun",
+   "CharacterArmature|Idle_Gun_Pointing",
+   "CharacterArmature|Idle_Gun_Shoot",
+   "CharacterArmature|Idle_Neutral",
+   "CharacterArmature|Idle_Sword",
+   "CharacterArmature|Interact",
+   "CharacterArmature|Kick_Left",
+   "CharacterArmature|Kick_Right",
+   "CharacterArmature|Punch_Left",
+   "CharacterArmature|Punch_Right",
+   "CharacterArmature|Roll",
+   "CharacterArmature|Run",
+   "CharacterArmature|Run_Back",
+   "CharacterArmature|Run_Left",
+   "CharacterArmature|Run_Right",
+   "CharacterArmature|Run_Shoot",
+   "CharacterArmature|Sword_Slash",
+   "CharacterArmature|Walk",
+   "CharacterArmature|Wave"
+  ],
+  "suggestedMapping": {
+   "idle": "CharacterArmature|Idle_Gun",
+   "aim": "CharacterArmature|Idle_Gun_Pointing",
+   "shoot": "CharacterArmature|Idle_Gun_Shoot",
+   "walk": "CharacterArmature|Walk",
+   "run": "CharacterArmature|Run",
+   "runShoot": "CharacterArmature|Run_Shoot",
+   "strafe": [
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Back"
+   ],
+   "hit": [
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2"
+   ],
+   "death": "CharacterArmature|Death",
+   "doorKick": "CharacterArmature|Kick_Right",
+   "interact": "CharacterArmature|Interact",
+   "unarmedIdle": "CharacterArmature|Idle",
+   "surrenderOrWave": "CharacterArmature|Wave",
+   "note": "mapping is a suggestion by clip name; clips were not visually previewed"
+  }
+ },
+ "files": [
+  {
+   "path": "assets/models/characters/swat.glb",
+   "kind": "character",
+   "role": "ally (operator)",
+   "bytes": 1560900,
+   "source": "Poly Pizza model \"SWAT\" by Quaternius https://poly.pizza/m/Btfn3G5Xv4 (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Animated Character Pack\" https://quaternius.com/packs/ultimatedanimatedcharacter.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Idle_Sword",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Sword_Slash",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationDurationsSec": {
+    "CharacterArmature|Death": 1.04,
+    "CharacterArmature|Gun_Shoot": 0.58,
+    "CharacterArmature|HitRecieve": 0.54,
+    "CharacterArmature|HitRecieve_2": 0.54,
+    "CharacterArmature|Idle": 1.67,
+    "CharacterArmature|Idle_Gun": 1.67,
+    "CharacterArmature|Idle_Gun_Pointing": 1.67,
+    "CharacterArmature|Idle_Gun_Shoot": 0.67,
+    "CharacterArmature|Idle_Neutral": 1.67,
+    "CharacterArmature|Idle_Sword": 1.67,
+    "CharacterArmature|Interact": 1.25,
+    "CharacterArmature|Kick_Left": 0.92,
+    "CharacterArmature|Kick_Right": 0.92,
+    "CharacterArmature|Punch_Left": 0.83,
+    "CharacterArmature|Punch_Right": 0.83,
+    "CharacterArmature|Roll": 1.33,
+    "CharacterArmature|Run": 0.79,
+    "CharacterArmature|Run_Back": 0.83,
+    "CharacterArmature|Run_Left": 0.79,
+    "CharacterArmature|Run_Right": 0.79,
+    "CharacterArmature|Run_Shoot": 0.83,
+    "CharacterArmature|Sword_Slash": 1,
+    "CharacterArmature|Walk": 1.33,
+    "CharacterArmature|Wave": 1.67
+   },
+   "heightUnits": 1.82,
+   "bboxMin": [
+    -0.295,
+    -0.002,
+    -0.171
+   ],
+   "bboxMax": [
+    0.324,
+    1.818,
+    0.463
+   ],
+   "forward": "+Z",
+   "up": "+Y",
+   "rightHandBone": "Wrist.R",
+   "leftHandBone": "Wrist.L",
+   "boneCount": 62,
+   "triangles": 7752,
+   "materials": [
+    "Swat",
+    "Swat_Black",
+    "Skin",
+    "Visor"
+   ],
+   "textures": 0,
+   "notes": "Read from file: 24 clips (names prefixed \"CharacterArmature|\"). Rest-pose skinned bbox height 1.82 units => already ~metre scale (1 unit = 1 m), feet at y~0, use scale 1.0. Faces +Z (verified: Visor primitive centroid z=0.221 is in front of head mesh z=0.158; Wrist.L at x=+0.26, Wrist.R at x=-0.225). Right hand bone = \"Wrist.R\" (no bone named Hand; fingers Index1.R.. are its children). Hierarchy: RootNode > CharacterArmature (scale 100, rot -90deg X) > Root > Body > Hips... so a weapon parented to Wrist.R lives in a x100 space: scale the attached weapon by 0.01 x desired world scale (or attach via world-matrix copy). Run/Walk/Run_Shoot are in-place (Root has no translation keys). Rest pose in file is not a T-pose. Flat-colour materials (no textures), 4 materials, 4 skinned meshes sharing one 62-bone rig; all 5 characters share identical bone names and clip names so clips can be retargeted/shared. GLB generator: FBX2glTF v0.9.7."
+  },
+  {
+   "path": "assets/models/characters/punk.glb",
+   "kind": "character",
+   "role": "enemy",
+   "bytes": 1374172,
+   "source": "Poly Pizza model \"Punk\" by Quaternius https://poly.pizza/m/BTALZymknF (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Animated Character Pack\" https://quaternius.com/packs/ultimatedanimatedcharacter.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Idle_Sword",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Sword_Slash",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationDurationsSec": {
+    "CharacterArmature|Death": 1.04,
+    "CharacterArmature|Gun_Shoot": 0.58,
+    "CharacterArmature|HitRecieve": 0.54,
+    "CharacterArmature|HitRecieve_2": 0.54,
+    "CharacterArmature|Idle": 1.67,
+    "CharacterArmature|Idle_Gun": 1.67,
+    "CharacterArmature|Idle_Gun_Pointing": 1.67,
+    "CharacterArmature|Idle_Gun_Shoot": 0.67,
+    "CharacterArmature|Idle_Neutral": 1.67,
+    "CharacterArmature|Idle_Sword": 1.67,
+    "CharacterArmature|Interact": 1.25,
+    "CharacterArmature|Kick_Left": 0.92,
+    "CharacterArmature|Kick_Right": 0.92,
+    "CharacterArmature|Punch_Left": 0.83,
+    "CharacterArmature|Punch_Right": 0.83,
+    "CharacterArmature|Roll": 1.33,
+    "CharacterArmature|Run": 0.79,
+    "CharacterArmature|Run_Back": 0.83,
+    "CharacterArmature|Run_Left": 0.79,
+    "CharacterArmature|Run_Right": 0.79,
+    "CharacterArmature|Run_Shoot": 0.83,
+    "CharacterArmature|Sword_Slash": 1,
+    "CharacterArmature|Walk": 1.33,
+    "CharacterArmature|Wave": 1.67
+   },
+   "heightUnits": 1.936,
+   "bboxMin": [
+    -0.276,
+    -0.004,
+    -0.171
+   ],
+   "bboxMax": [
+    0.331,
+    1.932,
+    0.472
+   ],
+   "forward": "+Z",
+   "up": "+Y",
+   "rightHandBone": "Wrist.R",
+   "leftHandBone": "Wrist.L",
+   "boneCount": 62,
+   "triangles": 5500,
+   "materials": [
+    "Black",
+    "Skin",
+    "LightBlue",
+    "White",
+    "Red_Dark",
+    "Earrings",
+    "Red",
+    "Eyebrows",
+    "Eye"
+   ],
+   "textures": 0,
+   "notes": "Read from file: 24 clips (names prefixed \"CharacterArmature|\"). Rest-pose skinned bbox height 1.936 units => already ~metre scale (1 unit = 1 m), feet at y~0, use scale 1.0. Faces +Z (verified: Eyebrows primitive centroid z=0.212 is in front of head mesh z=0.119; Wrist.L at x=+0.26, Wrist.R at x=-0.225). Right hand bone = \"Wrist.R\" (no bone named Hand; fingers Index1.R.. are its children). Hierarchy: RootNode > CharacterArmature (scale 100, rot -90deg X) > Root > Body > Hips... so a weapon parented to Wrist.R lives in a x100 space: scale the attached weapon by 0.01 x desired world scale (or attach via world-matrix copy). Run/Walk/Run_Shoot are in-place (Root has no translation keys). Rest pose in file is not a T-pose. Flat-colour materials (no textures), 9 materials, 4 skinned meshes sharing one 62-bone rig; all 5 characters share identical bone names and clip names so clips can be retargeted/shared. GLB generator: FBX2glTF v0.9.7."
+  },
+  {
+   "path": "assets/models/characters/hoodie.glb",
+   "kind": "character",
+   "role": "enemy",
+   "bytes": 1456760,
+   "source": "Poly Pizza model \"Hoodie Character\" by Quaternius https://poly.pizza/m/gKLBoRsyKe (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Animated Character Pack\" https://quaternius.com/packs/ultimatedanimatedcharacter.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Idle_Sword",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Sword_Slash",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationDurationsSec": {
+    "CharacterArmature|Death": 1.04,
+    "CharacterArmature|Gun_Shoot": 0.58,
+    "CharacterArmature|HitRecieve": 0.54,
+    "CharacterArmature|HitRecieve_2": 0.54,
+    "CharacterArmature|Idle": 1.67,
+    "CharacterArmature|Idle_Gun": 1.67,
+    "CharacterArmature|Idle_Gun_Pointing": 1.67,
+    "CharacterArmature|Idle_Gun_Shoot": 0.67,
+    "CharacterArmature|Idle_Neutral": 1.67,
+    "CharacterArmature|Idle_Sword": 1.67,
+    "CharacterArmature|Interact": 1.25,
+    "CharacterArmature|Kick_Left": 0.92,
+    "CharacterArmature|Kick_Right": 0.92,
+    "CharacterArmature|Punch_Left": 0.83,
+    "CharacterArmature|Punch_Right": 0.83,
+    "CharacterArmature|Roll": 1.33,
+    "CharacterArmature|Run": 0.79,
+    "CharacterArmature|Run_Back": 0.83,
+    "CharacterArmature|Run_Left": 0.79,
+    "CharacterArmature|Run_Right": 0.79,
+    "CharacterArmature|Run_Shoot": 0.83,
+    "CharacterArmature|Sword_Slash": 1,
+    "CharacterArmature|Walk": 1.33,
+    "CharacterArmature|Wave": 1.67
+   },
+   "heightUnits": 1.836,
+   "bboxMin": [
+    -0.285,
+    -0.004,
+    -0.171
+   ],
+   "bboxMax": [
+    0.331,
+    1.832,
+    0.472
+   ],
+   "forward": "+Z",
+   "up": "+Y",
+   "rightHandBone": "Wrist.R",
+   "leftHandBone": "Wrist.L",
+   "boneCount": 62,
+   "triangles": 6206,
+   "materials": [
+    "White",
+    "Purple",
+    "Skin",
+    "LightBlue",
+    "Eyebrows",
+    "Eye",
+    "Hair"
+   ],
+   "textures": 0,
+   "notes": "Read from file: 24 clips (names prefixed \"CharacterArmature|\"). Rest-pose skinned bbox height 1.836 units => already ~metre scale (1 unit = 1 m), feet at y~0, use scale 1.0. Faces +Z (verified: Eyebrows primitive centroid z=0.213 is in front of head mesh z=0.108; Wrist.L at x=+0.26, Wrist.R at x=-0.225). Right hand bone = \"Wrist.R\" (no bone named Hand; fingers Index1.R.. are its children). Hierarchy: RootNode > CharacterArmature (scale 100, rot -90deg X) > Root > Body > Hips... so a weapon parented to Wrist.R lives in a x100 space: scale the attached weapon by 0.01 x desired world scale (or attach via world-matrix copy). Run/Walk/Run_Shoot are in-place (Root has no translation keys). Rest pose in file is not a T-pose. Flat-colour materials (no textures), 7 materials, 4 skinned meshes sharing one 62-bone rig; all 5 characters share identical bone names and clip names so clips can be retargeted/shared. GLB generator: FBX2glTF v0.9.7."
+  },
+  {
+   "path": "assets/models/characters/civilian-casual.glb",
+   "kind": "character",
+   "role": "hostage/civilian",
+   "bytes": 1430660,
+   "source": "Poly Pizza model \"Casual Character\" by Quaternius https://poly.pizza/m/kZ3DmIoGip (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Animated Character Pack\" https://quaternius.com/packs/ultimatedanimatedcharacter.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Idle_Sword",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Sword_Slash",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationDurationsSec": {
+    "CharacterArmature|Death": 1.04,
+    "CharacterArmature|Gun_Shoot": 0.58,
+    "CharacterArmature|HitRecieve": 0.54,
+    "CharacterArmature|HitRecieve_2": 0.54,
+    "CharacterArmature|Idle": 1.67,
+    "CharacterArmature|Idle_Gun": 1.67,
+    "CharacterArmature|Idle_Gun_Pointing": 1.67,
+    "CharacterArmature|Idle_Gun_Shoot": 0.67,
+    "CharacterArmature|Idle_Neutral": 1.67,
+    "CharacterArmature|Idle_Sword": 1.67,
+    "CharacterArmature|Interact": 1.25,
+    "CharacterArmature|Kick_Left": 0.92,
+    "CharacterArmature|Kick_Right": 0.92,
+    "CharacterArmature|Punch_Left": 0.83,
+    "CharacterArmature|Punch_Right": 0.83,
+    "CharacterArmature|Roll": 1.33,
+    "CharacterArmature|Run": 0.79,
+    "CharacterArmature|Run_Back": 0.83,
+    "CharacterArmature|Run_Left": 0.79,
+    "CharacterArmature|Run_Right": 0.79,
+    "CharacterArmature|Run_Shoot": 0.83,
+    "CharacterArmature|Sword_Slash": 1,
+    "CharacterArmature|Walk": 1.33,
+    "CharacterArmature|Wave": 1.67
+   },
+   "heightUnits": 1.823,
+   "bboxMin": [
+    -0.276,
+    -0.002,
+    -0.171
+   ],
+   "bboxMax": [
+    0.331,
+    1.822,
+    0.472
+   ],
+   "forward": "+Z",
+   "up": "+Y",
+   "rightHandBone": "Wrist.R",
+   "leftHandBone": "Wrist.L",
+   "boneCount": 62,
+   "triangles": 5776,
+   "materials": [
+    "White",
+    "Red_Dark",
+    "LightBrown",
+    "Skin",
+    "Skin_Darker",
+    "Eyebrows",
+    "Eye",
+    "Hair",
+    "LightBlue"
+   ],
+   "textures": 0,
+   "notes": "Read from file: 24 clips (names prefixed \"CharacterArmature|\"). Rest-pose skinned bbox height 1.823 units => already ~metre scale (1 unit = 1 m), feet at y~0, use scale 1.0. Faces +Z (verified: Eyebrows primitive centroid z=0.212 is in front of head mesh z=0.105; Wrist.L at x=+0.26, Wrist.R at x=-0.225). Right hand bone = \"Wrist.R\" (no bone named Hand; fingers Index1.R.. are its children). Hierarchy: RootNode > CharacterArmature (scale 100, rot -90deg X) > Root > Body > Hips... so a weapon parented to Wrist.R lives in a x100 space: scale the attached weapon by 0.01 x desired world scale (or attach via world-matrix copy). Run/Walk/Run_Shoot are in-place (Root has no translation keys). Rest pose in file is not a T-pose. Flat-colour materials (no textures), 9 materials, 4 skinned meshes sharing one 62-bone rig; all 5 characters share identical bone names and clip names so clips can be retargeted/shared. GLB generator: FBX2glTF v0.9.7."
+  },
+  {
+   "path": "assets/models/characters/civilian-suit.glb",
+   "kind": "character",
+   "role": "hostage/civilian",
+   "bytes": 1529248,
+   "source": "Poly Pizza model \"Business Man\" by Quaternius https://poly.pizza/m/JFrLIKqvCH (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Animated Character Pack\" https://quaternius.com/packs/ultimatedanimatedcharacter.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Idle_Sword",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Sword_Slash",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationDurationsSec": {
+    "CharacterArmature|Death": 1.04,
+    "CharacterArmature|Gun_Shoot": 0.58,
+    "CharacterArmature|HitRecieve": 0.54,
+    "CharacterArmature|HitRecieve_2": 0.54,
+    "CharacterArmature|Idle": 1.67,
+    "CharacterArmature|Idle_Gun": 1.67,
+    "CharacterArmature|Idle_Gun_Pointing": 1.67,
+    "CharacterArmature|Idle_Gun_Shoot": 0.67,
+    "CharacterArmature|Idle_Neutral": 1.67,
+    "CharacterArmature|Idle_Sword": 1.67,
+    "CharacterArmature|Interact": 1.25,
+    "CharacterArmature|Kick_Left": 0.92,
+    "CharacterArmature|Kick_Right": 0.92,
+    "CharacterArmature|Punch_Left": 0.83,
+    "CharacterArmature|Punch_Right": 0.83,
+    "CharacterArmature|Roll": 1.33,
+    "CharacterArmature|Run": 0.79,
+    "CharacterArmature|Run_Back": 0.83,
+    "CharacterArmature|Run_Left": 0.79,
+    "CharacterArmature|Run_Right": 0.79,
+    "CharacterArmature|Run_Shoot": 0.83,
+    "CharacterArmature|Sword_Slash": 1,
+    "CharacterArmature|Walk": 1.33,
+    "CharacterArmature|Wave": 1.67
+   },
+   "heightUnits": 1.825,
+   "bboxMin": [
+    -0.275,
+    -0.001,
+    -0.171
+   ],
+   "bboxMax": [
+    0.331,
+    1.824,
+    0.472
+   ],
+   "forward": "+Z",
+   "up": "+Y",
+   "rightHandBone": "Wrist.R",
+   "leftHandBone": "Wrist.L",
+   "boneCount": 62,
+   "triangles": 6634,
+   "materials": [
+    "Suit",
+    "Black",
+    "White",
+    "Tie",
+    "Skin",
+    "Hair",
+    "Eyebrows",
+    "Eye"
+   ],
+   "textures": 0,
+   "notes": "Read from file: 24 clips (names prefixed \"CharacterArmature|\"). Rest-pose skinned bbox height 1.825 units => already ~metre scale (1 unit = 1 m), feet at y~0, use scale 1.0. Faces +Z (verified: Eyebrows primitive centroid z=0.212 is in front of head mesh z=0.11; Wrist.L at x=+0.26, Wrist.R at x=-0.225). Right hand bone = \"Wrist.R\" (no bone named Hand; fingers Index1.R.. are its children). Hierarchy: RootNode > CharacterArmature (scale 100, rot -90deg X) > Root > Body > Hips... so a weapon parented to Wrist.R lives in a x100 space: scale the attached weapon by 0.01 x desired world scale (or attach via world-matrix copy). Run/Walk/Run_Shoot are in-place (Root has no translation keys). Rest pose in file is not a T-pose. Flat-colour materials (no textures), 8 materials, 4 skinned meshes sharing one 62-bone rig; all 5 characters share identical bone names and clip names so clips can be retargeted/shared. GLB generator: FBX2glTF v0.9.7."
+  },
+  {
+   "path": "assets/models/weapons/rifle-m4.glb",
+   "kind": "weapon",
+   "role": "rifle (M4-style, black)",
+   "bytes": 133980,
+   "source": "Poly Pizza model \"Assault Rifle\" by Quaternius https://poly.pizza/m/Bgvuu4CUMV (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    5.169,
+    1.79,
+    0.346
+   ],
+   "bboxMin": [
+    -1.56,
+    -0.718,
+    -0.172
+   ],
+   "bboxMax": [
+    3.609,
+    1.072,
+    0.175
+   ],
+   "triangles": 1930,
+   "materials": [
+    "Main",
+    "MainDark",
+    "MainLight"
+   ],
+   "notes": "Long axis = X, length 5.169 units (NOT metre scale). Barrel points +X (measured: cross-section at +X end 0.145 vs 0.834 at -X/stock end); origin sits near the grip (bbox x -1.56..3.609), up = +Y. Suggested uniform scale ~0.163 to get a ~0.84 m weapon (suggestion based on typical real length, not from file). Character faces +Z, so rotate the gun -90deg about Y (or +90, check in engine) to aim along character forward. Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/weapons/rifle-ak.glb",
+   "kind": "weapon",
+   "role": "rifle (AK-style, wood) - enemy",
+   "bytes": 74028,
+   "source": "Poly Pizza model \"Assault Rifle\" by Quaternius https://poly.pizza/m/K2lXTYFSLC (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    5.422,
+    1.601,
+    0.196
+   ],
+   "bboxMin": [
+    -1.605,
+    -0.742,
+    -0.098
+   ],
+   "bboxMax": [
+    3.817,
+    0.86,
+    0.098
+   ],
+   "triangles": 1304,
+   "materials": [
+    "Wood",
+    "Black",
+    "DarkMetal",
+    "Metal",
+    "DarkWood"
+   ],
+   "notes": "Long axis = X, length 5.422 units (NOT metre scale). Barrel points +X (measured: cross-section at +X end 0.34 vs 0.617 at -X/stock end); origin sits near the grip (bbox x -1.605..3.817), up = +Y. Suggested uniform scale ~0.162 to get a ~0.88 m weapon (suggestion based on typical real length, not from file). Character faces +Z, so rotate the gun -90deg about Y (or +90, check in engine) to aim along character forward. Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/weapons/smg.glb",
+   "kind": "weapon",
+   "role": "SMG (UMP-style)",
+   "bytes": 70976,
+   "source": "Poly Pizza model \"Submachine Gun\" by Quaternius https://poly.pizza/m/7ehatxr7FY (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    4.044,
+    1.847,
+    0.319
+   ],
+   "bboxMin": [
+    -1.795,
+    -0.861,
+    -0.159
+   ],
+   "bboxMax": [
+    2.249,
+    0.987,
+    0.159
+   ],
+   "triangles": 1374,
+   "materials": [
+    "DarkMetal",
+    "Metal",
+    "Black",
+    "Grey"
+   ],
+   "notes": "Long axis = X, length 4.044 units (NOT metre scale). Barrel points +X (measured: cross-section at +X end 0.594 vs 0.719 at -X/stock end); origin sits near the grip (bbox x -1.795..2.249), up = +Y. Suggested uniform scale ~0.148 to get a ~0.6 m weapon (suggestion based on typical real length, not from file). Character faces +Z, so rotate the gun -90deg about Y (or +90, check in engine) to aim along character forward. Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/weapons/shotgun.glb",
+   "kind": "weapon",
+   "role": "pump shotgun",
+   "bytes": 43684,
+   "source": "Poly Pizza model \"Shotgun\" by Quaternius https://poly.pizza/m/DcNE0HVdW8 (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    5.785,
+    0.949,
+    0.247
+   ],
+   "bboxMin": [
+    -1.435,
+    -0.568,
+    -0.123
+   ],
+   "bboxMax": [
+    4.35,
+    0.381,
+    0.123
+   ],
+   "triangles": 746,
+   "materials": [
+    "Black",
+    "DarkMetal",
+    "Wood",
+    "Metal",
+    "DarkWood"
+   ],
+   "notes": "Long axis = X, length 5.785 units (NOT metre scale). Barrel points +X (measured: cross-section at +X end 0.438 vs 0.761 at -X/stock end); origin sits near the grip (bbox x -1.435..4.35), up = +Y. Suggested uniform scale ~0.173 to get a ~1 m weapon (suggestion based on typical real length, not from file). Character faces +Z, so rotate the gun -90deg about Y (or +90, check in engine) to aim along character forward. Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/weapons/pistol.glb",
+   "kind": "weapon",
+   "role": "pistol",
+   "bytes": 53776,
+   "source": "Poly Pizza model \"Pistol\" by Quaternius https://poly.pizza/m/J3i9KDQ3kt (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    1.819,
+    1.199,
+    0.274
+   ],
+   "bboxMin": [
+    -0.367,
+    -0.477,
+    -0.137
+   ],
+   "bboxMax": [
+    1.452,
+    0.722,
+    0.137
+   ],
+   "triangles": 968,
+   "materials": [
+    "Metal",
+    "Black",
+    "LightMetal"
+   ],
+   "notes": "Long axis = X, length 1.819 units (NOT metre scale). Barrel points +X (measured: cross-section at +X end 0.301 vs 1.129 at -X/stock end); origin sits near the grip (bbox x -0.367..1.452), up = +Y. Suggested uniform scale ~0.110 to get a ~0.2 m weapon (suggestion based on typical real length, not from file). Character faces +Z, so rotate the gun -90deg about Y (or +90, check in engine) to aim along character forward. Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/weapons/grenade.glb",
+   "kind": "weapon",
+   "role": "frag grenade (can stand in for flashbang)",
+   "bytes": 25912,
+   "source": "Poly Pizza model \"Grenade\" by Quaternius https://poly.pizza/m/xnuUzBTsUg (downloaded GLB from static.poly.pizza; likely origin pack: Quaternius \"Ultimate Guns Pack\" https://quaternius.com/packs/ultimategun.html - pack membership not verified)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    0.564,
+    0.605,
+    0.459
+   ],
+   "bboxMin": [
+    -0.334,
+    -0.276,
+    -0.229
+   ],
+   "bboxMax": [
+    0.229,
+    0.329,
+    0.229
+   ],
+   "triangles": 820,
+   "materials": [
+    "Green",
+    "DarkGrey",
+    "DarkGreen"
+   ],
+   "notes": "Size 0.564 x 0.605 x 0.459 units (not metre scale). Suggested scale ~0.17 for a ~0.1 m object (suggestion, not from file). Flat-colour materials, no textures, no animations."
+  },
+  {
+   "path": "assets/models/props/pallet.glb",
+   "kind": "prop",
+   "bytes": 25140,
+   "source": "Poly Pizza model \"Pallet\" by Quaternius https://poly.pizza/m/MwOFAOgOhg (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    0.893,
+    0.14,
+    1.217
+   ],
+   "bboxMin": [
+    -0.436,
+    0.002,
+    -0.608
+   ],
+   "bboxMax": [
+    0.456,
+    0.142,
+    0.608
+   ],
+   "triangles": 240,
+   "materials": [
+    "Atlas.029"
+   ],
+   "textures": 1,
+   "notes": "Measured size (x,y,z) 0.893 x 0.14 x 1.217 units, bbox min [-0.436,0.002,-0.608] max [0.456,0.142,0.608]; scale is arbitrary per model - normalise by measured height in engine. 1 embedded texture(s)."
+  },
+  {
+   "path": "assets/models/props/barrel-explosive.glb",
+   "kind": "prop",
+   "bytes": 19056,
+   "source": "Poly Pizza model \"Exploding Barrel\" by Quaternius https://poly.pizza/m/1orHe0kCc1 (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    0.785,
+    1.024,
+    0.785
+   ],
+   "bboxMin": [
+    -0.392,
+    0,
+    -0.392
+   ],
+   "bboxMax": [
+    0.392,
+    1.024,
+    0.392
+   ],
+   "triangles": 516,
+   "materials": [
+    "Grey",
+    "Red",
+    "White"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 0.785 x 1.024 x 0.785 units, bbox min [-0.392,0,-0.392] max [0.392,1.024,0.392]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/oil-drum.glb",
+   "kind": "prop",
+   "bytes": 44640,
+   "source": "Poly Pizza model \"Barrel\" by Quaternius https://poly.pizza/m/MraIiFnpAY (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    0.704,
+    1.145,
+    0.704
+   ],
+   "bboxMin": [
+    -0.352,
+    0.002,
+    -0.352
+   ],
+   "bboxMax": [
+    0.352,
+    1.147,
+    0.352
+   ],
+   "triangles": 882,
+   "materials": [
+    "Atlas.032"
+   ],
+   "textures": 1,
+   "notes": "Measured size (x,y,z) 0.704 x 1.145 x 0.704 units, bbox min [-0.352,0.002,-0.352] max [0.352,1.147,0.352]; scale is arbitrary per model - normalise by measured height in engine. 1 embedded texture(s)."
+  },
+  {
+   "path": "assets/models/props/crate-wood.glb",
+   "kind": "prop",
+   "bytes": 12980,
+   "source": "Poly Pizza model \"Crate\" by Quaternius https://poly.pizza/m/NlXe0ZJGUd (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    0.79,
+    0.79,
+    0.79
+   ],
+   "bboxMin": [
+    -0.395,
+    0.003,
+    -0.395
+   ],
+   "bboxMax": [
+    0.395,
+    0.793,
+    0.395
+   ],
+   "triangles": 264,
+   "materials": [
+    "Wood",
+    "Wood_Light"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 0.79 x 0.79 x 0.79 units, bbox min [-0.395,0.003,-0.395] max [0.395,0.793,0.395]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/propane-tank.glb",
+   "kind": "prop",
+   "bytes": 31956,
+   "source": "Poly Pizza model \"Propane Tank\" by Quaternius https://poly.pizza/m/3revwBHxDC (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    2.155,
+    2.891,
+    2.05
+   ],
+   "bboxMin": [
+    -1.081,
+    -1.365,
+    -1.073
+   ],
+   "bboxMax": [
+    1.074,
+    1.526,
+    0.977
+   ],
+   "triangles": 516,
+   "materials": [
+    "White",
+    "Black",
+    "Red",
+    "Orange"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 2.155 x 2.891 x 2.05 units, bbox min [-1.081,-1.365,-1.073] max [1.074,1.526,0.977]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/shelf-tall.glb",
+   "kind": "prop",
+   "bytes": 29224,
+   "source": "Poly Pizza model \"Shelf Tall\" by Quaternius https://poly.pizza/m/TDgvIuorcX (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    2.057,
+    3.107,
+    0.811
+   ],
+   "bboxMin": [
+    -1.028,
+    0.004,
+    -0.405
+   ],
+   "bboxMax": [
+    1.028,
+    3.11,
+    0.405
+   ],
+   "triangles": 536,
+   "materials": [
+    "Accent",
+    "Main",
+    "DarkGrey"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 2.057 x 3.107 x 0.811 units, bbox min [-1.028,0.004,-0.405] max [1.028,3.11,0.405]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/door-white.glb",
+   "kind": "prop",
+   "bytes": 11228,
+   "source": "Poly Pizza model \"Door\" by Quaternius https://poly.pizza/m/KGt4ztcKrM (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    1.74,
+    4.198,
+    0.421
+   ],
+   "bboxMin": [
+    -1.74,
+    0,
+    -0.211
+   ],
+   "bboxMax": [
+    0,
+    4.198,
+    0.211
+   ],
+   "triangles": 172,
+   "materials": [
+    "White",
+    "Metal"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 1.74 x 4.198 x 0.421 units, bbox min [-1.74,0,-0.211] max [0,4.198,0.211]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/door-wood-framed.glb",
+   "kind": "prop",
+   "bytes": 46136,
+   "source": "Poly Pizza model \"Door\" by Quaternius https://poly.pizza/m/a948jjnuaL (downloaded GLB from static.poly.pizza)",
+   "license": "CC0 1.0 (as stated on the Poly Pizza model page)",
+   "author": "Quaternius",
+   "size": [
+    1.749,
+    3.14,
+    0.327
+   ],
+   "bboxMin": [
+    -0.878,
+    0.015,
+    -0.155
+   ],
+   "bboxMax": [
+    0.871,
+    3.155,
+    0.172
+   ],
+   "triangles": 848,
+   "materials": [
+    "Wood",
+    "Metal"
+   ],
+   "textures": 0,
+   "notes": "Measured size (x,y,z) 1.749 x 3.14 x 0.327 units, bbox min [-0.878,0.015,-0.155] max [0.871,3.155,0.172]; scale is arbitrary per model - normalise by measured height in engine. Flat-colour materials, no textures."
+  },
+  {
+   "path": "assets/models/props/desk.glb",
+   "kind": "prop",
+   "bytes": 15048,
+   "source": "Kenney \"Furniture Kit\" 2.0 - desk.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.734,
+    0.384,
+    0.392
+   ],
+   "bboxMin": [
+    -0.01,
+    0,
+    -0.38
+   ],
+   "bboxMax": [
+    0.724,
+    0.384,
+    0.012
+   ],
+   "triangles": 198,
+   "materials": [
+    "wood",
+    "metal"
+   ],
+   "notes": "Measured size (x,y,z) 0.734 x 0.384 x 0.392 units; origin at a bottom corner (bbox min [-0.01,0,-0.38]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/chair-desk.glb",
+   "kind": "prop",
+   "bytes": 39016,
+   "source": "Kenney \"Furniture Kit\" 2.0 - chairDesk.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.335,
+    0.608,
+    0.314
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.314
+   ],
+   "bboxMax": [
+    0.335,
+    0.608,
+    0
+   ],
+   "triangles": 588,
+   "materials": [
+    "metalMedium",
+    "carpet"
+   ],
+   "notes": "Measured size (x,y,z) 0.335 x 0.608 x 0.314 units; origin at a bottom corner (bbox min [0,0,-0.314]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/chair.glb",
+   "kind": "prop",
+   "bytes": 10756,
+   "source": "Kenney \"Furniture Kit\" 2.0 - chair.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.2,
+    0.47,
+    0.2
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.2
+   ],
+   "bboxMax": [
+    0.2,
+    0.47,
+    0
+   ],
+   "triangles": 170,
+   "materials": [
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.2 x 0.47 x 0.2 units; origin at a bottom corner (bbox min [0,0,-0.2]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/sofa.glb",
+   "kind": "prop",
+   "bytes": 9644,
+   "source": "Kenney \"Furniture Kit\" 2.0 - loungeSofa.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.98,
+    0.46,
+    0.41
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.41
+   ],
+   "bboxMax": [
+    0.98,
+    0.46,
+    0
+   ],
+   "triangles": 128,
+   "materials": [
+    "carpet",
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.98 x 0.46 x 0.41 units; origin at a bottom corner (bbox min [0,0,-0.41]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/armchair.glb",
+   "kind": "prop",
+   "bytes": 9648,
+   "source": "Kenney \"Furniture Kit\" 2.0 - loungeChair.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.49,
+    0.46,
+    0.41
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.41
+   ],
+   "bboxMax": [
+    0.49,
+    0.46,
+    0
+   ],
+   "triangles": 128,
+   "materials": [
+    "carpet",
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.49 x 0.46 x 0.41 units; origin at a bottom corner (bbox min [0,0,-0.41]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/bed-single.glb",
+   "kind": "prop",
+   "bytes": 18636,
+   "source": "Kenney \"Furniture Kit\" 2.0 - bedSingle.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.571,
+    0.375,
+    1.125
+   ],
+   "bboxMin": [
+    0.385,
+    0,
+    -1.125
+   ],
+   "bboxMax": [
+    0.956,
+    0.375,
+    0
+   ],
+   "triangles": 214,
+   "materials": [
+    "carpetWhite",
+    "wood",
+    "metal",
+    "carpet"
+   ],
+   "notes": "Measured size (x,y,z) 0.571 x 0.375 x 1.125 units; origin at a bottom corner (bbox min [0.385,0,-1.125]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/bed-double.glb",
+   "kind": "prop",
+   "bytes": 23368,
+   "source": "Kenney \"Furniture Kit\" 2.0 - bedDouble.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.956,
+    0.375,
+    1.125
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -1.125
+   ],
+   "bboxMax": [
+    0.956,
+    0.375,
+    0
+   ],
+   "triangles": 264,
+   "materials": [
+    "carpetWhite",
+    "wood",
+    "metal",
+    "carpet"
+   ],
+   "notes": "Measured size (x,y,z) 0.956 x 0.375 x 1.125 units; origin at a bottom corner (bbox min [0,0,-1.125]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/bookcase-open.glb",
+   "kind": "prop",
+   "bytes": 18020,
+   "source": "Kenney \"Furniture Kit\" 2.0 - bookcaseOpen.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.4,
+    0.88,
+    0.25
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.25
+   ],
+   "bboxMax": [
+    0.4,
+    0.88,
+    0
+   ],
+   "triangles": 320,
+   "materials": [
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.4 x 0.88 x 0.25 units; origin at a bottom corner (bbox min [0,0,-0.25]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/table.glb",
+   "kind": "prop",
+   "bytes": 8196,
+   "source": "Kenney \"Furniture Kit\" 2.0 - table.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.841,
+    0.327,
+    0.447
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.447
+   ],
+   "bboxMax": [
+    0.841,
+    0.327,
+    0
+   ],
+   "triangles": 120,
+   "materials": [
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.841 x 0.327 x 0.447 units; origin at a bottom corner (bbox min [0,0,-0.447]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/table-coffee.glb",
+   "kind": "prop",
+   "bytes": 8256,
+   "source": "Kenney \"Furniture Kit\" 2.0 - tableCoffee.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.661,
+    0.23,
+    0.4
+   ],
+   "bboxMin": [
+    -0.461,
+    0,
+    -0.3
+   ],
+   "bboxMax": [
+    0.2,
+    0.23,
+    0.1
+   ],
+   "triangles": 124,
+   "materials": [
+    "wood"
+   ],
+   "notes": "Measured size (x,y,z) 0.661 x 0.23 x 0.4 units; origin at a bottom corner (bbox min [-0.461,0,-0.3]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/fridge.glb",
+   "kind": "prop",
+   "bytes": 20116,
+   "source": "Kenney \"Furniture Kit\" 2.0 - kitchenFridge.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.43,
+    0.92,
+    0.292
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.282
+   ],
+   "bboxMax": [
+    0.43,
+    0.92,
+    0.01
+   ],
+   "triangles": 250,
+   "materials": [
+    "metalLight",
+    "metalDark",
+    "metal",
+    "glass"
+   ],
+   "notes": "Measured size (x,y,z) 0.43 x 0.92 x 0.292 units; origin at a bottom corner (bbox min [0,0,-0.282]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/kitchen-cabinet.glb",
+   "kind": "prop",
+   "bytes": 10444,
+   "source": "Kenney \"Furniture Kit\" 2.0 - kitchenCabinet.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.43,
+    0.45,
+    0.45
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.45
+   ],
+   "bboxMax": [
+    0.43,
+    0.45,
+    0
+   ],
+   "triangles": 114,
+   "materials": [
+    "metal",
+    "wood",
+    "woodDark"
+   ],
+   "notes": "Measured size (x,y,z) 0.43 x 0.45 x 0.45 units; origin at a bottom corner (bbox min [0,0,-0.45]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/cardboard-box.glb",
+   "kind": "prop",
+   "bytes": 5400,
+   "source": "Kenney \"Furniture Kit\" 2.0 - cardboardBoxClosed.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.212,
+    0.281,
+    0.212
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.212
+   ],
+   "bboxMax": [
+    0.212,
+    0.281,
+    0
+   ],
+   "triangles": 60,
+   "materials": [
+    "wood",
+    "woodDark"
+   ],
+   "notes": "Measured size (x,y,z) 0.212 x 0.281 x 0.212 units; origin at a bottom corner (bbox min [0,0,-0.212]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/computer-screen.glb",
+   "kind": "prop",
+   "bytes": 6404,
+   "source": "Kenney \"Furniture Kit\" 2.0 - computerScreen.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.393,
+    0.294,
+    0.104
+   ],
+   "bboxMin": [
+    0,
+    0,
+    -0.104
+   ],
+   "bboxMax": [
+    0.393,
+    0.294,
+    0
+   ],
+   "triangles": 72,
+   "materials": [
+    "metalDark",
+    "metal"
+   ],
+   "notes": "Measured size (x,y,z) 0.393 x 0.294 x 0.104 units; origin at a bottom corner (bbox min [0,0,-0.104]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/television.glb",
+   "kind": "prop",
+   "bytes": 6368,
+   "source": "Kenney \"Furniture Kit\" 2.0 - televisionModern.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.685,
+    0.455,
+    0.128
+   ],
+   "bboxMin": [
+    -0.342,
+    0,
+    -0.064
+   ],
+   "bboxMax": [
+    0.342,
+    0.455,
+    0.064
+   ],
+   "triangles": 72,
+   "materials": [
+    "metalDark",
+    "metal"
+   ],
+   "notes": "Measured size (x,y,z) 0.685 x 0.455 x 0.128 units; origin at a bottom corner (bbox min [-0.342,0,-0.064]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/side-table-drawers.glb",
+   "kind": "prop",
+   "bytes": 19072,
+   "source": "Kenney \"Furniture Kit\" 2.0 - sideTableDrawers.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.534,
+    0.384,
+    0.222
+   ],
+   "bboxMin": [
+    -0.01,
+    0,
+    -0.21
+   ],
+   "bboxMax": [
+    0.524,
+    0.384,
+    0.012
+   ],
+   "triangles": 238,
+   "materials": [
+    "wood",
+    "_defaultMat",
+    "metal"
+   ],
+   "notes": "Measured size (x,y,z) 0.534 x 0.384 x 0.222 units; origin at a bottom corner (bbox min [-0.01,0,-0.21]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/models/props/trashcan.glb",
+   "kind": "prop",
+   "bytes": 6452,
+   "source": "Kenney \"Furniture Kit\" 2.0 - trashcan.glb https://kenney.nl/assets/furniture-kit",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "size": [
+    0.208,
+    0.428,
+    0.234
+   ],
+   "bboxMin": [
+    -0.104,
+    0,
+    -0.112
+   ],
+   "bboxMax": [
+    0.104,
+    0.428,
+    0.122
+   ],
+   "triangles": 68,
+   "materials": [
+    "metal",
+    "metalDark"
+   ],
+   "notes": "Measured size (x,y,z) 0.208 x 0.428 x 0.234 units; origin at a bottom corner (bbox min [-0.104,0,-0.112]), not centred. Kit scale is about half real size (kit doorway.glb measures 1.01 units tall) => scale ~2.0 for metres. Materials use KHR_materials_unlit (KHR_materials_unlit): three.js GLTFLoader will create MeshBasicMaterial that ignores lights/shadows - swap to MeshStandardMaterial keeping the colour if lighting is wanted. No textures."
+  },
+  {
+   "path": "assets/textures/concrete-floor/concrete-floor-color.jpg",
+   "kind": "texture",
+   "role": "concrete floor - color",
+   "bytes": 118806,
+   "source": "Poly Haven \"Concrete Floor Worn 001\" https://polyhaven.com/a/concrete_floor_worn_001 (1K JPG, file concrete_floor_worn_001_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva, Rico Cilliers",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/concrete-floor/concrete-floor-normal.jpg",
+   "kind": "texture",
+   "role": "concrete floor - normal",
+   "bytes": 110906,
+   "source": "Poly Haven \"Concrete Floor Worn 001\" https://polyhaven.com/a/concrete_floor_worn_001 (1K JPG, file concrete_floor_worn_001_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva, Rico Cilliers",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/concrete-floor/concrete-floor-roughness.jpg",
+   "kind": "texture",
+   "role": "concrete floor - roughness",
+   "bytes": 181942,
+   "source": "Poly Haven \"Concrete Floor Worn 001\" https://polyhaven.com/a/concrete_floor_worn_001 (1K JPG, file concrete_floor_worn_001_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva, Rico Cilliers",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/wood-floor/wood-floor-color.jpg",
+   "kind": "texture",
+   "role": "wood plank floor - color",
+   "bytes": 734493,
+   "source": "Poly Haven \"Wood Floor\" https://polyhaven.com/a/wood_floor (1K JPG, file wood_floor_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 1.7 m x 1.7 m - set texture.repeat = surfaceSize / 1.7. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/wood-floor/wood-floor-normal.jpg",
+   "kind": "texture",
+   "role": "wood plank floor - normal",
+   "bytes": 423303,
+   "source": "Poly Haven \"Wood Floor\" https://polyhaven.com/a/wood_floor (1K JPG, file wood_floor_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 1.7 m x 1.7 m - set texture.repeat = surfaceSize / 1.7. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/wood-floor/wood-floor-roughness.jpg",
+   "kind": "texture",
+   "role": "wood plank floor - roughness",
+   "bytes": 527754,
+   "source": "Poly Haven \"Wood Floor\" https://polyhaven.com/a/wood_floor (1K JPG, file wood_floor_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dimitrios Savva",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 1.7 m x 1.7 m - set texture.repeat = surfaceSize / 1.7. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/tile-floor/tile-floor-color.jpg",
+   "kind": "texture",
+   "role": "checkered stone tile floor - color",
+   "bytes": 356257,
+   "source": "Poly Haven \"Floor Tiles 06\" https://polyhaven.com/a/floor_tiles_06 (1K JPG, file floor_tiles_06_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/tile-floor/tile-floor-normal.jpg",
+   "kind": "texture",
+   "role": "checkered stone tile floor - normal",
+   "bytes": 121299,
+   "source": "Poly Haven \"Floor Tiles 06\" https://polyhaven.com/a/floor_tiles_06 (1K JPG, file floor_tiles_06_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/tile-floor/tile-floor-roughness.jpg",
+   "kind": "texture",
+   "role": "checkered stone tile floor - roughness",
+   "bytes": 114013,
+   "source": "Poly Haven \"Floor Tiles 06\" https://polyhaven.com/a/floor_tiles_06 (1K JPG, file floor_tiles_06_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 3 m x 3 m - set texture.repeat = surfaceSize / 3. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/carpet/carpet-color.jpg",
+   "kind": "texture",
+   "role": "carpet (dark, dirty) - color",
+   "bytes": 978020,
+   "source": "Poly Haven \"Dirty Carpet\" https://polyhaven.com/a/dirty_carpet (1K JPG, file dirty_carpet_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rohit Seervi",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 0.6 m x 0.6 m - set texture.repeat = surfaceSize / 0.6. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/carpet/carpet-normal.jpg",
+   "kind": "texture",
+   "role": "carpet (dark, dirty) - normal",
+   "bytes": 1089297,
+   "source": "Poly Haven \"Dirty Carpet\" https://polyhaven.com/a/dirty_carpet (1K JPG, file dirty_carpet_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rohit Seervi",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 0.6 m x 0.6 m - set texture.repeat = surfaceSize / 0.6. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/carpet/carpet-roughness.jpg",
+   "kind": "texture",
+   "role": "carpet (dark, dirty) - roughness",
+   "bytes": 434062,
+   "source": "Poly Haven \"Dirty Carpet\" https://polyhaven.com/a/dirty_carpet (1K JPG, file dirty_carpet_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rohit Seervi",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 0.6 m x 0.6 m - set texture.repeat = surfaceSize / 0.6. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/concrete-wall/concrete-wall-color.jpg",
+   "kind": "texture",
+   "role": "concrete wall - color",
+   "bytes": 623051,
+   "source": "Poly Haven \"Concrete Wall 008\" https://polyhaven.com/a/concrete_wall_008 (1K JPG, file concrete_wall_008_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 2.71 m x 2.71 m - set texture.repeat = surfaceSize / 2.71. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/concrete-wall/concrete-wall-normal.jpg",
+   "kind": "texture",
+   "role": "concrete wall - normal",
+   "bytes": 511519,
+   "source": "Poly Haven \"Concrete Wall 008\" https://polyhaven.com/a/concrete_wall_008 (1K JPG, file concrete_wall_008_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 2.71 m x 2.71 m - set texture.repeat = surfaceSize / 2.71. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/concrete-wall/concrete-wall-roughness.jpg",
+   "kind": "texture",
+   "role": "concrete wall - roughness",
+   "bytes": 322313,
+   "source": "Poly Haven \"Concrete Wall 008\" https://polyhaven.com/a/concrete_wall_008 (1K JPG, file concrete_wall_008_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 2.71 m x 2.71 m - set texture.repeat = surfaceSize / 2.71. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/plaster-wall/plaster-wall-color.jpg",
+   "kind": "texture",
+   "role": "plaster wall - color",
+   "bytes": 527219,
+   "source": "Poly Haven \"White Plaster 02\" https://polyhaven.com/a/white_plaster_02 (1K JPG, file white_plaster_02_diff_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, sRGB. Real-world coverage of one tile per Poly Haven metadata: 1 m x 1 m - set texture.repeat = surfaceSize / 1. Set wrapS/wrapT = RepeatWrapping; colorSpace = SRGBColorSpace. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/plaster-wall/plaster-wall-normal.jpg",
+   "kind": "texture",
+   "role": "plaster wall - normal",
+   "bytes": 652310,
+   "source": "Poly Haven \"White Plaster 02\" https://polyhaven.com/a/white_plaster_02 (1K JPG, file white_plaster_02_nor_gl_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, OpenGL (+Y) convention = three.js default. Real-world coverage of one tile per Poly Haven metadata: 1 m x 1 m - set texture.repeat = surfaceSize / 1. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/textures/plaster-wall/plaster-wall-roughness.jpg",
+   "kind": "texture",
+   "role": "plaster wall - roughness",
+   "bytes": 295900,
+   "source": "Poly Haven \"White Plaster 02\" https://polyhaven.com/a/white_plaster_02 (1K JPG, file white_plaster_02_rough_1k.jpg via api.polyhaven.com)",
+   "license": "CC0 1.0 (Poly Haven license https://polyhaven.com/license)",
+   "author": "Rob Tuytel",
+   "notes": "1024x1024 JPG, seamless/tiling, linear, greyscale. Real-world coverage of one tile per Poly Haven metadata: 1 m x 1 m - set texture.repeat = surfaceSize / 1. Set wrapS/wrapT = RepeatWrapping. Other maps (AO, displacement, ARM, 2K+) available at the source URL but not downloaded."
+  },
+  {
+   "path": "assets/audio/weapons/rifle-shot-1.ogg",
+   "kind": "audio",
+   "role": "rifle single shot (ally M4)",
+   "bytes": 20368,
+   "durationSec": 0.8,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AR-15/D_32P.wav. trimmed from original take at 0.7037s, length 0.8s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AR-15, M4, carbine, semi automatic, 5.56x45, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/rifle-shot-2.ogg",
+   "kind": "audio",
+   "role": "rifle single shot (ally M4)",
+   "bytes": 20226,
+   "durationSec": 0.8,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AR-15/D_32P.wav. trimmed from original take at 5.6474s, length 0.8s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AR-15, M4, carbine, semi automatic, 5.56x45, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/ak-shot-1.ogg",
+   "kind": "audio",
+   "role": "rifle single shot (enemy AK)",
+   "bytes": 19519,
+   "durationSec": 0.8,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AK-47/C_28P.wav. trimmed from original take at 0.6111s, length 0.8s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AK-47, 7.62x39, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/ak-shot-2.ogg",
+   "kind": "audio",
+   "role": "rifle single shot (enemy AK)",
+   "bytes": 20298,
+   "durationSec": 0.8,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AK-47/C_28P.wav. trimmed from original take at 3.2574s, length 0.8s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AK-47, 7.62x39, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/ak-shot-3.ogg",
+   "kind": "audio",
+   "role": "rifle single shot (enemy AK)",
+   "bytes": 20371,
+   "durationSec": 0.8,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AK-47/C_28P.wav. trimmed from original take at 6.0207s, length 0.8s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AK-47, 7.62x39, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/ak-burst-1.ogg",
+   "kind": "audio",
+   "role": "rifle short burst (enemy AK)",
+   "bytes": 27722,
+   "durationSec": 1.1,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/AK-47/C_29P.wav. trimmed from original take at 1.0693s, length 1.1s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"AK-47, 7.62x39, gunshots, short burst, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/smg-shot-1.ogg",
+   "kind": "audio",
+   "role": "SMG single shot",
+   "bytes": 19024,
+   "durationSec": 0.75,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Carl Gustav M45/G_31P.wav. trimmed from original take at 0.3103s, length 0.75s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Carl Gustav M45, sub machine gun, 9mm, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/smg-shot-2.ogg",
+   "kind": "audio",
+   "role": "SMG single shot",
+   "bytes": 18847,
+   "durationSec": 0.75,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Carl Gustav M45/G_31P.wav. trimmed from original take at 3.5012s, length 0.75s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Carl Gustav M45, sub machine gun, 9mm, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/smg-burst-1.ogg",
+   "kind": "audio",
+   "role": "SMG short burst",
+   "bytes": 27582,
+   "durationSec": 1.15,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Carl Gustav M45/G_33P.wav. trimmed from original take at 0.2906s, length 1.15s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Carl Gustav M45, sub machine gun, 9mm, gunshots, short burst, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/shotgun-shot-1.ogg",
+   "kind": "audio",
+   "role": "shotgun shot",
+   "bytes": 24189,
+   "durationSec": 1,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Nova/O_21P.wav. trimmed from original take at 0.4309s, length 1s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Benelli Nova, shotgun, pump action, 12 gauge, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/shotgun-shot-2.ogg",
+   "kind": "audio",
+   "role": "shotgun shot",
+   "bytes": 24084,
+   "durationSec": 1,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Nova/O_21P.wav. trimmed from original take at 3.4652s, length 1s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Benelli Nova, shotgun, pump action, 12 gauge, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/pistol-shot-1.ogg",
+   "kind": "audio",
+   "role": "pistol shot (9mm)",
+   "bytes": 18517,
+   "durationSec": 0.7,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Walther PPQ/X_39P.wav. trimmed from original take at 1.4069s, length 0.7s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Walther PPQ, pistol, 9mm, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/pistol-shot-2.ogg",
+   "kind": "audio",
+   "role": "pistol shot (9mm)",
+   "bytes": 19038,
+   "durationSec": 0.7,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/Walther PPQ/X_39P.wav. trimmed from original take at 6.4443s, length 0.7s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"Walther PPQ, pistol, 9mm, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/pistol45-shot-1.ogg",
+   "kind": "audio",
+   "role": "pistol shot (.45)",
+   "bytes": 23799,
+   "durationSec": 0.9,
+   "source": "\"The Free Firearm Sound Library\" https://opengameart.org/content/the-free-firearm-sound-library",
+   "license": "CC0 1.0",
+   "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (submitted by bart)",
+   "notes": "Original file: oga-free-firearm-sound-library/Prepared SFX Library/1911/A_42P.wav. trimmed from original take at 0.9415s, length 0.9s with 0.25s fade-out; re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Library description: \"1911, pistol, .45, gunshot, near distance\". Real field recording, stereo. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/suppressed-shot-1.ogg",
+   "kind": "audio",
+   "role": "suppressed gunshot",
+   "bytes": 12231,
+   "durationSec": 2.52,
+   "source": "\"Silencers by EmoPreben\" https://opengameart.org/content/silencers-by-emopreben",
+   "license": "CC0 1.0",
+   "author": "EmoPreben",
+   "notes": "Original file: oga-silencers-emopreben/Silencers - 1.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/suppressed-shot-2.ogg",
+   "kind": "audio",
+   "role": "suppressed gunshot",
+   "bytes": 11686,
+   "durationSec": 2.51,
+   "source": "\"Silencers by EmoPreben\" https://opengameart.org/content/silencers-by-emopreben",
+   "license": "CC0 1.0",
+   "author": "EmoPreben",
+   "notes": "Original file: oga-silencers-emopreben/Silencers - 2.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/suppressed-shot-3.ogg",
+   "kind": "audio",
+   "role": "suppressed gunshot",
+   "bytes": 11373,
+   "durationSec": 2.46,
+   "source": "\"Silencers by EmoPreben\" https://opengameart.org/content/silencers-by-emopreben",
+   "license": "CC0 1.0",
+   "author": "EmoPreben",
+   "notes": "Original file: oga-silencers-emopreben/Silencers - 3.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/reload-rifle.ogg",
+   "kind": "audio",
+   "role": "rifle reload",
+   "bytes": 26593,
+   "durationSec": 1.56,
+   "source": "\"Gun Reload Sounds\" https://opengameart.org/content/gun-reload-sounds",
+   "license": "CC0 1.0",
+   "author": "SpringySpringo",
+   "notes": "Original file: oga-gun-reload-sounds-joaken/assaultriflereload1_0.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/reload-pistol.ogg",
+   "kind": "audio",
+   "role": "pistol reload",
+   "bytes": 29434,
+   "durationSec": 1.58,
+   "source": "\"Gun Reload Sounds\" https://opengameart.org/content/gun-reload-sounds",
+   "license": "CC0 1.0",
+   "author": "SpringySpringo",
+   "notes": "Original file: oga-gun-reload-sounds-joaken/gunreload1.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/shotgun-pump.ogg",
+   "kind": "audio",
+   "role": "shotgun pump/cock",
+   "bytes": 12315,
+   "durationSec": 0.47,
+   "source": "\"Gun Reload Sounds\" https://opengameart.org/content/gun-reload-sounds",
+   "license": "CC0 1.0",
+   "author": "SpringySpringo",
+   "notes": "Original file: oga-gun-reload-sounds-joaken/shotguncock_0.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/reload-pistol-2.ogg",
+   "kind": "audio",
+   "role": "pistol reload (alt)",
+   "bytes": 29920,
+   "durationSec": 1.59,
+   "source": "\"Handgun Reload Sound Effect\" https://opengameart.org/content/handgun-reload-sound-effect",
+   "license": "CC0 1.0",
+   "author": "zer0_sol",
+   "notes": "Original file: oga-handgun-reload-zer0sol/reload.wav. re-encoded to 44.1 kHz OGG Vorbis q5 with ffmpeg (original kept in _downloads). Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/shotgun-shell-load.mp3",
+   "kind": "audio",
+   "role": "shotgun shell insert",
+   "bytes": 27822,
+   "durationSec": 1.94,
+   "source": "\"Shotgun Reload Sound Effects\" https://opengameart.org/content/shotgun-reload-sound-effects",
+   "license": "CC0 1.0",
+   "author": "zer0_sol",
+   "notes": "Original file: oga-shotgun-reload-zer0sol/ShotgunSounds/Shell in Chamber.mp3. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/weapons/shotgun-rack.mp3",
+   "kind": "audio",
+   "role": "shotgun rack",
+   "bytes": 17743,
+   "durationSec": 1.13,
+   "source": "\"Shotgun Reload Sound Effects\" https://opengameart.org/content/shotgun-reload-sound-effects",
+   "license": "CC0 1.0",
+   "author": "zer0_sol",
+   "notes": "Original file: oga-shotgun-reload-zer0sol/ShotgunSounds/Rack.mp3. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/explosion-1.mp3",
+   "kind": "audio",
+   "role": "explosion (grenade/breach charge)",
+   "bytes": 116422,
+   "durationSec": 5.62,
+   "source": "\"Chunky Explosion\" https://opengameart.org/content/chunky-explosion",
+   "license": "CC0 1.0",
+   "author": "Joth",
+   "notes": "Original file: oga-chunky-explosion/Chunky Explosion.mp3. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/explosion-crunch.ogg",
+   "kind": "audio",
+   "role": "explosion (short, crunchy)",
+   "bytes": 28274,
+   "durationSec": 0.78,
+   "source": "Kenney \"Sci-Fi Sounds\" https://kenney.nl/assets/sci-fi-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-sci-fi-sounds/Audio/explosionCrunch_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/explosion-low.ogg",
+   "kind": "audio",
+   "role": "explosion low-frequency layer",
+   "bytes": 14317,
+   "durationSec": 2,
+   "source": "Kenney \"Sci-Fi Sounds\" https://kenney.nl/assets/sci-fi-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/flashbang-bang-1.ogg",
+   "kind": "audio",
+   "role": "flashbang bang (substitute: generic sharp bang, not a real stun-grenade recording)",
+   "bytes": 37156,
+   "durationSec": 1.03,
+   "source": "\"25 CC0 bang / firework SFX\" https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-25-cc0-bang-sfx/bang_01.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/flashbang-bang-2.ogg",
+   "kind": "audio",
+   "role": "flashbang bang (substitute)",
+   "bytes": 25714,
+   "durationSec": 1.09,
+   "source": "\"25 CC0 bang / firework SFX\" https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-25-cc0-bang-sfx/bang_03.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/explosions/bang-heavy.ogg",
+   "kind": "audio",
+   "role": "heavy bang (breach charge alt)",
+   "bytes": 54484,
+   "durationSec": 1.24,
+   "source": "\"25 CC0 bang / firework SFX\" https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-25-cc0-bang-sfx/cannon_01.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-open-1.ogg",
+   "kind": "audio",
+   "role": "door open",
+   "bytes": 22848,
+   "durationSec": 0.92,
+   "source": "Kenney \"RPG Audio\" https://kenney.nl/assets/rpg-audio",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-rpg-audio/Audio/doorOpen_1.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-open-2.ogg",
+   "kind": "audio",
+   "role": "door open (slow/creak)",
+   "bytes": 30280,
+   "durationSec": 1.41,
+   "source": "Kenney \"RPG Audio\" https://kenney.nl/assets/rpg-audio",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-rpg-audio/Audio/doorOpen_2.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-close-1.ogg",
+   "kind": "audio",
+   "role": "door close",
+   "bytes": 18564,
+   "durationSec": 0.68,
+   "source": "Kenney \"RPG Audio\" https://kenney.nl/assets/rpg-audio",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-rpg-audio/Audio/doorClose_1.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-close-2.ogg",
+   "kind": "audio",
+   "role": "door close",
+   "bytes": 16902,
+   "durationSec": 0.6,
+   "source": "Kenney \"RPG Audio\" https://kenney.nl/assets/rpg-audio",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-rpg-audio/Audio/doorClose_4.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-kick-1.ogg",
+   "kind": "audio",
+   "role": "door kick/slam",
+   "bytes": 13534,
+   "durationSec": 0.38,
+   "source": "\"100 CC0 metal and wood SFX\" https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-100-cc0-metal-wood-sfx/wood_slam_01.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-kick-2.ogg",
+   "kind": "audio",
+   "role": "door kick/slam",
+   "bytes": 23991,
+   "durationSec": 0.48,
+   "source": "\"100 CC0 metal and wood SFX\" https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-100-cc0-metal-wood-sfx/wood_slam_02.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-break-1.ogg",
+   "kind": "audio",
+   "role": "door breach (wood breaking)",
+   "bytes": 28031,
+   "durationSec": 0.56,
+   "source": "\"100 CC0 metal and wood SFX\" https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-100-cc0-metal-wood-sfx/wood_breaking_01.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-break-2.ogg",
+   "kind": "audio",
+   "role": "door breach (wood breaking)",
+   "bytes": 24126,
+   "durationSec": 0.57,
+   "source": "\"100 CC0 metal and wood SFX\" https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-100-cc0-metal-wood-sfx/wood_breaking_02.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/doors/door-metal-slam.ogg",
+   "kind": "audio",
+   "role": "metal door slam",
+   "bytes": 24256,
+   "durationSec": 0.57,
+   "source": "\"100 CC0 metal and wood SFX\" https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "license": "CC0 1.0",
+   "author": "rubberduck",
+   "notes": "Original file: oga-100-cc0-metal-wood-sfx/metal_slam_01.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-concrete-1.ogg",
+   "kind": "audio",
+   "role": "footstep on concrete",
+   "bytes": 5808,
+   "durationSec": 0.11,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_concrete_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-concrete-2.ogg",
+   "kind": "audio",
+   "role": "footstep on concrete",
+   "bytes": 6308,
+   "durationSec": 0.11,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_concrete_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-concrete-3.ogg",
+   "kind": "audio",
+   "role": "footstep on concrete",
+   "bytes": 6255,
+   "durationSec": 0.11,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_concrete_002.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-concrete-4.ogg",
+   "kind": "audio",
+   "role": "footstep on concrete",
+   "bytes": 5805,
+   "durationSec": 0.11,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_concrete_003.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-wood-1.ogg",
+   "kind": "audio",
+   "role": "footstep on wood",
+   "bytes": 5949,
+   "durationSec": 0.25,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_wood_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-wood-2.ogg",
+   "kind": "audio",
+   "role": "footstep on wood",
+   "bytes": 5929,
+   "durationSec": 0.25,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_wood_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-wood-3.ogg",
+   "kind": "audio",
+   "role": "footstep on wood",
+   "bytes": 5895,
+   "durationSec": 0.25,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_wood_002.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-carpet-1.ogg",
+   "kind": "audio",
+   "role": "footstep on carpet",
+   "bytes": 6353,
+   "durationSec": 0.14,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_carpet_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-carpet-2.ogg",
+   "kind": "audio",
+   "role": "footstep on carpet",
+   "bytes": 6411,
+   "durationSec": 0.14,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_carpet_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/footsteps/footstep-carpet-3.ogg",
+   "kind": "audio",
+   "role": "footstep on carpet",
+   "bytes": 6411,
+   "durationSec": 0.14,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/footstep_carpet_002.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/body-hit-1.ogg",
+   "kind": "audio",
+   "role": "bullet/body hit (substitute: punch impact)",
+   "bytes": 11617,
+   "durationSec": 0.65,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactPunch_heavy_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/body-hit-2.ogg",
+   "kind": "audio",
+   "role": "bullet/body hit (substitute: punch impact)",
+   "bytes": 10861,
+   "durationSec": 0.54,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactPunch_heavy_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/body-hit-3.ogg",
+   "kind": "audio",
+   "role": "bullet/body hit (substitute: punch impact)",
+   "bytes": 9025,
+   "durationSec": 0.46,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactPunch_heavy_002.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/body-fall.ogg",
+   "kind": "audio",
+   "role": "body drop (substitute: soft heavy impact)",
+   "bytes": 6570,
+   "durationSec": 0.51,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactSoft_heavy_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-metal-1.ogg",
+   "kind": "audio",
+   "role": "bullet impact on metal",
+   "bytes": 6110,
+   "durationSec": 0.17,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactMetal_heavy_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-metal-2.ogg",
+   "kind": "audio",
+   "role": "bullet impact on metal",
+   "bytes": 7279,
+   "durationSec": 0.36,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactMetal_heavy_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-wood-1.ogg",
+   "kind": "audio",
+   "role": "bullet impact on wood",
+   "bytes": 6233,
+   "durationSec": 0.31,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactWood_heavy_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-wood-2.ogg",
+   "kind": "audio",
+   "role": "bullet impact on wood",
+   "bytes": 6239,
+   "durationSec": 0.31,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactWood_heavy_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-glass-1.ogg",
+   "kind": "audio",
+   "role": "bullet impact on glass",
+   "bytes": 7403,
+   "durationSec": 0.24,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactGlass_heavy_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-glass-2.ogg",
+   "kind": "audio",
+   "role": "bullet impact on glass",
+   "bytes": 8946,
+   "durationSec": 0.43,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactGlass_heavy_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-wall-1.ogg",
+   "kind": "audio",
+   "role": "bullet impact on wall (substitute: plate impact)",
+   "bytes": 10921,
+   "durationSec": 0.61,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactPlate_medium_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/bullet-impact-wall-2.ogg",
+   "kind": "audio",
+   "role": "bullet impact on wall (substitute: plate impact)",
+   "bytes": 11491,
+   "durationSec": 0.62,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactPlate_medium_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/shell-casing-1.ogg",
+   "kind": "audio",
+   "role": "shell casing drop (SUBSTITUTE: small tin impact, not a real brass-casing recording)",
+   "bytes": 6509,
+   "durationSec": 0.16,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactTin_medium_000.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/shell-casing-2.ogg",
+   "kind": "audio",
+   "role": "shell casing drop (SUBSTITUTE: small tin impact, not a real brass-casing recording)",
+   "bytes": 6603,
+   "durationSec": 0.17,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactTin_medium_001.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/audio/impacts/shell-casing-3.ogg",
+   "kind": "audio",
+   "role": "shell casing drop (SUBSTITUTE: small tin impact, not a real brass-casing recording)",
+   "bytes": 6156,
+   "durationSec": 0.13,
+   "source": "Kenney \"Impact Sounds\" https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0",
+   "author": "Kenney (kenney.nl)",
+   "notes": "Original file: kenney-impact-sounds/Audio/impactTin_medium_002.ogg. copied unmodified. Not auditioned by ear - chosen by filename/description and duration only."
+  },
+  {
+   "path": "assets/models/ph/metal_office_desk/metal_office_desk_1k.gltf",
+   "kind": "prop",
+   "id": "metal_office_desk",
+   "gltf": "assets/models/ph/metal_office_desk/metal_office_desk_1k.gltf",
+   "category": "desk",
+   "tris": 6898,
+   "size": [
+    2,
+    0.788,
+    0.947
+   ],
+   "bytes": 1606530,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/metal_office_desk",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/WoodenTable_01/WoodenTable_01_1k.gltf",
+   "kind": "prop",
+   "id": "WoodenTable_01",
+   "gltf": "assets/models/ph/WoodenTable_01/WoodenTable_01_1k.gltf",
+   "category": "table",
+   "tris": 952,
+   "size": [
+    1.8,
+    0.549,
+    0.657
+   ],
+   "bytes": 554348,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/WoodenTable_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/Sofa_01/Sofa_01_1k.gltf",
+   "kind": "prop",
+   "id": "Sofa_01",
+   "gltf": "assets/models/ph/Sofa_01/Sofa_01_1k.gltf",
+   "category": "sofa",
+   "tris": 4101,
+   "size": [
+    1.571,
+    0.797,
+    0.658
+   ],
+   "bytes": 517935,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/Sofa_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/sofa_03/sofa_03_1k.gltf",
+   "kind": "prop",
+   "id": "sofa_03",
+   "gltf": "assets/models/ph/sofa_03/sofa_03_1k.gltf",
+   "category": "sofa",
+   "tris": 8004,
+   "size": [
+    2.731,
+    1.118,
+    0.925
+   ],
+   "bytes": 668033,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/sofa_03",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/ArmChair_01/ArmChair_01_1k.gltf",
+   "kind": "prop",
+   "id": "ArmChair_01",
+   "gltf": "assets/models/ph/ArmChair_01/ArmChair_01_1k.gltf",
+   "category": "armchair",
+   "tris": 5626,
+   "size": [
+    0.848,
+    1.065,
+    0.766
+   ],
+   "bytes": 769144,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/ArmChair_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/GothicBed_01/GothicBed_01_1k.gltf",
+   "kind": "prop",
+   "id": "GothicBed_01",
+   "gltf": "assets/models/ph/GothicBed_01/GothicBed_01_1k.gltf",
+   "category": "bed",
+   "tris": 18745,
+   "size": [
+    1.494,
+    1.534,
+    2.04
+   ],
+   "bytes": 1155213,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/GothicBed_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/vintage_day_bed/vintage_day_bed_1k.gltf",
+   "kind": "prop",
+   "id": "vintage_day_bed",
+   "gltf": "assets/models/ph/vintage_day_bed/vintage_day_bed_1k.gltf",
+   "category": "bed",
+   "tris": 2715,
+   "size": [
+    1.973,
+    1.127,
+    0.855
+   ],
+   "bytes": 2425779,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/vintage_day_bed",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/drawer_cabinet/drawer_cabinet_1k.gltf",
+   "kind": "prop",
+   "id": "drawer_cabinet",
+   "gltf": "assets/models/ph/drawer_cabinet/drawer_cabinet_1k.gltf",
+   "category": "cabinet",
+   "tris": 26406,
+   "size": [
+    1.141,
+    1.881,
+    0.488
+   ],
+   "bytes": 1143429,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/drawer_cabinet",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf",
+   "kind": "prop",
+   "id": "vintage_wooden_drawer_01",
+   "gltf": "assets/models/ph/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf",
+   "category": "cabinet",
+   "tris": 5184,
+   "size": [
+    1.715,
+    1.091,
+    1.007
+   ],
+   "bytes": 2087259,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/vintage_wooden_drawer_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/steel_frame_shelves_03/steel_frame_shelves_03_1k.gltf",
+   "kind": "prop",
+   "id": "steel_frame_shelves_03",
+   "gltf": "assets/models/ph/steel_frame_shelves_03/steel_frame_shelves_03_1k.gltf",
+   "category": "shelf",
+   "tris": 8396,
+   "size": [
+    2.351,
+    2.312,
+    0.721
+   ],
+   "bytes": 3563231,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/steel_frame_shelves_03",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+   "kind": "prop",
+   "id": "wooden_bookshelf_worn",
+   "gltf": "assets/models/ph/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+   "category": "shelf",
+   "tris": 10106,
+   "size": [
+    1.374,
+    2.063,
+    0.581
+   ],
+   "bytes": 2777194,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/wooden_bookshelf_worn",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/wooden_crate_02/wooden_crate_02_1k.gltf",
+   "kind": "prop",
+   "id": "wooden_crate_02",
+   "gltf": "assets/models/ph/wooden_crate_02/wooden_crate_02_1k.gltf",
+   "category": "crate",
+   "tris": 5176,
+   "size": [
+    0.529,
+    0.464,
+    1.166
+   ],
+   "bytes": 2236220,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/wooden_crate_02",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/old_military_crate/old_military_crate_1k.gltf",
+   "kind": "prop",
+   "id": "old_military_crate",
+   "gltf": "assets/models/ph/old_military_crate/old_military_crate_1k.gltf",
+   "category": "crate",
+   "tris": 20952,
+   "size": [
+    1.815,
+    0.301,
+    0.976
+   ],
+   "bytes": 2495423,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/old_military_crate",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor. File contains two crates side by side (_a at x=-0.5, _b at x=+0.5, lids ajar); measured size covers both. Use one node group in engine."
+  },
+  {
+   "path": "assets/models/ph/cardboard_box_01/cardboard_box_01_1k.gltf",
+   "kind": "prop",
+   "id": "cardboard_box_01",
+   "gltf": "assets/models/ph/cardboard_box_01/cardboard_box_01_1k.gltf",
+   "category": "box",
+   "tris": 16952,
+   "size": [
+    0.387,
+    0.342,
+    0.516
+   ],
+   "bytes": 2168437,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/cardboard_box_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/Barrel_01/Barrel_01_1k.gltf",
+   "kind": "prop",
+   "id": "Barrel_01",
+   "gltf": "assets/models/ph/Barrel_01/Barrel_01_1k.gltf",
+   "category": "barrel",
+   "tris": 2682,
+   "size": [
+    0.563,
+    0.88,
+    0.563
+   ],
+   "bytes": 692947,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/Barrel_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/barrel_03/barrel_03_1k.gltf",
+   "kind": "prop",
+   "id": "barrel_03",
+   "gltf": "assets/models/ph/barrel_03/barrel_03_1k.gltf",
+   "category": "barrel",
+   "tris": 1473,
+   "size": [
+    0.634,
+    0.93,
+    0.639
+   ],
+   "bytes": 574136,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/barrel_03",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/electric_stove/electric_stove_1k.gltf",
+   "kind": "prop",
+   "id": "electric_stove",
+   "gltf": "assets/models/ph/electric_stove/electric_stove_1k.gltf",
+   "category": "appliance",
+   "tris": 13914,
+   "size": [
+    0.503,
+    0.859,
+    0.648
+   ],
+   "bytes": 2045696,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/electric_stove",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/vintage_microwave/vintage_microwave_1k.gltf",
+   "kind": "prop",
+   "id": "vintage_microwave",
+   "gltf": "assets/models/ph/vintage_microwave/vintage_microwave_1k.gltf",
+   "category": "appliance",
+   "tris": 8120,
+   "size": [
+    1.074,
+    0.526,
+    0.746
+   ],
+   "bytes": 1632959,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/vintage_microwave",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/Television_01/Television_01_1k.gltf",
+   "kind": "prop",
+   "id": "Television_01",
+   "gltf": "assets/models/ph/Television_01/Television_01_1k.gltf",
+   "category": "tv",
+   "tris": 1918,
+   "size": [
+    0.6,
+    0.457,
+    0.471
+   ],
+   "bytes": 531294,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/Television_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/metal_tool_chest/metal_tool_chest_1k.gltf",
+   "kind": "prop",
+   "id": "metal_tool_chest",
+   "gltf": "assets/models/ph/metal_tool_chest/metal_tool_chest_1k.gltf",
+   "category": "locker",
+   "tris": 13360,
+   "size": [
+    0.685,
+    0.652,
+    0.407
+   ],
+   "bytes": 2359343,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/metal_tool_chest",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/ph/metal_trash_can/metal_trash_can_1k.gltf",
+   "kind": "prop",
+   "id": "metal_trash_can",
+   "gltf": "assets/models/ph/metal_trash_can/metal_trash_can_1k.gltf",
+   "category": "trash",
+   "tris": 13960,
+   "size": [
+    1.778,
+    0.906,
+    0.556
+   ],
+   "bytes": 4994983,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/metal_trash_can",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor. File contains two variants side by side (clean at x=+0.5, rust at x=-0.5, each with lid+handles nodes); measured size covers both. Use one node group in engine."
+  },
+  {
+   "path": "assets/models/ph/SchoolChair_01/SchoolChair_01_1k.gltf",
+   "kind": "prop",
+   "id": "SchoolChair_01",
+   "gltf": "assets/models/ph/SchoolChair_01/SchoolChair_01_1k.gltf",
+   "category": "chair",
+   "tris": 5072,
+   "size": [
+    0.566,
+    1.006,
+    0.675
+   ],
+   "bytes": 484723,
+   "license": "CC0",
+   "source": "Poly Haven https://polyhaven.com/a/SchoolChair_01",
+   "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
+  },
+  {
+   "path": "assets/models/characters/soldier.glb",
+   "kind": "character",
+   "role": "ally + enemy (tinted)",
+   "bytes": 2160468,
+   "source": "three.js examples models/gltf/Soldier.glb (Mixamo \"Vanguard\" character + Idle/Walk/Run clips) https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf",
+   "license": "NOT CC0 - Adobe Mixamo character: free to use in games incl. commercial when embedded in the product; standalone redistribution of the asset not allowed",
+   "author": "Adobe Mixamo (via three.js examples)",
+   "forward": "-Z (rotated 180deg in makeChar)"
+  },
+  {
+   "path": "assets/audio/music/menu.ogg",
+   "kind": "music",
+   "name": "menu",
+   "seconds": 76.8,
+   "bytes": 721945,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/tension-0",
+   "author": "Tsorthan Grove",
+   "meanVolumeDb": -15.9,
+   "maxVolumeDb": -1.0,
+   "notes": "\"Tension\" (author: \"Menu music, part of an intro or scene\"), seamless loop version; sample-exact length kept so it loops. re-encoded to OGG Vorbis q3 with ffmpeg. Original: tension_loop.flac. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/tension.ogg",
+   "kind": "music",
+   "name": "tension",
+   "seconds": 64.0,
+   "bytes": 637479,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/eyes-in-the-shadows",
+   "author": "Tsorthan Grove",
+   "meanVolumeDb": -22.5,
+   "maxVolumeDb": -5.5,
+   "notes": "\"Eyes in the Shadows\" (author: \"A short tense or stealthy track\"), seamless loop version. re-encoded to OGG Vorbis q3 with ffmpeg. Original: eyes_in_the_shadows_loop.flac. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/tension-drone.ogg",
+   "kind": "music",
+   "name": "tension-drone",
+   "seconds": 180.0,
+   "bytes": 1577361,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/dark-ambient-drone",
+   "author": "Tsorthan Grove",
+   "meanVolumeDb": -23.1,
+   "maxVolumeDb": -7.9,
+   "notes": "\"Dark Ambient Drone\" - first 185 s folded into a 180 s loop (last 5 s crossfaded into the first 5 s). Alternative for menu or stealth. re-encoded to OGG Vorbis q2 with ffmpeg. Original: dark_ambient_drone_loop.flac. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/combat.ogg",
+   "kind": "music",
+   "name": "combat",
+   "seconds": 114.6,
+   "bytes": 1703504,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/open-warfare",
+   "author": "Ruskerdax",
+   "meanVolumeDb": -16.8,
+   "maxVolumeDb": -1.5,
+   "notes": "\"Open Warfare\" (author: \"Conflict was inevitable. Combat in the open, now.\"). Full track, not a seamless loop (mp3 source). re-encoded to OGG Vorbis q3 with ffmpeg. Original: ruskerdax_-_open_warfare.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/win.ogg",
+   "kind": "music",
+   "name": "win",
+   "seconds": 5.98,
+   "bytes": 84964,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/xkeril/sounds/706753/",
+   "author": "xkeril",
+   "meanVolumeDb": -19.3,
+   "maxVolumeDb": -2.8,
+   "notes": "\"Victory (short sting)\" - bells/piano, bright major. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, gain +6.4 dB (peak-normalised to -3 dBFS). Original: fs_706753_xkeril.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/win-fanfare.ogg",
+   "kind": "music",
+   "name": "win-fanfare",
+   "seconds": 4.7,
+   "bytes": 73812,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Qvantor/sounds/878608/",
+   "author": "Qvantor",
+   "meanVolumeDb": -21.9,
+   "maxVolumeDb": -3.0,
+   "notes": "\"Victory Fanfare\" - synth trumpets + timpani; alternative win stinger. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, gain +3.7 dB (peak-normalised to -3 dBFS). Original: fs_878608_Qvantor.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/fail.ogg",
+   "kind": "music",
+   "name": "fail",
+   "seconds": 4.5,
+   "bytes": 48255,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/harrisonlace/sounds/816376/",
+   "author": "harrisonlace",
+   "meanVolumeDb": -20.8,
+   "maxVolumeDb": -0.3,
+   "notes": "\"DSGNStngr_basic trailer boom impact\" - low cinematic boom, trimmed to 4.5 s with fade-out. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg. Original: fs_816376_harrisonlace.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/music/fail-sting.ogg",
+   "kind": "music",
+   "name": "fail-sting",
+   "seconds": 7.5,
+   "bytes": 88989,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/xkeril/sounds/706754/",
+   "author": "xkeril",
+   "meanVolumeDb": -20.1,
+   "maxVolumeDb": -2.9,
+   "notes": "\"You've been trapped (short sting)\" - descending minor bells/piano; alternative fail stinger. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, gain +9.2 dB (peak-normalised to -3 dBFS). Original: fs_706754_xkeril.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/ambience/room-tone.ogg",
+   "kind": "ambience",
+   "name": "room-tone",
+   "seconds": 30.0,
+   "bytes": 395444,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Kinoton/sounds/393574/",
+   "author": "Kinoton",
+   "meanVolumeDb": -24.6,
+   "maxVolumeDb": -12.0,
+   "notes": "\"Room Tone, Soft Ventilation\" (air-conditioning, ORTF stereo). 32 s folded into a 30 s loop (2 s crossfade). Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, gain +10.5 dB (peak-normalised to -12 dBFS). Original: fs_393574_Kinoton.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/ambience/distant-city.ogg",
+   "kind": "ambience",
+   "name": "distant-city",
+   "seconds": 18.0,
+   "bytes": 150077,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/LewisEmmott5/sounds/732689/",
+   "author": "LewisEmmott5",
+   "meanVolumeDb": -24.2,
+   "maxVolumeDb": -9.0,
+   "notes": "\"City Centre_Distant Sirens\" - night city with distant sirens, 18 s loop (2 s crossfade), mono source. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.8 dB (peak-normalised to -9 dBFS). Original: fs_732689_LewisEmmott5.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/ambience/city-night.ogg",
+   "kind": "ambience",
+   "name": "city-night",
+   "seconds": 20.44,
+   "bytes": 185141,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/rlb1198/sounds/494367/",
+   "author": "rlb1198",
+   "meanVolumeDb": -29.1,
+   "maxVolumeDb": -8.9,
+   "notes": "\"Lonely City Night Ambience\" - quiet night street, starts with a truck passing. Not looped (fade in/out 0.5 s). Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +13.7 dB (peak-normalised to -9 dBFS). Original: fs_494367_rlb1198.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/radio-in.ogg",
+   "kind": "sfx",
+   "name": "radio-in",
+   "seconds": 0.22,
+   "bytes": 5915,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/SEF7/sounds/701314/",
+   "author": "SEF7",
+   "meanVolumeDb": -10.7,
+   "maxVolumeDb": -2.9,
+   "notes": "\"Walkie Talkie button press tone\" (Cobra walkie-talkie) - start of transmission. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +15.9 dB (peak-normalised to -3 dBFS). Original: fs_701314_SEF7.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/radio-out.ogg",
+   "kind": "sfx",
+   "name": "radio-out",
+   "seconds": 1.21,
+   "bytes": 6161,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/JovianSounds/sounds/524205/",
+   "author": "JovianSounds",
+   "meanVolumeDb": -25.8,
+   "maxVolumeDb": -2.9,
+   "notes": "\"Radio Sign Off / Squelch\" - end of transmission. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +1.2 dB (peak-normalised to -3 dBFS). Original: fs_524205_JovianSounds.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/radio-out-2.ogg",
+   "kind": "sfx",
+   "name": "radio-out-2",
+   "seconds": 0.37,
+   "bytes": 7919,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/ReadeOnly/sounds/47646/",
+   "author": "ReadeOnly",
+   "meanVolumeDb": -16.1,
+   "maxVolumeDb": -2.8,
+   "notes": "\"End radio transmission\" - short static burst. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +2.2 dB (peak-normalised to -3 dBFS). Original: fs_47646_ReadeOnly.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/radio-beep.ogg",
+   "kind": "sfx",
+   "name": "radio-beep",
+   "seconds": 0.65,
+   "bytes": 6455,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/bruce965/sounds/321906/",
+   "author": "bruce965",
+   "meanVolumeDb": -15.2,
+   "maxVolumeDb": -2.8,
+   "notes": "\"Walkie Talkie - Roger Beep\" - synthesized roger beep + transmission cut. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -1.0 dB (peak-normalised to -3 dBFS). Original: fs_321906_bruce965.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/radio-static.ogg",
+   "kind": "sfx",
+   "name": "radio-static",
+   "seconds": 3.9,
+   "bytes": 39318,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/SEF7/sounds/701330/",
+   "author": "SEF7",
+   "meanVolumeDb": -37.0,
+   "maxVolumeDb": -11.6,
+   "notes": "\"Walkie Talkie radio static\" - 3.9 s static bed to layer under voice lines. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +13.5 dB (peak-normalised to -12 dBFS). Original: fs_701330_SEF7.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/bullet-whiz-1.ogg",
+   "kind": "sfx",
+   "name": "bullet-whiz-1",
+   "seconds": 0.75,
+   "bytes": 9996,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Daleonfire/sounds/505238/",
+   "author": "Daleonfire",
+   "meanVolumeDb": -19.0,
+   "maxVolumeDb": 0.0,
+   "notes": "\"Whizzby\" (synth), leading/trailing silence trimmed. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_505238_Daleonfire.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/bullet-whiz-2.ogg",
+   "kind": "sfx",
+   "name": "bullet-whiz-2",
+   "seconds": 1.31,
+   "bytes": 13974,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/modusmogulus/sounds/789222/",
+   "author": "modusmogulus",
+   "meanVolumeDb": -25.3,
+   "maxVolumeDb": -0.8,
+   "notes": "\"Fly-by whiz SFX (subsonic)\" (recorded whip). Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_789222_modusmogulus.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ricochet-1.ogg",
+   "kind": "sfx",
+   "name": "ricochet-1",
+   "seconds": 0.5,
+   "bytes": 8261,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/aust_paul/sounds/30932/",
+   "author": "aust_paul",
+   "meanVolumeDb": -30.4,
+   "maxVolumeDb": -2.6,
+   "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 0s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -0.7 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ricochet-2.ogg",
+   "kind": "sfx",
+   "name": "ricochet-2",
+   "seconds": 0.65,
+   "bytes": 9634,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/aust_paul/sounds/30932/",
+   "author": "aust_paul",
+   "meanVolumeDb": -26.8,
+   "maxVolumeDb": -2.7,
+   "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 0.95s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +3.7 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ricochet-3.ogg",
+   "kind": "sfx",
+   "name": "ricochet-3",
+   "seconds": 0.76,
+   "bytes": 10416,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/aust_paul/sounds/30932/",
+   "author": "aust_paul",
+   "meanVolumeDb": -29.8,
+   "maxVolumeDb": -3.5,
+   "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 1.6s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -0.9 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/handcuff-click.ogg",
+   "kind": "sfx",
+   "name": "handcuff-click",
+   "seconds": 0.28,
+   "bytes": 7325,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/deoking/sounds/411696/",
+   "author": "deoking",
+   "meanVolumeDb": -24.0,
+   "maxVolumeDb": -2.8,
+   "notes": "\"Cuffing.wav\" - handcuff ratchet click. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +1.0 dB (peak-normalised to -3 dBFS). Original: fs_411696_deoking.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/handcuff-ratchet.ogg",
+   "kind": "sfx",
+   "name": "handcuff-ratchet",
+   "seconds": 0.63,
+   "bytes": 10499,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Nomadyag/sounds/193058/",
+   "author": "Nomadyag",
+   "meanVolumeDb": -27.3,
+   "maxVolumeDb": -3.1,
+   "notes": "\"ratchet.wav\" - generic metal ratchet, usable as cuff tightening. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -2.5 dB (peak-normalised to -3 dBFS). Original: fs_193058_Nomadyag.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/zip-tie.ogg",
+   "kind": "sfx",
+   "name": "zip-tie",
+   "seconds": 0.99,
+   "bytes": 14846,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/joliestarr/sounds/827501/",
+   "author": "joliestarr",
+   "meanVolumeDb": -30.4,
+   "maxVolumeDb": -3.2,
+   "notes": "\"ziptie\" - zip tie being pulled tight. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +2.4 dB (peak-normalised to -3 dBFS). Original: fs_827501_joliestarr.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ear-ring.ogg",
+   "kind": "sfx",
+   "name": "ear-ring",
+   "seconds": 5.0,
+   "bytes": 29382,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/dbdarby/sounds/365956/",
+   "author": "dbdarby",
+   "meanVolumeDb": -19.6,
+   "maxVolumeDb": -5.9,
+   "notes": "\"Ear Ringing (After explosion)\" - flashbang tinnitus tone; leading 3.3 s near-silence removed, fade-out. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +15.3 dB (peak-normalised to -6 dBFS). Original: fs_365956_dbdarby.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/door-creak-1.ogg",
+   "kind": "sfx",
+   "name": "door-creak-1",
+   "seconds": 0.96,
+   "bytes": 12810,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/JarredGibb/sounds/219499/",
+   "author": "JarredGibb",
+   "meanVolumeDb": -27.3,
+   "maxVolumeDb": -3.4,
+   "notes": "\"Door - Creak.wav\". Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono. Original: fs_219499_JarredGibb.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/door-creak-2.ogg",
+   "kind": "sfx",
+   "name": "door-creak-2",
+   "seconds": 3.68,
+   "bytes": 34274,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Ryding/sounds/125957/",
+   "author": "Ryding",
+   "meanVolumeDb": -18.5,
+   "maxVolumeDb": -1.0,
+   "notes": "\"Opening a creaking door\" - wooden door, 3.7 s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_125957_Ryding.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/body-fall-wood.ogg",
+   "kind": "sfx",
+   "name": "body-fall-wood",
+   "seconds": 0.39,
+   "bytes": 7956,
+   "license": "CC0 1.0",
+   "source": "https://freesound.org/people/Breviceps/sounds/447922/",
+   "author": "Breviceps",
+   "meanVolumeDb": -18.0,
+   "maxVolumeDb": -0.0,
+   "notes": "\"Thud / Falling on wooden floor\" - extra body-fall variant (impacts/body-fall.ogg already exists). Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_447922_Breviceps.mp3. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/heartbeat.ogg",
+   "kind": "sfx",
+   "name": "heartbeat",
+   "seconds": 1.8,
+   "bytes": 6721,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/heartbeat-sounds",
+   "author": "bart",
+   "meanVolumeDb": -20.5,
+   "maxVolumeDb": -3.2,
+   "notes": "\"Heartbeat sounds\" - heartbeat_slow, one lub-dub, loops at 1.8 s (author: looping, made from scratch in FL Studio). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +7.4 dB (peak-normalised to -3 dBFS). Original: heartbeat_slow_0.wav. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/heartbeat-fast.ogg",
+   "kind": "sfx",
+   "name": "heartbeat-fast",
+   "seconds": 1.13,
+   "bytes": 6447,
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/heartbeat-sounds",
+   "author": "bart",
+   "meanVolumeDb": -18.1,
+   "maxVolumeDb": -2.9,
+   "notes": "\"Heartbeat sounds\" - heartbeat_fast, loops at 1.125 s. re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +7.7 dB (peak-normalised to -3 dBFS). Original: heartbeat_fast_0.wav. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ui-click.ogg",
+   "kind": "sfx",
+   "name": "ui-click",
+   "seconds": 0.1,
+   "bytes": 4876,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "author": "Kenney Vleugels (kenney.nl)",
+   "meanVolumeDb": -26.4,
+   "maxVolumeDb": -1.4,
+   "notes": "Kenney \"Interface Sounds\" pack (License.txt in pack: CC0). copied unmodified. Original: click_001.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ui-confirm.ogg",
+   "kind": "sfx",
+   "name": "ui-confirm",
+   "seconds": 0.29,
+   "bytes": 8968,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "author": "Kenney Vleugels (kenney.nl)",
+   "meanVolumeDb": -11.3,
+   "maxVolumeDb": -0.9,
+   "notes": "Kenney \"Interface Sounds\" pack (License.txt in pack: CC0). copied unmodified. Original: confirmation_001.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ui-back.ogg",
+   "kind": "sfx",
+   "name": "ui-back",
+   "seconds": 0.06,
+   "bytes": 6997,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "author": "Kenney Vleugels (kenney.nl)",
+   "meanVolumeDb": -21.2,
+   "maxVolumeDb": -1.0,
+   "notes": "Kenney \"Interface Sounds\" pack (License.txt in pack: CC0). copied unmodified. Original: back_001.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ui-error.ogg",
+   "kind": "sfx",
+   "name": "ui-error",
+   "seconds": 0.1,
+   "bytes": 6393,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "author": "Kenney Vleugels (kenney.nl)",
+   "meanVolumeDb": -16.4,
+   "maxVolumeDb": -1.3,
+   "notes": "Kenney \"Interface Sounds\" pack (License.txt in pack: CC0). copied unmodified. Original: error_004.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/sfx/ui-hover.ogg",
+   "kind": "sfx",
+   "name": "ui-hover",
+   "seconds": 0.04,
+   "bytes": 5468,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/interface-sounds",
+   "author": "Kenney Vleugels (kenney.nl)",
+   "meanVolumeDb": -17.3,
+   "maxVolumeDb": -1.1,
+   "notes": "Kenney \"Interface Sounds\" pack (License.txt in pack: CC0). copied unmodified. Original: select_001.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/reloading.ogg",
+   "kind": "voice",
+   "name": "reloading",
+   "seconds": 0.92,
+   "bytes": 8972,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.7,
+   "maxVolumeDb": -1.2,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Reloading!\". copied unmodified. Original: war_reloading.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/get-down.ogg",
+   "kind": "voice",
+   "name": "get-down",
+   "seconds": 0.85,
+   "bytes": 8754,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.9,
+   "maxVolumeDb": -0.7,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Get down!\". copied unmodified. Original: war_get_down.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/go-go-go.ogg",
+   "kind": "voice",
+   "name": "go-go-go",
+   "seconds": 0.98,
+   "bytes": 9655,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -12.9,
+   "maxVolumeDb": -0.6,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Go go go!\". copied unmodified. Original: war_go_go_go.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/target-engaged.ogg",
+   "kind": "voice",
+   "name": "target-engaged",
+   "seconds": 1.12,
+   "bytes": 10485,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -18.0,
+   "maxVolumeDb": -1.5,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Target engaged\". copied unmodified. Original: war_target_engaged.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/target-destroyed.ogg",
+   "kind": "voice",
+   "name": "target-destroyed",
+   "seconds": 1.34,
+   "bytes": 11668,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -16.0,
+   "maxVolumeDb": -1.0,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Target destroyed\". copied unmodified. Original: war_target_destroyed.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/medic.ogg",
+   "kind": "voice",
+   "name": "medic",
+   "seconds": 0.67,
+   "bytes": 7620,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -15.0,
+   "maxVolumeDb": -0.2,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Medic!\". copied unmodified. Original: war_medic.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/fire-in-the-hole.ogg",
+   "kind": "voice",
+   "name": "fire-in-the-hole",
+   "seconds": 1.38,
+   "bytes": 11582,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -11.4,
+   "maxVolumeDb": -0.8,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Fire in the hole!\". copied unmodified. Original: war_fire_in_the_hole.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/cover-me.ogg",
+   "kind": "voice",
+   "name": "cover-me",
+   "seconds": 0.61,
+   "bytes": 7230,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -16.7,
+   "maxVolumeDb": -1.1,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Cover me!\". copied unmodified. Original: war_cover_me.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/look-out.ogg",
+   "kind": "voice",
+   "name": "look-out",
+   "seconds": 0.61,
+   "bytes": 7251,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -15.3,
+   "maxVolumeDb": -0.7,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Look out!\". copied unmodified. Original: war_look_out.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/call-for-backup.ogg",
+   "kind": "voice",
+   "name": "call-for-backup",
+   "seconds": 1.03,
+   "bytes": 9860,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.1,
+   "maxVolumeDb": -0.8,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Call for backup!\". copied unmodified. Original: war_call_for_backup.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/suppressing-fire.ogg",
+   "kind": "voice",
+   "name": "suppressing-fire",
+   "seconds": 1.24,
+   "bytes": 10924,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.9,
+   "maxVolumeDb": -0.7,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Suppressing fire!\". copied unmodified. Original: war_suppressing_fire.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/watch-my-back.ogg",
+   "kind": "voice",
+   "name": "watch-my-back",
+   "seconds": 0.96,
+   "bytes": 9132,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.8,
+   "maxVolumeDb": -0.9,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Watch my back!\". copied unmodified. Original: war_watch_my_back.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/hold.ogg",
+   "kind": "voice",
+   "name": "hold",
+   "seconds": 0.7,
+   "bytes": 7245,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -13.5,
+   "maxVolumeDb": -0.8,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Hold!\". copied unmodified. Original: hold.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/go.ogg",
+   "kind": "voice",
+   "name": "go",
+   "seconds": 0.65,
+   "bytes": 7537,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -14.3,
+   "maxVolumeDb": -0.7,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Go!\". copied unmodified. Original: go.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/ready.ogg",
+   "kind": "voice",
+   "name": "ready",
+   "seconds": 0.69,
+   "bytes": 7644,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -16.5,
+   "maxVolumeDb": -1.9,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Ready\". copied unmodified. Original: ready.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/mission-completed.ogg",
+   "kind": "voice",
+   "name": "mission-completed",
+   "seconds": 1.26,
+   "bytes": 11493,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -15.4,
+   "maxVolumeDb": -1.2,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Mission completed\". copied unmodified. Original: mission_completed.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/mission-failed.ogg",
+   "kind": "voice",
+   "name": "mission-failed",
+   "seconds": 1.11,
+   "bytes": 10178,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -16.5,
+   "maxVolumeDb": -1.0,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Mission failed\". copied unmodified. Original: mission_failed.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/audio/voice/objective-achieved.ogg",
+   "kind": "voice",
+   "name": "objective-achieved",
+   "seconds": 1.42,
+   "bytes": 12594,
+   "license": "CC0 1.0",
+   "source": "https://kenney.nl/assets/voiceover-pack",
+   "author": "Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith",
+   "meanVolumeDb": -18.5,
+   "maxVolumeDb": -0.5,
+   "notes": "Kenney \"Voiceover Pack\" male voice (License.txt in pack: CC0). Line (from filename): \"Objective achieved\". copied unmodified. Original: objective_achieved.ogg. Not auditioned by ear - chosen by title/description/measurements."
+  },
+  {
+   "path": "assets/models/v2/guns/m4_ar15.glb",
+   "kind": "gun",
+   "name": "AR-15/M4 carbine (ACOG)",
+   "tris": 30394,
+   "size": [
+    0.86,
+    0.3501,
+    0.0863
+   ],
+   "bboxMin": [
+    -0.2838,
+    -0.1331,
+    -0.0431
+   ],
+   "bboxMax": [
+    0.5762,
+    0.2171,
+    0.0431
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.5689,
+    0.1072,
+    -0.0034
+   ],
+   "textured": true,
+   "textures": {
+    "base": 5,
+    "normal": 4,
+    "mr": 5
+   },
+   "materials": 5,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 2496872,
+   "license": "CC-BY 4.0",
+   "author": "SpatialNeglect (Sketchfab @jeandiz)",
+   "source": "https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798",
+   "sourceTitle": "AR-15 style rifle",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/hk416.glb",
+   "kind": "gun",
+   "name": "HK416 A7",
+   "tris": 24900,
+   "size": [
+    0.85,
+    0.2479,
+    0.0737
+   ],
+   "bboxMin": [
+    -0.2635,
+    -0.0694,
+    -0.0368
+   ],
+   "bboxMax": [
+    0.5865,
+    0.1785,
+    0.0368
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.5793,
+    0.1089,
+    -0.0
+   ],
+   "textured": true,
+   "textures": {
+    "base": 2,
+    "normal": 2,
+    "mr": 2
+   },
+   "materials": 2,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 1834464,
+   "license": "CC-BY 4.0",
+   "author": "r4m (Sketchfab @r4m)",
+   "source": "https://sketchfab.com/3d-models/hk-416-a7-free-download-a16768f0ffa24737a4fe324a411cfbd9",
+   "sourceTitle": "HK 416 A7 (free download)",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+  },
+  {
+   "path": "assets/models/v2/guns/mp7.glb",
+   "kind": "gun",
+   "name": "MP7 PDW (stock extended)",
+   "tris": 22610,
+   "size": [
+    0.64,
+    0.3276,
+    0.0546
+   ],
+   "bboxMin": [
+    -0.352,
+    -0.1638,
+    -0.0273
+   ],
+   "bboxMax": [
+    0.288,
+    0.1638,
+    0.0273
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.283,
+    0.0651,
+    0.0059
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 1017436,
+   "license": "CC-BY 4.0",
+   "author": "Siedh (Sketchfab @Siedh)",
+   "source": "https://sketchfab.com/3d-models/mp7-d64bdb37ae224897917f6ad65a35a562",
+   "sourceTitle": "MP7",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/pistol_9mm.glb",
+   "kind": "gun",
+   "name": "Glock-style 9mm pistol",
+   "tris": 4707,
+   "size": [
+    0.204,
+    0.1342,
+    0.0284
+   ],
+   "bboxMin": [
+    -0.0449,
+    -0.0403,
+    -0.0142
+   ],
+   "bboxMax": [
+    0.1591,
+    0.0939,
+    0.0142
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.1572,
+    0.0691,
+    -0.0002
+   ],
+   "textured": true,
+   "textures": {
+    "base": 2,
+    "normal": 2,
+    "mr": 2
+   },
+   "materials": 2,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 765252,
+   "license": "CC-BY 4.0",
+   "author": "TORI106 (Sketchfab @TORI106)",
+   "source": "https://sketchfab.com/3d-models/9mm-pistol-43bc09f5aace4346a8a2b6e1580fc03f",
+   "sourceTitle": "9mm Pistol",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/pistol_usp.glb",
+   "kind": "gun",
+   "name": "H&K USP pistol",
+   "tris": 7266,
+   "size": [
+    0.194,
+    0.1491,
+    0.0312
+   ],
+   "bboxMin": [
+    -0.0388,
+    -0.0447,
+    -0.0156
+   ],
+   "bboxMax": [
+    0.1552,
+    0.1044,
+    0.0156
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.154,
+    0.0776,
+    0.0016
+   ],
+   "textured": true,
+   "textures": {
+    "base": 3,
+    "normal": 3,
+    "mr": 3
+   },
+   "materials": 3,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 603920,
+   "license": "CC-BY 4.0",
+   "author": "Urpo (Sketchfab @Urpo)",
+   "source": "https://sketchfab.com/3d-models/heckler-koch-usp-pistol-972e3643000246e8959a6df509557bcc",
+   "sourceTitle": "Heckler & Koch USP Pistol",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/ak47.glb",
+   "kind": "gun",
+   "name": "AK-47 (wood)",
+   "tris": 9152,
+   "size": [
+    0.88,
+    0.2646,
+    0.0576
+   ],
+   "bboxMin": [
+    -0.2816,
+    -0.1111,
+    -0.0288
+   ],
+   "bboxMax": [
+    0.5984,
+    0.1535,
+    0.0288
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.589,
+    0.1113,
+    -0.0087
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 622128,
+   "license": "CC-BY 4.0",
+   "author": "Billy Jackman (Sketchfab @billyjackman3d)",
+   "source": "https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f",
+   "sourceTitle": "AK-47  - Game Ready Assault Rifle Weapon",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/ak47_worn.glb",
+   "kind": "gun",
+   "name": "AK-47 worn, no dust cover",
+   "tris": 12502,
+   "size": [
+    0.88,
+    0.3137,
+    0.0678
+   ],
+   "bboxMin": [
+    -0.2464,
+    -0.1412,
+    -0.0339
+   ],
+   "bboxMax": [
+    0.6336,
+    0.1725,
+    0.0339
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.6286,
+    0.1179,
+    -0.0183
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 1167692,
+   "license": "CC-BY 4.0",
+   "author": "SpatialNeglect (Sketchfab @jeandiz)",
+   "source": "https://sketchfab.com/3d-models/ak-47-df389a54bb964955b0ede4cb8e66cfaa",
+   "sourceTitle": "AK-47",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/uzi.glb",
+   "kind": "gun",
+   "name": "Uzi (stock folded)",
+   "tris": 3525,
+   "size": [
+    0.47,
+    0.2288,
+    0.0564
+   ],
+   "bboxMin": [
+    -0.1739,
+    -0.0915,
+    -0.0282
+   ],
+   "bboxMax": [
+    0.2961,
+    0.1373,
+    0.0282
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.2961,
+    0.0805,
+    0.0001
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 343556,
+   "license": "CC-BY 4.0",
+   "author": "creationwasteland (Sketchfab @creationwasteland)",
+   "source": "https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f",
+   "sourceTitle": "UZI",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_m4a1_flat.glb",
+   "kind": "gun",
+   "name": "M4A1 (flat-colour alt)",
+   "tris": 10676,
+   "size": [
+    0.84,
+    0.2246,
+    0.0848
+   ],
+   "bboxMin": [
+    -0.2352,
+    -0.0674,
+    -0.0424
+   ],
+   "bboxMax": [
+    0.6048,
+    0.1572,
+    0.0424
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.601,
+    0.0935,
+    -0.0085
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 11,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 1007616,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b",
+   "sourceTitle": "Low-Poly M4a1",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_hk416_flat.glb",
+   "kind": "gun",
+   "name": "HK416 (flat-colour alt)",
+   "tris": 9252,
+   "size": [
+    0.8,
+    0.2629,
+    0.0642
+   ],
+   "bboxMin": [
+    -0.232,
+    -0.0789,
+    -0.0321
+   ],
+   "bboxMax": [
+    0.568,
+    0.184,
+    0.0321
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.5639,
+    0.1155,
+    -0.0057
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 12,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 897172,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-hk416-059e968f6f764357880807c62c117ab7",
+   "sourceTitle": "Low-Poly HK416",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_mp7_flat.glb",
+   "kind": "gun",
+   "name": "MP7 (flat-colour alt)",
+   "tris": 6944,
+   "size": [
+    0.64,
+    0.2949,
+    0.0486
+   ],
+   "bboxMin": [
+    -0.3584,
+    -0.1475,
+    -0.0243
+   ],
+   "bboxMax": [
+    0.2816,
+    0.1475,
+    0.0243
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.2748,
+    0.0624,
+    -0.0008
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 11,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 513724,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-hk-mp7-0ebd1e2b7a60408cb3b587b4807635ab",
+   "sourceTitle": "Low-Poly HK MP7",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_glock17_flat.glb",
+   "kind": "gun",
+   "name": "Glock 17 (flat-colour alt)",
+   "tris": 2317,
+   "size": [
+    0.204,
+    0.1412,
+    0.031
+   ],
+   "bboxMin": [
+    -0.0408,
+    -0.0423,
+    -0.0155
+   ],
+   "bboxMax": [
+    0.1632,
+    0.0988,
+    0.0155
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.1614,
+    0.0706,
+    0.0009
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 11,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 111008,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff",
+   "sourceTitle": "Low-Poly G17",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_mossberg590_flat.glb",
+   "kind": "gun",
+   "name": "Mossberg 590 pump shotgun (flat-colour alt)",
+   "tris": 2248,
+   "size": [
+    1.0,
+    0.1976,
+    0.0428
+   ],
+   "bboxMin": [
+    -0.24,
+    -0.1087,
+    -0.0214
+   ],
+   "bboxMax": [
+    0.76,
+    0.0889,
+    0.0214
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.7522,
+    0.0564,
+    -0.0001
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 7,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 228416,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-mossberg-590-c0551a6b841145f7a8e59e9304728f1f",
+   "sourceTitle": "Low-Poly Mossberg 590",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_uzi_flat.glb",
+   "kind": "gun",
+   "name": "IMI Uzi (flat-colour alt)",
+   "tris": 5245,
+   "size": [
+    0.47,
+    0.2322,
+    0.0484
+   ],
+   "bboxMin": [
+    -0.141,
+    -0.1045,
+    -0.0242
+   ],
+   "bboxMax": [
+    0.329,
+    0.1277,
+    0.0242
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.329,
+    0.0708,
+    0.0
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 13,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 464940,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-imi-uzi-d9f0070b3c924caf8fe47e41881389f0",
+   "sourceTitle": "Low-Poly IMI Uzi",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/alt_mp5_flat.glb",
+   "kind": "gun",
+   "name": "HK MP5 (flat-colour alt)",
+   "tris": 5253,
+   "size": [
+    0.68,
+    0.2682,
+    0.0604
+   ],
+   "bboxMin": [
+    -0.2584,
+    -0.0858,
+    -0.0302
+   ],
+   "bboxMax": [
+    0.4216,
+    0.1824,
+    0.0302
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.4216,
+    0.1184,
+    0.0019
+   ],
+   "textured": false,
+   "textures": {
+    "base": 0,
+    "normal": 0,
+    "mr": 0
+   },
+   "materials": 9,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 252480,
+   "license": "CC-BY 4.0",
+   "author": "TastyTony (Sketchfab @TastyTony)",
+   "source": "https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652",
+   "sourceTitle": "Low-Poly HK MP5",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/guns/shotgun_870.glb",
+   "kind": "gun",
+   "name": "Remington 870 Police Magnum (pistol-grip stock)",
+   "tris": 15816,
+   "size": [
+    1.0,
+    0.186,
+    0.0442
+   ],
+   "bboxMin": [
+    -0.33,
+    -0.0558,
+    -0.0221
+   ],
+   "bboxMax": [
+    0.67,
+    0.1302,
+    0.0221
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.6582,
+    0.1098,
+    0.0
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 683816,
+   "license": "CC-BY 4.0",
+   "author": "8sianDude (Sketchfab @haoliu95)",
+   "source": "https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb",
+   "sourceTitle": "Remington 870 Police Magnum 12 Gauge Shotgun",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+  },
+  {
+   "path": "assets/models/v2/guns/shotgun_870_b.glb",
+   "kind": "gun",
+   "name": "Remington 870 (classic synthetic stock)",
+   "tris": 6202,
+   "size": [
+    1.0,
+    0.204,
+    0.0435
+   ],
+   "bboxMin": [
+    -0.27,
+    -0.102,
+    -0.0217
+   ],
+   "bboxMax": [
+    0.73,
+    0.102,
+    0.0217
+   ],
+   "lengthAxis": "X (barrel points +X, up +Y, metres)",
+   "origin": "approx. pistol grip / firing-hand position",
+   "muzzle": [
+    0.719,
+    0.0801,
+    0.0009
+   ],
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": false,
+   "boneNaming": null,
+   "animations": [],
+   "bytes": 483496,
+   "license": "CC-BY 4.0",
+   "author": "Andrei Milin (Sketchfab @milinam2002)",
+   "source": "https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b",
+   "sourceTitle": "Remington 870 Shotgun",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+  },
+  {
+   "path": "assets/models/v2/chars/operator_swat.glb",
+   "kind": "operator",
+   "name": "SWAT operator (helmet, NVG, plate carrier, black)",
+   "tris": 30348,
+   "size": [
+    0.8022,
+    1.8599,
+    0.5181
+   ],
+   "lengthAxis": null,
+   "forward": "+Z",
+   "up": "+Y",
+   "unitScale": "metres, height 1.86, feet at y=0",
+   "textured": true,
+   "textures": {
+    "base": 11,
+    "normal": 10,
+    "mr": 9
+   },
+   "materials": 11,
+   "rigged": true,
+   "joints": 66,
+   "boneNaming": "mixamo",
+   "bones": {
+    "hips": "mixamorig:Hips",
+    "spine": "mixamorig:Spine/Spine1/Spine2",
+    "head": "mixamorig:Head",
+    "upperArm": "mixamorig:LeftArm|RightArm",
+    "forearm": "mixamorig:LeftForeArm|RightForeArm",
+    "hand": "mixamorig:LeftHand|RightHand",
+    "thigh": "mixamorig:LeftUpLeg|RightUpLeg",
+    "shin": "mixamorig:LeftLeg|RightLeg",
+    "note": "three.js sanitises node names: use getObjectByName(\"mixamorigRightHand\")"
+   },
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+   "bytes": 3710184,
+   "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+   "author": "SpatialNeglect (Sketchfab @jeandiz)",
+   "source": "https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab",
+   "sourceTitle": "S.W.A.T. Operator",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "held weapon removed; meshes joined; decimated to 60%; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted",
+   "attributionNote": "Per the author's description the original is a kitbash using clothing/tactical pieces shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess, and held an \"M4 carabine\" by bobeer (CC-BY) which was REMOVED here."
+  },
+  {
+   "path": "assets/models/v2/chars/enemy_fsb.glb",
+   "kind": "enemy",
+   "name": "Camo special-forces soldier (helmet, vest) - enemy faction or 2nd operator",
+   "tris": 30400,
+   "size": [
+    0.8022,
+    1.8592,
+    0.5181
+   ],
+   "lengthAxis": null,
+   "forward": "+Z",
+   "up": "+Y",
+   "unitScale": "metres, height 1.86, feet at y=0",
+   "textured": true,
+   "textures": {
+    "base": 11,
+    "normal": 10,
+    "mr": 9
+   },
+   "materials": 11,
+   "rigged": true,
+   "joints": 66,
+   "boneNaming": "mixamo",
+   "bones": {
+    "hips": "mixamorig:Hips",
+    "spine": "mixamorig:Spine/Spine1/Spine2",
+    "head": "mixamorig:Head",
+    "upperArm": "mixamorig:LeftArm|RightArm",
+    "forearm": "mixamorig:LeftForeArm|RightForeArm",
+    "hand": "mixamorig:LeftHand|RightHand",
+    "thigh": "mixamorig:LeftUpLeg|RightUpLeg",
+    "shin": "mixamorig:LeftLeg|RightLeg",
+    "note": "three.js sanitises node names: use getObjectByName(\"mixamorigRightHand\")"
+   },
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+   "bytes": 4108740,
+   "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+   "author": "SpatialNeglect (Sketchfab @jeandiz)",
+   "source": "https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049",
+   "sourceTitle": "FSB Operator",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "held weapon removed; meshes joined; decimated to 50%; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted",
+   "attributionNote": "Per the author's description the original is a kitbash using clothing pieces shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess, and held an AKS-74u by N-GONE which was REMOVED here. FSB patches are still on chest/right arm textures."
+  },
+  {
+   "path": "assets/models/v2/chars/enemy_thug.glb",
+   "kind": "enemy",
+   "name": "Balaclava thug / militant (black sweater)",
+   "tris": 7031,
+   "size": [
+    1.3226,
+    1.8,
+    0.4135
+   ],
+   "lengthAxis": null,
+   "forward": "+Z",
+   "up": "+Y",
+   "unitScale": "metres, height 1.80, feet at y=0",
+   "textured": true,
+   "textures": {
+    "base": 2,
+    "normal": 2,
+    "mr": 2
+   },
+   "materials": 2,
+   "rigged": true,
+   "joints": 69,
+   "boneNaming": "other",
+   "bones": {
+    "hips": "hips",
+    "spine": "spine/chest",
+    "head": "head",
+    "upperArm": "L_arm|R_arm",
+    "forearm": "L_elbow|R_elbow",
+    "hand": "L_wrist|R_wrist",
+    "thigh": "L_leg|R_leg",
+    "shin": "L_knee|R_knee"
+   },
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+   "bytes": 1562052,
+   "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+   "author": "DJMaesen (Sketchfab @bumstrum)",
+   "source": "https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb",
+   "sourceTitle": "Enemy1",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "held weapon removed; meshes joined; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted"
+  },
+  {
+   "path": "assets/models/v2/chars/civilian_suit.glb",
+   "kind": "civilian",
+   "name": "Civilian man in grey suit",
+   "tris": 4574,
+   "size": [
+    1.6144,
+    1.8,
+    0.444
+   ],
+   "lengthAxis": null,
+   "forward": "+Z",
+   "up": "+Y",
+   "unitScale": "metres, height 1.80, feet at y=0",
+   "textured": true,
+   "textures": {
+    "base": 1,
+    "normal": 1,
+    "mr": 1
+   },
+   "materials": 1,
+   "rigged": true,
+   "joints": 72,
+   "boneNaming": "other",
+   "bones": {
+    "hips": "Hips",
+    "spine": "Spine/Spine 1/Chest",
+    "head": "Head",
+    "upperArm": "Upper_Arm_L|Upper_Arm_R",
+    "forearm": "Lower_Arm_L|Lower_Arm_R",
+    "hand": "Hand_L|Hand_R",
+    "thigh": "Upper_Leg_L|Upper_Leg_R",
+    "shin": "Lower_Leg_L|Lower_Leg_R",
+    "note": "three.js sanitises \"Spine 1\" to \"Spine_1\""
+   },
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Gun_Shoot",
+    "CharacterArmature|HitRecieve",
+    "CharacterArmature|HitRecieve_2",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Idle_Gun_Pointing",
+    "CharacterArmature|Idle_Gun_Shoot",
+    "CharacterArmature|Idle_Neutral",
+    "CharacterArmature|Interact",
+    "CharacterArmature|Kick_Left",
+    "CharacterArmature|Kick_Right",
+    "CharacterArmature|Punch_Left",
+    "CharacterArmature|Punch_Right",
+    "CharacterArmature|Roll",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Back",
+    "CharacterArmature|Run_Left",
+    "CharacterArmature|Run_Right",
+    "CharacterArmature|Run_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave"
+   ],
+   "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+   "bytes": 1407420,
+   "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+   "author": "manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira)",
+   "source": "https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd",
+   "sourceTitle": "Business Man - Low Polygon game character",
+   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+   "modified": "held weapon removed; meshes joined; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted"
+  }
+ ]
+}
