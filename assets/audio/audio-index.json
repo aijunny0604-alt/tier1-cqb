@@ -995,5 +995,55 @@
   "source": "https://opengameart.org/content/handgun-reload-sound-effect",
   "author": "zer0_sol",
   "notes": "녹음 샘플(합성음 대체용). 무음 제거·음량 정규화 후 OGG 재인코딩."
+ },
+ {
+  "name": "bimpact-1",
+  "path": "assets/audio/sfx/bimpact-1.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-2",
+  "path": "assets/audio/sfx/bimpact-2.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-3",
+  "path": "assets/audio/sfx/bimpact-3.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-4",
+  "path": "assets/audio/sfx/bimpact-4.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-5",
+  "path": "assets/audio/sfx/bimpact-5.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-6",
+  "path": "assets/audio/sfx/bimpact-6.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-7",
+  "path": "assets/audio/sfx/bimpact-7.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bimpact-8",
+  "path": "assets/audio/sfx/bimpact-8.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bcrack-1",
+  "path": "assets/audio/sfx/bcrack-1.ogg",
+  "kind": "sfx"
+ },
+ {
+  "name": "bcrack-2",
+  "path": "assets/audio/sfx/bcrack-2.ogg",
+  "kind": "sfx"
  }
 ]
