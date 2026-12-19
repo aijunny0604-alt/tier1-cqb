@@ -22,9 +22,9 @@ const camT = new THREE.Vector3();
 let camDist = 1, L = null;
 
 export function init(canvas) {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   camera = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
   const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
@@ -45,7 +45,7 @@ export function init(canvas) {
   hud.onCmd = (c) => { if (S && S.state === 'play' && !S.paused) doorCmd(c); };
   hud.onPause = (a) => { if (!S) return; const s = S; if (a === 'resume') setPause(false); else if (a === 'restart') { hud.pause(false); startMission(s.mission, s.save, s.onEnd, s.onAbort); } else if (a === 'abort') { hud.pause(false); hud.show(false); s.onAbort && s.onAbort(); } };
   requestAnimationFrame(loop);
-  window.__cqb = { get S() { return S; }, get G() { return G; }, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, audio: audioDebug, shot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
+  window.__cqb = { get S() { return S; }, get G() { return G; }, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, audio: audioDebug, shot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
 }
 
 // ───────────────────────── 모델 ─────────────────────────
@@ -301,6 +301,14 @@ function updateObjectives(dt) {
   if (b.armed) { b.t -= dt; b.beep -= dt; b.led.visible = (b.t * (b.t < 30 ? 6 : 2)) % 2 < 1; if (b.beep <= 0) { b.beep = b.t < 30 ? 0.5 : b.t < 60 ? 1 : 2; if (dist(b, p) < 14) sfx.beep(Math.max(0.05, 0.5 - dist(b, p) / 30)); } if (b.t <= 0) { blast(b.x, b.z, 0xffb060, 9); sfx.boom(); S.shake = 0.5; hud.flash(); S.failWhy = '폭발물 기폭'; end(false); return; } }
   if (b.defusing) { if (dist(b, p) > 1.7 || p.down) { b.defusing = false; b.prog = 0; hud.banner('', '해체 중단'); } else { b.prog += dt / (S.save.ops.some((o) => o.role === '브리처') ? 4 : 5.5); p.fireCd = Math.max(p.fireCd, 0.2); if (b.prog >= 1) { b.done = true; b.defusing = false; b.led.visible = false; S.stats.defused = 1; sfx.confirm(); radio(p.call, '해체 완료. 이상 무.'); } } }
 }
+// 첫 사격·폭발·방 진입 때 셰이더 컴파일·텍스처 업로드로 멈추지 않도록 작전 시작 시 미리 처리
+function prewarm() {
+  const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
+  const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
+  add(mfGeo, mfMat); add(tracerGeo, tracerMat); add(brassGeo, brassMat); add(holeGeo, holeMat); add(puffGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }));
+  try { renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
+  for (const x of tmp) scene.remove(x); tmp[tmp.length - 1].material.dispose(); for (const o of hid) o.visible = false;
+}
 function setPause(v) { S.paused = v; hud.pause(v); mouse.down = false; }
 export function stopMission() { S = null; hud.show(false); music.ambience(false); sfx.heart(false); }
 
@@ -425,8 +433,11 @@ const brassGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.045, 5), brassMat = 
 const holeGeo = new THREE.BoxGeometry(0.07, 0.07, 0.07), holeMat = new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 1 });
 function litter(list, geo, mat, max, x, y, z) { let m; if (list.length >= max) { m = list.shift(); } else { m = new THREE.Mesh(geo, mat); scene.add(m); } m.position.set(x, y, z); m.rotation.set(rnd(0, PI), rnd(0, PI), PI / 2); list.push(m); return m; }
 function casing(u, ang) { const rx = Math.cos(ang), rz = -Math.sin(ang), d = rnd(0.35, 0.8); litter(S.brass, brassGeo, brassMat, 400, u.x - rx * d + rnd(-0.15, 0.15), 0.014, u.z - rz * d + rnd(-0.15, 0.15)); const cd = S.player ? dist(u, S.player) : 99; if (cd < 11 && S.time - (S.casT || -9) > 0.11) { S.casT = S.time; const sv = Math.max(0.04, 0.24 - cd / 50), sf = surfAt(u.x, u.z); setTimeout(() => sfx.casing(sv, sf), 360 + Math.random() * 240); } }
-function decal(x, z, color, size) {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(size, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(x + rnd(-0.2, 0.2), 0.02, z + rnd(-0.2, 0.2)); scene.add(m);
+const decalGeo = new THREE.CircleGeometry(1, 10), decalMats = {};
+function decal(x, z, color, size) { // 지오메트리·재질 공유 + 개수 제한(오래된 것부터 재사용)
+  const mat = decalMats[color] || (decalMats[color] = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false })), L = S.decals || (S.decals = []);
+  let m; if (L.length >= 260) { m = L.shift(); m.material = mat; } else { m = new THREE.Mesh(decalGeo, mat); m.rotation.x = -PI / 2; scene.add(m); }
+  m.scale.setScalar(size); m.position.set(x + rnd(-0.2, 0.2), 0.02, z + rnd(-0.2, 0.2)); L.push(m);
 }
 const _sv = new THREE.Vector3();
 function scr(x, z, y = 0) { _sv.set(x, y, z).project(camera); return { x: (_sv.x + 1) / 2 * innerWidth, y: (1 - _sv.y) / 2 * innerHeight }; }
@@ -865,6 +876,7 @@ function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (L) { updateLobby(dt); renderer.render(scene, camera); return; }
   if (!S) return;
+  if (!S.warm) { S.warm = true; prewarm(); }
   if (!S.paused && !window.__cqb.manual) update(dt); renderer.render(scene, camera);
 }
 

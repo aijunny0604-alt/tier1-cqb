@@ -28,7 +28,9 @@ function fixMats(root, rough = 0.8) {
   });
 }
 export async function loadAssets(onProg) {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = [];
+  const gl0 = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = [];
+  // 굴절(transmission) 재질은 장면 전체를 한 번 더 그리게 만들어 프레임이 반토막 난다 → 끈다
+  const gl = { loadAsync: (u) => gl0.loadAsync(u).then((g) => { g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.transmission) { m.transmission = 0; m.thickness = 0; } }); return g; }) };
   let done = 0; const tick = () => onProg && onProg(++done / jobs.length);
   const glb = (dir, n, store, rough) => jobs.push(gl.loadAsync(`${B}models/${dir}/${n}.glb`).then((g) => { if (n === 'soldier') g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); else fixMats(g.scene, rough); store[n] = g; }).catch((e) => console.warn('에셋 로드 실패', n, e)).then(tick));
   // Poly Haven 실사 PBR 소품 (index.json 기준, 한 파일에 2개가 든 모델은 제외)
