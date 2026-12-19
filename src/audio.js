@@ -117,12 +117,14 @@ export const sfx = {
     if (o.gear && Math.random() < 0.3 + o.gear * 0.4) play(GEAR, vol * o.gear * 0.55, 1, { rev: 0.1 }); // 장비·옷 스치는 소리(녹음)
   }),
   fall: safe((vol = 0.5) => { play(['body-fall', 'body-fall-wood'], vol, 1, { rev: 0.3 }); }),
-  impact: safe((vol = 0.3, mat = 'wall') => { // 재질별 피탄음. 도비탄 소리는 가끔만
-    const ric = mat !== 'wood' && Math.random() < 0.14, pan = Math.random() * 1.2 - 0.6;
-    play(ric ? ['ricochet-1', 'ricochet-2', 'ricochet-3'] : mat === 'wood' ? ['bullet-impact-wood-1', 'bullet-impact-wood-2'] : mat === 'metal' ? ['bullet-impact-metal-1', 'bullet-impact-metal-2'] : ['bullet-impact-wall-1', 'bullet-impact-wall-2'], vol * (ric ? 0.75 : 1), 1, { rev: 0.4, pan });
-    if (!ric && Math.random() < 0.6) setTimeout(() => { try { play(mat === 'wood' ? ['debris-wood-3', 'debris-wood-4'] : ['debris-rock-1', 'debris-rock-2', 'debris-rock-3', 'debris-rock-4', 'debris-rock-5'], vol * 0.35, 1.2, { rev: 0.3, pan }); } catch (e) { /* */ } }, 60); // 부스러기(녹음)
+  impact: safe((vol = 0.3, mat = 'wall') => { // 실제 피탄 녹음(콘크리트·석고) + 재질 레이어 + 부스러기. 도비탄 '피융' 소리는 쓰지 않는다
+    const pan = Math.random() * 1.2 - 0.6, r = 0.9 + Math.random() * 0.2, IMP = ['bimpact-1', 'bimpact-2', 'bimpact-3', 'bimpact-4', 'bimpact-5', 'bimpact-6', 'bimpact-7', 'bimpact-8'];
+    if (mat === 'wood') { play(['bullet-impact-wood-1', 'bullet-impact-wood-2'], vol, r, { rev: 0.35, pan }); play(IMP, vol * 0.35, r * 0.8, { rev: 0.2, pan }); }
+    else if (mat === 'metal') { play(['bullet-impact-metal-1', 'bullet-impact-metal-2'], vol * 0.8, r, { rev: 0.4, pan }); play(IMP, vol * 0.6, r, { rev: 0.3, pan }); }
+    else play(IMP, vol, r, { rev: 0.4, pan });
+    if (Math.random() < 0.55) setTimeout(() => { try { play(mat === 'wood' ? ['debris-wood-3', 'debris-wood-4'] : ['debris-rock-1', 'debris-rock-2', 'debris-rock-3', 'debris-rock-4', 'debris-rock-5'], vol * 0.3, 1.2, { rev: 0.3, pan }); } catch (e) { /* */ } }, 50 + Math.random() * 60);
   }),
-  whiz: safe((vol = 0.3) => { if (!play(['bullet-whiz', 'bullet-whiz-1', 'bullet-whiz-2'], vol, 1, { rev: 0.1, pan: Math.random() * 1.6 - 0.8 })) { const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = nbuf; f.type = 'bandpass'; f.Q.value = 6; f.frequency.setValueAtTime(5200, c.currentTime); f.frequency.exponentialRampToValueAtTime(1400, c.currentTime + 0.12); g.gain.setValueAtTime(vol * 0.5, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.13); s.connect(f).connect(g).connect(master); s.start(c.currentTime, Math.random() * 0.5, 0.14); } }),
+  whiz: safe((vol = 0.3) => { play(['bcrack-1', 'bcrack-2'], vol * 0.9, 0.92 + Math.random() * 0.16, { rev: 0.25, pan: Math.random() * 1.6 - 0.8 }); }), // 초음속 탄 스침 = 날카로운 '딱' 크랙(실녹음)
   beep: safe((vol = 0.3) => { if (!play('radio-beep', vol * 0.5, 1.6, { rev: 0.2, exact: true })) tone(1900, 0.07, vol * 0.4, 'square'); }),
   heart: safe((on) => { // 체력 위험 시 심장 박동
     if (!on) { clearInterval(heartT); heartT = null; return; } if (heartT) return;

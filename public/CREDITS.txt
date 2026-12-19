@@ -117,3 +117,7 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - foley/mag-click-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
 - foley/mag-click-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
 - foley/slide-pistol — zer0_sol — https://opengameart.org/content/handgun-reload-sound-effect (CC0)
+
+- sfx/bimpact-1..8 — pushkin, "bullet impacts" (CC0) — https://freesound.org/people/pushkin/sounds/144444/
+- sfx/bcrack-1 — qubodup, "Real Bullet Flyby Sound" (CC0) — https://freesound.org/people/qubodup/sounds/855248/
+- sfx/bcrack-2 — morganpurkis, "Bullet Crack" (CC0) — https://freesound.org/people/morganpurkis/sounds/386854/

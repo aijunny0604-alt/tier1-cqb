@@ -6,6 +6,7 @@ import { sfx, music, voice, audioDebug } from './audio.js';
 import { VO } from './vo.js';
 import { hud } from './ui.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createFX } from './fx.js';
 import { A, makeChar, playAnim, fitProp, makeGun, texMat, poseArms, gripArms } from './assets.js';
 
 const WALLH = 1.5, PI = Math.PI;
@@ -45,7 +46,7 @@ export function init(canvas) {
   hud.onCmd = (c) => { if (S && S.state === 'play' && !S.paused) doorCmd(c); };
   hud.onPause = (a) => { if (!S) return; const s = S; if (a === 'resume') setPause(false); else if (a === 'restart') { hud.pause(false); startMission(s.mission, s.save, s.onEnd, s.onAbort); } else if (a === 'abort') { hud.pause(false); hud.show(false); s.onAbort && s.onAbort(); } };
   requestAnimationFrame(loop);
-  window.__cqb = { get S() { return S; }, get G() { return G; }, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, shot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
+  window.__cqb = { get S() { return S; }, get G() { return G; }, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgBlast(fb, dx = 3, dz = 0) { const p = S.player; blast(p.x + dx, p.z + dz, fb ? 0xffffff : 0xffc27a, fb ? 2.4 : 1.6); if (!fb) sfx.boom(); }, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, shot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
 }
 
 // ───────────────────────── 모델 ─────────────────────────
@@ -117,11 +118,11 @@ function buildWorld() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x101214 })); ground.rotation.x = -PI / 2; ground.position.set(W / 2, -0.02, H / 2); scene.add(ground);
   let nW = 0; const crates = [], kinds = {}, KIND = ['wood-floor', 'carpet', 'tile-floor'];
   for (let i = 0; i < W * H; i++) if (G.t[i] === 1) nW++;
-  const wSide = texMat('concrete-wall', 0xdcdad4);
+  const wSide = texMat('plaster-wall', 0xffffff); wSide.map = null; wSide.normalScale.set(0.8, 0.8); // 무늬 대신 칠한 석고: 색은 방별 페인트, 질감은 노멀맵으로
   // 벽: 칸마다 텍스처가 반복되지 않도록 월드 좌표로 이어 붙이고, 바닥 쪽은 때·그늘로 어둡게
   wSide.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy;').replace('#include <uv_vertex>', `#include <uv_vertex>
-      { vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vec2 wuv = vec2(abs(normal.x) > 0.5 ? wp.z : wp.x, wp.y) / 2.6; vWy = wp.y;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy; varying vec3 vWp;').replace('#include <uv_vertex>', `#include <uv_vertex>
+      { vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vec2 wuv = vec2(abs(normal.x) > 0.5 ? wp.z : wp.x, wp.y) / 2.0; vWy = wp.y; vWp = wp.xyz;
         #ifdef USE_MAP
         vMapUv = wuv;
         #endif
@@ -135,16 +136,40 @@ function buildWorld() {
         vAoMapUv = wuv;
         #endif
       }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy;').replace('#include <map_fragment>', `#include <map_fragment>
-      diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.5, vWy));
-      if (vWy < 0.11) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.085, 0.08), 0.85);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying float vWy; varying vec3 vWp;
+      float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`).replace('#include <map_fragment>', `#include <map_fragment>
+      { float n1 = vn(vWp * vec3(1.3, 0.9, 1.3)), n2 = vn(vWp * vec3(7.0, 2.0, 7.0)), st = vn(vec3(vWp.x * 9.0 + vWp.z * 9.0, vWp.y * 0.6, 0.0));
+        diffuseColor.rgb *= 0.86 + 0.14 * n1; diffuseColor.rgb *= 0.95 + 0.07 * n2; diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(0.55, 0.9, st) * (1.0 - smoothstep(0.3, 1.3, vWy)); } // 얼룩·때·흘러내린 자국
+      diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.12, 1.1, vWy)); // 바닥 쪽 손때·그늘
+      if (vWy < 0.14) { diffuseColor.rgb = vec3(0.045, 0.042, 0.038) * (vWy > 0.125 ? 2.2 : 1.0); } // 걸레받이 + 윗턱 하이라이트
+      else if (vWy > ${(WALLH - 0.06).toFixed(2)}) diffuseColor.rgb *= 0.82; // 천장 닿는 모서리 그늘`);
   };
-  const wTop = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.95 }); // 윗면은 잘린 단면처럼 어둡게
-  const wl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, WALLH, 1), [wSide, wSide, wTop, wSide, wSide, wSide], nW); wl.castShadow = wl.receiveShadow = true;
+  // 윗면 = 건물 단면도처럼: 어두운 심재 + 방 쪽으로 드러난 면에 밝은 마감선(석고보드)
+  const wTop = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+  wTop.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aN; varying float vN; varying vec2 vXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vN = aN; vXZ = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vN; varying vec2 vXZ;').replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 f = fract(vXZ); float n = floor(vN + 0.5), e = 1.0;
+      float b0 = mod(n, 2.0), b1 = mod(floor(n / 2.0), 2.0), b2 = mod(floor(n / 4.0), 2.0), b3 = mod(floor(n / 8.0), 2.0);
+      float d = min(min(mix(9.0, f.x, b0), mix(9.0, 1.0 - f.x, b1)), min(mix(9.0, f.y, b2), mix(9.0, 1.0 - f.y, b3)));
+      float gr = fract(sin(dot(floor(vXZ * 24.0), vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 core = vec3(0.011, 0.012, 0.014) * (0.85 + 0.3 * gr);
+      vec3 skin = vec3(0.30, 0.29, 0.27);
+      diffuseColor.rgb = d < 0.04 ? skin : (d < 0.06 ? vec3(0.004) : core);`);
+  };
+  const wgeo = new THREE.BoxGeometry(1, WALLH, 1), aN = new Float32Array(nW); wgeo.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 1));
+  const wl = new THREE.InstancedMesh(wgeo, [wSide, wSide, wTop, wSide, wSide, wSide], nW); wl.castShadow = wl.receiveShadow = true;
+  const PAINT = [0xd8d0c0, 0xc6ccce, 0xbcc4b0, 0xe2ded5, 0xcdb9a0, 0xb9c0c8], open = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] !== 1;
   let wi = 0;
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const i = x + z * W;
-    if (G.t[i] === 1) { dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix); wl.setColorAt(wi++, col.setScalar(rnd(0.9, 1.0))); continue; }
+    if (G.t[i] === 1) { dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix);
+      aN[wi] = (open(x - 1, z) ? 1 : 0) + (open(x + 1, z) ? 2 : 0) + (open(x, z - 1) ? 4 : 0) + (open(x, z + 1) ? 8 : 0);
+      let paint = 0xb4b1aa; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz; if (!open(nx, nz)) continue; const rr = G.room[nx + nz * W]; if (rr >= 0 && !G.rooms[rr].corridor) { paint = PAINT[rr % PAINT.length]; break; } }
+      wl.setColorAt(wi++, col.setHex(paint).multiplyScalar(rnd(0.5, 0.54))); continue; }
     const rid = G.room[i], r = rid >= 0 ? G.rooms[rid] : null, k = !r || r.corridor ? 'concrete-floor' : KIND[rid % 3];
     (kinds[k] = kinds[k] || []).push({ x, z });
     if (G.t[i] === 2) crates.push({ x, z });
@@ -199,6 +224,7 @@ function buildWorld() {
     const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthTest: false })); line.frustumCulled = false; line.renderOrder = 30; line.visible = false;
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.42, 4.5, 64), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.renderOrder = 30; ring.visible = false;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), ring.material); ring.add(dot); scene.add(line, ring); S.thr = { line, ring }; }
+  S.FX = createFX(scene);
   S.flashLight = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); S.flashLight.position.y = 1.3; scene.add(S.flashLight);
 }
 function makeCone(n, color, op) {
@@ -309,9 +335,9 @@ function updateObjectives(dt) {
 function prewarm() {
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
-  add(mfGeo, mfMat); add(tracerGeo, tracerMat); add(brassGeo, brassMat); add(holeGeo, holeMat); add(puffGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }));
+  add(mfGeo, mfMat); add(tracerGeo, tracerMat); add(brassGeo, brassMat); add(holeGeo, holeMat); S.FX.warm();
   try { renderer.compile(scene, camera); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
-  for (const x of tmp) scene.remove(x); tmp[tmp.length - 1].material.dispose(); for (const o of hid) o.visible = false;
+  for (const x of tmp) scene.remove(x); for (const o of hid) o.visible = false;
 }
 function setPause(v) { S.paused = v; hud.pause(v); mouse.down = false; }
 export function stopMission() { S = null; hud.show(false); music.ambience(false); sfx.heart(false); }
@@ -407,7 +433,7 @@ function shoot(u, ang) {
   if (u.team === 'red' && u.target === S.player && Math.random() < 0.5) setTimeout(() => sfx.whiz(0.35), 40);
   alertNoise(u.x, u.z, w.noise, u);
   u.kick = 1; muzzleFlash(u, ang, w);
-  S.flashLight.position.set(u.x + Math.sin(ang) * 0.9, 1.3, u.z + Math.cos(ang) * 0.9); S.flashLight.intensity = w.noise < 10 ? 3 : 9;
+  S.flashLight.position.set(u.x + Math.sin(ang) * 0.9, 1.3, u.z + Math.cos(ang) * 0.9); S.flashLight.intensity = w.noise < 10 ? 3 : 9; S.flashLight.color.setHex(0xffd9a0); S.flashLight.distance = 9;
   if (u.isPlayer) { S.shake = Math.min(0.16, S.shake + (w.pellets ? 0.12 : 0.045)); S.kickX = Math.sin(ang); S.kickZ = Math.cos(ang); S.kickT = w.pellets ? 0.22 : 0.09; }
   return true;
 }
@@ -424,7 +450,7 @@ function muzzleFlash(u, ang, w) {
   for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(mfGeo, mfMat); m.position.copy(_mv); m.rotation.order = 'YXZ'; m.rotation.y = ang - PI / 2; m.rotation.x = i ? PI / 2 : rnd(-0.4, 0.4); m.scale.set(k, k * rnd(0.8, 1.3), 1); scene.add(m); S.fx.push({ m, life: 0.04 }); }
 }
 const tracerGeo = new THREE.BoxGeometry(0.025, 0.025, 1), tracerMat = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.75, depthWrite: false });
-function puff(x, y, z, color, size, life) { const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, y, z); scene.add(m); S.fx.push({ m, life, max: life, grow: size, op: 0.5, own: true }); }
+function puff(x, y, z, color, size, life) { S.FX.puff(x, y, z, color, size, life); }
 const puffGeo = new THREE.SphereGeometry(0.12, 8, 6);
 function tracer(ax, az, bx, bz, hitUnit) {
   const l = Math.hypot(bx - ax, bz - az); if (l < 0.3) return;
@@ -507,10 +533,10 @@ function destroyDoor(d, charge) {
     for (const u of S.units.slice()) { if (!u.alive || u.team === 'blue') continue; if (Math.hypot(u.x - d.x - 0.5, u.z - d.z - 0.5) < 2.4 && G.los(d.x + 0.5, d.z + 0.5, u.x, u.z)) damage(u, 85, S.player); } // 폭압: 문 바로 뒤는 인질도 위험
   } else sfx.doorBreak();
 }
-function blast(x, z, color, size) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false })); m.position.set(x, 1, z); scene.add(m);
-  S.fx.push({ m, life: 0.22, max: 0.22, grow: size }); S.flashLight.position.set(x, 1.4, z); S.flashLight.intensity = 30;
-  S.shake = Math.max(S.shake, 0.45 * Math.max(0, 1 - Math.hypot(S.player.x - x, S.player.z - z) / 14)); for (let i = 0; i < 5; i++) puff(x + rnd(-0.6, 0.6), rnd(0.4, 1.4), z + rnd(-0.6, 0.6), 0x8d8a84, rnd(1.2, 2.2), rnd(0.5, 1.1));
+function blast(x, z, color, size) { // 섬광탄(흰색)이면 섬광·하얀 연기, 아니면 화구·검은 연기·파편
+  const fb = color === 0xffffff; if (fb) S.FX.flashbang(x, z); else S.FX.explosion(x, z, Math.min(1.5, size / 1.6), true);
+  S.flashLight.color.setHex(fb ? 0xeef4ff : 0xffa860); S.flashLight.distance = fb ? 14 : 16; S.flashLight.position.set(x, 1.4, z); S.flashLight.intensity = fb ? 90 : 70;
+  S.shake = Math.max(S.shake, (fb ? 0.25 : 0.55) * Math.max(0, 1 - Math.hypot(S.player.x - x, S.player.z - z) / 14));
 }
 const bangGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8), bangMat = new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x9aa0a6 });
 function bangMesh() { const m = new THREE.Mesh(bangGeo, bangMat); scene.add(m); return m; }
@@ -855,6 +881,7 @@ function update(dt) {
     if ((S.tick.hud -= dt) <= 0) { S.tick.hud = 0.12; updateHud(); }
   }
   // 연출
+  S.FX.update(dt, camera, renderer.domElement.height, (x, z) => { const cx = Math.floor(x), cz = Math.floor(z); return cx < 0 || cz < 0 || cx >= G.W || cz >= G.H || G.t[cx + cz * G.W] === 1; });
   for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.life -= dt; if (f.grow) { const k = 1 - f.life / f.max; f.m.scale.setScalar(1 + k * f.grow * 3); f.m.material.opacity = (f.op || 0.7) * (1 - k); } if (f.life <= 0) { scene.remove(f.m); if (f.own) f.m.material.dispose(); S.fx.splice(i, 1); } }
   for (let i = S.fades.length - 1; i >= 0; i--) { const r = S.fades[i]; r.fog.material.opacity -= dt * 3.5; if (r.fog.material.opacity <= 0) { r.fog.visible = false; S.fades.splice(i, 1); } }
   S.flashLight.intensity *= Math.pow(0.0001, dt * 4);

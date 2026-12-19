@@ -16,7 +16,7 @@ const SND = {
   explosions: ['flashbang-bang-1', 'flashbang-bang-2', 'bang-heavy', 'explosion-crunch', 'explosion-low'],
   doors: ['door-open-1', 'door-open-2', 'door-close-1', 'door-close-2', 'door-break-1', 'door-break-2', 'door-kick-1', 'door-kick-2', 'door-metal-slam'],
   footsteps: ['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3', 'footstep-concrete-4', 'footstep-carpet-1', 'footstep-carpet-2', 'footstep-carpet-3', 'footstep-wood-1', 'footstep-wood-2', 'footstep-wood-3'],
-  impacts: ['body-hit-1', 'body-hit-2', 'body-hit-3', 'body-fall', 'bullet-impact-wall-1', 'bullet-impact-wall-2', 'bullet-impact-wood-1', 'bullet-impact-wood-2', 'bullet-impact-metal-1', 'bullet-impact-metal-2', 'bullet-impact-glass-1', 'bullet-impact-glass-2', 'shell-casing-1', 'shell-casing-2', 'shell-casing-3'],
+  impacts: ['body-hit-1', 'body-hit-2', 'body-hit-3', 'body-fall', 'bullet-impact-wood-1', 'bullet-impact-wood-2', 'bullet-impact-metal-1', 'bullet-impact-metal-2', 'bullet-impact-glass-1', 'bullet-impact-glass-2', 'shell-casing-1', 'shell-casing-2', 'shell-casing-3'],
 };
 
 // unlit·단색 재질을 조명 받는 표준 재질로 통일
