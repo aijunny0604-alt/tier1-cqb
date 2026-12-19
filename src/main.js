@@ -1,0 +1,20 @@
+import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyGun, startGallery } from './game.js';
+import { menu, debrief } from './ui.js';
+import { loadAssets } from './assets.js';
+import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
+
+init(document.getElementById('c'));
+const save = loadSave();
+function showMenu() {
+  stopMission(); startLobby(save);
+  menu(save, MISSIONS, (i) => {
+    const M0 = MISSIONS[i], M = save.hard && save.best[M0.id] ? { ...M0, id: M0.id + '_h', hard: true, diff: (M0.diff || 1) * 1.25, bombTime: M0.bombTime ? Math.round(M0.bombTime * 0.85) : undefined, name: M0.name + ' [하드]' } : M0;
+    startMission(M, save, (res) => {
+      const rep = applyResult(save, M, res); saveGame(save);
+      debrief(res, rep, save, showMenu);
+    }, showMenu);
+  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun });
+}
+const ld = document.getElementById('menu'); ld.style.display = 'flex'; ld.innerHTML = '<h1>TIER ONE<span id="ldp">에셋 불러오는 중…</span></h1>';
+loadAssets((f) => { const e = document.getElementById('ldp'); if (e) e.textContent = `에셋 불러오는 중… ${Math.round(f * 100)}%`; }).catch((e) => console.warn(e)).then(() => { if (location.search.includes('gallery')) { ld.style.display = 'none'; startGallery(save); } else showMenu(); });
+if (location.search.includes('bot')) import('./bot.js');

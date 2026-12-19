@@ -1,0 +1,1040 @@
+[
+ {
+  "path": "assets/models/v2/guns/m4_ar15.glb",
+  "kind": "gun",
+  "name": "AR-15/M4 carbine (ACOG)",
+  "tris": 30394,
+  "size": [
+   0.86,
+   0.3501,
+   0.0863
+  ],
+  "bboxMin": [
+   -0.2838,
+   -0.1331,
+   -0.0431
+  ],
+  "bboxMax": [
+   0.5762,
+   0.2171,
+   0.0431
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.5689,
+   0.1072,
+   -0.0034
+  ],
+  "textured": true,
+  "textures": {
+   "base": 5,
+   "normal": 4,
+   "mr": 5
+  },
+  "materials": 5,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 2496872,
+  "license": "CC-BY 4.0",
+  "author": "SpatialNeglect (Sketchfab @jeandiz)",
+  "source": "https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798",
+  "sourceTitle": "AR-15 style rifle",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/hk416.glb",
+  "kind": "gun",
+  "name": "HK416 A7",
+  "tris": 24900,
+  "size": [
+   0.85,
+   0.2479,
+   0.0737
+  ],
+  "bboxMin": [
+   -0.2635,
+   -0.0694,
+   -0.0368
+  ],
+  "bboxMax": [
+   0.5865,
+   0.1785,
+   0.0368
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.5793,
+   0.1089,
+   -0.0
+  ],
+  "textured": true,
+  "textures": {
+   "base": 2,
+   "normal": 2,
+   "mr": 2
+  },
+  "materials": 2,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 1834464,
+  "license": "CC-BY 4.0",
+  "author": "r4m (Sketchfab @r4m)",
+  "source": "https://sketchfab.com/3d-models/hk-416-a7-free-download-a16768f0ffa24737a4fe324a411cfbd9",
+  "sourceTitle": "HK 416 A7 (free download)",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+ },
+ {
+  "path": "assets/models/v2/guns/mp7.glb",
+  "kind": "gun",
+  "name": "MP7 PDW (stock extended)",
+  "tris": 22610,
+  "size": [
+   0.64,
+   0.3276,
+   0.0546
+  ],
+  "bboxMin": [
+   -0.352,
+   -0.1638,
+   -0.0273
+  ],
+  "bboxMax": [
+   0.288,
+   0.1638,
+   0.0273
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.283,
+   0.0651,
+   0.0059
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 1017436,
+  "license": "CC-BY 4.0",
+  "author": "Siedh (Sketchfab @Siedh)",
+  "source": "https://sketchfab.com/3d-models/mp7-d64bdb37ae224897917f6ad65a35a562",
+  "sourceTitle": "MP7",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/pistol_9mm.glb",
+  "kind": "gun",
+  "name": "Glock-style 9mm pistol",
+  "tris": 4707,
+  "size": [
+   0.204,
+   0.1342,
+   0.0284
+  ],
+  "bboxMin": [
+   -0.0449,
+   -0.0403,
+   -0.0142
+  ],
+  "bboxMax": [
+   0.1591,
+   0.0939,
+   0.0142
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.1572,
+   0.0691,
+   -0.0002
+  ],
+  "textured": true,
+  "textures": {
+   "base": 2,
+   "normal": 2,
+   "mr": 2
+  },
+  "materials": 2,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 765252,
+  "license": "CC-BY 4.0",
+  "author": "TORI106 (Sketchfab @TORI106)",
+  "source": "https://sketchfab.com/3d-models/9mm-pistol-43bc09f5aace4346a8a2b6e1580fc03f",
+  "sourceTitle": "9mm Pistol",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/pistol_usp.glb",
+  "kind": "gun",
+  "name": "H&K USP pistol",
+  "tris": 7266,
+  "size": [
+   0.194,
+   0.1491,
+   0.0312
+  ],
+  "bboxMin": [
+   -0.0388,
+   -0.0447,
+   -0.0156
+  ],
+  "bboxMax": [
+   0.1552,
+   0.1044,
+   0.0156
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.154,
+   0.0776,
+   0.0016
+  ],
+  "textured": true,
+  "textures": {
+   "base": 3,
+   "normal": 3,
+   "mr": 3
+  },
+  "materials": 3,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 603920,
+  "license": "CC-BY 4.0",
+  "author": "Urpo (Sketchfab @Urpo)",
+  "source": "https://sketchfab.com/3d-models/heckler-koch-usp-pistol-972e3643000246e8959a6df509557bcc",
+  "sourceTitle": "Heckler & Koch USP Pistol",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/ak47.glb",
+  "kind": "gun",
+  "name": "AK-47 (wood)",
+  "tris": 9152,
+  "size": [
+   0.88,
+   0.2646,
+   0.0576
+  ],
+  "bboxMin": [
+   -0.2816,
+   -0.1111,
+   -0.0288
+  ],
+  "bboxMax": [
+   0.5984,
+   0.1535,
+   0.0288
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.589,
+   0.1113,
+   -0.0087
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 622128,
+  "license": "CC-BY 4.0",
+  "author": "Billy Jackman (Sketchfab @billyjackman3d)",
+  "source": "https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f",
+  "sourceTitle": "AK-47  - Game Ready Assault Rifle Weapon",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/ak47_worn.glb",
+  "kind": "gun",
+  "name": "AK-47 worn, no dust cover",
+  "tris": 12502,
+  "size": [
+   0.88,
+   0.3137,
+   0.0678
+  ],
+  "bboxMin": [
+   -0.2464,
+   -0.1412,
+   -0.0339
+  ],
+  "bboxMax": [
+   0.6336,
+   0.1725,
+   0.0339
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.6286,
+   0.1179,
+   -0.0183
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 1167692,
+  "license": "CC-BY 4.0",
+  "author": "SpatialNeglect (Sketchfab @jeandiz)",
+  "source": "https://sketchfab.com/3d-models/ak-47-df389a54bb964955b0ede4cb8e66cfaa",
+  "sourceTitle": "AK-47",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/uzi.glb",
+  "kind": "gun",
+  "name": "Uzi (stock folded)",
+  "tris": 3525,
+  "size": [
+   0.47,
+   0.2288,
+   0.0564
+  ],
+  "bboxMin": [
+   -0.1739,
+   -0.0915,
+   -0.0282
+  ],
+  "bboxMax": [
+   0.2961,
+   0.1373,
+   0.0282
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.2961,
+   0.0805,
+   0.0001
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 343556,
+  "license": "CC-BY 4.0",
+  "author": "creationwasteland (Sketchfab @creationwasteland)",
+  "source": "https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f",
+  "sourceTitle": "UZI",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_m4a1_flat.glb",
+  "kind": "gun",
+  "name": "M4A1 (flat-colour alt)",
+  "tris": 10676,
+  "size": [
+   0.84,
+   0.2246,
+   0.0848
+  ],
+  "bboxMin": [
+   -0.2352,
+   -0.0674,
+   -0.0424
+  ],
+  "bboxMax": [
+   0.6048,
+   0.1572,
+   0.0424
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.601,
+   0.0935,
+   -0.0085
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 11,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 1007616,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b",
+  "sourceTitle": "Low-Poly M4a1",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_hk416_flat.glb",
+  "kind": "gun",
+  "name": "HK416 (flat-colour alt)",
+  "tris": 9252,
+  "size": [
+   0.8,
+   0.2629,
+   0.0642
+  ],
+  "bboxMin": [
+   -0.232,
+   -0.0789,
+   -0.0321
+  ],
+  "bboxMax": [
+   0.568,
+   0.184,
+   0.0321
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.5639,
+   0.1155,
+   -0.0057
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 12,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 897172,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-hk416-059e968f6f764357880807c62c117ab7",
+  "sourceTitle": "Low-Poly HK416",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_mp7_flat.glb",
+  "kind": "gun",
+  "name": "MP7 (flat-colour alt)",
+  "tris": 6944,
+  "size": [
+   0.64,
+   0.2949,
+   0.0486
+  ],
+  "bboxMin": [
+   -0.3584,
+   -0.1475,
+   -0.0243
+  ],
+  "bboxMax": [
+   0.2816,
+   0.1475,
+   0.0243
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.2748,
+   0.0624,
+   -0.0008
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 11,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 513724,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-hk-mp7-0ebd1e2b7a60408cb3b587b4807635ab",
+  "sourceTitle": "Low-Poly HK MP7",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_glock17_flat.glb",
+  "kind": "gun",
+  "name": "Glock 17 (flat-colour alt)",
+  "tris": 2317,
+  "size": [
+   0.204,
+   0.1412,
+   0.031
+  ],
+  "bboxMin": [
+   -0.0408,
+   -0.0423,
+   -0.0155
+  ],
+  "bboxMax": [
+   0.1632,
+   0.0988,
+   0.0155
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.1614,
+   0.0706,
+   0.0009
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 11,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 111008,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff",
+  "sourceTitle": "Low-Poly G17",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_mossberg590_flat.glb",
+  "kind": "gun",
+  "name": "Mossberg 590 pump shotgun (flat-colour alt)",
+  "tris": 2248,
+  "size": [
+   1.0,
+   0.1976,
+   0.0428
+  ],
+  "bboxMin": [
+   -0.24,
+   -0.1087,
+   -0.0214
+  ],
+  "bboxMax": [
+   0.76,
+   0.0889,
+   0.0214
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.7522,
+   0.0564,
+   -0.0001
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 7,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 228416,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-mossberg-590-c0551a6b841145f7a8e59e9304728f1f",
+  "sourceTitle": "Low-Poly Mossberg 590",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_uzi_flat.glb",
+  "kind": "gun",
+  "name": "IMI Uzi (flat-colour alt)",
+  "tris": 5245,
+  "size": [
+   0.47,
+   0.2322,
+   0.0484
+  ],
+  "bboxMin": [
+   -0.141,
+   -0.1045,
+   -0.0242
+  ],
+  "bboxMax": [
+   0.329,
+   0.1277,
+   0.0242
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.329,
+   0.0708,
+   0.0
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 13,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 464940,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-imi-uzi-d9f0070b3c924caf8fe47e41881389f0",
+  "sourceTitle": "Low-Poly IMI Uzi",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/alt_mp5_flat.glb",
+  "kind": "gun",
+  "name": "HK MP5 (flat-colour alt)",
+  "tris": 5253,
+  "size": [
+   0.68,
+   0.2682,
+   0.0604
+  ],
+  "bboxMin": [
+   -0.2584,
+   -0.0858,
+   -0.0302
+  ],
+  "bboxMax": [
+   0.4216,
+   0.1824,
+   0.0302
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.4216,
+   0.1184,
+   0.0019
+  ],
+  "textured": false,
+  "textures": {
+   "base": 0,
+   "normal": 0,
+   "mr": 0
+  },
+  "materials": 9,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 252480,
+  "license": "CC-BY 4.0",
+  "author": "TastyTony (Sketchfab @TastyTony)",
+  "source": "https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652",
+  "sourceTitle": "Low-Poly HK MP5",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/guns/shotgun_870.glb",
+  "kind": "gun",
+  "name": "Remington 870 Police Magnum (pistol-grip stock)",
+  "tris": 15816,
+  "size": [
+   1.0,
+   0.186,
+   0.0442
+  ],
+  "bboxMin": [
+   -0.33,
+   -0.0558,
+   -0.0221
+  ],
+  "bboxMax": [
+   0.67,
+   0.1302,
+   0.0221
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.6582,
+   0.1098,
+   0.0
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 683816,
+  "license": "CC-BY 4.0",
+  "author": "8sianDude (Sketchfab @haoliu95)",
+  "source": "https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb",
+  "sourceTitle": "Remington 870 Police Magnum 12 Gauge Shotgun",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
+ },
+ {
+  "path": "assets/models/v2/guns/shotgun_870_b.glb",
+  "kind": "gun",
+  "name": "Remington 870 (classic synthetic stock)",
+  "tris": 6202,
+  "size": [
+   1.0,
+   0.204,
+   0.0435
+  ],
+  "bboxMin": [
+   -0.27,
+   -0.102,
+   -0.0217
+  ],
+  "bboxMax": [
+   0.73,
+   0.102,
+   0.0217
+  ],
+  "lengthAxis": "X (barrel points +X, up +Y, metres)",
+  "origin": "approx. pistol grip / firing-hand position",
+  "muzzle": [
+   0.719,
+   0.0801,
+   0.0009
+  ],
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": false,
+  "boneNaming": null,
+  "animations": [],
+  "bytes": 483496,
+  "license": "CC-BY 4.0",
+  "author": "Andrei Milin (Sketchfab @milinam2002)",
+  "source": "https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b",
+  "sourceTitle": "Remington 870 Shotgun",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp)"
+ },
+ {
+  "path": "assets/models/v2/chars/operator_swat.glb",
+  "kind": "operator",
+  "name": "SWAT operator (helmet, NVG, plate carrier, black)",
+  "tris": 30348,
+  "size": [
+   0.8022,
+   1.8599,
+   0.5181
+  ],
+  "lengthAxis": null,
+  "forward": "+Z",
+  "up": "+Y",
+  "unitScale": "metres, height 1.86, feet at y=0",
+  "textured": true,
+  "textures": {
+   "base": 11,
+   "normal": 10,
+   "mr": 9
+  },
+  "materials": 11,
+  "rigged": true,
+  "joints": 66,
+  "boneNaming": "mixamo",
+  "bones": {
+   "hips": "mixamorig:Hips",
+   "spine": "mixamorig:Spine/Spine1/Spine2",
+   "head": "mixamorig:Head",
+   "upperArm": "mixamorig:LeftArm|RightArm",
+   "forearm": "mixamorig:LeftForeArm|RightForeArm",
+   "hand": "mixamorig:LeftHand|RightHand",
+   "thigh": "mixamorig:LeftUpLeg|RightUpLeg",
+   "shin": "mixamorig:LeftLeg|RightLeg",
+   "note": "three.js sanitises node names: use getObjectByName(\"mixamorigRightHand\")"
+  },
+  "animations": [
+   "CharacterArmature|Death",
+   "CharacterArmature|Gun_Shoot",
+   "CharacterArmature|HitRecieve",
+   "CharacterArmature|HitRecieve_2",
+   "CharacterArmature|Idle",
+   "CharacterArmature|Idle_Gun",
+   "CharacterArmature|Idle_Gun_Pointing",
+   "CharacterArmature|Idle_Gun_Shoot",
+   "CharacterArmature|Idle_Neutral",
+   "CharacterArmature|Interact",
+   "CharacterArmature|Kick_Left",
+   "CharacterArmature|Kick_Right",
+   "CharacterArmature|Punch_Left",
+   "CharacterArmature|Punch_Right",
+   "CharacterArmature|Roll",
+   "CharacterArmature|Run",
+   "CharacterArmature|Run_Back",
+   "CharacterArmature|Run_Left",
+   "CharacterArmature|Run_Right",
+   "CharacterArmature|Run_Shoot",
+   "CharacterArmature|Walk",
+   "CharacterArmature|Wave"
+  ],
+  "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+  "bytes": 3710184,
+  "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+  "author": "SpatialNeglect (Sketchfab @jeandiz)",
+  "source": "https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab",
+  "sourceTitle": "S.W.A.T. Operator",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "held weapon removed; meshes joined; decimated to 60%; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted",
+  "attributionNote": "Per the author's description the original is a kitbash using clothing/tactical pieces shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess, and held an \"M4 carabine\" by bobeer (CC-BY) which was REMOVED here."
+ },
+ {
+  "path": "assets/models/v2/chars/enemy_fsb.glb",
+  "kind": "enemy",
+  "name": "Camo special-forces soldier (helmet, vest) - enemy faction or 2nd operator",
+  "tris": 30400,
+  "size": [
+   0.8022,
+   1.8592,
+   0.5181
+  ],
+  "lengthAxis": null,
+  "forward": "+Z",
+  "up": "+Y",
+  "unitScale": "metres, height 1.86, feet at y=0",
+  "textured": true,
+  "textures": {
+   "base": 11,
+   "normal": 10,
+   "mr": 9
+  },
+  "materials": 11,
+  "rigged": true,
+  "joints": 66,
+  "boneNaming": "mixamo",
+  "bones": {
+   "hips": "mixamorig:Hips",
+   "spine": "mixamorig:Spine/Spine1/Spine2",
+   "head": "mixamorig:Head",
+   "upperArm": "mixamorig:LeftArm|RightArm",
+   "forearm": "mixamorig:LeftForeArm|RightForeArm",
+   "hand": "mixamorig:LeftHand|RightHand",
+   "thigh": "mixamorig:LeftUpLeg|RightUpLeg",
+   "shin": "mixamorig:LeftLeg|RightLeg",
+   "note": "three.js sanitises node names: use getObjectByName(\"mixamorigRightHand\")"
+  },
+  "animations": [
+   "CharacterArmature|Death",
+   "CharacterArmature|Gun_Shoot",
+   "CharacterArmature|HitRecieve",
+   "CharacterArmature|HitRecieve_2",
+   "CharacterArmature|Idle",
+   "CharacterArmature|Idle_Gun",
+   "CharacterArmature|Idle_Gun_Pointing",
+   "CharacterArmature|Idle_Gun_Shoot",
+   "CharacterArmature|Idle_Neutral",
+   "CharacterArmature|Interact",
+   "CharacterArmature|Kick_Left",
+   "CharacterArmature|Kick_Right",
+   "CharacterArmature|Punch_Left",
+   "CharacterArmature|Punch_Right",
+   "CharacterArmature|Roll",
+   "CharacterArmature|Run",
+   "CharacterArmature|Run_Back",
+   "CharacterArmature|Run_Left",
+   "CharacterArmature|Run_Right",
+   "CharacterArmature|Run_Shoot",
+   "CharacterArmature|Walk",
+   "CharacterArmature|Wave"
+  ],
+  "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+  "bytes": 4108740,
+  "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+  "author": "SpatialNeglect (Sketchfab @jeandiz)",
+  "source": "https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049",
+  "sourceTitle": "FSB Operator",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "held weapon removed; meshes joined; decimated to 50%; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted",
+  "attributionNote": "Per the author's description the original is a kitbash using clothing pieces shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess, and held an AKS-74u by N-GONE which was REMOVED here. FSB patches are still on chest/right arm textures."
+ },
+ {
+  "path": "assets/models/v2/chars/enemy_thug.glb",
+  "kind": "enemy",
+  "name": "Balaclava thug / militant (black sweater)",
+  "tris": 7031,
+  "size": [
+   1.3226,
+   1.8,
+   0.4135
+  ],
+  "lengthAxis": null,
+  "forward": "+Z",
+  "up": "+Y",
+  "unitScale": "metres, height 1.80, feet at y=0",
+  "textured": true,
+  "textures": {
+   "base": 2,
+   "normal": 2,
+   "mr": 2
+  },
+  "materials": 2,
+  "rigged": true,
+  "joints": 69,
+  "boneNaming": "other",
+  "bones": {
+   "hips": "hips",
+   "spine": "spine/chest",
+   "head": "head",
+   "upperArm": "L_arm|R_arm",
+   "forearm": "L_elbow|R_elbow",
+   "hand": "L_wrist|R_wrist",
+   "thigh": "L_leg|R_leg",
+   "shin": "L_knee|R_knee"
+  },
+  "animations": [
+   "CharacterArmature|Death",
+   "CharacterArmature|Gun_Shoot",
+   "CharacterArmature|HitRecieve",
+   "CharacterArmature|HitRecieve_2",
+   "CharacterArmature|Idle",
+   "CharacterArmature|Idle_Gun",
+   "CharacterArmature|Idle_Gun_Pointing",
+   "CharacterArmature|Idle_Gun_Shoot",
+   "CharacterArmature|Idle_Neutral",
+   "CharacterArmature|Interact",
+   "CharacterArmature|Kick_Left",
+   "CharacterArmature|Kick_Right",
+   "CharacterArmature|Punch_Left",
+   "CharacterArmature|Punch_Right",
+   "CharacterArmature|Roll",
+   "CharacterArmature|Run",
+   "CharacterArmature|Run_Back",
+   "CharacterArmature|Run_Left",
+   "CharacterArmature|Run_Right",
+   "CharacterArmature|Run_Shoot",
+   "CharacterArmature|Walk",
+   "CharacterArmature|Wave"
+  ],
+  "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+  "bytes": 1562052,
+  "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+  "author": "DJMaesen (Sketchfab @bumstrum)",
+  "source": "https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb",
+  "sourceTitle": "Enemy1",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "held weapon removed; meshes joined; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted"
+ },
+ {
+  "path": "assets/models/v2/chars/civilian_suit.glb",
+  "kind": "civilian",
+  "name": "Civilian man in grey suit",
+  "tris": 4574,
+  "size": [
+   1.6144,
+   1.8,
+   0.444
+  ],
+  "lengthAxis": null,
+  "forward": "+Z",
+  "up": "+Y",
+  "unitScale": "metres, height 1.80, feet at y=0",
+  "textured": true,
+  "textures": {
+   "base": 1,
+   "normal": 1,
+   "mr": 1
+  },
+  "materials": 1,
+  "rigged": true,
+  "joints": 72,
+  "boneNaming": "other",
+  "bones": {
+   "hips": "Hips",
+   "spine": "Spine/Spine 1/Chest",
+   "head": "Head",
+   "upperArm": "Upper_Arm_L|Upper_Arm_R",
+   "forearm": "Lower_Arm_L|Lower_Arm_R",
+   "hand": "Hand_L|Hand_R",
+   "thigh": "Upper_Leg_L|Upper_Leg_R",
+   "shin": "Lower_Leg_L|Lower_Leg_R",
+   "note": "three.js sanitises \"Spine 1\" to \"Spine_1\""
+  },
+  "animations": [
+   "CharacterArmature|Death",
+   "CharacterArmature|Gun_Shoot",
+   "CharacterArmature|HitRecieve",
+   "CharacterArmature|HitRecieve_2",
+   "CharacterArmature|Idle",
+   "CharacterArmature|Idle_Gun",
+   "CharacterArmature|Idle_Gun_Pointing",
+   "CharacterArmature|Idle_Gun_Shoot",
+   "CharacterArmature|Idle_Neutral",
+   "CharacterArmature|Interact",
+   "CharacterArmature|Kick_Left",
+   "CharacterArmature|Kick_Right",
+   "CharacterArmature|Punch_Left",
+   "CharacterArmature|Punch_Right",
+   "CharacterArmature|Roll",
+   "CharacterArmature|Run",
+   "CharacterArmature|Run_Back",
+   "CharacterArmature|Run_Left",
+   "CharacterArmature|Run_Right",
+   "CharacterArmature|Run_Shoot",
+   "CharacterArmature|Walk",
+   "CharacterArmature|Wave"
+  ],
+  "animationSource": "Retargeted offline (Blender) from the project's existing CC0 Quaternius clips in assets/models/characters/swat.glb; same clip names. Feet/clavicles/fingers are not animated (kept in bind pose relative to parent).",
+  "bytes": 1407420,
+  "license": "CC-BY 4.0 (mesh/rig); animations CC0 (Quaternius)",
+  "author": "manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira)",
+  "source": "https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd",
+  "sourceTitle": "Business Man - Low Polygon game character",
+  "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
+  "modified": "held weapon removed; meshes joined; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted"
+ }
+]

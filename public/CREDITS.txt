@@ -1,0 +1,119 @@
+TIER ONE CQB — 에셋 크레딧 / Asset credits
+
+== 3D 모델 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/) — 원본에서 수정함(방향·스케일·텍스처 축소·폴리곤 감소·총 제거·애니메이션 리타겟) ==
+- AR-15/M4 carbine (ACOG) — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798
+- HK416 A7 — r4m (Sketchfab @r4m) — https://sketchfab.com/3d-models/hk-416-a7-free-download-a16768f0ffa24737a4fe324a411cfbd9
+- MP7 PDW (stock extended) — Siedh (Sketchfab @Siedh) — https://sketchfab.com/3d-models/mp7-d64bdb37ae224897917f6ad65a35a562
+- Glock-style 9mm pistol — TORI106 (Sketchfab @TORI106) — https://sketchfab.com/3d-models/9mm-pistol-43bc09f5aace4346a8a2b6e1580fc03f
+- H&K USP pistol — Urpo (Sketchfab @Urpo) — https://sketchfab.com/3d-models/heckler-koch-usp-pistol-972e3643000246e8959a6df509557bcc
+- AK-47 (wood) — Billy Jackman (Sketchfab @billyjackman3d) — https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f
+- AK-47 worn, no dust cover — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/ak-47-df389a54bb964955b0ede4cb8e66cfaa
+- Uzi (stock folded) — creationwasteland (Sketchfab @creationwasteland) — https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f
+- M4A1 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b
+- HK416 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk416-059e968f6f764357880807c62c117ab7
+- MP7 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk-mp7-0ebd1e2b7a60408cb3b587b4807635ab
+- Glock 17 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff
+- Mossberg 590 pump shotgun (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-mossberg-590-c0551a6b841145f7a8e59e9304728f1f
+- IMI Uzi (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-imi-uzi-d9f0070b3c924caf8fe47e41881389f0
+- HK MP5 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652
+- Remington 870 Police Magnum (pistol-grip stock) — 8sianDude (Sketchfab @haoliu95) — https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
+- Remington 870 (classic synthetic stock) — Andrei Milin (Sketchfab @milinam2002) — https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
+- SWAT operator (helmet, NVG, plate carrier, black) — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab
+- Camo special-forces soldier (helmet, vest) - enemy faction or 2nd operator — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049
+- Balaclava thug / militant (black sweater) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
+- Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
+  * S.W.A.T. Operator / FSB Operator (SpatialNeglect)는 ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin, Mayess가 공유한 의상·장비 파츠를 조합한 작품입니다.
+
+== 캐릭터 애니메이션 == Quaternius (CC0)
+== 소품 == Poly Haven (CC0) https://polyhaven.com
+== 바닥·벽 텍스처 == Poly Haven (CC0)
+== 예비 캐릭터 == three.js examples Soldier.glb (Mixamo, 단독 재배포 불가) / Quaternius, Kenney (CC0)
+
+== 음악·효과음 (CC0) ==
+- music/menu — Tsorthan Grove — https://opengameart.org/content/tension-0
+- music/tension — Tsorthan Grove — https://opengameart.org/content/eyes-in-the-shadows
+- music/tension-drone — Tsorthan Grove — https://opengameart.org/content/dark-ambient-drone
+- music/combat — Ruskerdax — https://opengameart.org/content/open-warfare
+- music/win — xkeril — https://freesound.org/people/xkeril/sounds/706753/
+- music/win-fanfare — Qvantor — https://freesound.org/people/Qvantor/sounds/878608/
+- music/fail — harrisonlace — https://freesound.org/people/harrisonlace/sounds/816376/
+- music/fail-sting — xkeril — https://freesound.org/people/xkeril/sounds/706754/
+- ambience/room-tone — Kinoton — https://freesound.org/people/Kinoton/sounds/393574/
+- ambience/distant-city — LewisEmmott5 — https://freesound.org/people/LewisEmmott5/sounds/732689/
+- ambience/city-night — rlb1198 — https://freesound.org/people/rlb1198/sounds/494367/
+- sfx/radio-in — SEF7 — https://freesound.org/people/SEF7/sounds/701314/
+- sfx/radio-out — JovianSounds — https://freesound.org/people/JovianSounds/sounds/524205/
+- sfx/radio-out-2 — ReadeOnly — https://freesound.org/people/ReadeOnly/sounds/47646/
+- sfx/radio-beep — bruce965 — https://freesound.org/people/bruce965/sounds/321906/
+- sfx/radio-static — SEF7 — https://freesound.org/people/SEF7/sounds/701330/
+- sfx/bullet-whiz-1 — Daleonfire — https://freesound.org/people/Daleonfire/sounds/505238/
+- sfx/bullet-whiz-2 — modusmogulus — https://freesound.org/people/modusmogulus/sounds/789222/
+- sfx/ricochet-1 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
+- sfx/ricochet-2 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
+- sfx/ricochet-3 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
+- sfx/handcuff-click — deoking — https://freesound.org/people/deoking/sounds/411696/
+- sfx/handcuff-ratchet — Nomadyag — https://freesound.org/people/Nomadyag/sounds/193058/
+- sfx/zip-tie — joliestarr — https://freesound.org/people/joliestarr/sounds/827501/
+- sfx/ear-ring — dbdarby — https://freesound.org/people/dbdarby/sounds/365956/
+- sfx/door-creak-1 — JarredGibb — https://freesound.org/people/JarredGibb/sounds/219499/
+- sfx/door-creak-2 — Ryding — https://freesound.org/people/Ryding/sounds/125957/
+- sfx/body-fall-wood — Breviceps — https://freesound.org/people/Breviceps/sounds/447922/
+- sfx/heartbeat — bart — https://opengameart.org/content/heartbeat-sounds
+- sfx/heartbeat-fast — bart — https://opengameart.org/content/heartbeat-sounds
+- sfx/ui-click — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/interface-sounds
+- sfx/ui-confirm — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/interface-sounds
+- sfx/ui-back — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/interface-sounds
+- sfx/ui-error — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/interface-sounds
+- sfx/ui-hover — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/interface-sounds
+- voice/reloading — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/get-down — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/go-go-go — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/target-engaged — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/target-destroyed — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/medic — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/fire-in-the-hole — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/cover-me — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/look-out — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/call-for-backup — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/suppressing-fire — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/watch-my-back — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/hold — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/go — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/ready — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/mission-completed — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/mission-failed — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+- voice/objective-achieved — Kenney Vleugels (kenney.nl); voice: Jeffrey M. Smith — https://kenney.nl/assets/voiceover-pack
+
+== 무전 음성(영어) == Qwen3-TTS 12Hz 1.7B VoiceDesign (Alibaba Qwen 팀, Apache-2.0) 로컬 합성 — 굵고 거친 분대·본부 음색을 설계하고 줄마다 전장 감정 지시, 이후 강한 무전 필터(대역 제한·왜곡·잡음) 가공. 자막은 한국어. 재생성: D:\tier1-qwen-tts\qgen_vd.py, qgen_vd_hq.py → post.py
+
+== 벽·바닥 텍스처 (2026-12-19 교체) == Poly Haven (polyhaven.com), CC0 — beige_wall_001, cracked_concrete_wall, concrete_floor_worn_001, wood_floor_worn, worn_tile_floor, dirty_carpet (2K: color/normal/roughness/ao)
+
+== 폴리(녹음 샘플) == 장비·탄창·노리쇠·잠긴 문·파편 소리
+- foley/bolt-rifle — SpringySpringo — https://opengameart.org/content/gun-reload-sounds (CC0)
+- foley/casing-soft-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/casing-soft-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/casing-soft-3 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-rock-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-rock-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-rock-3 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-rock-4 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-rock-5 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/impact-sounds (CC0)
+- foley/debris-wood-1 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/debris-wood-2 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/debris-wood-3 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/debris-wood-4 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/debris-wood-5 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/debris-wood-6 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/door-locked-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/door-locked-2 — rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx (CC0)
+- foley/gear-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-3 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-4 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-5 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-6 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-7 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/gear-8 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/mag-click-1 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/mag-click-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
+- foley/slide-pistol — zer0_sol — https://opengameart.org/content/handgun-reload-sound-effect (CC0)

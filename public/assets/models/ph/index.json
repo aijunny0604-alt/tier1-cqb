@@ -1,0 +1,266 @@
+[
+ {
+  "id": "metal_office_desk",
+  "gltf": "assets/models/ph/metal_office_desk/metal_office_desk_1k.gltf",
+  "category": "desk",
+  "tris": 6898,
+  "size": [
+   2,
+   0.788,
+   0.947
+  ],
+  "bytes": 1606530
+ },
+ {
+  "id": "WoodenTable_01",
+  "gltf": "assets/models/ph/WoodenTable_01/WoodenTable_01_1k.gltf",
+  "category": "table",
+  "tris": 952,
+  "size": [
+   1.8,
+   0.549,
+   0.657
+  ],
+  "bytes": 554348
+ },
+ {
+  "id": "Sofa_01",
+  "gltf": "assets/models/ph/Sofa_01/Sofa_01_1k.gltf",
+  "category": "sofa",
+  "tris": 4101,
+  "size": [
+   1.571,
+   0.797,
+   0.658
+  ],
+  "bytes": 517935
+ },
+ {
+  "id": "sofa_03",
+  "gltf": "assets/models/ph/sofa_03/sofa_03_1k.gltf",
+  "category": "sofa",
+  "tris": 8004,
+  "size": [
+   2.731,
+   1.118,
+   0.925
+  ],
+  "bytes": 668033
+ },
+ {
+  "id": "ArmChair_01",
+  "gltf": "assets/models/ph/ArmChair_01/ArmChair_01_1k.gltf",
+  "category": "armchair",
+  "tris": 5626,
+  "size": [
+   0.848,
+   1.065,
+   0.766
+  ],
+  "bytes": 769144
+ },
+ {
+  "id": "GothicBed_01",
+  "gltf": "assets/models/ph/GothicBed_01/GothicBed_01_1k.gltf",
+  "category": "bed",
+  "tris": 18745,
+  "size": [
+   1.494,
+   1.534,
+   2.04
+  ],
+  "bytes": 1155213
+ },
+ {
+  "id": "vintage_day_bed",
+  "gltf": "assets/models/ph/vintage_day_bed/vintage_day_bed_1k.gltf",
+  "category": "bed",
+  "tris": 2715,
+  "size": [
+   1.973,
+   1.127,
+   0.855
+  ],
+  "bytes": 2425779
+ },
+ {
+  "id": "drawer_cabinet",
+  "gltf": "assets/models/ph/drawer_cabinet/drawer_cabinet_1k.gltf",
+  "category": "cabinet",
+  "tris": 26406,
+  "size": [
+   1.141,
+   1.881,
+   0.488
+  ],
+  "bytes": 1143429
+ },
+ {
+  "id": "vintage_wooden_drawer_01",
+  "gltf": "assets/models/ph/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf",
+  "category": "cabinet",
+  "tris": 5184,
+  "size": [
+   1.715,
+   1.091,
+   1.007
+  ],
+  "bytes": 2087259
+ },
+ {
+  "id": "steel_frame_shelves_03",
+  "gltf": "assets/models/ph/steel_frame_shelves_03/steel_frame_shelves_03_1k.gltf",
+  "category": "shelf",
+  "tris": 8396,
+  "size": [
+   2.351,
+   2.312,
+   0.721
+  ],
+  "bytes": 3563231
+ },
+ {
+  "id": "wooden_bookshelf_worn",
+  "gltf": "assets/models/ph/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+  "category": "shelf",
+  "tris": 10106,
+  "size": [
+   1.374,
+   2.063,
+   0.581
+  ],
+  "bytes": 2777194
+ },
+ {
+  "id": "wooden_crate_02",
+  "gltf": "assets/models/ph/wooden_crate_02/wooden_crate_02_1k.gltf",
+  "category": "crate",
+  "tris": 5176,
+  "size": [
+   0.529,
+   0.464,
+   1.166
+  ],
+  "bytes": 2236220
+ },
+ {
+  "id": "old_military_crate",
+  "gltf": "assets/models/ph/old_military_crate/old_military_crate_1k.gltf",
+  "category": "crate",
+  "tris": 20952,
+  "size": [
+   1.815,
+   0.301,
+   0.976
+  ],
+  "bytes": 2495423
+ },
+ {
+  "id": "cardboard_box_01",
+  "gltf": "assets/models/ph/cardboard_box_01/cardboard_box_01_1k.gltf",
+  "category": "box",
+  "tris": 16952,
+  "size": [
+   0.387,
+   0.342,
+   0.516
+  ],
+  "bytes": 2168437
+ },
+ {
+  "id": "Barrel_01",
+  "gltf": "assets/models/ph/Barrel_01/Barrel_01_1k.gltf",
+  "category": "barrel",
+  "tris": 2682,
+  "size": [
+   0.563,
+   0.88,
+   0.563
+  ],
+  "bytes": 692947
+ },
+ {
+  "id": "barrel_03",
+  "gltf": "assets/models/ph/barrel_03/barrel_03_1k.gltf",
+  "category": "barrel",
+  "tris": 1473,
+  "size": [
+   0.634,
+   0.93,
+   0.639
+  ],
+  "bytes": 574136
+ },
+ {
+  "id": "electric_stove",
+  "gltf": "assets/models/ph/electric_stove/electric_stove_1k.gltf",
+  "category": "appliance",
+  "tris": 13914,
+  "size": [
+   0.503,
+   0.859,
+   0.648
+  ],
+  "bytes": 2045696
+ },
+ {
+  "id": "vintage_microwave",
+  "gltf": "assets/models/ph/vintage_microwave/vintage_microwave_1k.gltf",
+  "category": "appliance",
+  "tris": 8120,
+  "size": [
+   1.074,
+   0.526,
+   0.746
+  ],
+  "bytes": 1632959
+ },
+ {
+  "id": "Television_01",
+  "gltf": "assets/models/ph/Television_01/Television_01_1k.gltf",
+  "category": "tv",
+  "tris": 1918,
+  "size": [
+   0.6,
+   0.457,
+   0.471
+  ],
+  "bytes": 531294
+ },
+ {
+  "id": "metal_tool_chest",
+  "gltf": "assets/models/ph/metal_tool_chest/metal_tool_chest_1k.gltf",
+  "category": "locker",
+  "tris": 13360,
+  "size": [
+   0.685,
+   0.652,
+   0.407
+  ],
+  "bytes": 2359343
+ },
+ {
+  "id": "metal_trash_can",
+  "gltf": "assets/models/ph/metal_trash_can/metal_trash_can_1k.gltf",
+  "category": "trash",
+  "tris": 13960,
+  "size": [
+   1.778,
+   0.906,
+   0.556
+  ],
+  "bytes": 4994983
+ },
+ {
+  "id": "SchoolChair_01",
+  "gltf": "assets/models/ph/SchoolChair_01/SchoolChair_01_1k.gltf",
+  "category": "chair",
+  "tris": 5072,
+  "size": [
+   0.566,
+   1.006,
+   0.675
+  ],
+  "bytes": 484723
+ }
+]

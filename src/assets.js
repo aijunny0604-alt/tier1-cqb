@@ -1,0 +1,145 @@
+// 오픈소스(CC0) 에셋 로더: 캐릭터·총기·소품 GLB, PBR 텍스처. 출처는 public/assets/manifest.json
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { loadSounds, registerMusic } from './audio.js';
+import { VO } from './vo.js';
+
+export const A = { ready: false, chars: {}, guns: {}, guns2: {}, props: {}, tex: {} };
+const B = 'assets/';
+const CHARS = ['soldier', 'swat', 'punk', 'hoodie', 'civilian-casual', 'civilian-suit'];
+const GUNS = ['rifle-m4', 'rifle-ak', 'smg', 'shotgun', 'pistol'];
+const PROPS = ['crate-wood', 'oil-drum', 'pallet', 'cardboard-box', 'barrel-explosive', 'shelf-tall', 'sofa', 'armchair', 'table-coffee', 'television', 'desk', 'bookcase-open', 'side-table-drawers', 'chair-desk', 'bed-single', 'fridge', 'kitchen-cabinet', 'table', 'trashcan'];
+const TEX = { 'concrete-floor': 3, 'wood-floor': 1.7, 'tile-floor': 3, carpet: 0.6, 'concrete-wall': 2.71, 'plaster-wall': 1 };
+const SND = {
+  weapons: ['rifle-shot-1', 'rifle-shot-2', 'ak-shot-1', 'ak-shot-2', 'ak-shot-3', 'smg-shot-1', 'smg-shot-2', 'shotgun-shot-1', 'shotgun-shot-2', 'pistol-shot-1', 'pistol-shot-2', 'suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3', 'reload-rifle', 'reload-pistol', 'reload-pistol-2', 'shotgun-pump', 'pistol45-shot-1'],
+  explosions: ['flashbang-bang-1', 'flashbang-bang-2', 'bang-heavy', 'explosion-crunch', 'explosion-low'],
+  doors: ['door-open-1', 'door-open-2', 'door-close-1', 'door-close-2', 'door-break-1', 'door-break-2', 'door-kick-1', 'door-kick-2', 'door-metal-slam'],
+  footsteps: ['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3', 'footstep-concrete-4', 'footstep-carpet-1', 'footstep-carpet-2', 'footstep-carpet-3', 'footstep-wood-1', 'footstep-wood-2', 'footstep-wood-3'],
+  impacts: ['body-hit-1', 'body-hit-2', 'body-hit-3', 'body-fall', 'bullet-impact-wall-1', 'bullet-impact-wall-2', 'bullet-impact-wood-1', 'bullet-impact-wood-2', 'bullet-impact-metal-1', 'bullet-impact-metal-2', 'bullet-impact-glass-1', 'bullet-impact-glass-2', 'shell-casing-1', 'shell-casing-2', 'shell-casing-3'],
+};
+
+// unlit·단색 재질을 조명 받는 표준 재질로 통일
+function fixMats(root, rough = 0.8) {
+  root.traverse((o) => {
+    if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+    const conv = (m) => new THREE.MeshStandardMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, roughness: rough, metalness: 0.05 });
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+  });
+}
+export async function loadAssets(onProg) {
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = [];
+  let done = 0; const tick = () => onProg && onProg(++done / jobs.length);
+  const glb = (dir, n, store, rough) => jobs.push(gl.loadAsync(`${B}models/${dir}/${n}.glb`).then((g) => { if (n === 'soldier') g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); else fixMats(g.scene, rough); store[n] = g; }).catch((e) => console.warn('에셋 로드 실패', n, e)).then(tick));
+  // Poly Haven 실사 PBR 소품 (index.json 기준, 한 파일에 2개가 든 모델은 제외)
+  jobs.push(fetch(`${B}models/ph/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => !['metal_trash_can', 'old_military_crate'].includes(e.id)).map((e) => gl.loadAsync(B + e.gltf.replace(/^assets\//, '')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); A.props[e.id] = g; }).catch((err) => console.warn('PH 로드 실패', e.id, err))))).catch(() => {}).then(tick));
+  // v2: 실사 PBR 총기·캐릭터 (CC-BY 4.0, 출처는 models/v2/index.json). 실패하면 기존 모델로 대체
+  jobs.push(fetch(`${B}models/v2/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => !/alt_|_worn|_b\.glb|usp/.test(e.path)).map((e) => gl.loadAsync(B + e.path.replace(/^(public\/)?assets\//, '')).then((g) => { const key = e.path.split('/').pop().replace('.glb', ''); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = e.kind === 'gun'; if (e.kind !== 'gun') o.frustumCulled = false; } }); (e.kind === 'gun' ? A.guns2 : A.chars)[key] = g; }).catch((err) => console.warn('v2 로드 실패', e.path, err))))).catch(() => {}).then(tick));
+  CHARS.forEach((n) => glb('characters', n, A.chars, 0.85)); GUNS.forEach((n) => glb('weapons', n, A.guns, 0.5)); PROPS.forEach((n) => glb('props', n, A.props, 0.8));
+  for (const n in TEX) {
+    const t = A.tex[n] = { size: TEX[n] };
+    for (const k of ['color', 'normal', 'roughness', 'ao']) jobs.push(tl.loadAsync(`${B}textures/${n}/${n}-${k}.jpg`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch(() => {}).then(tick));
+  }
+  const list = []; for (const d in SND) for (const n of SND[d]) list.push({ name: n, url: `${B}audio/${d}/${n}.ogg` });
+  for (const k of new Set(Object.values(VO))) list.push({ name: 'vo:' + k, url: `${B}audio/voice/ko/${k}.ogg` }); // 무전 음성
+  // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
+  jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
+  jobs.push(loadSounds(list).then(tick));
+  await Promise.all(jobs); A.ready = true;
+}
+export function texMat(name, tint = 0xffffff) {
+  const t = A.tex[name]; if (!t || !t.color) return new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9 });
+  return new THREE.MeshStandardMaterial({ map: t.color, normalMap: t.normal || null, roughnessMap: t.roughness || null, aoMap: t.ao || null, aoMapIntensity: 1, color: tint, roughness: 1, envMapIntensity: 0.35 });
+}
+// 리깅 캐릭터 인스턴스 (스켈레톤 복제 + 애니메이션 믹서)
+const tintCache = {};
+// 실사 군인 리그: 조준·사망 클립이 없어 팔 자세와 쓰러짐은 코드로 처리한다
+const SOLDIER_ALIAS = { Idle_Gun_Pointing: 'Idle', Idle_Gun: 'Idle', HitRecieve: 'Idle', Run_Shoot: 'Run', Run_Back: 'Run', Run_Left: 'Run', Run_Right: 'Run', Walk_Gun: 'Walk', Death: 'Idle' };
+export function makeChar(name, tint) {
+  const g = A.chars[name]; if (!g) return null;
+  const root = SkeletonUtils.clone(g.scene), mixer = new THREE.AnimationMixer(root), acts = {};
+  if (tint) root.traverse((o) => { if (!o.isMesh) return; const k = o.material.uuid + tint; o.material = tintCache[k] || (tintCache[k] = Object.assign(o.material.clone(), { color: new THREE.Color(tint) })); });
+  if (name === 'soldier') {
+    root.rotation.y = Math.PI; // 원본은 -Z를 향함
+    const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name.replace('mixamorig', '')] = o; });
+    for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
+    return { root, mixer, acts, cur: null, alias: SOLDIER_ALIAS, bones, soldier: true };
+  }
+  for (const c of g.animations) acts[c.name.split('|').pop()] = mixer.clipAction(c);
+  const bones = {}, find = (...ns) => { let r = null; root.traverse((o) => { if (!r && o.isBone && ns.includes(o.name)) r = o; }); return r; }; // 리그별 팔 본 이름
+  bones.RightArm = find('mixamorigRightArm', 'R_arm', 'Upper_Arm_R'); bones.RightForeArm = find('mixamorigRightForeArm', 'R_elbow', 'Lower_Arm_R');
+  bones.LeftArm = find('mixamorigLeftArm', 'L_arm', 'Upper_Arm_L'); bones.LeftForeArm = find('mixamorigLeftForeArm', 'L_elbow', 'Lower_Arm_L');
+  const kid = (b) => (b && b.children.find((c) => c.isBone)) || null; bones.RightHand = kid(bones.RightForeArm); bones.LeftHand = kid(bones.LeftForeArm);
+  bones.fingers = []; for (const h of [bones.RightHand, bones.LeftHand]) if (h) h.traverse((o) => { if (o.isBone && o !== h && !/4$|_end/i.test(o.name)) bones.fingers.push({ b: o, thumb: /thumb/i.test(o.name), left: h === bones.LeftHand }); });
+  root.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.env) { o.material = tintCache[o.material.uuid + 'env'] || (tintCache[o.material.uuid + 'env'] = o.material.clone()); o.material.userData.env = 1; o.material.envMapIntensity = 0.35; o.material.metalness = Math.min(o.material.metalness, 0.3); } }); // 천·피부는 반사를 줄인다
+  if (name === 'operator_swat') root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, n = m.name || ''; if (/uniform|pouch|boots|lambert/i.test(n) && !m.userData.fx) { o.material = tintCache[m.uuid + 'op'] || (tintCache[m.uuid + 'op'] = Object.assign(m.clone(), {})); const c = o.material; c.userData.fx = 1; c.color.setRGB(0.42, 0.44, 0.37); c.roughness = 1; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.2; if (c.normalScale) c.normalScale.set(0.5, 0.5); } });
+  return { root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
+}
+export function playAnim(ch, name, { once = false, fade = 0.15, speed = 1 } = {}) {
+  const a = ch.acts[(ch.alias && ch.alias[name]) || name]; if (!a) return; a.timeScale = speed;
+  if (ch.cur === a) return;
+  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once;
+  if (ch.cur) a.crossFadeFrom(ch.cur, fade, false); a.play(); ch.cur = a;
+}
+// 소품을 지정한 바닥 면적(가로×세로, m)에 맞춰 축소·정렬. 원점은 바닥 중심.
+export function fitProp(name, w, d, maxH = 1.7) {
+  if (Array.isArray(name)) { for (const n of name) { const r = fitProp(n, w, d, maxH); if (r) return r; } return null; }
+  const g = A.props[name]; if (!g) return null;
+  const m = g.scene.clone(true), wrap = new THREE.Group(); let box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3());
+  if ((s.z > s.x) !== (d > w)) { m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(m); s = box.getSize(new THREE.Vector3()); }
+  const k = Math.min(w / s.x, d / s.z, maxH / s.y, g.parser ? 1.3 : 99), c = box.getCenter(new THREE.Vector3());
+  m.position.set(-c.x * k, -box.min.y * k, -c.z * k); m.scale.multiplyScalar(k); wrap.add(m); wrap.userData.h = s.y * k; return wrap;
+}
+const GUN_LEN = { 'rifle-m4': 0.8, 'rifle-ak': 0.88, smg: 0.5, shotgun: 0.95, pistol: 0.2 };
+export const GUN_OF = { mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', uzi: 'smg' };
+const GUN2 = { mk18: 'm4_ar15', hk416: 'hk416', mp7: 'mp7', m870: 'shotgun_870', g19: 'pistol_9mm', ak: 'ak47', uzi: 'uzi' };
+export function makeGun(wid) {
+  const g2 = A.guns2[GUN2[wid]]; // 실사 모델: 미터 단위, 원점 = 권총손잡이, 총구 +X
+  if (g2) { const m2 = g2.scene.clone(true), w2 = new THREE.Group(); m2.rotation.y = -Math.PI / 2; w2.add(m2); w2.userData.v2 = true; w2.userData.wid = wid; const bb = new THREE.Box3().setFromObject(w2); w2.userData.mz = bb.max.z; w2.userData.bz = bb.min.z; w2.userData.top = bb.max.y; return w2; }
+  const n = GUN_OF[wid], g = A.guns[n]; if (!g) return null;
+  const m = g.scene.clone(true), box = new THREE.Box3().setFromObject(m), k = GUN_LEN[n] / (box.max.x - box.min.x), wrap = new THREE.Group();
+  m.scale.multiplyScalar(k); m.rotation.y = -Math.PI / 2; wrap.add(m); return wrap; // 총구 +X → +Z(전방)
+}
+
+// 본의 길이 축(로컬 Y)을 월드 방향 dir 로 향하게 한다 (부모부터 순서대로 호출)
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+function aimBone(bone, dir) {
+  bone.updateWorldMatrix(true, false); bone.getWorldQuaternion(_qa); _va.set(0, 1, 0).applyQuaternion(_qa);
+  _qb.setFromUnitVectors(_va, dir).multiply(_qa); bone.parent.getWorldQuaternion(_qa); bone.quaternion.copy(_qa.invert().multiply(_qb));
+}
+const POSES = { // 유닛 기준(+Z 전방, 오른손 = -X) 방향: [윗팔R, 아랫팔R, 윗팔L, 아랫팔L]
+  ready: [[-0.25, -0.8, 0.45], [0.55, 0.05, 0.85], [0.2, -0.5, 0.85], [-0.6, 0.2, 0.75]],
+  low: [[-0.2, -0.95, 0.2], [0.6, -0.45, 0.65], [0.25, -0.8, 0.55], [-0.6, -0.25, 0.75]],
+  hands: [[-0.55, 0.75, 0.2], [0.1, 1, 0.1], [0.55, 0.75, 0.2], [-0.1, 1, 0.1]],
+};
+// 2관절 IK: 양손(손목)을 총의 손잡이·총열덮개에 실제로 붙인다
+const _s = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3();
+const GRIP = { // 총 로컬(+Z 총구) 기준 손목 위치 [오른손, 왼손]
+  rifle: [[-0.01, -0.05, -0.015], [0.05, 0.005, 0.4]], smg: [[-0.01, -0.05, -0.015], [0.045, -0.01, 0.2]],
+  shotgun: [[-0.01, -0.04, -0.03], [0.045, -0.02, 0.4]], pistol: [[-0.01, -0.05, -0.01], [0.03, -0.06, 0.0]],
+};
+const GRIP_OF = { mk18: 'rifle', hk416: 'rifle', ak: 'rifle', mp7: 'smg', uzi: 'smg', m870: 'shotgun', g19: 'pistol' };
+function ik2(up, fore, hand, target, pole) {
+  up.updateWorldMatrix(true, false); up.getWorldPosition(_s); fore.getWorldPosition(_e); hand.getWorldPosition(_h);
+  const l1 = _e.distanceTo(_s), l2 = _h.distanceTo(_e) + 0.085; /* 손바닥 중심이 목표에 닿도록 */ _n.copy(target).sub(_s); const d = Math.max(0.05, Math.min(l1 + l2 - 0.004, _n.length())); _n.normalize();
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  _p.copy(pole).addScaledVector(_n, -_n.dot(pole)).normalize(); _e.copy(_s).addScaledVector(_n, a).addScaledVector(_p, hh); // 팔꿈치
+  _t.copy(_s).addScaledVector(_n, d);
+  aimBone(up, _va2.copy(_e).sub(_s).normalize()); aimBone(fore, _va2.copy(_t).sub(_e).normalize());
+}
+const _va2 = new THREE.Vector3(), _tg = new THREE.Vector3(), _pl = new THREE.Vector3();
+export function gripArms(ch, gun, unitQuat) {
+  const b = ch.bones; if (!b.RightHand || !b.LeftHand) return false; const G2 = GRIP[GRIP_OF[gun.userData.wid] || 'rifle'];
+  gun.updateWorldMatrix(true, false);
+  ik2(b.RightArm, b.RightForeArm, b.RightHand, gun.localToWorld(_tg.set(G2[0][0], G2[0][1], G2[0][2])), _pl.set(-0.75, -1, -0.35).applyQuaternion(unitQuat));
+  const lz = GRIP_OF[gun.userData.wid] === 'pistol' ? G2[1][2] : Math.min(G2[1][2], (gun.userData.mz || 0.5) - 0.1); // C클램프: 총구 바로 뒤까지 뻗는다
+  ik2(b.LeftArm, b.LeftForeArm, b.LeftHand, gun.localToWorld(_tg.set(G2[1][0], G2[1][1], lz)), _pl.set(1, -0.35, -0.15).applyQuaternion(unitQuat));
+  const F = (typeof window !== 'undefined' && window.__fc) || FC; // 손가락을 말아 쥔다
+  for (const f of b.fingers) { const r = (f.thumb ? F.t : F.r) * (f.left ? F.l : 1); _qf.setFromAxisAngle(F.axis === 'x' ? _ax : _az, r); f.b.quaternion.multiply(_qf); }
+  return true;
+}
+const FC = { axis: 'x', r: 0.9, t: 0.3, l: 1 }, _qf = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _az = new THREE.Vector3(0, 0, 1);
+export function poseArms(ch, unitQuat, pose) {
+  const b = ch.bones, P = POSES[pose]; if (!b || !P || !b.RightArm) return;
+  [b.RightArm, b.RightForeArm, b.LeftArm, b.LeftForeArm].forEach((bone, i) => { if (bone) aimBone(bone, _vb.set(P[i][0], P[i][1], P[i][2]).normalize().applyQuaternion(unitQuat)); });
+}
