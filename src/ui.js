@@ -1,6 +1,7 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
-import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice } from './audio.js';
+import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, UNLOCK, xpNeed } from './data.js';
+import { SLOTS, applyMods, modsOf, statBars } from './gunmods.js';
 const $ = (s) => document.querySelector(s);
 let bannerT = 0;
 
@@ -86,10 +87,31 @@ function drawMap(cv, rows) {
 let menuKey = null;
 export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
-  let sel = 0, mi = 0;
+  let sel = 0, mi = 0, gv = false;
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
   const locked = (i) => i > 0 && !save.best[missions[i - 1].id];
+  const gvSync = () => { const o = save.ops[sel]; hooks.gunView && hooks.gunView(gv, o.weapon, modsOf(o, o.weapon)); };
+  const drawGV = () => { // 무기 커스텀 화면: 총을 가운데 크게, 좌측 능력치 · 우측 부착물 슬롯
+    const o = save.ops[sel], wid = o.weapon, base = applyMods(WEAPONS[wid], {}), md = modsOf(o, wid), cur = applyMods(WEAPONS[wid], md), B = statBars(base), C = statBars(cur);
+    el.innerHTML = `<div class="gv-drag"></div>
+    <div class="lb-top"><div class="logo">TIER ONE<small>ARMORY // WEAPON CUSTOM</small></div><div class="meta"><span>무기 커스텀</span><span>${o.call} · ${o.name}</span></div></div>
+    <section class="pn left gvl"><div class="ph"><b>무기</b><span>${o.role}</span></div>
+      <div class="gvw">${PRIMARIES.map((id) => { const lk = wid !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="${wid === id ? 'on' : ''}${lk ? ' lock' : ''}" ${lk ? 'disabled' : `data-w="${id}"`}>${WEAPONS[id].name.split(' ')[0]}</button>`; }).join('')}</div>
+      <h2>${WEAPONS[wid].name}</h2><p>${WEAPONS[wid].desc || ''}</p>
+      <div class="sec">성능 <em>기본 대비</em></div>
+      ${C.map(([n, v], i) => { const b = B[i][1], d = v - b; return `<div class="gst"><span>${n}</span><i class="g2"><i style="width:${Math.round(Math.min(v, b) * 100)}%"></i>${Math.abs(d) > 0.004 ? `<i class="${d > 0 ? 'up' : 'dn'}" style="left:${Math.round(Math.min(v, b) * 100)}%;width:${Math.round(Math.abs(d) * 100)}%"></i>` : ''}</i><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'dn' : ''}">${d > 0.004 ? '▲' : d < -0.004 ? '▼' : ''}</b></div>`; }).join('')}
+      <div class="gnum"><span>장탄 <b>${cur.mag}</b></span><span>재장전 <b>${cur.reload.toFixed(1)}s</b></span><span>소음 <b>${Math.round(cur.noise)}m</b></span><span>사거리 <b>${Math.round(cur.range)}m</b></span></div></section>
+    <section class="pn right gvr"><div class="ph"><b>부착물</b><span>${SLOTS.length} 슬롯</span></div>
+      ${SLOTS.map((s) => `<div class="gsl"><div class="gsh">${s.name}<small>${(s.opts.find((x) => x.id === md[s.k]) || s.opts[0]).d}</small></div><div class="gch">${s.opts.map((x) => `<button class="${md[s.k] === x.id ? 'on' : ''}${s.k === 'color' ? ' col c-' + x.id : ''}" data-sk="${s.k}" data-sv="${x.id}">${s.k === 'color' ? '<i></i>' : ''}${x.name}</button>`).join('')}</div></div>`).join('')}
+      <div class="gft"><button data-greset="1">초기화</button><span>드래그 회전 · 휠 확대</span></div></section>
+    <div class="lb-bot"><button class="gback" data-gvx="1"><kbd>Esc</kbd> 준비실로 돌아가기</button></div>`;
+    const dz = el.querySelector('.gv-drag'); let px = null, py = 0;
+    dz.onpointerdown = (e) => { px = e.clientX; py = e.clientY; dz.setPointerCapture(e.pointerId); };
+    dz.onpointermove = (e) => { if (px == null) return; hooks.gunDrag && hooks.gunDrag(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; };
+    dz.onpointerup = () => { px = null; }; dz.onwheel = (e) => { hooks.gunZoom && hooks.gunZoom(e.deltaY); };
+  };
   const draw = () => {
+    el.classList.toggle('gvmode', gv); if (gv) return drawGV();
     const m = missions[mi], o = save.ops[sel], w = WEAPONS[o.weapon];
     const avg = (save.ops.reduce((a, b) => a + b.lvl, 0) / 4).toFixed(1), tk = save.ops.reduce((a, b) => a + (b.kills || 0), 0);
     el.innerHTML = `
@@ -103,7 +125,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <h2>${o.name}</h2><div class="xp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div><div class="perk">특기 — ${ROLE_PERK[o.role]}<span>XP ${o.xp} / ${xpNeed(o.lvl)}</span></div>
       <div class="sec">능력치 ${o.sp ? `<em>배분 가능 ${o.sp}</em>` : ''}</div>
       ${['aim', 'react', 'vit'].map((k) => `<div class="stat"><span>${statName[k]}<small>${statDesc[k]}</small></span><div class="pips">${Array.from({ length: 8 }, (_, n) => `<i class="${n < o[k] ? 'on' : ''}"></i>`).join('')}</div>${o.sp > 0 && o[k] < 8 ? `<button data-up="${k}">+</button>` : '<s></s>'}</div>`).join('')}
-      <div class="sec">주무기</div><div class="tiles">${PRIMARIES.map((id) => { const x = WEAPONS[id]; const lk = o.weapon !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.weapon === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-w="${id}"`}><b>${x.name}</b><small>${lk ? '해금: 대원 Lv.' + UNLOCK[id] : x.desc}</small><div class="wb"><span>위력</span>${bar(x.dmg * (x.pellets || 1) / 160)}<span>연사</span>${bar(x.rpm / 950)}<span>정확</span>${bar(1 - x.spread / 0.12)}<span>정숙</span>${bar(1 - x.noise / 28)}</div></button>`; }).join('')}</div>
+      <div class="sec">주무기 <button class="gcust" data-gv="1">무기 커스텀 ▸</button></div><div class="tiles">${PRIMARIES.map((id) => { const x = WEAPONS[id]; const lk = o.weapon !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.weapon === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-w="${id}"`}><b>${x.name}</b><small>${lk ? '해금: 대원 Lv.' + UNLOCK[id] : x.desc}</small><div class="wb"><span>위력</span>${bar(x.dmg * (x.pellets || 1) / 160)}<span>연사</span>${bar(x.rpm / 950)}<span>정확</span>${bar(1 - x.spread / 0.12)}<span>정숙</span>${bar(1 - x.noise / 28)}</div></button>`; }).join('')}</div>
       <div class="sec">방호구</div><div class="tiles two">${Object.keys(ARMORS).map((id) => { const lk = o.armor !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.armor === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-a="${id}"`}><b>${ARMORS[id].name}</b><small>${lk ? '해금: 대원 Lv.' + UNLOCK[id] : ARMORS[id].desc}</small></button>`; }).join('')}</div></section>
     <div class="lb-bot"><div class="slots">${save.ops.map((p, i) => `<button class="slot${i === sel ? ' on' : ''}" data-op="${i}"><kbd>${i + 1}</kbd><b>${p.call}</b><span>${p.role}</span><small>Lv.${p.lvl} · ${WEAPONS[p.weapon].name}${p.sp ? ' · <em>SP ' + p.sp + '</em>' : ''}</small></button>`).join('')}</div>
       ${locked(mi) ? '<button class="deploy off"><small>LOCKED</small>이전 작전 완료 필요</button>' : `<button class="deploy" data-start="${mi}"><small>ENTER</small>작전 개시<i>▶</i></button>`}</div>
@@ -116,17 +138,21 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   el.onclick = (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
     if (d.start !== undefined) { close(); onStart(+d.start); return; }
+    if (d.gv) { gv = true; sfx.click && sfx.click(); gvSync(); draw(); return; }
+    if (d.gvx) { gv = false; gvSync(); draw(); return; }
+    if (d.sk) { o.mods = o.mods || {}; o.mods[o.weapon] = { ...modsOf(o, o.weapon), [d.sk]: d.sv }; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
+    if (d.greset) { if (o.mods) delete o.mods[o.weapon]; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.op !== undefined) return pick(+d.op);
     if (d.m) { mi = (mi + +d.m + missions.length) % missions.length; draw(); return; }
     if (d.hard) { save.hard = !save.hard; }
     if (d.up && o.sp > 0) { o.sp--; o[d.up]++; }
-    if (d.w) { o.weapon = d.w; hooks.gun && hooks.gun(sel, d.w); }
+    if (d.w) { o.weapon = d.w; hooks.gun && hooks.gun(sel, d.w, modsOf(o, d.w)); if (gv) gvSync(); }
     if (d.a) o.armor = d.a;
     onChange(); draw();
   };
   el.onchange = null;
   removeEventListener('keydown', menuKey);
-  menuKey = (e) => { if (e.code === 'Enter') { if (locked(mi)) return; close(); onStart(mi); } else if (/^Digit[1-4]$/.test(e.code)) pick(+e.code[5] - 1); else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { mi = (mi + (e.code === 'ArrowRight' ? 1 : -1) + missions.length) % missions.length; draw(); } };
+  menuKey = (e) => { if (gv) { if (e.code === 'Escape') { gv = false; gvSync(); draw(); } return; } if (e.code === 'Enter') { if (locked(mi)) return; close(); onStart(mi); } else if (/^Digit[1-4]$/.test(e.code)) pick(+e.code[5] - 1); else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { mi = (mi + (e.code === 'ArrowRight' ? 1 : -1) + missions.length) % missions.length; draw(); } };
   addEventListener('keydown', menuKey);
 }
 

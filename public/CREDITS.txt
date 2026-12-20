@@ -121,3 +121,7 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - sfx/bimpact-1..8 — pushkin, "bullet impacts" (CC0) — https://freesound.org/people/pushkin/sounds/144444/
 - sfx/bcrack-1 — qubodup, "Real Bullet Flyby Sound" (CC0) — https://freesound.org/people/qubodup/sounds/855248/
 - sfx/bcrack-2 — morganpurkis, "Bullet Crack" (CC0) — https://freesound.org/people/morganpurkis/sounds/386854/
+
+Character animations (Idle/Walk/Jog/Sprint/Death/Hit/Crouch) retargeted onto all characters:
+  Universal Animation Library — Quaternius (quaternius.com), CC0 1.0
+  https://quaternius.itch.io/universal-animation-library

@@ -84,9 +84,9 @@ function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.c
 export const sfx = {
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
-    const c = ac(), sup = w.id === 'mp7', far = vol < 0.45, lp = o.muffled ? 700 + vol * 900 : far ? 2200 + vol * 9000 : 0, own = !!o.own;
+    const c = ac(), sup = w.id === 'mp7' || !!w.sup, far = vol < 0.45, lp = o.muffled ? 700 + vol * 900 : far ? 2200 + vol * 9000 : 0, own = !!o.own;
     const direct = (o.muffled ? 0.45 : 1) * vol * (own ? 1.15 : 1) * (0.92 + Math.random() * 0.16), wet = sup ? 0.12 : o.muffled ? 0.9 : 0.3 + (1 - vol) * 0.45;
-    if (!play(SHOT[w.id], 0.8 * direct, 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.35 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (!play(sup ? SHOT.mp7 : SHOT[w.id], 0.8 * direct, 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.35 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
     const b = BODY[w.id];
     if (b && !sup) play(SHOT[w.id], b[1] * 1.5 * direct, 0.56, { lp: 380 + b[0], rev: o.muffled ? 0.5 : 0.25, pan: o.pan, dest: gun, tight: true, tail: o.muffled ? 0 : 0.5 }); // 같은 녹음을 낮게 겹쳐 저역 몸통 보강(합성음 없음)
   }),
