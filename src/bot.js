@@ -7,7 +7,7 @@ let lf = performance.now(), fc = 0; (function f() { fc++; const n = performance.
 B.run = async (opts = {}) => {
   B.opts = opts; clearInterval(B.timer); B.stuck = 0; B.exT = 0; B.lastPos = null; B.cmdT = 0; B.shoutT = 0;
   for (let i = 0; i < 80 && !document.querySelector('.deploy'); i++) await new Promise((r) => setTimeout(r, 250));
-  for (let i = 0; i < (opts.mission || 0); i++) key('ArrowRight');
+  { const mb = document.querySelector(`[data-mi="${opts.mission || 0}"]`); if (mb) mb.click(); else for (let i = 0; i < (opts.mission || 0); i++) key('ArrowRight'); await new Promise((r) => setTimeout(r, 100)); }
   await new Promise((r) => setTimeout(r, 200)); document.querySelector('.deploy').click();
   c().manual = true; clearInterval(B.sim); let n = 0; B.sim = setInterval(() => { for (let k = 0; k < (B.opts.speed || 2); k++) { c().step(1 / 60); if (++n % 6 === 0) step(); } }, 1000 / 60); return 'started'; // 고정 시간 간격 시뮬레이션
 };

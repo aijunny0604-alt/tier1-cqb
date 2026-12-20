@@ -905,7 +905,7 @@ function update(dt) {
   }
   // 연출
   S.FX.update(dt, camera, renderer.domElement.height, fxSolid);
-  updateThreats(dt);
+  updateThreats(dt); if (S.player) hud.compass((PI - S.player.ang) * 180 / PI);
   for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.life -= dt; if (f.grow) { const k = 1 - f.life / f.max; f.m.scale.setScalar(1 + k * f.grow * 3); f.m.material.opacity = (f.op || 0.7) * (1 - k); } if (f.life <= 0) { scene.remove(f.m); if (f.own) f.m.material.dispose(); S.fx.splice(i, 1); } }
   for (let i = S.fades.length - 1; i >= 0; i--) { const r = S.fades[i]; r.fog.material.opacity -= dt * 3.5; if (r.fog.material.opacity <= 0) { r.fog.visible = false; S.fades.splice(i, 1); } }
   S.flashLight.intensity *= Math.pow(0.0001, dt * 4);
@@ -1022,5 +1022,9 @@ function updateLobby(dt) {
       if ((v.idle += dt) > 2.5) v.tyaw += dt * 0.25; v.yaw += (v.tyaw - v.yaw) * Math.min(1, dt * 8); v.pitch += (v.tpitch - v.pitch) * Math.min(1, dt * 8);
       v.holder.rotation.set(0, 0, 0); v.holder.rotateY(PI / 2 + v.yaw);
       const d = v.dist * (v.zk || 1), cp = Math.cos(v.pitch); camera.position.set(GV.x + 0.14 * d, GV.y + Math.sin(v.pitch) * d, GV.z + cp * d); camera.lookAt(GV.x + 0.14 * d, GV.y - 0.02, GV.z); return; } }
-  camera.position.set(L.cx + Math.sin(L.t * 0.25) * 0.18, 1.75 + Math.sin(L.t * 0.4) * 0.03, L.cz); camera.lookAt(L.cx * 0.9, 0.98, 0);
+  // 화면별 카메라: 타이틀=분대 전체 와이드(느린 돌리), 작전=멀리 물러난 배경, 대원=선택 대원
+  const tv = L.view === 'title' ? 1 : 0, ov = L.view === 'ops' ? 1 : 0; L.tk = (L.tk ?? 1) + (tv - (L.tk ?? 1)) * Math.min(1, dt * 2.2); L.ok = (L.ok || 0) + (ov - (L.ok || 0)) * Math.min(1, dt * 2.2);
+  const k = L.tk, o = L.ok, bx = L.cx * (1 - k) * (1 - o) + Math.sin(L.t * 0.12) * 1.4 * k - 2.2 * o;
+  camera.position.set(bx + Math.sin(L.t * 0.25) * 0.18, 1.75 + 0.15 * k + 0.6 * o + Math.sin(L.t * 0.4) * 0.03, L.cz + 3.2 * k + 2.4 * o); camera.lookAt(bx * 0.9 - 1.6 * k, 0.98 + 0.1 * k, 0);
 }
+export function lobbyView(v) { if (L) L.view = v; }
