@@ -20,6 +20,12 @@ export const hud = {
       d.className = 'tag' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); d.querySelector('b').textContent = o.n; d.querySelector('em').textContent = o.name; d.querySelector('.h i').style.width = o.hp * 100 + '%'; d.querySelector('.a i').style.width = o.ar * 100 + '%'; });
     for (let i = list.length; i < box.children.length; i++) box.children[i].style.transform = 'translate(-999px,-999px)';
   },
+  threats(list) { // 화면 밖 적 방향 화살표 (풀링)
+    const box = $('#thr'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'thr'; d.innerHTML = '<i></i><b></b>'; box.appendChild(d); }
+    list.forEach((o, i) => { const d = box.children[i]; d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y)}px)`; d.firstChild.style.transform = `translate(-50%,-50%) rotate(${o.a}rad)`;
+      const cls = 'thr' + (o.fire ? ' fire' : o.hot ? ' hot' : ''); if (d.className !== cls) d.className = cls; const t = o.d + 'm' + (o.n > 1 ? ' ×' + o.n : ''); if (d.lastChild.textContent !== t) d.lastChild.textContent = t; });
+    for (let i = list.length; i < box.children.length; i++) box.children[i].style.transform = 'translate(-999px,-999px)';
+  },
   squad(list) {
     $('#squad').innerHTML = list.map((o) => `<div class="card${o.down ? ' down' : ''}${o.me ? ' me' : ''}"><div class="top"><b>${o.name || o.call}</b><span>${o.role}</span></div><div class="hpn">${o.down ? '전투 불능' : 'HP ' + o.hpN}<small>${o.call}</small></div>
       <div class="bar hp"><i style="width:${o.hp * 100}%"></i></div><div class="bar ar"><i style="width:${o.ar * 100}%"></i></div><div class="st">${o.status || ''}</div></div>`).join('');
@@ -101,7 +107,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="sec">방호구</div><div class="tiles two">${Object.keys(ARMORS).map((id) => { const lk = o.armor !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.armor === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-a="${id}"`}><b>${ARMORS[id].name}</b><small>${lk ? '해금: 대원 Lv.' + UNLOCK[id] : ARMORS[id].desc}</small></button>`; }).join('')}</div></section>
     <div class="lb-bot"><div class="slots">${save.ops.map((p, i) => `<button class="slot${i === sel ? ' on' : ''}" data-op="${i}"><kbd>${i + 1}</kbd><b>${p.call}</b><span>${p.role}</span><small>Lv.${p.lvl} · ${WEAPONS[p.weapon].name}${p.sp ? ' · <em>SP ' + p.sp + '</em>' : ''}</small></button>`).join('')}</div>
       ${locked(mi) ? '<button class="deploy off"><small>LOCKED</small>이전 작전 완료 필요</button>' : `<button class="deploy" data-start="${mi}"><small>ENTER</small>작전 개시<i>▶</i></button>`}</div>
-    <div class="lb-help">WASD 이동 · 마우스 조준/사격 · Shift 질주 · R 재장전 · Q 무기 교체 · F 상호작용 · V 투항 권고 · G 섬광탄(길게 눌러 거리 조절) · H 구급 · X 대기/집결 · C 팀 이동 · 문 앞 1~4 분대 지시</div>`;
+    <div class="lb-help">WASD 이동 · 마우스 조준/사격 · 우클릭 홀드 멀리 보기 · 휠 줌 · Shift 질주 · R 재장전 · Q 무기 교체 · F 상호작용 · V 투항 권고 · G 섬광탄(길게 눌러 거리 조절) · H 구급 · X 대기/집결 · C 팀 이동 · 문 앞 1~4 분대 지시</div>`;
     drawMap($('#mmap'), m.rows);
   };
   const close = () => { el.style.display = 'none'; el.className = ''; removeEventListener('keydown', menuKey); };

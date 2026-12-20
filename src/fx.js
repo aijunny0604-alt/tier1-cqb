@@ -29,14 +29,25 @@ class Pool {
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = order; g.setDrawRange(0, 0); scene.add(this.pts);
   }
   add(o) { if (this.p.length >= this.n) this.p.shift(); o.t = 0; o.rot = o.rot ?? rnd(0, 6.28); o.rv = o.rv ?? rnd(-0.6, 0.6); this.p.push(o); }
-  update(dt, cam, h) {
+  update(dt, cam, h, solid) {
     this.u.uScale.value = h * cam.projectionMatrix.elements[5] * 0.5;
     let k = 0; for (let i = this.p.length - 1; i >= 0; i--) { const o = this.p[i]; o.t += dt; if (o.t >= o.life) { this.p.splice(i, 1); continue; } }
     for (const o of this.p) {
       const f = o.t / o.life, dr = Math.exp(-(o.drag || 0) * dt);
-      o.vx *= dr; o.vz *= dr; o.vy = o.vy * dr - (o.g || 0) * dt + (o.lift || 0) * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < 0.03) { o.y = 0.03; o.vy = Math.abs(o.vy) * 0.25; o.vx *= 0.6; o.vz *= 0.6; } o.rot += o.rv * dt;
+      o.vx *= dr; o.vz *= dr; o.vy = o.vy * dr - (o.g || 0) * dt + (o.lift || 0) * dt; o.y += o.vy * dt;
+      if (solid) { // 벽을 못 뚫고 막히면 벽면을 따라 미끄러진다 (반지름만큼 앞을 검사해 스프라이트가 벽에 덜 겹치게)
+        const r = Math.min(0.6, o.s0 * 0.3), nx = o.x + o.vx * dt, nz = o.z + o.vz * dt, sx = Math.sign(o.vx) * r, sz = Math.sign(o.vz) * r;
+        if (solid(nx + sx, o.z)) { o.vx *= -0.15; o.vz *= 1.15; } else o.x = nx;
+        if (solid(o.x, nz + sz)) { o.vz *= -0.15; o.vx *= 1.15; } else o.z = nz;
+      } else { o.x += o.vx * dt; o.z += o.vz * dt; } if (o.y < 0.03) { o.y = 0.03; o.vy = Math.abs(o.vy) * 0.25; o.vx *= 0.6; o.vz *= 0.6; } o.rot += o.rv * dt;
       const fadeIn = o.fin ? Math.min(1, o.t / o.fin) : 1, a = o.a0 * fadeIn * Math.pow(1 - f, o.pow || 1.4);
-      this.pos[k * 3] = o.x; this.pos[k * 3 + 1] = o.y; this.pos[k * 3 + 2] = o.z; this.size[k] = o.s0 + (o.s1 - o.s0) * (1 - Math.pow(1 - f, 2.2)); this.alpha[k] = a; this.rot[k] = o.rot;
+      this.pos[k * 3] = o.x; this.pos[k * 3 + 1] = o.y; this.pos[k * 3 + 2] = o.z; let sz = o.s0 + (o.s1 - o.s0) * (1 - Math.pow(1 - f, 2.2));
+      if (solid) { // 벽 가까이 붙은 연기는 덜 부풀고 벽에서 밀려나 옆방으로 번져 보이지 않게
+        const rr = sz * 0.36; let bx = 0, bz = 0;
+        if (solid(o.x + rr, o.z)) bx--; if (solid(o.x - rr, o.z)) bx++; if (solid(o.x, o.z + rr)) bz--; if (solid(o.x, o.z - rr)) bz++;
+        if (bx || bz) { o.vx += bx * dt * 1.6; o.vz += bz * dt * 1.6; o.k = Math.max(0.5, (o.k ?? 1) - dt * 1.2); } else o.k = Math.min(1, (o.k ?? 1) + dt * 0.25);
+        sz *= o.k; }
+      this.size[k] = sz; this.alpha[k] = a; this.rot[k] = o.rot;
       const c0 = o.c0, c1 = o.c1 || o.c0, cf = Math.min(1, f * (o.cs || 1)); this.col[k * 3] = c0[0] + (c1[0] - c0[0]) * cf; this.col[k * 3 + 1] = c0[1] + (c1[1] - c0[1]) * cf; this.col[k * 3 + 2] = c0[2] + (c1[2] - c0[2]) * cf; k++;
     }
     const g = this.pts.geometry; g.setDrawRange(0, k); if (k) for (const n of ['position', 'aSize', 'aAlpha', 'aCol', 'aRot']) g.attributes[n].needsUpdate = true;
@@ -75,7 +86,7 @@ export function createFX(scene) {
     },
     puff(x, y, z, hex, size, life) { const c = C(hex); smoke.add({ x, y, z, vx: rnd(-0.3, 0.3), vy: rnd(0.05, 0.3), vz: rnd(-0.3, 0.3), drag: 2, life: life * 1.6, s0: 0.25, s1: 0.24 * (1 + 3 * size), a0: 0.55, c0: c, pow: 1.5 }); },
     update(dt, cam, h, solid) {
-      smoke.update(dt, cam, h); glow.update(dt, cam, h);
+      smoke.update(dt, cam, h, solid); glow.update(dt, cam, h, solid);
       let k = 0; for (let i = D.length - 1; i >= 0; i--) { if ((D[i].t += dt) > 14) D.splice(i, 1); }
       for (const o of D) {
         if (!o.rest) { o.vy -= 14 * dt; const nx = o.x + o.vx * dt, nz = o.z + o.vz * dt; if (solid && solid(nx, nz)) { o.vx *= -0.4; o.vz *= -0.4; } else { o.x = nx; o.z = nz; } o.y += o.vy * dt; o.rx += o.rv * dt; o.ry += o.rv * 0.7 * dt; if (o.y < o.s * 0.3) { o.y = o.s * 0.3; o.vy = -o.vy * 0.3; o.vx *= 0.55; o.vz *= 0.55; o.rv *= 0.5; if (Math.abs(o.vy) < 0.4 && Math.hypot(o.vx, o.vz) < 0.3) o.rest = true; } }
