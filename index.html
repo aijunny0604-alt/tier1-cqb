@@ -115,12 +115,92 @@ em{font-style:normal;color:var(--acc)}
 .panel table{width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px}.panel td{padding:6px 4px;border-top:1px solid var(--ln);text-align:left}
 .panel button{background:var(--acc);color:#14110a;border:0;font-weight:700;padding:10px 28px}
 #obj em.warn{color:#ff6a4a}
+
+/* ── 택티컬 로비 v2: 타이틀 · 상단 탭 · 작전 보드 · 명단 · 설정 · 로딩 ── */
+.tnav{position:absolute;left:0;right:0;top:0;height:62px;display:flex;align-items:center;gap:26px;padding:0 32px;background:linear-gradient(180deg,rgba(6,8,10,.95),rgba(6,8,10,.7));border-bottom:1px solid #222b31;z-index:5}
+.lobby .tbk{display:flex;align-items:center;font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--mut);cursor:pointer}.lobby .tbk:hover{color:var(--tx)}
+.tlg{font:800 20px/1 "Bahnschrift","Pretendard",sans-serif;letter-spacing:.16em;padding-right:22px;border-right:1px solid #2a3238}.tlg small{display:block;margin-top:4px;font:500 8.5px ui-monospace,Consolas,monospace;letter-spacing:.4em;color:var(--acc)}
+.ttabs{display:flex;height:100%}.lobby .ttabs button{position:relative;height:100%;padding:0 22px;text-align:center;font:600 14px/1 inherit;letter-spacing:.06em;color:#9aa39e;cursor:pointer;transition:color .15s}
+.ttabs button small{display:block;margin-top:5px;font:500 8.5px ui-monospace,Consolas,monospace;letter-spacing:.3em;color:#59625d}.lobby .ttabs button:hover{color:#fff}
+.lobby .ttabs button.on{color:#fff}.ttabs button.on small{color:var(--acc)}.ttabs button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;background:var(--acc)}
+.tmeta{margin-left:auto;display:flex;gap:22px;font:11.5px ui-monospace,Consolas,monospace;color:var(--mut);letter-spacing:.06em}.tmeta b{color:var(--tx)}
+.lobby .pn{top:88px}
+/* 타이틀 */
+#menu.s-title{background:linear-gradient(90deg,rgba(4,6,8,.94) 0,rgba(4,6,8,.78) 30%,transparent 58%),linear-gradient(0deg,rgba(4,6,8,.85) 0,transparent 22%)}
+.ttl-l{position:absolute;left:7vw;top:0;bottom:0;width:430px;display:flex;flex-direction:column;justify-content:center}
+.tlogo{font:800 76px/0.95 "Bahnschrift","Pretendard",sans-serif;letter-spacing:.1em;color:#eef0ec}.tlogo small{display:block;margin:14px 0 0 4px;font:500 12px ui-monospace,Consolas,monospace;letter-spacing:.55em;color:var(--acc)}
+.tmenu{margin-top:54px;display:flex;flex-direction:column;border-top:1px solid #20282d}
+.lobby .tmenu button{display:flex;align-items:center;gap:18px;padding:15px 10px 15px 4px;border-bottom:1px solid #20282d;cursor:pointer;transition:padding .18s,background .18s}
+.tmenu i{font:600 11px ui-monospace,Consolas,monospace;color:#4e5853;font-style:normal;width:20px}.tmenu span{flex:1;font:600 21px/1 inherit;letter-spacing:.04em;color:#c9cfca}
+.tmenu span small{display:block;margin-top:6px;font:500 9px ui-monospace,Consolas,monospace;letter-spacing:.38em;color:#5b645f}.tmenu em{font:11px ui-monospace,Consolas,monospace;color:#5b645f}
+.lobby .tmenu button:hover{padding-left:16px;background:linear-gradient(90deg,rgba(217,164,65,.14),transparent)}.tmenu button:hover span{color:#fff}.tmenu button:hover i,.tmenu button:hover em{color:var(--acc)}
+.tmenu button:first-child span{color:#fff}.tmenu button:first-child i{color:var(--acc)}
+.tfoot{position:absolute;bottom:34px;left:0;font:10.5px ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#4f5853;display:flex;gap:30px}.tfoot span{color:#6b746f}
+/* 작전 보드 */
+#menu.s-ops,#menu.s-settings,#menu.s-credits{background:rgba(5,7,9,.72)}
+.opl,.opm,.opr{position:absolute;top:88px;background:linear-gradient(180deg,rgba(13,17,20,.94),rgba(10,13,15,.9));border:1px solid #27313a;padding:0 16px 16px}
+.opl{left:32px;width:300px}.opm{left:348px;right:384px}.opr{right:32px;width:336px;bottom:118px;overflow:auto}
+.lobby .opc{display:flex;align-items:center;gap:12px;width:100%;padding:12px 10px;margin-bottom:6px;border:1px solid #232c33;border-radius:2px;background:#0e1317;cursor:pointer;transition:border-color .15s}
+.opc i{font:700 18px ui-monospace,Consolas,monospace;color:#4e5853;font-style:normal}.opc span{flex:1;min-width:0}.opc b{display:block;font-size:14px}.opc small{display:block;font-size:10.5px;color:var(--mut)}
+.opc em{font:700 13px ui-monospace,Consolas,monospace;color:#6b746f}.opc em.g{color:var(--grn)}
+.lobby .opc:hover{border-color:#4a565f}.lobby .opc.on{border-color:var(--acc);background:linear-gradient(90deg,rgba(217,164,65,.12),rgba(14,19,23,.9))}.opc.on i{color:var(--acc)}.opc.lk{opacity:.5}
+.mapw.big{background:#0a1015}.mapw.big canvas{height:auto}
+.opr .intel b.r{color:var(--red)}.intel b{letter-spacing:-.05em}
+.lob{display:grid;grid-template-columns:24px 1fr;column-gap:6px;margin-bottom:7px}.lob kbd{grid-row:span 2;align-self:start;margin:1px 0 0;min-width:18px;padding:0 4px;font-size:11px}.lob b{font-size:13px}.lob small{font-size:11px;color:var(--mut)}
+.lroe{font-size:12px;color:#aeb6b1;margin-bottom:4px}.lroe b{color:var(--acc);font-weight:600;margin-right:4px}
+.lobby .hdb{width:100%;padding:9px 12px;border:1px solid #2a343b;border-radius:2px;background:#0e1317;cursor:pointer}.hdb b{display:block;font-size:13px}.hdb small{font-size:11px;color:var(--mut)}
+.lobby .hdb.on{border-color:var(--red);background:rgba(208,83,74,.1)}.hdb.on b{color:var(--red)}.hdb.off{opacity:.5;cursor:not-allowed}
+.sqd{display:grid;grid-template-columns:1fr 1fr;gap:5px}.lobby .sqd button{padding:7px 9px;border:1px solid #232c33;border-radius:2px;background:#0e1317;cursor:pointer}.lobby .sqd button:hover{border-color:var(--acc)}
+.sqd b{display:block;font-size:12px;color:var(--acc)}.sqd span{display:block;font-size:11px}.sqd small{display:block;font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{margin:14px 0 8px;font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.26em;color:#7d8782;display:flex;justify-content:space-between;align-items:center}
+/* 명단 */
+.lobby .rrow{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px 12px;margin-bottom:6px;border:1px solid #232c33;border-radius:2px;background:#0e1317;cursor:pointer}
+.rrow kbd{margin:0}.rrow span{flex:1;min-width:0}.rrow b{display:block;font-size:13.5px}.rrow small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow em{font:700 12px ui-monospace,Consolas,monospace;color:#c9cfca;text-align:right}.rrow em i{display:block;font-style:normal;font-size:10px;color:var(--acc)}
+.rxp{position:absolute;left:10px;right:10px;bottom:5px;height:2px;background:#1b2329}.rxp i{display:block;height:100%;background:var(--acc)}
+.lobby .rrow.on{border-color:var(--acc);background:linear-gradient(90deg,rgba(217,164,65,.12),rgba(14,19,23,.9))}.lobby .rrow:hover{border-color:#4a565f}
+/* 설정 · 크레딧 */
+.cpn{position:absolute;left:50%;top:96px;max-height:calc(100% - 136px);width:640px;margin-left:-320px;background:linear-gradient(180deg,rgba(13,17,20,.95),rgba(10,13,15,.92));border:1px solid #27313a;padding:0 22px 20px;overflow:auto}
+.srow{display:flex;align-items:center;gap:14px;margin-bottom:9px;font-size:13px}.srow span{width:110px;color:#c3cac5}.srow input{flex:1;accent-color:var(--acc)}.srow b{width:34px;text-align:right;font:12px ui-monospace,Consolas,monospace;color:var(--mut)}
+.srow select{flex:1;background:#0f1418;color:inherit;border:1px solid #2a3138;border-radius:2px;padding:5px 8px;font:inherit}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:12.5px;color:#b8c0bb}.keys kbd{min-width:52px;margin-right:10px}
+.lobby .sbtn{padding:8px 14px;border:1px solid #5a3330;border-radius:2px;color:#e0857c;cursor:pointer}.lobby .sbtn:hover{background:rgba(208,83,74,.15)}
+.crd{white-space:pre-wrap;font:11.5px/1.6 ui-monospace,Consolas,monospace;color:#a9b1ac;margin:0}
+.lobby .gop{width:20px;height:18px;margin-left:3px;text-align:center;border:1px solid #2a343b;border-radius:2px;font:600 10px ui-monospace,Consolas,monospace;color:var(--mut);cursor:pointer}.lobby .gop.on{border-color:var(--acc);color:var(--acc)}
+ /* 나침반 */
+#cmp{position:absolute;left:50%;top:10px;width:420px;height:30px;margin-left:-210px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+#cmp .cs{position:absolute;left:0;top:0;height:100%;white-space:nowrap;will-change:transform}
+#cmp .cs span{position:absolute;top:2px;width:40px;margin-left:-20px;text-align:center;font:600 10px ui-monospace,Consolas,monospace;color:#9aa39e}#cmp .cs span.c{color:#e8ece8;font-size:12px}#cmp .cs span.n{color:var(--acc)}
+#cmp .cs s{position:absolute;bottom:4px;width:1px;height:5px;background:rgba(220,226,222,.5)}#cmp .cs s.l{height:8px;background:rgba(220,226,222,.8)}
+#cmp>i{position:absolute;left:50%;bottom:0;margin-left:-5px;border:5px solid transparent;border-bottom-color:var(--acc)}
+#cmp>b{position:absolute;left:50%;top:-1px;margin-left:-16px;width:32px;text-align:center;font:700 9px ui-monospace,Consolas,monospace;color:var(--acc);display:none}
+/* 배치 로딩 */
+#load{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#11171c,#06080a 70%);opacity:0;transition:opacity .35s}
+#load.go{opacity:1}#load.out{opacity:0;transition:opacity .7s}
+.ldc{width:min(880px,86vw)}.ldk{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.4em;color:var(--acc)}
+.ldc h1{margin:10px 0 8px;font:800 38px/1.1 "Bahnschrift","Pretendard",sans-serif;letter-spacing:.04em}.ldc>p{margin:0;color:var(--mut);font-size:14px;max-width:640px}
+.ldg{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;margin:30px 0 34px;padding-top:22px;border-top:1px solid #222b31}.ldg h3{margin:0 0 12px;font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.28em;color:#7d8782}.ldg h3:not(:first-child){margin-top:18px}
+.ltip{font-size:13px;color:#c3cac5;border-left:2px solid var(--blu);padding:4px 0 4px 10px}
+.ldb{height:2px;background:#1b2329}.ldb i{display:block;height:100%;width:0;background:var(--acc);transition:width 1.8s cubic-bezier(.4,0,.2,1)}#load.go .ldb i{width:100%}
+.lds{margin-top:10px;font:11px ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--mut)}
+
+/* 작전 결과 (AAR) */
+#debrief.db2{align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(14,19,23,.96),rgba(5,7,9,.98))}
+.dbw{width:min(1080px,92vw)}.dbh{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #2a3238;font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.36em;color:var(--acc)}.dbh span+span{color:var(--mut)}
+.dbg{display:grid;grid-template-columns:260px 1fr 1.15fr;gap:34px;padding:28px 0}.dbg h3{margin:0 0 12px;font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.28em;color:#7d8782}.dbg h3:not(:first-child){margin-top:20px}
+.dgl .grade{color:var(--acc);font:800 128px/1 "Bahnschrift","Pretendard",sans-serif;margin:0}.dgl .grade.gS{color:#f0d27a}.dgl .grade.gF,.dgl .grade.gD{color:var(--red)}.dgl h2{margin:6px 0 18px;font-size:20px;letter-spacing:.14em}.dgl h2.w{color:var(--grn)}.dgl h2.l{color:var(--red)}
+.dsc{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #20282d;font-size:13px;color:var(--mut)}.dsc b{font:700 16px ui-monospace,Consolas,monospace;color:var(--tx)}
+.dr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #1a2126;font-size:13.5px}.dr b{font:700 14px ui-monospace,Consolas,monospace}.dr.bad span,.dr.bad b{color:#e0857c}
+.dclean{margin-top:14px;font-size:12px;color:var(--grn)}
+.dop{position:relative;padding:9px 0 12px;border-bottom:1px solid #1a2126}.dot{display:flex;justify-content:space-between;font-size:13.5px}.dot span{font:12px ui-monospace,Consolas,monospace;color:var(--mut)}.dop small{font-size:11.5px;color:var(--mut)}
+.dop .rxp{left:0;right:0;bottom:3px}
+.dbf{display:flex;justify-content:flex-end;padding-top:14px;border-top:1px solid #2a3238}#debrief .dbf button{padding:12px 28px;background:var(--acc);border:0;border-radius:2px;color:#14110a;font:700 16px inherit;cursor:pointer}#debrief .dbf small{display:block;font:600 8.5px ui-monospace,Consolas,monospace;letter-spacing:.3em;opacity:.7;text-align:left}
 </style>
-  <script type="module" crossorigin src="./assets/index-BmQ41PCn.js"></script>
+  <script type="module" crossorigin src="./assets/index-B5z4007c.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><div id="tags"></div><div id="thr"></div><div id="flash"></div><div id="hurt"></div><div id="dmg"></div><div id="hm"></div><div id="pg"><b></b><i></i></div><div id="obj"></div><canvas id="mini" width="250" height="150"></canvas><div id="pause"><div class="pp"><h2>일시 정지</h2><button data-p="resume">계속하기 <kbd>Esc</kbd></button><button data-p="restart">작전 재시작</button><button data-p="abort">작전 포기 · 기지 복귀</button><label class="vol">음량 <input id="vol" type="range" min="0" max="1" step="0.05"></label><label class="vol">음악 <input id="mus" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 음성 <input id="vov" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 잡음 <input id="nzv" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 대사 <select id="chat" style="flex:1;background:#12161b;color:inherit;border:1px solid #2a3138;border-radius:3px;padding:4px 6px;font:inherit"><option value="2">전부</option><option value="1">핵심만</option><option value="0">끔</option></select></label></div></div><div id="radio"></div><div id="banner"></div><div id="hint"></div><div id="squad"></div><div id="mode"></div><div id="door"></div><div id="weapon"></div></div>
-<div id="menu"></div><div id="debrief"></div>
+<div id="hud"><div id="cmp"><div class="cs"></div><i></i><b></b></div><div id="tags"></div><div id="thr"></div><div id="flash"></div><div id="hurt"></div><div id="dmg"></div><div id="hm"></div><div id="pg"><b></b><i></i></div><div id="obj"></div><canvas id="mini" width="250" height="150"></canvas><div id="pause"><div class="pp"><h2>일시 정지</h2><button data-p="resume">계속하기 <kbd>Esc</kbd></button><button data-p="restart">작전 재시작</button><button data-p="abort">작전 포기 · 기지 복귀</button><label class="vol">음량 <input id="vol" type="range" min="0" max="1" step="0.05"></label><label class="vol">음악 <input id="mus" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 음성 <input id="vov" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 잡음 <input id="nzv" type="range" min="0" max="1" step="0.05"></label><label class="vol">무전 대사 <select id="chat" style="flex:1;background:#12161b;color:inherit;border:1px solid #2a3138;border-radius:3px;padding:4px 6px;font:inherit"><option value="2">전부</option><option value="1">핵심만</option><option value="0">끔</option></select></label></div></div><div id="radio"></div><div id="banner"></div><div id="hint"></div><div id="squad"></div><div id="mode"></div><div id="door"></div><div id="weapon"></div></div>
+<div id="menu"></div><div id="load"></div><div id="debrief"></div>
 </body>
 </html>
