@@ -23,6 +23,36 @@ const rayc = new THREE.Raycaster(), ndc = new THREE.Vector2(), aimPlane = new TH
 const camT = new THREE.Vector3();
 let camDist = 1, L = null;
 
+// ── 2D 픽셀 모드: 3D 장면을 저해상도로 그린 뒤 색 단계·외곽선을 입혀 픽셀아트처럼 확대 (?px 또는 설정) ──
+export const PX = { on: /[?&]px\b/.test(location.search) || localStorage.getItem('tier1cqb.px') === '1', k: 5.2 * 0.72, rt: null, q: null, s: 3 };
+export function setPixelMode(v) { PX.on = !!v; localStorage.setItem('tier1cqb.px', v ? '1' : '0'); }
+const PX_FS = `uniform sampler2D tCol; uniform sampler2D tDep; uniform vec2 uTx; uniform float uN; uniform float uF; varying vec2 vUv;
+float lz(vec2 uv){ float d = texture2D(tDep, uv).x; return uN * uF / (uF - d * (uF - uN)); }
+void main(){
+  vec4 c = texture2D(tCol, vUv); float z = lz(vUv);
+  float e = 0.0; e = max(e, lz(vUv + vec2(uTx.x, 0.)) - z); e = max(e, lz(vUv - vec2(uTx.x, 0.)) - z); e = max(e, lz(vUv + vec2(0., uTx.y)) - z); e = max(e, lz(vUv - vec2(0., uTx.y)) - z);
+  gl_FragColor = vec4(c.rgb, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  vec3 q = gl_FragColor.rgb; float lu = dot(q, vec3(.299,.587,.114)); q = clamp(mix(vec3(lu), q, 1.22), 0., 1.); q = clamp((q - .5) * 1.08 + .5, 0., 1.); // 채도·대비
+  vec2 p = floor(mod(gl_FragCoord.xy, 4.)); float bm = mod(p.x + p.y * 4., 16.); // 4x4 베이어 디더 (띠 무늬 대신 픽셀 디더)
+  float b = (bm == 0.?0.:bm==1.?8.:bm==2.?2.:bm==3.?10.:bm==4.?12.:bm==5.?4.:bm==6.?14.:bm==7.?6.:bm==8.?3.:bm==9.?11.:bm==10.?1.:bm==11.?9.:bm==12.?15.:bm==13.?7.:bm==14.?13.:5.) / 16. - .5;
+  float L = 14.0; q = floor(q * L + 0.5 + b * 0.9) / L; // 색 단계 줄이기
+  q *= 1.0 - 0.5 * smoothstep(0.35, 0.9, e); // 실루엣 외곽선
+  gl_FragColor.rgb = q;
+}`;
+function pxRender() {
+  const s = PX.s = Math.max(2, Math.round(innerHeight / 340)), w = Math.ceil(innerWidth / s), h = Math.ceil(innerHeight / s);
+  if (!PX.rt) {
+    PX.rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(w, h) });
+    const m = new THREE.ShaderMaterial({ uniforms: { tCol: { value: PX.rt.texture }, tDep: { value: PX.rt.depthTexture }, uTx: { value: new THREE.Vector2() }, uN: { value: 1 }, uF: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PX_FS, toneMapped: true, depthTest: false, depthWrite: false });
+    PX.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); PX.q.frustumCulled = false; PX.qs = new THREE.Scene(); PX.qs.add(PX.q); PX.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  if (PX.rt.width !== w || PX.rt.height !== h) PX.rt.setSize(w, h);
+  const u = PX.q.material.uniforms; u.uTx.value.set(1 / w, 1 / h); u.uN.value = camera.near; u.uF.value = camera.far;
+  renderer.toneMappingExposure = 1.4; renderer.setRenderTarget(PX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(PX.qs, PX.qc); renderer.toneMappingExposure = 1.15;
+}
+
 export function init(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -271,7 +301,7 @@ function freeCellsNear(cx, cz, n, skipFirst) {
 }
 
 export function startMission(mission, save, onEnd, onAbort) {
-  L = null; scene = new THREE.Scene(); camera.fov = 40; camera.updateProjectionMatrix(); G = new Grid(mission.rows); scatter();
+  L = null; scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); scatter();
   S = { state: 'play', time: 0, mission, save, onEnd, onAbort, brass: [], holes: [], units: [], blues: [], mates: [], reds: [], civs: [], fx: [], bangs: [], trail: [], fades: [], stats: { kills: 0, arrests: 0, rescued: 0, civKilled: 0, badKills: 0, downs: 0 }, squad: { mode: 'follow' }, aim: { x: 0, z: 0 }, tick: { hud: 0, reveal: 0, cuff: 0, end: 0 }, ctxDoor: null, shake: 0, paused: false, medkits: 2, charges: 2, teamBangs: 2, bangCount: 3 };
   buildWorld();
   const sp = G.spawn.P, spots = freeCellsNear(sp.x, sp.z, 4, false);
@@ -904,7 +934,7 @@ function update(dt) {
     if ((S.tick.hud -= dt) <= 0) { S.tick.hud = 0.12; updateHud(); }
   }
   // 연출
-  S.FX.update(dt, camera, renderer.domElement.height, fxSolid);
+  S.FX.update(dt, camera, PX.on && PX.rt ? PX.rt.height : renderer.domElement.height, fxSolid);
   updateThreats(dt); if (S.player) hud.compass((PI - S.player.ang) * 180 / PI);
   for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.life -= dt; if (f.grow) { const k = 1 - f.life / f.max; f.m.scale.setScalar(1 + k * f.grow * 3); f.m.material.opacity = (f.op || 0.7) * (1 - k); } if (f.life <= 0) { scene.remove(f.m); if (f.own) f.m.material.dispose(); S.fx.splice(i, 1); } }
   for (let i = S.fades.length - 1; i >= 0; i--) { const r = S.fades[i]; r.fog.material.opacity -= dt * 3.5; if (r.fog.material.opacity <= 0) { r.fog.visible = false; S.fades.splice(i, 1); } }
@@ -945,7 +975,7 @@ function update(dt) {
   S.lookK = (S.lookK || 0) + ((mouse.look ? 1 : 0) - (S.lookK || 0)) * Math.min(1, dt * 7); // 우클릭 홀드: 조준 방향으로 멀리 보기
   const lead = 0.18 + 0.4 * S.lookK; camT.lerp(tmpV.set(p.x + (S.aim.x - p.x) * lead, 0, p.z + (S.aim.z - p.z) * lead), Math.min(1, dt * 6));
   S.shake *= Math.pow(0.002, dt); S.kickT = (S.kickT || 0) * Math.exp(-dt * 14); const shx = (Math.random() - 0.5) * S.shake - (S.kickX || 0) * S.kickT, shz = (Math.random() - 0.5) * S.shake - (S.kickZ || 0) * S.kickT; // 사격 반대 방향으로 카메라가 튄다
-  const cd = camDist * (1 + 0.22 * (S.lookK || 0)); camera.position.set(camT.x + shx, 23 * cd, camT.z + 9.5 * cd + shz); camera.lookAt(camT.x + shx, 0.8, camT.z + shz);
+  const cd = camDist * (1 + 0.22 * (S.lookK || 0)) * (PX.on ? PX.k : 1); const fov = PX.on ? 8 : 40; if (camera.fov !== fov) { camera.fov = fov; camera.far = PX.on ? 600 : 200; camera.near = PX.on ? 20 : 0.5; camera.updateProjectionMatrix(); } camera.position.set(camT.x + shx, 23 * cd, camT.z + 9.5 * cd + shz); camera.lookAt(camT.x + shx, 0.8, camT.z + shz);
 }
 function loop(t) {
   requestAnimationFrame(loop);
@@ -954,14 +984,14 @@ function loop(t) {
   if (!S) return;
   if (!S.warm) { S.warm = true; for (const b of S.blues) b.mesh.traverse((o) => { if (o.isSprite) o.visible = false; }); prewarm(); }
   updateTags();
-  if (!S.paused && !window.__cqb.manual) update(dt); renderer.render(scene, camera);
+  if (!S.paused && !window.__cqb.manual) update(dt); if (PX.on) pxRender(); else renderer.render(scene, camera);
 }
 
 // ───────────────────────── 준비실(로비) 3D 씬 ─────────────────────────
 export function startLobby(save) {
   music.set('menu'); music.ambience(false);
   S = null; scene = new THREE.Scene(); scene.background = new THREE.Color(0x07090b); scene.fog = new THREE.Fog(0x07090b, 11, 28); setEnv(0.6);
-  camera.fov = 30; camera.updateProjectionMatrix();
+  camera.fov = 30; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix();
   const fm = texMat('concrete-floor', 0x9a9a9a); if (fm.map) { for (const k of ['map', 'normalMap', 'roughnessMap']) if (fm[k]) { fm[k] = fm[k].clone(); fm[k].repeat.set(8, 8); fm[k].needsUpdate = true; } }
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), fm); fl.rotation.x = -PI / 2; fl.receiveShadow = true; scene.add(fl);
   const wm = texMat('concrete-wall', 0x8c9096); if (wm.map) { for (const k of ['map', 'normalMap', 'roughnessMap']) if (wm[k]) { wm[k] = wm[k].clone(); wm[k].repeat.set(7, 1.6); wm[k].needsUpdate = true; } }

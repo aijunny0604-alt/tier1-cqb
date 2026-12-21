@@ -1,4 +1,4 @@
-import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyView } from './game.js';
+import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyView, PX, setPixelMode } from './game.js';
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
 import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
@@ -14,7 +14,7 @@ function showMenu() {
       const rep = applyResult(save, M, res); saveGame(save);
       debrief(res, rep, save, showMenu);
     }, showMenu));
-  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, view: lobbyView });
+  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, view: lobbyView, px: { get: () => PX.on, set: setPixelMode } });
 }
 const ld = document.getElementById('menu'); ld.style.display = 'flex'; ld.innerHTML = '<h1>TIER ONE<span id="ldp">에셋 불러오는 중…</span></h1>';
 loadAssets((f) => { const e = document.getElementById('ldp'); if (e) e.textContent = `에셋 불러오는 중… ${Math.round(f * 100)}%`; }).catch((e) => console.warn(e)).then(() => { if (location.search.includes('gallery')) { ld.style.display = 'none'; startGallery(save); } else showMenu(); });

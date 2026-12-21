@@ -116,6 +116,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
   let sel = 0, mi = 0, gv = false, scr = booted || location.search.includes('bot') ? 'ops' : 'title', prev = 'team'; booted = true;
   { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
+  const pxOn = () => !!(hooks.px && hooks.px.get());
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
   const locked = (i) => i > 0 && !save.best[missions[i - 1].id];
   const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / 4).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
@@ -126,7 +127,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     <div class="tmeta">${meta || `<span>팀 평균 <b>Lv.${avg()}</b></span><span>작전 <b>${done()}/${missions.length}</b></span><span>누적 제압 <b>${save.ops.reduce((a, b) => a + (b.kills || 0), 0)}</b></span>`}</div></div>`;
   const drawTitle = () => {
     el.innerHTML = `<div class="ttl-l"><div class="tlogo">TIER ONE<small>CLOSE QUARTERS BATTLE</small></div>
-      <nav class="tmenu">${[['ops', '작전 개시', 'OPERATIONS', `${done()}/${missions.length} 완료`], ['team', '대원 편성', 'ROSTER', `평균 Lv.${avg()}`], ['armory', '무기고', 'ARMORY', '무기 커스텀'], ['settings', '설정', 'SETTINGS', '음량 · 무전'], ['credits', '크레딧', 'CREDITS', 'CC0 · CC-BY']].map(([k, a, b, c], i) => `<button data-go="${k}"><i>0${i + 1}</i><span>${a}<small>${b}</small></span><em>${c}</em></button>`).join('')}</nav>
+      <nav class="tmenu">${[['ops', '작전 개시', 'OPERATIONS', `${done()}/${missions.length} 완료`], ['team', '대원 편성', 'ROSTER', `평균 Lv.${avg()}`], ['armory', '무기고', 'ARMORY', '무기 커스텀'], ['settings', '설정', 'SETTINGS', '음량 · 무전'], ['px', '그래픽 모드', 'RENDER', pxOn() ? '2D 픽셀' : '3D'], ['credits', '크레딧', 'CREDITS', 'CC0 · CC-BY']].map(([k, a, b, c], i) => `<button ${k === 'px' ? 'data-px="1"' : `data-go="${k}"`}><i>0${i + 1}</i><span>${a}<small>${b}</small></span><em>${c}</em></button>`).join('')}</nav>
       <div class="tfoot">ALPHA ELEMENT · 대테러 1급 분대 <span>v0.9 · Enter 작전 개시</span></div></div>`;
   };
   const drawOps = () => {
@@ -140,6 +141,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
         <div class="sec">작전 목표</div>${ob.map(([a, b], i) => `<div class="lob"><kbd>${i + 1}</kbd><b>${a}</b><small>${b}</small></div>`).join('')}
         <div class="sec">교전 수칙</div>${ROE.map((r) => `<div class="lroe">— ${r}</div>`).join('')}
         <div class="sec">난이도</div><button class="hdb${save.hard ? ' on' : ''}${save.best[m.id] ? '' : ' off'}" data-hard="1"><b>하드 ${save.hard ? 'ON' : 'OFF'}</b><small>${save.best[m.id] ? '적 반응·명중·체력↑ · XP ×1.5' + (save.best[m.id + '_h'] ? ' · 최고 ' + save.best[m.id + '_h'] : '') : '이 작전을 한 번 완료하면 열립니다'}</small></button>
+        <div class="sec">화면</div><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀</button></div>
         <div class="sec">투입 분대</div><div class="sqd">${save.ops.map((p, i) => `<button data-op="${i}" data-go="team"><b>${p.call}</b><span>${p.role} · Lv.${p.lvl}</span><small>${WEAPONS[p.weapon].name}</small></button>`).join('')}</div></section>
       <div class="lb-bot">${locked(mi) ? '<button class="deploy off"><small>LOCKED</small>이전 작전 완료 필요</button>' : `<button class="deploy" data-start="${mi}"><small>ENTER · DEPLOY</small>작전 개시<i>▶</i></button>`}</div>`;
     drawMap($('#mmap'), m.rows);
@@ -160,6 +162,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const drawSettings = () => {
     const row = (id, name, v) => `<label class="srow"><span>${name}</span><input id="s-${id}" type="range" min="0" max="1" step="0.05" value="${v}"><b>${Math.round(v * 100)}</b></label>`;
     el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b><span>SETTINGS</span></div>
+      <div class="sec">그래픽</div><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D 렌더</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div>
       <div class="sec">오디오</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol ? getMusicVol() : 0.5)}${row('vov', '무전 음성', getVoiceVol ? getVoiceVol() : 1)}${row('nzv', '무전 잡음', getRadioNoise ? getRadioNoise() : 0.5)}
       <div class="sec">무전</div><label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter ? getChatter() : 2) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게=거리)'], ['H', '구급'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
@@ -199,6 +202,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
+    if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
     if (d.go) return go(d.go);
     if (d.mi !== undefined) { mi = +d.mi; sfx.click && sfx.click(); return draw(); }
     if (d.reset) { if (confirm('모든 진행 상황(레벨·등급·장비)을 초기화할까요?')) { localStorage.clear(); location.reload(); } return; }
