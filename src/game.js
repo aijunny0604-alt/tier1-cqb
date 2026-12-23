@@ -8,6 +8,7 @@ import { hud } from './ui.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFX } from './fx.js';
 import { applyMods, attachMods, modsOf } from './gunmods.js';
+import { attachGear } from './gear.js';
 import { giStart, giUpdate, giStop, injectGI } from './gi.js';
 import { GFX, postRender, postTarget } from './post.js';
 import { createRig, updateRig, rigHit } from './rig.js';
@@ -98,7 +99,7 @@ function label(txt, color) {
 }
 function addMarker(g, tag) {
   const col = tag === '1' ? 0x4aa3ff : 0x63c77b;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.03; g.add(ring);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.455, 0.48, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.03; g.add(ring);
   g.add(label(tag, tag === '1' ? '#4aa3ff' : '#63c77b'));
 }
 const GUNPOS = { mk18: [-0.14, 1.37, 0.25], hk416: [-0.14, 1.37, 0.25], ak: [-0.14, 1.36, 0.25], mp7: [-0.12, 1.38, 0.28], uzi: [-0.12, 1.37, 0.3], m870: [-0.14, 1.36, 0.24], g19: [-0.03, 1.4, 0.5] }; // 개머리판이 오른쪽 어깨에 닿는 위치
@@ -117,6 +118,7 @@ function makeModel(team, tag, wid, force) {
   if (team !== 'civ') setGun(g, wid);
   if (team === 'blue') addMarker(g, tag);
   g.userData.rig = ch.arms && (team === 'civ' || (g.userData.gun && g.userData.gun.userData.v2)) ? createRig(ch, force || ch.name) : null;
+  if (g.userData.rig && ch.name === 'enemy_thug') attachGear(g, { variant: (Math.random() * 3) | 0 });
   if (!g.userData.rig) { playAnim(ch, team === 'civ' ? 'Idle' : 'Idle_Gun_Pointing'); ch.mixer.update(Math.random()); }
   return g;
 }
@@ -135,7 +137,7 @@ function makeBoxModel(team, tag) {
   g.userData.legs = [lL, lR];
   if (team === 'blue') {
     const col = tag === '1' ? 0x4aa3ff : 0x63c77b;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.03; g.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.455, 0.48, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.03; g.add(ring);
     g.add(label(tag, tag === '1' ? '#4aa3ff' : '#63c77b'));
   }
   return g;
@@ -277,7 +279,7 @@ function updateCone(m, u, fov, len) {
 // ───────────────────────── 유닛 ─────────────────────────
 function mkUnit(team, cx, cz, o, tag) {
   const u = { team, x: cx + 0.5, z: cz + 0.5, ang: 0, r: 0.3, hp: 100, maxHp: 100, armor: 0, maxArmor: 0, alive: true, down: false, stun: 0, fireCd: 0, reload: 0, moving: false, walk: 0, spreadMul: 1, reloadMul: 1, speedMul: 1, kills: 0, arrests: 0, senseT: Math.random() * 0.1, target: null, react: 0, burst: 0, pause: 0, path: null, pathT: 0, status: '', ...o };
-  u.ammo = u.w ? u.w.mag : 0; u.mesh = makeModel(team, tag, u.w && u.w.id); u.mesh.position.set(u.x, 0, u.z); scene.add(u.mesh); return u;
+  u.ammo = u.w ? u.w.mag : 0; u.mesh = makeModel(team, tag, u.w && u.w.id); if (u.op) attachGear(u.mesh, { role: u.op.role, idx: u.idx + 1, armor: u.op.armor }); u.mesh.position.set(u.x, 0, u.z); scene.add(u.mesh); return u;
 }
 // 매 판 달라지는 배치: 벽가 장식 소품 추가 + 적·인질 무작위 재배치 (통행 가능성은 매번 검증)
 function scatter() {
@@ -374,6 +376,9 @@ function prewarm() {
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
   add(mfGeo, mfMat); add(tracerGeo, tracerMat); add(brassGeo, brassMat); add(holeGeo, holeMat); decal(-50, -50, 0x3d0909, 0.1); S.FX.warm();
   giUpdate(renderer, giDyn()); try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
+  if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)
+    const rs = []; for (const u of S.units) { rs.push([u.mesh, u.mesh.visible]); u.mesh.visible = true; } const fc = []; scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });
+    try { postRender(renderer, scene, camera); } catch (e) { console.warn('prewarm2', e); } for (const o of fc) o.frustumCulled = true; for (const [m, v] of rs) m.visible = v; }
   for (const x of tmp) scene.remove(x); for (const o of hid) o.visible = false;
 }
 function setPause(v) { S.paused = v; hud.pause(v); mouse.down = false; }
@@ -864,7 +869,7 @@ function checkEnd() {
   if (O.intel.length) ex.push(`증거물 <em>${O.intel.filter((i) => i.got).length}/${O.intel.length}</em>`);
   if (O.hvt) ex.push(`핵심 인물 <em>${{ free: '생포 요망', held: '구속', dead: '사살됨' }[O.hvt.state]}</em>`);
   if (b) ex.push(b.done ? '폭발물 <em>해체 완료</em>' : b.defusing ? `해체 중 <em>${Math.round(b.prog * 100)}%</em>` : b.armed ? `폭발물 <em class="${b.t < 60 ? 'warn' : ''}">${Math.floor(b.t / 60)}:${String(Math.floor(b.t % 60)).padStart(2, '0')}</em>` : '폭발물 <em>미작동</em>');
-  hud.objective(`<b>${S.mission.name}</b><br>적대 세력 <em>${reds}</em> · 미확보 인질 <em>${hs}</em>${ex.length ? '<br>' + ex.join(' · ') : ''}<br><small>사살 ${S.stats.kills} · 체포 ${S.stats.arrests} · 구출 ${S.stats.rescued}</small>`);
+  hud.objective(`<div class="on">${S.mission.name.replace(/^작전 \d+ — /, '')}</div>${[`적대 세력 <em>${reds}</em>`, ...(S.civs.length ? [`미확보 인질 <em>${hs}</em>`] : []), ...ex].map((t) => `<div class="ob">${t}</div>`).join('')}`);
   if (!reds && !hs && (!b || b.done)) { // 주 목표 달성: 남은 증거물이 있으면 수색 후 직접 철수
     if (O.intel.some((i) => !i.got)) { if (!S.canExfil) { S.canExfil = true; hud.banner('주 목표 달성', '남은 증거물을 수색하거나 Enter 로 철수'); radio('본부', '전 구역 확보 확인. 증거물 수색 후 철수하라.'); } }
     else end(true);
@@ -889,7 +894,7 @@ function updateHud() {
   { const bm = S.obj.bomb, bl = S.bleed, q = scr(p.x, p.z); let fr = null, lb = '';
     if (bl) { fr = 1 - bl.t / (bl.t0 || (bl.t0 = bl.t)); lb = '응급 처치'; } else if (p.gCh != null) { const a = throwAim(p); fr = a.k; lb = `투척 ${a.d.toFixed(1)}m${a.d < a.want - 0.3 ? ' · 벽' : ''}`; } else if (bm && bm.defusing) { fr = bm.prog; lb = '해체'; } else if (p.reload > 0) { fr = 1 - p.reload / (p.w.reload * p.reloadMul); lb = '재장전'; }
     hud.prog(fr, lb, q.x, q.y + 44); }
-  hud.weapon(`<b>${p.w.name}</b><span class="ammo">${p.reload > 0 ? '재장전…' : p.ammo}<small> / ${p.w.mag} · 탄창 ${sl.mags}</small></span><div class="gear">섬광탄 <em>${S.bangCount}</em> · 팀 섬광탄 <em>${S.teamBangs}</em> · 차지 <em>${S.charges}</em> · 구급 <em>${S.medkits}</em></div>`);
+  hud.weapon({ id: p.w.id, name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, bangs: S.bangCount, team: S.teamBangs, charges: S.charges, meds: S.medkits });
   const mode = { follow: '추종 대형', hold: '대기', stack: '도어 스택', entry: '룸 클리어' }[S.squad.mode];
   let d = null, bd = 2.7; for (const o of G.doors) { if (o.gone) continue; const dd = Math.hypot(o.x + 0.5 - p.x, o.z + 0.5 - p.z); if (dd < bd) { bd = dd; d = o; } }
   S.ctxDoor = d; S.doorMark.visible = !!d; if (d) S.doorMark.position.set(d.x + 0.5, WALLH / 2, d.z + 0.5);
@@ -1040,12 +1045,12 @@ export function startLobby(save) {
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), fm); fl.rotation.x = -PI / 2; fl.receiveShadow = true; scene.add(fl);
   const wm = texMat('concrete-wall', 0x8c9096); if (wm.map) { for (const k of ['map', 'normalMap', 'roughnessMap']) if (wm[k]) { wm[k] = wm[k].clone(); wm[k].repeat.set(11, 3.8); wm[k].needsUpdate = true; } }
   const bw = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), wm); bw.position.set(0, 6, -3.2); bw.receiveShadow = true; scene.add(bw);
-  [[['steel_frame_shelves_03', 'shelf-tall'], -5.2, -2.6, 2.2], [['wooden_bookshelf_worn', 'shelf-tall'], -3.3, -2.6, 2.2], [['wooden_crate_02', 'crate-wood'], 4.2, -2.3, 1.2], [['Barrel_01', 'crate-wood'], 5.4, -2.4, 0.9], [['metal_office_desk', 'table'], 2.6, -2.3, 2.0], [['barrel_03', 'oil-drum'], -6.6, -2.2, 0.8], [['cardboard_box_01', 'cardboard-box'], -4.2, -1.2, 0.6]].forEach(([n, x, z, w, y]) => { const m = fitProp(n, w, w * 0.6 < 0.6 ? w : w * 0.6, 2.3); if (m) { m.position.set(x, y || 0, z); scene.add(m); } });
+  [[['steel_frame_shelves_03', 'shelf-tall'], -5.2, -2.6, 2.2], [['steel_frame_shelves_03', 'shelf-tall'], -2.9, -2.6, 2.2], [['wooden_crate_02', 'crate-wood'], 4.2, -2.3, 1.2], [['Barrel_01', 'crate-wood'], 5.4, -2.4, 0.9], [['metal_office_desk', 'table'], 2.6, -2.3, 2.0], [['barrel_03', 'oil-drum'], -6.6, -2.2, 0.8], [['cardboard_box_01', 'cardboard-box'], -4.2, -1.2, 0.6]].forEach(([n, x, z, w, y]) => { const m = fitProp(n, w, w * 0.6 < 0.6 ? w : w * 0.6, 2.3); if (m) { m.position.set(x, y || 0, z); scene.add(m); } });
   scene.add(new THREE.HemisphereLight(0x8ea0b8, 0x15161a, 0.6));
   const rim = new THREE.DirectionalLight(0x7fa6d8, 1.1); rim.position.set(-6, 5, -2); scene.add(rim);
   L = { ops: [], focus: 0, t: 0, cx: 0, cz: 10.2 };
   save.ops.forEach((o, i) => {
-    const mesh = makeModel('blue', String(i + 1), o.weapon), x = (i - 1.5) * 1.0; mesh.position.set(x, 0, i % 2 ? -0.35 : 0.15); mesh.rotation.y = (1.5 - i) * 0.14; scene.add(mesh);
+    const mesh = makeModel('blue', String(i + 1), o.weapon); attachGear(mesh, { role: o.role, idx: i + 1, armor: o.armor }); const x = (i - 1.5) * 1.0; mesh.position.set(x, 0, i % 2 ? -0.35 : 0.15); mesh.rotation.y = (1.5 - i) * 0.14; scene.add(mesh);
     for (const c of [...mesh.children]) if (c.isSprite || c.geometry?.type === 'RingGeometry') mesh.remove(c); lowReady(mesh); attachMods(mesh.userData.gun, o.weapon, modsOf(o, o.weapon));
     if (mesh.userData.ch && !mesh.userData.rig) playAnim(mesh.userData.ch, 'Idle_Gun');
     const sp = new THREE.SpotLight(0xffe9cf, 60, 12, 0.34, 0.6, 1.3); sp.position.set(x * 0.8, 5.2, 2.6); sp.target.position.set(x, 1, 0); sp.castShadow = i % 2 === 0; sp.shadow.mapSize.set(1024, 1024); scene.add(sp, sp.target);
@@ -1058,7 +1063,7 @@ const GV = { x: 60, y: 1.3, z: 0 };
 function buildGunStage() {
   const st = new THREE.Group(); st.position.set(GV.x, 0, GV.z); scene.add(st);
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.95, metalness: 0 })); bg.position.set(0, GV.y, -1.6); st.add(bg);
-  const tbl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 1.2), new THREE.MeshStandardMaterial({ color: 0x1d2024, roughness: 0.7, metalness: 0.2 })); tbl.position.set(0, GV.y - 0.24, 0); tbl.receiveShadow = true; st.add(tbl);
+  const tbl = new THREE.Mesh(new THREE.BoxGeometry(12, 0.04, 5), new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.7, metalness: 0.2 })); tbl.position.set(0, GV.y - 0.24, 0); tbl.receiveShadow = true; st.add(tbl);
   const key = new THREE.SpotLight(0xfff1e0, 14, 6, 0.5, 0.7, 1.2); key.position.set(0.9, GV.y + 1.4, 1.2); key.target.position.set(0, GV.y, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0015; st.add(key, key.target);
   const fill = new THREE.PointLight(0x9fb4cc, 1.6, 4, 1.5); fill.position.set(-1.2, GV.y + 0.3, 1.0); st.add(fill);
   const rim = new THREE.SpotLight(0xcfe0ff, 10, 5, 0.6, 0.8, 1.2); rim.position.set(-0.6, GV.y + 0.9, -1.2); rim.target.position.set(0, GV.y, 0); st.add(rim, rim.target);
@@ -1068,7 +1073,7 @@ function buildGunStage() {
 export function lobbyGunView(open, wid, mods) { // ui.js 에서 호출: 커스텀 화면 열기/닫기·총 교체·부착물 갱신
   if (!L || !L.gv) return; const v = L.gv; v.on = !!open; if (!open) return;
   if (wid !== v.wid) { if (v.gun) v.holder.remove(v.gun); v.gun = makeGun(wid); v.wid = wid;
-    if (v.gun) { v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const bb = new THREE.Box3().setFromObject(v.gun), c = bb.getCenter(new THREE.Vector3()); v.gun.position.set(-c.x, -c.y, -c.z); v.len = bb.max.z - bb.min.z; v.dist = 0.55 + v.len * 1.15; v.holder.add(v.gun); } }
+    if (v.gun) { v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const bb = new THREE.Box3().setFromObject(v.gun), c = bb.getCenter(new THREE.Vector3()); v.gun.position.set(-c.x, -c.y, -c.z); v.len = bb.max.z - bb.min.z; v.dist = 0.62 + v.len * 1.42; v.holder.add(v.gun); } }
   if (v.gun) attachMods(v.gun, wid, mods);
 }
 export function lobbyGunDrag(dx, dy) { if (L && L.gv) { const v = L.gv; v.tyaw += dx * 0.008; v.tpitch = Math.max(-0.6, Math.min(0.9, v.tpitch + dy * 0.006)); v.idle = 0; } }
@@ -1077,11 +1082,12 @@ export function lobbyGunZoom(d) { if (L && L.gv) L.gv.zk = Math.max(0.65, Math.m
 export function startGallery(save) {
   startLobby(save); for (const o of L.ops) { scene.remove(o.mesh); o.sp.intensity = 0; } L.extra = [];
   [['blue', 'mk18'], ['blue', 'hk416'], ['blue', 'mp7'], ['blue', 'm870'], ['blue', 'g19'], ['red', 'ak', 'enemy_thug'], ['red', 'uzi', 'enemy_thug'], ['red', 'ak', 'enemy_fsb'], ['civ', null, 'civilian_suit']].forEach(([team, wid, force], i) => {
-    const m = makeModel(team, '', wid, force); for (const c of [...m.children]) if (c.isSprite || c.geometry?.type === 'RingGeometry') m.remove(c);
+    const m = makeModel(team, '', wid, force); if (team === 'blue') attachGear(m, { role: ['팀 리더', '포인트맨', '브리처', '메딕', '메딕'][i], idx: Math.min(4, i + 1), armor: i === 2 ? 'heavy' : 'light' }); for (const c of [...m.children]) if (c.isSprite || c.geometry?.type === 'RingGeometry') m.remove(c);
     m.position.set((i - 4) * 1.05, 0, 0); m.rotation.y = 0.45; scene.add(m); L.extra.push({ mesh: m, team });
   });
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 8); scene.add(key); scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 }
+export function lobbyArmor(i, o) { if (L) attachGear(L.ops[i].mesh, { role: o.role, idx: i + 1, armor: o.armor }); }
 export function lobbyFocus(i) { if (L) L.focus = i; }
 export function lobbyGun(i, wid, mods) { if (L) { setGun(L.ops[i].mesh, wid); lowReady(L.ops[i].mesh); attachMods(L.ops[i].mesh.userData.gun, wid, mods); } }
 function lowReady(mesh) { const g = mesh.userData.gun; if (g && g.userData.v2) { g.position.set(-0.06, 1.14, 0.3); g.rotation.set(0.5, 0.75, 0); } else if (g) { g.position.set(0.1, 1.08, 0.24); g.rotation.set(0, -1.25, 0); g.children[0].rotation.z = -0.5; } }
@@ -1096,10 +1102,11 @@ function updateLobby(dt) {
     if (v.on) { // 총 집중 화면: 천천히 자동 회전(드래그하면 잠시 멈춤), 고정 구도
       if ((v.idle += dt) > 2.5) v.tyaw += dt * 0.25; v.yaw += (v.tyaw - v.yaw) * Math.min(1, dt * 8); v.pitch += (v.tpitch - v.pitch) * Math.min(1, dt * 8);
       v.holder.rotation.set(0, 0, 0); v.holder.rotateY(PI / 2 + v.yaw);
-      const d = v.dist * (v.zk || 1), cp = Math.cos(v.pitch); camera.position.set(GV.x + 0.14 * d, GV.y + Math.sin(v.pitch) * d, GV.z + cp * d); camera.lookAt(GV.x + 0.14 * d, GV.y - 0.02, GV.z); return; } }
+      const d = v.dist * (v.zk || 1), cp = Math.cos(v.pitch); camera.position.set(GV.x + 0.012 * d, GV.y + Math.sin(v.pitch) * d, GV.z + cp * d); camera.lookAt(GV.x + 0.012 * d, GV.y - 0.02, GV.z); return; } }
   // 화면별 카메라: 타이틀=분대 전체 와이드(느린 돌리), 작전=멀리 물러난 배경, 대원=선택 대원
   const tv = L.view === 'title' ? 1 : 0, ov = L.view === 'ops' ? 1 : 0; L.tk = (L.tk ?? 1) + (tv - (L.tk ?? 1)) * Math.min(1, dt * 2.2); L.ok = (L.ok || 0) + (ov - (L.ok || 0)) * Math.min(1, dt * 2.2);
-  const k = L.tk, o = L.ok, bx = L.cx * (1 - k) * (1 - o) + Math.sin(L.t * 0.12) * 1.4 * k - 2.2 * o;
-  camera.position.set(bx + Math.sin(L.t * 0.25) * 0.18, 1.75 + 0.15 * k + 0.6 * o + Math.sin(L.t * 0.4) * 0.03, L.cz + 1.0 * k + 2.4 * o); camera.lookAt(bx * 0.9 - 1.6 * k, 0.98 + 0.1 * k, 0);
+  const t = L.t, k = L.tk, o = L.ok, m = Math.max(0, 1 - k - o), nar = Math.max(1, 1.6 / camera.aspect); // 창이 좁으면 뒤로
+  const bx = L.fx = (L.fx ?? f.x) + (f.x - (L.fx ?? f.x)) * Math.min(1, dt * 4), x = bx * m + (-1.02 + Math.sin(t * 0.12) * 0.12) * k - 2.2 * o, y = 1.3 * m + 1.22 * k + 2.2 * o, z = (4.9 * m + 6.5 * k + 11 * o) * nar;
+  camera.position.set(x + Math.sin(t * 0.25) * 0.05, y + Math.sin(t * 0.4) * 0.015, z); camera.lookAt(x, 0.97 * m + 1.0 * k + 1.0 * o, 0);
 }
 export function lobbyView(v) { if (L) L.view = v; }

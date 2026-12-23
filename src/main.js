@@ -1,4 +1,4 @@
-import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyView, PX, setPixelMode } from './game.js';
+import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyView, PX, setPixelMode } from './game.js';
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
 import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
@@ -14,8 +14,8 @@ function showMenu() {
       const rep = applyResult(save, M, res); saveGame(save);
       debrief(res, rep, save, showMenu);
     }, showMenu));
-  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, view: lobbyView, px: { get: () => PX.on, set: setPixelMode } });
+  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, armor: lobbyArmor, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, view: lobbyView, px: { get: () => PX.on, set: setPixelMode } });
 }
-const ld = document.getElementById('menu'); ld.style.display = 'flex'; ld.innerHTML = '<h1>TIER ONE<span id="ldp">에셋 불러오는 중…</span></h1>';
-loadAssets((f) => { const e = document.getElementById('ldp'); if (e) e.textContent = `에셋 불러오는 중… ${Math.round(f * 100)}%`; }).catch((e) => console.warn(e)).then(() => { if (location.search.includes('gallery')) { ld.style.display = 'none'; startGallery(save); } else showMenu(); });
+const ld = document.getElementById('menu'); ld.style.display = 'block'; ld.innerHTML = '<div class="boot"><b>TIER ONE</b><i><u id="ldu"></u></i><span id="ldp">불러오는 중</span></div>';
+loadAssets((f) => { const e = document.getElementById('ldp'); if (e) { e.textContent = `불러오는 중 ${Math.round(f * 100)}%`; document.getElementById('ldu').style.width = f * 100 + '%'; } }).catch((e) => console.warn(e)).then(() => { if (location.search.includes('gallery')) { ld.style.display = 'none'; startGallery(save); } else showMenu(); });
 if (location.search.includes('bot')) import('./bot.js');

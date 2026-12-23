@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadSounds, registerMusic } from './audio.js';
 import { VO } from './vo.js';
+import { fabric } from './fabric.js';
 
 export const A = { ready: false, chars: {}, guns: {}, guns2: {}, props: {}, tex: {} };
 const B = 'assets/';
@@ -74,7 +75,9 @@ export function makeChar(name, tint) {
   const kid = (b) => (b && b.children.find((c) => c.isBone)) || null; bones.RightHand = kid(bones.RightForeArm); bones.LeftHand = kid(bones.LeftForeArm);
   bones.fingers = []; for (const h of [bones.RightHand, bones.LeftHand]) if (h) h.traverse((o) => { if (o.isBone && o !== h && !/4$|_end/i.test(o.name)) bones.fingers.push({ b: o, thumb: /thumb/i.test(o.name), left: h === bones.LeftHand }); });
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.env) { o.material = tintCache[o.material.uuid + 'env'] || (tintCache[o.material.uuid + 'env'] = o.material.clone()); o.material.userData.env = 1; o.material.envMapIntensity = 0.35; o.material.metalness = Math.min(o.material.metalness, 0.3); } }); // 천·피부는 반사를 줄인다
-  if (name === 'operator_swat') root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, n = m.name || ''; if (/uniform|pouch|boots|lambert/i.test(n) && !m.userData.fx) { o.material = tintCache[m.uuid + 'op'] || (tintCache[m.uuid + 'op'] = Object.assign(m.clone(), {})); const c = o.material; c.userData.fx = 1; c.color.setRGB(0.5, 0.52, 0.44); c.roughness = 0.92; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.25; if (c.normalScale) c.normalScale.set(1, 1); } });
+  // 천 재질: 대원=멀티캠 전투복+레인저그린 장비, 적=니트·코듀라 (fabric.js)
+  const FAB = { operator_swat: [[/^uniform/, { camo: 'multi', k: 1.5 }], [/^(pouch|lambert)/, { camo: 'ranger', k: 1.5, weave: 3 }], [/^mask/, { camo: 'knit', k: 1.2, weave: 2 }]], enemy_fsb: [[/^uniform/, { dim: 0.55 }], [/^pouch/, { weave: 3, dim: 0.7 }], [/^mask/, { weave: 2 }]], enemy_thug: [[/./, { weave: 2 }]] }[name];
+  if (FAB) root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB.find(([re]) => re.test(m.name || '')); if (/^(helmet|boots)/.test(m.name) && name === 'operator_swat') m.roughness = 1; if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
   return { name, root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
 }
 export function playAnim(ch, name, { once = false, fade = 0.15, speed = 1 } = {}) {

@@ -25,6 +25,7 @@ export function createRig(ch, name) {
   const root = ch.root, B = {}; root.traverse((o) => { if (o.isBone) for (const k in NAMES) if (!B[k] && NAMES[k].includes(o.name)) B[k] = o; });
   for (const k in NAMES) if (!B[k] && k !== 'spine1') { console.warn('리그 본 없음', name, k); return null; }
   if (CLIPS.some((c) => !ch.acts[c]) || !ch.acts.Death) return null;
+  const P0 = {}; for (const k in B) P0[k] = mp(B[k], root, v3()); // 장비 부착용 원래 관절 위치
   // 팔이 인체 비율보다 짧은 모델은 뼈 길이를 늘려 총열덮개까지 손이 닿게 한다 (키 1.8 m 기준 위팔+아래팔 약 0.5 m)
   { const L = (a, b) => mp(B[a], root, v3()).distanceTo(mp(B[b], root, v3())), k = cl(0.485 / (L('uaL', 'faL') + L('faL', 'haL')), 1, 1.18); for (const b of ['faL', 'haL', 'faR', 'haR']) B[b].position.multiplyScalar(k); }
   // 바인드 자세
@@ -43,7 +44,7 @@ export function createRig(ch, name) {
     return { inv: basis(f, palm, qt()).invert(), fingers, len: mp(md, root, v3()).distanceTo(wrist) };
   };
   const HL = hand(B.haL, true), HR = hand(B.haR, false); if (!HL || !HR) return null;
-  const rig = { root, B, R, LM, HL, HR, ch, w: { Idle: 1, Walk: 0, Run: 0, Sprint: 0 }, ph: Math.random(), legYaw: 0, stepYaw: 0, back: false, move: 0, aim: 1, crouch: 0, kneel: 0, kick: 0, hit: 0, hitA: 0, stun: 0, feet: null, rt: 0, rl: 0, dead: 0, snap: null, t: Math.random() * 10, lastYaw: 0, turn: 0, gpos: v3(), grot: qt(), init: false, off: R.p.ftL.y };
+  const rig = { root, B, R, P0, LM, HL, HR, ch, w: { Idle: 1, Walk: 0, Run: 0, Sprint: 0 }, ph: Math.random(), legYaw: 0, stepYaw: 0, back: false, move: 0, aim: 1, crouch: 0, kneel: 0, kick: 0, hit: 0, hitA: 0, stun: 0, feet: null, rt: 0, rl: 0, dead: 0, snap: null, t: Math.random() * 10, lastYaw: 0, turn: 0, gpos: v3(), grot: qt(), init: false, off: R.p.ftL.y };
   for (const c of CLIPS) { const a = ch.acts[c]; a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.play(); a.timeScale = 0; a.setEffectiveWeight(c === 'Idle' ? 1 : 0); }
   // 클립별 보폭 실측: 디딘 발이 뒤로 밀리는 속도 = 실제 이동 속도 → 발이 미끄러지지 않는다
   rig.gait = gaitCache[name] || (gaitCache[name] = (() => { const g = {};
@@ -88,7 +89,18 @@ const _hipQ = qt(), _dh = qt(), _dc = qt(), _sp = v3(), _wp = v3(), _wq = qt(), 
 const STANCE = { L: v3(0.13, 0, 0.17), R: v3(-0.15, 0, -0.17) };
 
 /* o: { vx, vz 월드속도, yaw 월드방향, aim 0~1, crouch, kneel, hands:'gun'|'up'|'tied'|'free', reload 0~1|null, stun, dead, gun, wid, lobby } */
+// 관절 보조뼈: 무릎·팔꿈치 장비는 굽힘의 절반만 따라가고, 피부가 접히며 줄어드는 만큼 안으로 당긴다
+const _hd = new THREE.Quaternion(), _hi = new THREE.Quaternion();
+export function addHelpers(rig) {
+  rig.help = {}; rig.hb = [];
+  for (const [h, c, p] of [['knL', 'caL', 'thL'], ['knR', 'caR', 'thR'], ['elL', 'faL', 'uaL'], ['elR', 'faR', 'uaR']]) { const g = new THREE.Group(); rig.B[c].add(g); rig.help[h] = g; rig.hb.push([g, rig.B[c], rig.B[p], rig.R.q[p].clone().invert().multiply(rig.R.q[c]).invert()]); }
+}
+const _hw1 = new THREE.Quaternion();
 export function updateRig(rig, dt, o) {
+  poseRig(rig, dt, o); if (!rig.hb) return;
+  for (const [g, c, p, bi] of rig.hb) { _hd.copy(bi).multiply(c.parent === p ? c.quaternion : (_hw1.copy(c.quaternion))); if (_hd.w < 0) _hd.set(-_hd.x, -_hd.y, -_hd.z, -_hd.w); const w = _hd.w; g.quaternion.copy(_hi.identity().slerp(_hd.invert(), 0.5)); const s = Math.max(0.72, Math.sqrt((1 + w) / 2) * Math.sqrt((1 + w) / 2)); g.scale.setScalar(s); }
+}
+function poseRig(rig, dt, o) {
   const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); rig.t += dt;
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
   if (o.dead) {
