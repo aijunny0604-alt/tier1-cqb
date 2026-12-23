@@ -134,3 +134,7 @@ Fonts:
   Barlow Condensed — Jeremy Tribby, SIL Open Font License 1.1 — https://github.com/jpt/barlow
 - guns/ar, akm, smg, pist, sg (layered gunshots) — The Free Firearm Sound Library — https://opengameart.org/content/the-free-firearm-sound-library (CC0)
 - guns/ reload, bolt, slide, pump, shell, suppressed cuts — edited from the CC0 weapon and foley recordings listed above
+
+[움직임 / Motion]
+100STYLE Dataset - Ian Mason, Sebastian Starke, Taku Komura (CC BY 4.0) https://zenodo.org/records/8127870
+  걷기·뛰기 모션캡처에서 보행 주기를 추출해 변형 사용 (gait cycles extracted and modified)
