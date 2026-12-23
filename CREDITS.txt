@@ -125,3 +125,7 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 Character animations (Idle/Walk/Jog/Sprint/Death/Hit/Crouch) retargeted onto all characters:
   Universal Animation Library — Quaternius (quaternius.com), CC0 1.0
   https://quaternius.itch.io/universal-animation-library
+
+Fonts:
+  Pretendard — Kil Hyung-jin (orioncactus), SIL Open Font License 1.1 — https://github.com/orioncactus/pretendard
+  Barlow Condensed — Jeremy Tribby, SIL Open Font License 1.1 — https://github.com/jpt/barlow
