@@ -1,4 +1,5 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
+import { GFX, setGfx } from './post.js';
 import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, UNLOCK, xpNeed } from './data.js';
 import { SLOTS, applyMods, modsOf, statBars } from './gunmods.js';
@@ -163,6 +164,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const row = (id, name, v) => `<label class="srow"><span>${name}</span><input id="s-${id}" type="range" min="0" max="1" step="0.05" value="${v}"><b>${Math.round(v * 100)}</b></label>`;
     el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b><span>SETTINGS</span></div>
       <div class="sec">그래픽</div><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D 렌더</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div>
+      <div class="sec">3D 품질</div><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div>
       <div class="sec">오디오</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol ? getMusicVol() : 0.5)}${row('vov', '무전 음성', getVoiceVol ? getVoiceVol() : 1)}${row('nzv', '무전 잡음', getRadioNoise ? getRadioNoise() : 0.5)}
       <div class="sec">무전</div><label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter ? getChatter() : 2) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게=거리)'], ['H', '구급'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
@@ -202,6 +204,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
+    if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
     if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
     if (d.go) return go(d.go);
     if (d.mi !== undefined) { mi = +d.mi; sfx.click && sfx.click(); return draw(); }
