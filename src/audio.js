@@ -1,5 +1,5 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
-let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, musG = null, voG = null, gun = null;
+let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null;
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
 export const getVolume = () => vol0;
 export function setVolume(v) { vol0 = v; localStorage.setItem('tier1cqb.vol', v); if (out) out.gain.value = v; }
@@ -27,15 +27,15 @@ const ac = () => {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createDynamicsCompressor(); master.threshold.value = -16; master.ratio.value = 5; master.attack.value = 0.002; master.release.value = 0.18;
-    out = ctx.createGain(); out.gain.value = vol0; deaf = ctx.createBiquadFilter(); deaf.type = 'lowpass'; deaf.frequency.value = 20000; deaf.Q.value = 0.3; master.connect(deaf).connect(out).connect(ctx.destination); /* deaf: 섬광탄·폭발 직후 먹먹해지는 귀 */
+    out = ctx.createGain(); out.gain.value = vol0; deaf = ctx.createBiquadFilter(); deaf.type = 'lowpass'; deaf.frequency.value = 20000; deaf.Q.value = 0.3; duckG = ctx.createGain(); master.connect(duckG).connect(deaf).connect(out).connect(ctx.destination); /* deaf: 섬광탄·폭발 직후 먹먹해지는 귀 */
     rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 1.25, 3.2, 0.34); const rg = ctx.createGain(); rg.gain.value = 0.55; rev.connect(rg).connect(master);
     revL = ctx.createConvolver(); revL.buffer = impulse(ctx, 2.4, 2.4, 0.16); const rl = ctx.createGain(); rl.gain.value = 0.3; revL.connect(rl).connect(master); /* 총성 긴 꼬리(복도·건물 울림) */
     musG = ctx.createGain(); musG.gain.value = mus0; musG.connect(out);
     // 총성 전용 버스: 마스터 컴프에 눌리지 않게 따로 보내고, 살짝 포화시켜 두껍게 + 벽 반사음(슬랩백) 2개
-    gun = ctx.createGain(); gun.gain.value = 1; const sh = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; cv[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } sh.curve = cv; sh.oversample = '2x';
+    gun = ctx.createGain(); gun.gain.value = 1; const sh = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; cv[i] = Math.tanh(x * 1.5) / Math.tanh(1.5); } sh.curve = cv; sh.oversample = '2x';
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 12; lim.attack.value = 0.001; lim.release.value = 0.09; const gg = ctx.createGain(); gg.gain.value = 0.8;
     gun.connect(sh).connect(lim).connect(gg).connect(deaf);
-    for (const [t, g, f] of [[0.052, 0.3, 2600], [0.117, 0.17, 1500]]) { const dl = ctx.createDelay(0.3), dg = ctx.createGain(), df = ctx.createBiquadFilter(); dl.delayTime.value = t; dg.gain.value = g; df.type = 'lowpass'; df.frequency.value = f; gun.connect(dl).connect(df).connect(dg).connect(deaf); }
+    for (const [t, g, f] of [[0.047, 0.2, 2600], [0.109, 0.12, 1500]]) { const dl = ctx.createDelay(0.3), dg = ctx.createGain(), df = ctx.createBiquadFilter(); dl.delayTime.value = t; dg.gain.value = g; df.type = 'lowpass'; df.frequency.value = f; gun.connect(dl).connect(df).connect(dg).connect(deaf); }
     voG = ctx.createGain(); voG.gain.value = vo0; voG.connect(master);
     nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -76,19 +76,31 @@ function tone(freq, dur, vol, type = 'sine', to = freq, dest) {
   o.connect(g).connect(dest || master); o.start(); o.stop(c.currentTime + dur);
 }
 const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { /* 오디오 불가 환경 무시 */ } };
-const SHOT = { mk18: ['rifle-shot-1', 'rifle-shot-2'], hk416: ['rifle-shot-1', 'rifle-shot-2'], mp7: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'], m870: ['shotgun-shot-1', 'shotgun-shot-2'], g19: ['pistol-shot-1', 'pistol-shot-2'], ak: ['ak-shot-1', 'ak-shot-2', 'ak-shot-3'], uzi: ['smg-shot-1', 'smg-shot-2'] };
-const BODY = { mk18: [150, 0.5], hk416: [140, 0.5], m870: [95, 0.85], g19: [210, 0.3], ak: [115, 0.65], uzi: [190, 0.35] }; // 총성 저역 타격감 [Hz, 세기]
+// 총성: CC0 실사격 녹음(근거리 크랙 + 다른 거리 마이크의 몸통·꼬리 + 저역)을 총마다 3~4벌씩 겹쳐 만든 샘플 (guns/)
+const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'], sup: ['sup-1', 'sup-2', 'sup-3'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'] };
+const PITCH = { mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.0 }, LEV = { mk18: 0.82, hk416: 0.82, m870: 1.05, g19: 0.72, ak: 0.88, uzi: 0.72, mp7: 0.7 };
 let heartT = null;
 const GEAR = ['gear-1', 'gear-2', 'gear-3', 'gear-4', 'gear-5', 'gear-6', 'gear-7', 'gear-8'];
 function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.currentTime); deaf.frequency.setValueAtTime(f, c.currentTime); deaf.frequency.exponentialRampToValueAtTime(20000, c.currentTime + t); }
+function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + 0.16); }
 export const sfx = {
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
-    const c = ac(), sup = w.id === 'mp7' || !!w.sup, far = vol < 0.45, lp = o.muffled ? 700 + vol * 900 : far ? 2200 + vol * 9000 : 0, own = !!o.own;
-    const direct = (o.muffled ? 0.45 : 1) * vol * (own ? 1.15 : 1) * (0.92 + Math.random() * 0.16), wet = sup ? 0.12 : o.muffled ? 0.9 : 0.3 + (1 - vol) * 0.45;
-    if (!play(sup ? SHOT.mp7 : SHOT[w.id], 0.8 * direct, 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.35 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    const b = BODY[w.id];
-    if (b && !sup) play(SHOT[w.id], b[1] * 1.5 * direct, 0.56, { lp: 380 + b[0], rev: o.muffled ? 0.5 : 0.25, pan: o.pan, dest: gun, tight: true, tail: o.muffled ? 0 : 0.5 }); // 같은 녹음을 낮게 겹쳐 저역 몸통 보강(합성음 없음)
+    const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
+    const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
+    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass'); if (Math.random() < 0.5) play(['mag-click-2'], sup ? 0.12 : 0.07, 1.5, { rev: 0, dest: gun }); if (!sup) duck(w.id === 'm870' ? 0.4 : 0.62); } // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+  }),
+  // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
+  foley: safe((n, wid, vol = 0.6, o = {}) => {
+    const P = wid === 'g19', S = wid === 'm870', A = wid === 'ak' || wid === 'uzi' || wid === 'mp7', X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
+    if (n === 'magout') X([P ? 'p-magout' : 'r-magout'], 0.8); else if (n === 'magdrop') X([P ? 'p-magout' : 'r-magout'], 0.75, 1.05); else if (n === 'magin') { X([P ? 'p-magin' : 'r-magin'], 1); X(GEAR, 0.25); } else if (n === 'tap') X(['mag-click-2'], 0.5, 0.75);
+    else if (n === 'bolt') X([P ? 'p-slide' : A ? 'ak-bolt' : 'r-bolt'], 1); else if (n === 'pump') X(['sg-pump'], 0.95, 1.15); else if (n === 'shell') X(['shell-in-1', 'shell-in-2'], 0.75); else if (n === 'grab') X(GEAR, 0.55); else if (n === 'stash') X(GEAR, 0.5, 0.85); else if (n === 'draw') { X(['mag-click-1'], 0.55, 1.2); X(GEAR, 0.5, 1.1); } else if (n === 'stow') { X(['mag-click-1'], 0.7, 0.85); X(GEAR, 0.4); }
+    else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
+  }),
+  tink: safe((vol, kind, surf, second, pan = 0) => { // 탄피가 실제로 바닥에 닿는 순간의 소리: 종류·바닥·몇 번째 튐인지에 따라
+    if (surf === 'carpet' || kind === 'hull') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * (kind === 'hull' ? 0.7 : 0.35), kind === 'hull' ? 1.0 : 1.5, { rev: 0.1, pan }); return; }
+    play(['shell-casing-1', 'shell-casing-2', 'shell-casing-3', 'casing-floor-1', 'casing-floor-2'], vol * (second ? 0.4 : 1), (surf === 'wood' ? 0.86 : 1) * (kind === 'pistol' ? 1.15 : 1) * (second ? 1.18 : 1), { rev: 0.3, pan });
   }),
   casing: safe((vol = 0.2, surf = 'concrete') => { // 탄피: 바닥 재질에 따라 다르게, 한 번 더 튀는 소리
     if (surf === 'carpet') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * 0.35, 1.5, { rev: 0.05 }); return; }
@@ -96,11 +108,6 @@ export const sfx = {
     play(L, vol, r, { rev: 0.35, pan }); setTimeout(() => { try { play(L, vol * 0.4, r * 1.18, { rev: 0.35, pan }); } catch (e) { /* */ } }, 110 + Math.random() * 110);
   }),
   locked: safe(() => { play(['door-locked-1', 'door-locked-2'], 0.5, 1, { rev: 0.25 }); setTimeout(() => { try { play(['door-locked-1'], 0.35, 1.1, { rev: 0.25 }); } catch (e) { /* */ } }, 140); }), // 잠긴 문 손잡이(녹음)
-  reload: safe((w, vol = 0.6, total = 0) => { // 시작: 탄창 멈치·장비 소리 / 본 녹음은 노리쇠 소리가 재장전 완료 시점에 맞게 늦춰 재생
-    const n = w.id === 'g19' ? (Math.random() < 0.5 && buf['reload-pistol-2'] ? 'reload-pistol-2' : 'reload-pistol') : w.id === 'm870' ? 'shotgun-pump' : 'reload-rifle', d = buf[n] ? buf[n].duration : 0, wait = Math.max(0, total - d - 0.05);
-    if (wait > 0.15) { play(['mag-click-1', 'mag-click-2'], vol * 0.55, 1, { rev: 0.12 }); play(GEAR, vol * 0.35, 1, { rev: 0.1 }); }
-    setTimeout(() => { try { if (!play(n, vol, 1, { rev: 0.12 })) play(['mag-click-1'], vol, 1, { rev: 0.12 }); } catch (e) { /* */ } }, wait * 1000);
-  }),
   bang: safe((near) => { if (!play(['flashbang-bang-1', 'flashbang-bang-2'], 1, 1, { rev: 0.9 })) noise(0.6, 5000, 0.9, 'lowpass', 0.8); play(['explosion-low'], 0.5, 1.25, { rev: 0.6 }); if (near) { deafen(420, 5.5); if (!play('ear-ring', 0.5, 1, { rev: 0 })) tone(3400, 2.6, 0.1); } else deafen(2600, 1.2); }),
   boom: safe(() => { if (!play(['bang-heavy', 'explosion-crunch'], 1, 1, { rev: 0.9 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['explosion-low'], 0.8, 1, { rev: 0.7 }); play(['door-break-1', 'door-break-2', 'wood-break'], 0.8); deafen(1100, 2.4); for (const t of [160, 330, 520]) setTimeout(() => { try { play(['debris-wood-1', 'debris-wood-2', 'debris-wood-3', 'debris-wood-4', 'debris-wood-5', 'debris-wood-6', 'debris-rock-1', 'debris-rock-3'], 0.3, 1, { rev: 0.5, pan: Math.random() * 1.2 - 0.6 }); } catch (e) { /* */ } }, t + Math.random() * 80); }), // 파편 떨어지는 소리
   door: safe((close) => { if (!play(close ? ['door-close-1', 'door-close-2'] : ['door-open-1', 'door-open-2', 'door-creak-1'], 0.55, 1, { rev: 0.3 })) noise(0.12, 400, 0.35); }),

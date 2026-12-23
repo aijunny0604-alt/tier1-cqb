@@ -18,7 +18,10 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - HK MP5 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652
 - Remington 870 Police Magnum (pistol-grip stock) — 8sianDude (Sketchfab @haoliu95) — https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
 - Remington 870 (classic synthetic stock) — Andrei Milin (Sketchfab @milinam2002) — https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
-- SWAT operator (helmet, NVG, plate carrier, black) — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab
+- Operator uniform, boots, gloves (retextured, kitbash) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
+- Operator head, helmet, balaclava (retextured, kitbash) — weedlog (CC BY 4.0) — https://sketchfab.com/3d-models/mich-helmet-ddda4052253241f88861ce79e7b76160
+- Quad night-vision goggles — VassKacsoHunor (CC BY 4.0) — https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e
+- Military Character Kit: carriers, pouches, packs, belt, holster (recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
 - Camo special-forces soldier (helmet, vest) - enemy faction or 2nd operator — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049
 - Balaclava thug / militant (black sweater) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
 - Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
@@ -129,3 +132,5 @@ Character animations (Idle/Walk/Jog/Sprint/Death/Hit/Crouch) retargeted onto all
 Fonts:
   Pretendard — Kil Hyung-jin (orioncactus), SIL Open Font License 1.1 — https://github.com/orioncactus/pretendard
   Barlow Condensed — Jeremy Tribby, SIL Open Font License 1.1 — https://github.com/jpt/barlow
+- guns/ar, akm, smg, pist, sg (layered gunshots) — The Free Firearm Sound Library — https://opengameart.org/content/the-free-firearm-sound-library (CC0)
+- guns/ reload, bolt, slide, pump, shell, suppressed cuts — edited from the CC0 weapon and foley recordings listed above
