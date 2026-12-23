@@ -1,6 +1,7 @@
 // 절차적 전신 리그: 모캡 보행 클립(하체) + 조준 상체 + 총 견착 + 양손/양발 IK
 // 모든 계산은 캐릭터 모델 공간(+Z 전방, +X 왼쪽, +Y 위)에서 하고, 본의 바인드 자세를 기준으로 회전을 만들어 어떤 뼈대에도 같은 자세가 나온다
 import * as THREE from 'three';
+import { gait, mkGait } from './gait.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), qt = () => new THREE.Quaternion(), PI = Math.PI;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -173,6 +174,9 @@ export function updateRig(rig, dt, o) {
 // 몸통 비틀기: 던질 때 왼쪽으로 감았다 풀고, 주머니에 넣을 때 살짝 돌린다
 function twist(rig, o, dt) { let t = 0; if (o.th != null) t = o.th < 1 ? 0.55 * sm((o.th - 0.6) / 0.4) : o.th < 1.35 ? lerp(0.55, -0.35, sm((o.th - 1) / 0.35)) : -0.35 * (1 - sm((o.th - 1.4) / 0.6)); else if (o.reload != null && !o.rlE) t = 0.16 * Math.sin(cl((o.reload - 0.2) / 0.3, 0, 1) * PI); rig.tw = damp(rig.tw || 0, t, 22, dt); return rig.tw; }
 export function rigKick(rig, big) { rig.kick = big ? 1.7 : 1; rig.kx = Math.random() * 2 - 1; rig.rc = Math.min(1, rig.rc + (big ? 0.5 : 0.14)); if (big) { rig.pump = 0; rig.pumpE = true; } rig.aim = Math.max(rig.aim, 0.92); }
+// 감쇠 스프링: 충격(imp)을 받아 살짝 지나쳤다 돌아온다 → 몸무게·총 무게감
+const spr = (r, n, imp, k, c, dt, lim) => { const s = r.sp[n] || (r.sp[n] = [0, 0]); s[1] += imp; const h = dt / 2; for (let i = 0; i < 2; i++) { s[1] += (-k * s[0] - c * s[1]) * h; s[0] += s[1] * h; } if (Math.abs(s[0]) > lim) { s[0] = Math.sign(s[0]) * lim; s[1] *= 0.3; } return s[0]; };
+const _gd = new THREE.Vector3(), _gf = new THREE.Vector3(), _gy = qt(), _gc = qt();
 function poseRig(rig, dt, o) {
   const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); rig.t += dt;
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
@@ -189,27 +193,39 @@ function poseRig(rig, dt, o) {
   // ── 이동: 속도 → 보행 혼합, 방향 → 골반 회전(뒤로 갈 땐 클립을 거꾸로) ──
   const sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), lx = o.vx * cy - o.vz * sy, lz = o.vx * sy + o.vz * cy, spd = Math.hypot(lx, lz), rel = spd > 0.15 ? Math.atan2(lx, lz) : 0;
   const mv = spd > 0.35 ? 1 : 0; rig.move = damp(rig.move, mv, mv ? 11 : 9, dt); const M = sm(rig.move);
-  if (mv) { const ar = Math.abs(rel); rig.back = rig.back ? ar > 1.35 : ar > 1.85; const ty = rig.back ? wrap(rel - PI) : rel; rig.legYaw = damp(rig.legYaw, cl(ty * 0.75, -0.8, 0.8), 12, dt); rig.stepYaw += wrap(ty - rig.stepYaw) * (1 - Math.exp(-14 * dt)); } else rig.legYaw = damp(rig.legYaw, 0, 8, dt);
+  if (mv) { const ar = Math.abs(rel); rig.back = rig.back ? ar > 1.35 : ar > 1.85; const ty = rig.back ? wrap(rel - PI) : rel; rig.legYaw = damp(rig.legYaw, cl(ty * 0.36, -0.42, 0.42), 9, dt); rig.stepYaw += wrap(ty - rig.stepYaw) * (1 - Math.exp(-14 * dt)); } else rig.legYaw = damp(rig.legYaw, 0, 8, dt);
   const s = Math.max(spd, 0.5), wr = sm((s - 2.0) / 2.2) * (1 - 0.45 * rig.aim), ws = sm((s - 3.7) / 0.8) * (rig.back ? 0 : 1), W = rig.w; W.Walk = (1 - wr); W.Run = wr * (1 - ws); W.Sprint = wr * ws;
   const G = rig.gait, stride = W.Walk * G.Walk.dist + W.Run * G.Run.dist + W.Sprint * G.Sprint.dist;
   const cad = Math.min(1.62, 0.62 + 0.25 * s), kS = cl(s / (cad * stride), 0.4, 1.6); // 자연스러운 발 구름 수를 정하고 보폭을 속도에 맞춘다 → 발 미끄러짐 없음
-  if (mv) rig.ph = (((rig.ph + (rig.back ? -1 : 1) * (spd / (stride * kS)) * dt) % 1) + 1) % 1;
+  // 실측 보행: 골반 기준 이동 방향으로 전·후·좌·우 모션캡처를 섞는다 (전력 질주만 기존 달리기 클립)
+  if (!rig.gt) { rig.gt = mkGait(); rig.sp = {}; rig.gx = 0; rig.gz = 1; rig.tac = 1; rig.leg = LM.legL.l1 + LM.legL.l2; rig.pvx = lx; rig.pvz = lz; }
+  rig.tac = damp(rig.tac, o.hands === 'gun' && (o.aim > 0.3 || o.crouch > 0.1) ? 1 : 0, 4, dt); const SP = ws * (lz > 0 ? 1 : 0) * (1 - rig.aim * 0.8);
+  if (mv) { const a = rel - rig.legYaw, e = 1 - Math.exp(-13 * dt); rig.gx += (Math.sin(a) - rig.gx) * e; rig.gz += (Math.cos(a) - rig.gz) * e; }
+  const gl = Math.hypot(rig.gx, rig.gz) || 1, GT = gait(rig.gt, rig.gx / gl, rig.gz / gl, s, rig.tac, rig.leg, rig.ph);
+  if (mv) rig.ph = (rig.ph + lerp(GT.dph * (spd / s), spd / (stride * kS), SP) * dt) % 1;
   const ia = A.Idle.getClip().duration; A.Idle.time = rig.t % ia; A.Idle.setEffectiveWeight(1 - M);
   for (const c of ['Walk', 'Run', 'Sprint']) { A[c].setEffectiveWeight(Math.max(0, W[c] * M)); A[c].time = (((rig.ph + G[c].off) % 1) + 1) % 1 * G[c].d; }
   if (rig.raw) for (const s of rig.raw) { s[0].quaternion.copy(s[1]); s[0].position.copy(s[2]); } // 믹서는 값이 그대로인 본을 다시 쓰지 않는다 → 원본값 복원
   ch.mixer.update(0); if (!rig.raw) rig.raw = Object.values(B).map((b) => [b, b.quaternion.clone(), b.position.clone()]); else for (const s of rig.raw) { s[1].copy(s[0].quaternion); s[2].copy(s[0].position); }
   // ── 골반 ──
   rig.crouch = damp(rig.crouch, o.crouch || 0, 6, dt); rig.kneel = damp(rig.kneel, o.kneel || 0, 5, dt); const KN = sm(rig.kneel);
-  const ank = R.p.ftL.y; mq(B.hips, root, _hipQ); eq(0, rig.legYaw, 0, _q); _hipQ.premultiply(_q);
+  const ank = R.p.ftL.y; mq(B.hips, root, _hipQ); eq(0, rig.legYaw, 0, _q); _hipQ.premultiply(_q); if (SP < 1) { _q2.copy(_q).multiply(GT.qh).multiply(R.q.hips); _hipQ.slerp(_q2, (1 - SP) * M); }
   // 발 목표(클립) 저장: 골반 회전 전 위치를 이동 방향으로 돌린 값
   mp(B.ftL, root, _fl); mp(B.ftR, root, _fr); { const k = lerp(1, kS, M); _fl.z *= k; _fr.z *= k; if (k < 1) { _fl.y = ank + (_fl.y - ank) * (0.35 + 0.65 * k); _fr.y = ank + (_fr.y - ank) * (0.35 + 0.65 * k); } } eq(0, rig.stepYaw, 0, _q2); _fl.applyQuaternion(_q2); _fr.applyQuaternion(_q2); { const k = Math.abs(Math.sin(rig.stepYaw)) * 0.07; _fl.x += k; _fr.x -= k; } // 발 궤적은 실제 이동 방향, 골반은 일부만 돌아간다
   mq(B.ftL, root, _flq).premultiply(_q); mq(B.ftR, root, _frq).premultiply(_q);
+  _gy.copy(_q); if (SP < 1) { for (const [P, Q2, src, sq, rq] of [[_fl, _flq, GT.L, GT.qfl, R.q.ftL], [_fr, _frq, GT.R, GT.qfr, R.q.ftR]]) { _q2.copy(_gy).multiply(sq); _gf.set(0, 0, 1).applyQuaternion(_q2); _gd.copy(src).applyQuaternion(_gy); _gd.y += ank + 0.05 * Math.max(0, -_gf.y); P.lerp(_gd, 1 - SP); Q2.slerp(_q2.multiply(rq), 1 - SP); } }
   // ── 제자리: 발을 바닥에 고정하고, 몸이 많이 돌거나 멀어지면 한 발씩 옮겨 딛는다 ──
   const toW = (p, out) => out.set(o.x + p.x * cy + p.z * sy, p.y, o.z - p.x * sy + p.z * cy), toM = (p, out) => { const x = p.x - o.x, z = p.z - o.z; return out.set(x * cy - z * sy, p.y, x * sy + z * cy); };
   if (!rig.feet) rig.feet = { L: { p: toW(STANCE.L, v3()), y: o.yaw + 0.12, t: 1, a: v3(), ay: 0 }, R: { p: toW(STANCE.R, v3()), y: o.yaw - 0.5, t: 1, a: v3(), ay: 0 } };
   const F = rig.feet;
   for (const [k, other, clipP, yoff] of [['L', 'R', _fl, 0.12], ['R', 'L', _fr, -0.5]]) { const f = F[k];
-    if (M > 0.55) { toW(clipP, f.p); f.p.y = 0; f.y = o.yaw + rig.legYaw; f.t = 1; continue; }
+    if (M > 0.55) { // 디딘 발은 떼기 전까지 세계 좌표에 고정한다 → 방향을 틀어도 미끄러지지 않음
+      toW(clipP, _k); const on = SP < 0.5 && (k === 'L' ? GT.cl : GT.cr) > 0.5, fy = o.yaw + rig.legYaw; if (f.ox == null) { f.ox = f.oz = f.oy = 0; f.lk = false; }
+      if (on && !f.lk) { f.lk = true; f.lx = _k.x + f.ox; f.lz = _k.z + f.oz; f.ly = fy + f.oy; const w = Math.min(1, spd / 3); rig.st = w; } else if (!on) f.lk = false;
+      if (f.lk) { f.ox = f.lx - _k.x; f.oz = f.lz - _k.z; f.oy = wrap(f.ly - fy); const d = Math.hypot(f.ox, f.oz), mx = 0.32; if (d > mx) { f.ox *= mx / d; f.oz *= mx / d; f.lx = _k.x + f.ox; f.lz = _k.z + f.oz; } if (Math.abs(f.oy) > 0.7) { f.oy = Math.sign(f.oy) * 0.7; f.ly = fy + f.oy; } }
+      else { const e = Math.exp(-11 * dt); f.ox *= e; f.oz *= e; f.oy *= e; }
+      f.p.set(_k.x + f.ox, 0, _k.z + f.oz); f.y = fy + f.oy; f.t = 1; clipP.x += f.ox * cy - f.oz * sy; clipP.z += f.ox * sy + f.oz * cy; (k === 'L' ? _flq : _frq).premultiply(eq(0, f.oy, 0, _q)); continue; }
+    f.ox = f.oz = f.oy = 0; f.lk = false;
     toW(STANCE[k], _k); const far = Math.hypot(_k.x - f.p.x, _k.z - f.p.z), dy = Math.abs(wrap(o.yaw + yoff - f.y));
     if (f.t >= 1 && F[other].t >= 0.75 && (far > 0.16 || dy > 0.55)) { f.t = 0; f.a.copy(f.p); f.ay = f.y; }
     if (f.t < 1) { f.t = Math.min(1, f.t + dt / (far > 0.45 ? 0.2 : 0.28)); const e = sm(f.t); f.p.lerpVectors(f.a, _k, e); f.p.y = Math.sin(f.t * PI) * 0.07; f.y = f.ay + wrap(o.yaw + yoff - f.ay) * e; }
@@ -220,9 +236,14 @@ function poseRig(rig, dt, o) {
   if (o.kn1 != null) { rig.kn1 = damp(rig.kn1, o.kn1, 5.5, dt); const K1 = sm(rig.kn1) * (1 - KN); if (K1 > 0.001) { _a.set(0.12, ank, 0.36); _b.set(-0.12, ank * 0.8, -0.34); _fl.lerp(_a, K1); _fr.lerp(_b, K1); _flq.slerp(eq(0, 0.12, 0, _q).multiply(R.q.ftL), K1); _frq.slerp(eq(0.85, -0.1, 0, _q).multiply(R.q.ftR), K1); } } else rig.kn1 = 0;
   _fl.y -= rig.sole; _fr.y -= rig.sole;
   // 골반 높이: 서 있을 때도 무릎을 살짝 굽힌 전투 자세
-  mp(B.hips, root, _c); const hy = R.p.hips.y, sprint = ws * M, gun = o.hands === 'gun';
-  if (rig.hm == null) rig.hm = _c.y; rig.hm = damp(rig.hm, _c.y, 2.5, dt); { const d = (_c.y - rig.hm) * 0.6 * M; _c.y -= d; if (d > 0) { _fl.y = Math.max(ank * 0.9, _fl.y - d); _fr.y = Math.max(ank * 0.9, _fr.y - d); } } // 상하 흔들림 억제(총구 안정)
-  if (pw > 0) _c.y = lerp(_c.y, hy, pw * 0.85); let drop = rig.sole + (gun ? lerp(0.055, 0.05, M) : 0.01) * (1 - sprint * 0.6) + rig.crouch * 0.24; _c.y -= drop; _c.x *= 0.8; if (pw > 0) { _c.x = lerp(_c.x, (_fl.x + _fr.x) / 2 * 0.6, pw); _c.z = lerp(_c.z, (_fl.z + _fr.z) / 2 * 0.5, pw); }
+  mp(B.hips, root, _c); const hy = R.p.hips.y, sprint = SP * M, gun = o.hands === 'gun';
+  if (SP < 1) { _gd.copy(GT.H); _gd.y += ank + (R.p.hips.y - R.p.thL.y) - 0.035 * Math.max(0, GT.k - 1); _gd.applyQuaternion(_gy); _c.lerp(_gd, (1 - SP) * M); }
+  if (rig.hm == null) rig.hm = _c.y; rig.hm = damp(rig.hm, _c.y, 2.5, dt); { const d = (_c.y - rig.hm) * (0.6 * SP + 0.35 * (1 - SP) * rig.aim) * M; _c.y -= d; if (d > 0) { _fl.y = Math.max(ank * 0.9, _fl.y - d); _fr.y = Math.max(ank * 0.9, _fr.y - d); } } // 상하 흔들림 억제(총구 안정)
+  if (pw > 0) _c.y = lerp(_c.y, hy, pw * 0.85); // 출발·정지 충격: 속도 변화가 몸을 기울이고 골반을 눌렀다 놓는다
+  const dvx = cl(lx - rig.pvx, -3, 3), dvz = cl(lz - rig.pvz, -3, 3); rig.pvx = lx; rig.pvz = lz; const strike = rig.st || 0; rig.st = 0;
+  const LZ = spr(rig, 'lz', dvz * 0.62, 85, 10.5, dt, 0.2), LX = spr(rig, 'lx', dvx * 0.5, 85, 10.5, dt, 0.16), HY = spr(rig, 'hy', -0.1 * Math.hypot(dvx, dvz) - 0.05 * strike, 120, 13, dt, 0.05);
+  const idl = pw * (gun ? 1 : 0.7), wsx = (Math.sin(rig.t * 0.43 + rig.ph * 6) + 0.6 * Math.sin(rig.t * 0.27 + 2)) * 0.014 * idl; _c.x += wsx; _c.y += HY; if (gun) _c.z -= 0.085 * rig.aim * (1 - KN) * (1 - 0.5 * rig.kn1); // 견착: 골반을 빼고 가슴을 앞으로 싣는다
+  let drop = rig.sole + (gun ? lerp(0.055 + 0.03 * rig.aim, 0.05 * SP + 0.012, M) : 0.01) * (1 - sprint * 0.6) + rig.crouch * 0.24; _c.y -= drop; _c.x *= 0.8; if (pw > 0) { _c.x = lerp(_c.x, (_fl.x + _fr.x) / 2 * 0.6, pw); _c.z = lerp(_c.z, (_fl.z + _fr.z) / 2 * 0.5, pw); }
   _c.y += Math.sin(rig.t * 1.7) * 0.004 * pw; { const K1 = sm(rig.kn1) * (1 - KN); if (K1 > 0) _c.lerp(_k.set(0, LM.legL.l1 + 0.1 + (R.p.hips.y - R.p.thL.y), 0.0), K1); } if (KN > 0) _c.lerp(_k.set(0, LM.legL.l1 + 0.07 + (R.p.hips.y - R.p.thL.y), -0.02), KN);
   _hipQ.slerp(eq(0.05 + rig.crouch * 0.25, 0.0, 0, _q).multiply(R.q.hips), pw * 0.85);
   { const par = B.hips.parent; _q.identity(); _k.set(0, 0, 0); if (par !== root) { mq(par, root, _q); mp(par, root, _k); let sc = 1; for (let p = par; p && p !== root; p = p.parent) sc *= p.scale.x; B.hips.position.copy(_c).sub(_k).applyQuaternion(_q.invert()).divideScalar(sc); } else B.hips.position.copy(_c); }
@@ -231,28 +252,29 @@ function poseRig(rig, dt, o) {
   rig.kick *= Math.exp(-dt * 17); rig.rc = Math.max(0, rig.rc - dt * (0.6 + 2.2 * rig.rc)); if (rig.kx == null) rig.kx = 0; rig.hit *= Math.exp(-dt * 7); rig.stun = damp(rig.stun, o.stun ? 1 : 0, o.stun ? 14 : 4, dt); const dy = wrap(o.yaw - rig.lastYaw); rig.lastYaw = o.yaw; rig.turn = damp(rig.turn, dt > 0 ? cl(dy / dt, -9, 9) : 0, 10, dt);
   const pistol = o.wid === 'g19', aimT = gun ? cl(o.aim, 0, 1) * (1 - sprint) * (1 - rig.stun) * (o.th != null ? 0.5 : 1) : 0; rig.aim = damp(rig.aim, aimT, 10, dt); const AW = sm(rig.aim), g2 = Math.sin(rig.ph * 2 * PI), g4 = Math.sin(rig.ph * 4 * PI + 0.6);
   const blade = gun ? (pistol ? -0.1 : lerp(-0.2, -0.5, AW)) : 0; // 오른쪽 어깨를 뒤로 뺀 견착 자세
-  const lean = (gun ? 0.13 : 0.02) + 0.1 * M * wr + 0.14 * sprint + rig.crouch * 0.22 + rig.stun * 0.4 - rig.kick * 0.045 + rig.rc * 0.05 + (o.hands === 'tied' ? 0.16 : 0);
-  eq(lean + Math.cos(rig.hitA) * rig.hit * 0.45, blade + g2 * (0.05 + 0.12 * sprint) * M + rig.turn * 0.02 + Math.sin(rig.hitA) * rig.hit * 0.5 + rig.legYaw * M * 0.22 + twist(rig, o, dt), g2 * 0.02 * M + rig.stun * Math.sin(rig.t * 5) * 0.12, _dc);
+  const br = Math.sin(rig.t * (1.5 + 1.1 * M)) * (0.011 + 0.006 * M); const lean = br + LZ + (gun ? 0.13 + 0.21 * AW * (1 - 0.6 * KN) : 0.02) + 0.1 * M * wr + 0.14 * sprint + rig.crouch * 0.22 + rig.stun * 0.4 - rig.kick * 0.045 + rig.rc * 0.05 + (o.hands === 'tied' ? 0.16 : 0);
+  eq(lean + Math.cos(rig.hitA) * rig.hit * 0.45, blade + g2 * 0.17 * sprint + rig.turn * 0.02 + Math.sin(rig.hitA) * rig.hit * 0.5 + rig.legYaw * M * 0.22 + twist(rig, o, dt), -LX - wsx * 1.6 + g2 * 0.02 * M * SP + rig.stun * Math.sin(rig.t * 5) * 0.12, _dc); if (SP < 1 && M > 0.01) { _gc.identity().slerp(GT.dc, M * (1 - SP) * lerp(1, 0.62, AW)); _dc.premultiply(_gc); } // 가슴: 실측 흔들림
   if (!gun && o.hands === 'free') _dc.slerp(_dh, 0.35);
   const chain = B.spine1 ? [['spine', 0.34], ['spine1', 0.7], ['chest', 1]] : [['spine', 0.5], ['chest', 1]];
   for (const [k, t] of chain) setMQ(B[k], root, _q.copy(_dh).slerp(_dc, t).multiply(R.q[k]));
   // 머리: 조준선에 뺨을 붙인다 / 섬광이면 숙인다
-  const rlk = o.reload == null ? 0 : sm(Math.min(o.reload / 0.15, (1 - o.reload) / 0.2)); eq(0.05 + 0.2 * rlk + 0.14 * AW + rig.stun * 0.5 + (o.hands === 'up' ? 0.12 : 0) + (o.hands === 'tied' ? 0.3 : 0), (o.look || 0) - rig.turn * -0.03, 0.17 * AW * (pistol ? 0.2 : 1), _d2); setMQ(B.neck, root, _q.copy(_dc).slerp(_d2, 0.5).multiply(R.q.neck)); setMQ(B.head, root, _q.copy(_d2).multiply(R.q.head));
+  const rlk = o.reload == null ? 0 : sm(Math.min(o.reload / 0.15, (1 - o.reload) / 0.2)); eq(0.05 + 0.2 * rlk + 0.14 * AW + rig.stun * 0.5 + (o.hands === 'up' ? 0.12 : 0) + (o.hands === 'tied' ? 0.3 : 0), (o.look || 0) + rig.turn * 0.045, 0.17 * AW * (pistol ? 0.2 : 1) - LX * 0.4, _d2); if (M > 0.01) { _gc.identity().slerp(GT.dhd, M * (1 - SP) * lerp(0.6, 0.3, AW)); _d2.premultiply(_gc); } setMQ(B.neck, root, _q.copy(_dc).slerp(_d2, 0.5).multiply(R.q.neck)); setMQ(B.head, root, _q.copy(_d2).multiply(R.q.head));
   // 쇄골: 팔을 앞으로 모은다
   const cf = gun ? 1 : 0; setMQ(B.clL, root, _q.copy(_dc).multiply(eq(0, -0.22 * cf, 0.06 * cf, _q2)).multiply(R.q.clL)); setMQ(B.clR, root, _q.copy(_dc).multiply(eq(0, 0.12 * cf, -0.06 * cf, _q2)).multiply(R.q.clR));
   // ── 다리 IK ──
-  const ky = rig.legYaw * M; _pole.set(Math.sin(ky) + 0.1, 0, Math.cos(ky)); ik(rig, 'thL', 'caL', 'ftL', LM.legL, _fl, _pole); setMQ(B.ftL, root, _flq); _pole.set(Math.sin(ky) - 0.18 * (1 + pw), 0, Math.cos(ky)); ik(rig, 'thR', 'caR', 'ftR', LM.legR, _fr, _pole); setMQ(B.ftR, root, _frq);
+  const ky = rig.legYaw * M, kw = M * (1 - SP); _pole.set(Math.sin(ky) + 0.1, 0, Math.cos(ky)); if (kw > 0) _pole.lerp(_gd.copy(GT.kl).applyQuaternion(_gy), kw * 0.85); ik(rig, 'thL', 'caL', 'ftL', LM.legL, _fl, _pole); setMQ(B.ftL, root, _flq); _pole.set(Math.sin(ky) - 0.18 * (1 + pw), 0, Math.cos(ky)); if (kw > 0) _pole.lerp(_gd.copy(GT.kr).applyQuaternion(_gy), kw * 0.85); ik(rig, 'thR', 'caR', 'ftR', LM.legR, _fr, _pole); setMQ(B.ftR, root, _frq);
   // ── 총 + 팔 ──
   if (gun && o.gun) {
     const ud = o.gun.userData, k = rig.kick; mp(B.uaR, root, _sp); mp(B.chest, root, _chp); mp(B.hips, root, _hpp);
     const kd = GR[o.wid] || GR.mk18, bz = ud.bz ?? -0.25, sw = o.sw, sl = o.sling, th = o.th;
-    const swX = Math.sin(rig.t * 1.3) * 0.006 + g2 * 0.014 * M, swY = Math.cos(rig.t * 1.7) * 0.006 + g4 * 0.012 * M;
+    const GYw = spr(rig, 'gy', -dy * 2.6, 150, 15, dt, 0.13), GP = spr(rig, 'gp', dvz * 0.12 + 0.1 * strike, 170, 14, dt, 0.06), GY = spr(rig, 'gh', -0.055 * strike - 0.03 * Math.hypot(dvx, dvz), 190, 14, dt, 0.03);
+    const swX = Math.sin(rig.t * 1.3) * 0.006 + g2 * 0.007 * M + GYw, swY = Math.cos(rig.t * 1.7) * 0.006 + br * 0.4 + GP;
     // 견착: 개머리판이 어깨 홈에 닿는다
     if (pistol) { _gp.set(-0.03, _sp.y - 0.01, _sp.z + 0.42); _wp.set(-0.08, _sp.y - 0.24, _sp.z + 0.3); }
     else { _gp.set(_sp.x + 0.075, _sp.y - 0.018, _sp.z + 0.05 - bz); _wp.set(_sp.x + 0.075, _sp.y - 0.13, _sp.z + 0.1 - bz * 0.85); }
     eq(0.62, pistol ? 0.1 : 0.42, 0.12, _wq); // 로우 레디
     if (sprint > 0.01) { _wp.lerp(_k.set(-0.1, _sp.y - 0.2, 0.2), sprint); _wq.slerp(eq(0.55, 1.05, 0.25, _q), sprint); }
-    _gp.lerpVectors(_wp, _gp, AW); _gq.copy(_wq).slerp(eq(swY, swX - rig.turn * 0.012, 0, _q), AW);
+    _gp.lerpVectors(_wp, _gp, AW); _gq.copy(_wq).slerp(eq(swY, swX, -GYw * 0.9 - LX * 0.5, _q), AW); _gp.y += GY;
     // 재장전: 총을 눈앞 작업 공간으로 끌어올려 탄창 삽입구를 몸 안쪽으로 기울인다. 삽입·타격 순간 총이 밀린다
     const rl = o.reload, seq = rl == null ? null : kd.shell ? 'shell' : o.rlE ? 'empty' : 'keep', RL = rl == null ? 0 : sm(Math.min(rl / 0.1, (1 - rl) / 0.13));
     if (rl == null) rig.rlp = 0; else { const p0 = rl < rig.rlp ? 0 : rig.rlp; for (const [t, n] of EV[seq]) if (p0 < t && rl >= t) { rig.ev.push(n); if (n === 'magin') rig.jolt = 1; else if (n === 'bolt' || n === 'shell') rig.jolt = 0.5; else if (n === 'magdrop') rig.jolt = -0.6; } rig.rlp = rl; }

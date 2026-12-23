@@ -62,7 +62,7 @@ export const hud = {
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 전술 미니맵: 확인된 구역만 표시
   mini(G, S) {
-    const cv = $('#mini'), x = cv.getContext('2d'), s = Math.min(cv.width / G.W, cv.height / G.H), ox = (cv.width - G.W * s) / 2, oy = (cv.height - G.H * s) / 2;
+    const cv = $('#mini'), x = cv.getContext('2d', { willReadFrequently: true }), s = Math.min(cv.width / G.W, cv.height / G.H), ox = (cv.width - G.W * s) / 2, oy = (cv.height - G.H * s) / 2;
     x.clearRect(0, 0, cv.width, cv.height);
     for (const r of G.rooms) { if (!r.revealed) continue; x.fillStyle = r.cleared ? '#2b3733' : '#22282b'; for (const c of r.cells) x.fillRect(ox + c.x * s, oy + c.z * s, s + 0.4, s + 0.4); }
     for (const d of G.doors) { if (!d.rooms.some((id) => id >= 0 && G.rooms[id].revealed)) continue; x.fillStyle = d.gone || d.open ? '#59625f' : d.locked ? '#e4594c' : '#e9e6dd'; x.fillRect(ox + d.x * s, oy + d.z * s, s + 0.4, s + 0.4); }
@@ -76,6 +76,24 @@ export const hud = {
   hitmark(x, y, k) { const f = $('#hm'); f.classList.toggle('k', !!k); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${k ? 0.45 : 0.22}s`; f.style.opacity = 0; })); },
   dmgDir(x, y, deg) { const f = $('#dmg'); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transform = `rotate(${deg}deg)`; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .9s'; f.style.opacity = 0; })); },
   prog(fr, label, x, y) { const f = $('#pg'); if (fr == null) { if (f.style.display !== 'none') f.style.display = 'none'; return; } f.style.display = 'block'; f.style.left = x + 'px'; f.style.top = y + 'px'; f.firstChild.textContent = label; f.lastChild.style.width = Math.max(0, Math.min(1, fr)) * 100 + '%'; },
+  // 브라우저는 HUD 효과를 처음 그리는 순간 전용 셰이더를 만들며 0.1~0.2초 멈춘다 → 시작 가림막 뒤에서 모든 상태를 한 번씩 그려 둔다
+  async warm(alive) {
+    const cv = document.createElement('div'); cv.style.cssText = 'position:fixed;inset:0;z-index:60;background:#07090a;opacity:.985;pointer-events:none'; document.body.appendChild(cv);
+    const nap = (ms) => new Promise((r) => { let k = 0, t = performance.now(); const f = () => (++k >= 3 && performance.now() - t >= ms ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); setTimeout(r, ms + 1500); });
+    const X = innerWidth / 2, Y = innerHeight / 2, R = [], pg = { fr: 0.5 };
+    const men = (k) => [0, 1, 2, 3].map((i) => ({ name: '대원', call: '알파', role: '리더', n: i + 1, me: i === 0, down: i === k, hp: i === 1 ? 0.2 : 0.8, hpN: 80, ar: 0.6, status: i ? '이동' : '', x: X - 200 + i * 130, y: Y }));
+    for (let k = 0; k < 4 && alive(); k++) {
+      hud.squad(men(k)); hud.tags(men(3 - k)); hud.threats([{ x: 80, y: 200, a: 1 + k, d: 12, n: 1, fire: k & 1 }, { x: 200, y: 90, a: 2, d: 9, n: 3, hot: 1 }, { x: 300, y: 90, a: 3, d: 21, n: 1 }]); hud.compass(40 + k * 80);
+      hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0 });
+      hud.door({ locked: k & 1, open: k === 2, bangs: 2, charges: 1 }, '추종'); hud.prog(pg.fr, '해체', X, Y + 60);
+      hud.radio('알파', '교신 점검'); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('old');
+      hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
+      await nap(230);
+    }
+    for (const d of R) d.remove(); for (const q of ['#flash', '#hurt', '#hm', '#dmg']) { $(q).style.transition = 'none'; $(q).style.opacity = 0; }
+    $('#hint').classList.remove('on'); $('#banner').classList.remove('on'); hud.prog(null); hud.door(null, '추종'); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
+    setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => cv.remove(), 400); }, 450); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
+  },
   banner(big, small) { const b = $('#banner'); b.innerHTML = (big ? `<h2>${big}</h2>` : '') + (small ? `<p>${small}</p>` : ''); b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), big ? 3200 : 1600); },
 };
 document.addEventListener('input', (e) => { if (e.target.id === 'vol') setVolume(+e.target.value); if (e.target.id === 'mus') setMusicVol(+e.target.value); if (e.target.id === 'vov') setVoiceVol(+e.target.value); if (e.target.id === 'nzv') setRadioNoise(+e.target.value); if (e.target.id === 'chat') setChatter(+e.target.value); });
