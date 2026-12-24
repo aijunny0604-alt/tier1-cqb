@@ -1,5 +1,6 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
 import { GFX, setGfx } from './post.js';
+import { NV, setPhos } from './nvg.js';
 import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, UNLOCK, xpNeed } from './data.js';
 import { SLOTS, applyMods, modsOf, statBars } from './gunmods.js';
@@ -47,7 +48,7 @@ export const hud = {
     if (el._id !== o.id) { el._id = o.id; el.innerHTML = `<img class="wi" src="${UI}w_${o.id}.webp" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`;
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
-    el.querySelector('.gr').innerHTML = [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('');
+    el.querySelector('.gr').innerHTML = [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('') + `<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span>`;
   },
   door(d, mode) {
     const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
@@ -152,10 +153,10 @@ export function loading(m) { // 배치 로딩 화면 (작전명·목표·팁)
 export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
   let sel = 0, mi = 0, gv = false, scr = booted || location.search.includes('bot') ? 'ops' : 'title', prev = 'team'; booted = true;
-  { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
+  { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
   const pxOn = () => !!(hooks.px && hooks.px.get());
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
-  const locked = (i) => i > 0 && !save.best[missions[i - 1].id];
+  const locked = (i) => i > 0 && !missions[i].open && !save.best[missions[i - 1].id];
   const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / 4).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
   const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
   const gvSync = () => { const o = save.ops[sel]; hooks.gunView && hooks.gunView(gv, o.weapon, modsOf(o, o.weapon)); };
@@ -197,9 +198,10 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b></div>
       <div class="srow"><span>화면 방식</span><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div></div>
       <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
+      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
       <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
   };
   const drawCredits = () => {
@@ -235,6 +237,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
+    if (d.nvp !== undefined) { setPhos(+d.nvp); sfx.click && sfx.click(); return draw(); }
     if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
     if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
     if (d.go) return go(d.go);

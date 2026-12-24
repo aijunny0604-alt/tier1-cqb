@@ -1,5 +1,6 @@
 // 후처리: HDR(16bit)+MSAA → 화면공간 주변광 차폐(AO) → 약한 블룸 → ACES 톤매핑·색보정·비네트·필름그레인
 import * as THREE from 'three';
+import { NV } from './nvg.js';
 export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1 }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
 export function setGfx(v) { GFX.q = v; GFX.scale = 1; GFX.s = 1; localStorage.setItem('tier1cqb.gfx', String(v)); GFX.changed = true; }
 const US = { value: 1 };
@@ -19,13 +20,24 @@ void main(){ vec3 p = vp(vUv); if (texture2D(tDep, vUv).x >= 1.) { gl_FragColor 
 const BL = `varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD; void main(){ vec2 c = texture2D(tA, vUv).xy; float s = c.x, w = 1.; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tA, vUv + uD * float(i)).xy; float k = exp(-float(i * i) * .16) * step(abs(q.y - c.y), .02 * c.y); s += q.x * k; w += k; } gl_FragColor = vec4(s / w, c.y, 0., 1.); }`;
 const PRE = `varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD; vec3 f(vec2 o){ vec3 c = min(texture2D(tA, vUv + o * uD).rgb, vec3(12.)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(1.1, 3.0, l) / (1. + l * .15); } void main(){ gl_FragColor = vec4((f(vec2(-1.)) + f(vec2(1., -1.)) + f(vec2(-1., 1.)) + f(vec2(1.))) * .25, 1.); }`;
 const GA = `varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD; void main(){ vec3 s = texture2D(tA, vUv).rgb * .227; s += (texture2D(tA, vUv + uD * 1.385).rgb + texture2D(tA, vUv - uD * 1.385).rgb) * .316; s += (texture2D(tA, vUv + uD * 3.231).rgb + texture2D(tA, vUv - uD * 3.231).rgb) * .0703; gl_FragColor = vec4(s, 1.); }`;
-const OUT = `varying vec2 vUv; uniform sampler2D tC, tAO, tB1, tB2; uniform vec2 uTx; uniform float uT, uAO, uB, uS, uFl, uAr; uniform vec4 uW;
+const OUT = `varying vec2 vUv; uniform sampler2D tC, tAO, tB1, tB2; uniform vec2 uTx; uniform float uT, uAO, uB, uS, uFl, uAr; uniform vec4 uW; uniform float uNV, uNG, uBk, uWh;
+float nh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){ vec2 vUv = vUv; if (uW.w > 0.) { vec2 d = vUv / uS - uW.xy; d.x *= uAr; float l = length(d) + 1e-4, k = (l - uW.z) / .045; d /= l; d.x /= uAr; vUv = clamp(vUv - d * k * exp(-k * k) * uW.w * uS, vec2(0.), vec2(uS) - uTx); } // 충격파: 공기가 밀려 화면이 일그러진다
   vec3 c = min(texture2D(tC, vUv).rgb, vec3(24.)); vec3 nb = (texture2D(tC, vUv + vec2(uTx.x, 0.)).rgb + texture2D(tC, vUv - vec2(uTx.x, 0.)).rgb + texture2D(tC, vUv + vec2(0., uTx.y)).rgb + texture2D(tC, vUv - vec2(0., uTx.y)).rgb) * .25;
   c = max(c + clamp((c - nb) * .35, -.12 * c, .12 * c + .004), 0.); // 약한 선명화
   float ao = mix(1., texture2D(tAO, vUv).x, uAO); float lu = dot(c, vec3(.3, .6, .1)); c *= mix(ao, 1., smoothstep(.8, 2.5, lu) * .7);
   c += (texture2D(tB1, vUv).rgb * .6 + texture2D(tB2, vUv).rgb * .4) * uB;
   c = c * (1. + uFl * 7.) + vec3(1., 1.02, 1.06) * uFl * uFl * 7.;
+  if (uNV > .5) { // 영상 증폭관: 근적외선에 민감한 단색, 빛알갱이 잡음, 밝은 빛 주변의 달무리, 벌집 무늬, 네 개로 겹친 원형 시야
+    vec2 e = vUv / uS - .5, m = vec2(e.x * uAr, e.y); vec2 a = abs(m); float rd = min(length(m - vec2(a.x > .29 ? sign(m.x) * .44 : sign(m.x) * .14, 0.)), 9.);
+    vec3 s = mix(c, nb, smoothstep(.30, .56, rd) * .85); float L = dot(s, vec3(.50, .36, .14)); L += dot(texture2D(tB1, vUv).rgb + texture2D(tB2, vUv).rgb * 2.2, vec3(.33)) * .5;
+    vec2 px = floor(gl_FragCoord.xy / max(1., floor(uAr / (uTx.y * 1920.) * 1.2))); float g = pow(L * uNG, .74), n1 = nh(px + fract(uT * 3.17) * 91.), n2 = nh(px * 1.37 + fract(uT * 5.31) * 57.); // 어두울수록 알갱이가 도드라진다
+    g += (n1 + n2 - 1.) * (.045 + .34 * sqrt(g + .004)) * .55; g += step(.9997, n1 * (.55 + .45 * n2) + .1) * .5; g = max(g, 0.) + .012;
+    vec2 hx = gl_FragCoord.xy * vec2(.27, .155), hf = abs(fract(hx) - .5); g *= 1. - .045 * smoothstep(.36, .5, max(hf.x, hf.y)); g = 1. - exp(-g * 1.15);
+    vec3 ph = uWh > .5 ? mix(vec3(.0, .012, .02), mix(vec3(.38, .56, .66), vec3(.93, 1., 1.), g), g) : mix(vec3(.002, .018, .004), mix(vec3(.10, .62, .16), vec3(.74, 1., .62), g * g), g);
+    for (int i = 0; i < 4; i++) { vec2 b = vec2(nh(vec2(float(i), 3.)) - .5, nh(vec2(float(i), 8.)) - .5) * vec2(1.3, .8); ph *= 1. - .5 * smoothstep(.0042, .002, length(m - b)); } // 관 속 검은 점
+    ph *= mix(.10, 1., 1. - smoothstep(.515, .60, rd)) * (1. - .28 * smoothstep(.2, .55, rd)) * (1. - uBk); gl_FragColor = vec4(ph, 1.); return; }
+  c *= 1. - uBk;
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -40,7 +52,7 @@ function build(w, h, q) {
   P = { w, h, q, dt, C: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q > 1 ? 4 : 2, depthTexture: dt }), a: f(1), b: f(1), b1: f(2), b1b: f(2), b2: f(3), b2b: f(3) };
   P.mAO = mk(AO, { tDep: { value: dt }, uPI: { value: new THREE.Matrix4() }, uTx: { value: new THREE.Vector2(1 / w, 1 / h) }, uP: { value: 1 }, uA: { value: 1 } });
   P.mBL = mk(BL, { tA: { value: null }, uD: { value: new THREE.Vector2() } }); P.mPR = mk(PRE, { tA: { value: null }, uD: { value: new THREE.Vector2() } }); P.mGA = mk(GA, { tA: { value: null }, uD: { value: new THREE.Vector2() } });
-  P.mO = mk(OUT, { tC: { value: P.C.texture }, tAO: { value: P.a.texture }, tB1: { value: P.b1.texture }, tB2: { value: P.b2.texture }, uTx: { value: new THREE.Vector2(1 / w, 1 / h) }, uT: { value: 0 }, uAO: { value: 1 }, uB: { value: 0.16 }, uFl: WAVE.fl, uAr: { value: w / h }, uW: WAVE.w }, true);
+  P.mO = mk(OUT, { tC: { value: P.C.texture }, tAO: { value: P.a.texture }, tB1: { value: P.b1.texture }, tB2: { value: P.b2.texture }, uTx: { value: new THREE.Vector2(1 / w, 1 / h) }, uT: { value: 0 }, uAO: { value: 1 }, uB: { value: 0.16 }, uFl: WAVE.fl, uNV: NV.on, uNG: NV.g, uBk: NV.blk, uWh: NV.white, uAr: { value: w / h }, uW: WAVE.w }, true);
 }
 let q = null, cam = null;
 export function postTarget(renderer) { renderer.getDrawingBufferSize(sz); if (!P || P.w !== sz.x || P.h !== sz.y || P.q !== GFX.q) build(sz.x, sz.y, GFX.q); return P.C; } // 예열 때 같은 렌더 타깃으로 셰이더를 컴파일하기 위해 공개

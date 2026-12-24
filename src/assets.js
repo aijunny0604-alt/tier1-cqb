@@ -1,5 +1,6 @@
 // 오픈소스(CC0) 에셋 로더: 캐릭터·총기·소품 GLB, PBR 텍스처. 출처는 public/assets/manifest.json
 import * as THREE from 'three';
+import { nvgMat } from './nvg.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadSounds, registerMusic } from './audio.js';
@@ -90,7 +91,7 @@ export function makeChar(name, tint) {
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.env) { o.material = tintCache[o.material.uuid + 'env'] || (tintCache[o.material.uuid + 'env'] = o.material.clone()); o.material.userData.env = 1; o.material.envMapIntensity = 0.35; o.material.metalness = Math.min(o.material.metalness, 0.3); } }); // 천·피부는 반사를 줄인다
   // 천 재질: 대원=멀티캠 전투복+레인저그린 장비, 적=니트·코듀라 (fabric.js)
   const FAB = { operator_t1: [[/^uniform/, { camo: 'multi', k: 1.25, mask: 1 }], [/^gearcamo/, { camo: 'ranger', k: 1.3, weave: 3 }], [/^gearcloth/, { weave: 3 }]], enemy_thug: [[/./, { weave: 2 }]], civilian_suit: [[/./, { weave: 4, suit: 1 }]] }[name];
-  if (FAB) root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t1') { if (/^(head|boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; if (/^(lens|nvg|gearhard)/.test(m.name)) m.envMapIntensity = 0.8; } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
+  if (FAB) root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t1') { if (/^(head|boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; if (/^(lens|nvg|gearhard)/.test(m.name)) m.envMapIntensity = 0.8; if (/^nvg/.test(m.name) && !m.userData.fl) { m.userData.fl = 1; nvgMat(m); m.needsUpdate = true; } } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
   return { name, root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
 }
 export function playAnim(ch, name, { once = false, fade = 0.15, speed = 1 } = {}) {
