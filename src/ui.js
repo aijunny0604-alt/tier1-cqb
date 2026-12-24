@@ -47,7 +47,7 @@ export const hud = {
     if (el._id !== o.id) { el._id = o.id; el.innerHTML = `<img class="wi" src="${UI}w_${o.id}.webp" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`;
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
-    el.querySelector('.gr').innerHTML = [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('');
+    el.querySelector('.gr').innerHTML = [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('');
   },
   door(d, mode) {
     const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
@@ -88,7 +88,7 @@ export const hud = {
     const men = (k) => [0, 1, 2, 3].map((i) => ({ name: '대원', call: '알파', role: '리더', n: i + 1, me: i === 0, down: i === k, hp: i === 1 ? 0.2 : 0.8, hpN: 80, ar: 0.6, status: i ? '이동' : '', x: X - 200 + i * 130, y: Y }));
     for (let k = 0; k < 4 && alive(); k++) {
       hud.squad(men(k)); hud.tags(men(3 - k)); hud.threats([{ x: 80, y: 200, a: 1 + k, d: 12, n: 1, fire: k & 1 }, { x: 200, y: 90, a: 2, d: 9, n: 3, hot: 1 }, { x: 300, y: 90, a: 3, d: 21, n: 1 }]); hud.compass(40 + k * 80);
-      hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0 });
+      hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0, pills: k });
       hud.door({ locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }, '추종'); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '추종'); hud.prog(pg.fr, '해체', X, Y + 60);
       hud.radio('알파', '교신 점검'); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('old');
       hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
@@ -199,7 +199,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
+      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['Shift', '질주'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['X', '대기 · 집결'], ['C', '팀 이동'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
       <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
   };
   const drawCredits = () => {

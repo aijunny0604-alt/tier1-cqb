@@ -22,8 +22,7 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - Operator head, helmet, balaclava (retextured, kitbash) — weedlog (CC BY 4.0) — https://sketchfab.com/3d-models/mich-helmet-ddda4052253241f88861ce79e7b76160
 - Quad night-vision goggles — VassKacsoHunor (CC BY 4.0) — https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e
 - Military Character Kit: carriers, pouches, packs, belt, holster (recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
-- Camo special-forces soldier (helmet, vest) - enemy faction or 2nd operator — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049
-- Balaclava thug / militant (black sweater) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
+- Balaclava militant body (recoloured, new clothing added on top) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
 - Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
   * S.W.A.T. Operator / FSB Operator (SpatialNeglect)는 ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin, Mayess가 공유한 의상·장비 파츠를 조합한 작품입니다.
 
@@ -149,3 +148,5 @@ Fonts:
 - steps/st-carpet-r — mlsulli 234855, theshuggie 371017 (CC0) / st-grit(일부) — GiocoSound 401346 (CC0)
 - steps/kit-cloth — Ryding 97167 97171, adcbicycle 13852 (CC0) / kit-clip — kyles 405043 (CC0) / kit-velcro — nathaliacv 391503 (CC0) / kit-equip — SoundEffEcks 396429 (CC0)
 - FSD50K: Fonseca, Favory, Pons, Font, Serra, "FSD50K: an Open Dataset of Human-Labeled Sound Events" (CC BY 4.0)
+
+== 옷감 텍스처 (2026-12-24) == Poly Haven (polyhaven.com), CC0 — stretch_poplin, hessian_380, knitted_fleece, poly_wool_herringbone, denmin_fabric_02 (법선·명암만 추려 재구성)

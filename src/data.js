@@ -12,14 +12,14 @@ for (const k in WEAPONS) WEAPONS[k].id = k;
 export const PRIMARIES = ['mk18', 'hk416', 'mp7', 'm870'];
 export const UNLOCK = { hk416: 3, m870: 2, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
 export const ARMORS = {
-  light: { name: '경량 플레이트 캐리어', desc: '방호 60 · 기동 100%', armor: 60, speed: 1.0 },
-  heavy: { name: '레벨IV 중장갑', desc: '방호 120 · 기동 88%', armor: 120, speed: 0.88 },
+  light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 기동 100%', armor: 100, speed: 1.0 },
+  heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },
 };
 export const ROLE_PERK = {
   '팀 리더': '투항 권고 성공률 +10%',
   '포인트맨': '반응 속도 +20%',
   '브리처': '브리칭 차지 +1',
-  '메딕': '구급 키트 +1 · 소생 체력↑',
+  '메딕': '구급 키트 +1 · 전투 후 회복·소생 체력↑',
 };
 
 export const MISSIONS = [

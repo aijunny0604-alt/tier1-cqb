@@ -1,5 +1,13 @@
 // 무전 음성: 화면 문구 → 음성 파일 키 (public/assets/audio/voice/ko/<키>.ogg, Qwen3-TTS 영어 음성(자막은 한국어), 감정 지시 합성 후 무전 필터)
 export const VO = {
+  "엄호한다! 정비해!": 'covering',
+  "구역 경계 완료.": 'sec-set',
+  "이동!": 'moving',
+  "손 뒤로! 움직이지 마!": 'cuff-cmd',
+  "이제 안전합니다. 가까이 계세요.": 'free-cmd',
+  "치료 중. 엄호 바람.": 'heal-me',
+  "버텨! 내가 잡았어!": 'aid-on',
+  "방탄판 깨졌다!": 'plate-out',
   "탄창 전달.": 'mag-pass',
   "리더 소생 완료. 전투 복귀.": 'leader-up',
   "주무기 탄약 소진. 권총 전환.": 'pistol-switch',

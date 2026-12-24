@@ -5,6 +5,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { fabric } from './fabric.js';
 import { makeGun } from './assets.js';
 import { addHelpers } from './rig.js';
+import { wear, FITS } from './outfit.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, C = (h) => new THREE.Color(h);
 let MAT = null; const mats = () => MAT || (MAT = {
   cloth: fabric(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.25 }), { weave: 3 }),
@@ -39,9 +40,10 @@ const HELP = { knL: 'caL', knR: 'caR', elL: 'faL', elR: 'faR' }; // 관절 보�
 class Kit {
   constructor(name, rig) {
     this.rig = rig; this.parts = {}; this.pat = [];
-    if (!bodyCache[name]) { const g = []; rig.root.updateMatrixWorld(true); rig.root.traverse((o) => { if (o.isSkinnedMesh) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); m.userData.arm = o.skeleton.bones.map((b) => { for (let q = b; q; q = q.parent) if (q === rig.B.uaL || q === rig.B.uaR) return true; return false; }); g.push(m); } }); bodyCache[name] = g; }
-    this.body = bodyCache[name]; this.rc = new THREE.Raycaster();
+    if (!bodyCache[name]) { const g = []; rig.root.updateMatrixWorld(true); rig.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.cl) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); m.userData.arm = o.skeleton.bones.map((b) => { for (let q = b; q; q = q.parent) if (q === rig.B.uaL || q === rig.B.uaR) return true; return false; }); g.push(m); } }); bodyCache[name] = g; }
+    this.body = bodyCache[name].concat(this.extra(rig)); this.rc = new THREE.Raycaster();
   }
+  extra(rig) { const r = []; rig.root.traverse((o) => { if (o.userData.cl) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.userData.arm = o.skeleton.bones.map(() => false); r.push(m); } }); return r; } // 겉옷 위에 장비를 멘다
   hit(o, d) { this.rc.set(o, d.clone().normalize()); const h = this.rc.intersectObjects(this.body, false).find((i) => { const g = i.object.geometry.attributes, w = g.skinWeight, s = g.skinIndex, v = i.face.a; let b = 0; for (let k = 1; k < 4; k++) if (w.getComponent(v, k) > w.getComponent(v, b)) b = k; return !!i.object.userData.arm[s.getComponent(v, b)] === !!this.arm; }); return h ? { p: h.point, n: h.face.normal.clone().multiplyScalar(h.face.normal.dot(d) > 0 ? -1 : 1) } : null; }
   at(o, d, { up = V(0, 1, 0), mix = 0.5, off = 0 } = {}) { // 표면 좌표계: z=바깥, y=위
     const h = this.hit(o, d) || { p: o.clone().addScaledVector(d, 0.8), n: d.clone().negate() }, z = d.clone().normalize().negate().lerp(h.n, mix).normalize(), x = up.clone().cross(z).normalize(), y = z.clone().cross(x);
@@ -93,10 +95,10 @@ class Kit {
 }
 const F = V(0, 0, -1), BK = V(0, 0, 1);
 function thug(K, v) { // 적: AK 탄창 체스트 리그 + 어깨끈 + (변형) 무릎 보호대·배낭
-  const col = [0x2f2c20, 0x23261f, 0x35291b][v % 3], P = K.rig.P0, y0 = (P.chest.y + P.hips.y) / 2 + 0.02, b = K.at(V(0, y0, 0.8), F, { mix: 0.1 });
+  const f = FITS[v], col = f.rig, P = K.rig.P0, y0 = (P.chest.y + P.hips.y) / 2 + 0.02, b = K.at(V(0, y0, 0.8), F, { mix: 0.1 });
   K.add('spine', b, 'cloth', rb(0.3, 0.17, 0.02, 0.008), col, M(0, 0, 0.004)); for (let i = 0; i < 3; i++) { const p = K.at(V((i - 1) * 0.095, y0 - 0.005, 0.8), F, { mix: 0.25 }); K.pouch('spine', p.multiply(M(0, 0, 0.012)), 0.088, 0.17, 0.042, col, { flap: 0.34 }); }
-  for (const s of [-1, 1]) { K.pouch('spine', K.at(V(s * 0.155, y0, 0.8), F, { mix: 0.7 }), 0.06, 0.1, 0.035, col, { flap: 0.4 }); const pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5, h = K.hit(V(s * (0.12 - 0.025 * Math.sin(t * PI)), y0 + 0.07 + t * (P.uaL.y + 0.0 - y0 - 0.07), 0.8), F); if (h) pts.push(h.p.add(V(0, 0, 0.004))); } if (pts.length > 2) { const c = new THREE.CatmullRomCurve3(pts), g = []; for (let i = 0; i < 14; i++) { const a = c.getPoint(i / 14), e = c.getPoint((i + 1) / 14); g.push([a, e]); } for (const [a, e] of g) { const z = V(0, 0, 1), y = e.clone().sub(a), L = y.length(); y.normalize(); const x = y.clone().cross(z).normalize(), m = new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).setPosition(a.clone().lerp(e, 0.5)); K.add('chest', m, 'cloth', rb(0.034, L * 1.25, 0.006, 0.002), 0x2b2a22); } } }
-  if (v % 3 !== 1) { K.knee('L', 0x2c2d28, 0.95); K.knee('R', 0x2c2d28, 0.95); } if (v % 3 === 2) K.pouch('chest', K.at(V(0, P.chest.y + 0.02, -0.8), BK, { mix: 0.2 }), 0.25, 0.3, 0.1, 0x3d3a2e, { flap: 0.3, web: 2 }); if (v % 3 === 1) K.radio('spine', K.at(V(0.7, P.hips.y + 0.08, P.hips.z), V(-1, 0, 0), { mix: 0.3 }), col, 0.16);
+  for (const s of [-1, 1]) { K.pouch('spine', K.at(V(s * 0.155, y0, 0.8), F, { mix: 0.7 }), 0.06, 0.1, 0.035, col, { flap: 0.4 }); }
+  if (f.armor) { K.knee('L', 0x2c2d28, 0.95); K.knee('R', 0x2c2d28, 0.95); } if (f.pack) K.pouch('chest', K.at(V(0, P.chest.y + 0.02, -0.8), BK, { mix: 0.2 }), 0.25, 0.3, 0.1, 0x3d3a2e, { flap: 0.3, web: 2 }); if (f.lead || v === 1) K.radio('spine', K.at(V(0.7, P.hips.y + 0.08, P.hips.z), V(-1, 0, 0), { mix: 0.3 }), col, 0.16);
 }
 const PACK = { '팀 리더': 'lead', '포인트맨': 'point', '브리처': 'breach', '메딕': 'medic' };
 function operator(K, idx, role) { // 천 패치: 어깨 부대 마크 + 등 식별표
@@ -107,7 +109,7 @@ function operator(K, idx, role) { // 천 패치: 어깨 부대 마크 + 등 식�
 }
 export function attachGear(mesh, { role, idx = 1, armor, variant }) {
   const ud = mesh.userData, rig = ud.rig; if (!rig || !rig.P0) return; for (const m of ud.gear || []) m.parent && m.parent.remove(m); ud.gear = []; if (!rig.help) addHelpers(rig);
-  const heavy = armor === 'heavy', key = rig.ch.name + (role ? 'op' + idx : 'v' + variant);
+  if (!role) wear(mesh, variant); const heavy = armor === 'heavy', key = rig.ch.name + (role ? 'op' + idx : 'v' + variant);
   if (role) mesh.traverse((o) => { const t = o.isMesh && o.material && /__(\w+)$/.exec(o.material.name || ''); if (!t) return; o.visible = t[1] === 'all' || t[1] === (heavy ? 'heavy' : 'light') || t[1] === PACK[role]; o.castShadow = !/hard/.test(o.material.name); }); let c = cache[key];
   if (!c) { const K = new Kit(rig.ch.name, rig); try { if (role) operator(K, idx, role); else thug(K, variant); } catch (e) { console.warn('장비 생성 실패', key, e); } c = cache[key] = { list: K.build(), gun: K.gun }; }
   const bones = BN.map((n) => rig.B[n] || rig.help[n] || rig.B.hips), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));

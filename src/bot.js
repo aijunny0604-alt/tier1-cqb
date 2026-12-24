@@ -24,7 +24,7 @@ function step() {
   if (B.gl && B.gl.alive && !B.gl.cuffed && B.gl.team && S.units.includes(B.gl) && S.time - B.glT < 20 && goal.team) goal = B.gl; else { B.gl = goal; B.glT = S.time; }
   if (S.canExfil && (B.exT = B.exT || S.time) && S.time - B.exT > 90) { key('Enter'); return; } // 증거물을 못 찾으면 철수
   if (B.opts.god) { p.hp = p.maxHp; for (const m of S.mates) if (!m.down) m.hp = m.maxHp; } // 흐름 검증용 무적
-  if (p.hp < 55) key('KeyH');
+  if (p.act) return; if (p.hp < 65 && vis.length && !(p.pillT > S.time)) key('KeyZ'); if (p.hp < 60 && !vis.length && !p.heal) key('KeyH');
   const down = S.medkits > 0 && S.mates.find((m) => m.down && Math.hypot(m.x - p.x, m.z - p.z) < 1.6); if (down && !vis.length) { key('KeyF'); return; }
   if (p.ammo <= 0 && p.slots[p.slot].mags <= 0 && p.reload <= 0) { if (p.slots[p.slot ^ 1].ammo + p.slots[p.slot ^ 1].mags > 0) key('KeyQ'); else key('KeyR'); }
   if (vis.length) {

@@ -126,6 +126,7 @@ export const sfx = {
   confirm: safe(() => { if (!play(['ui-confirm', 'ui-click'], 0.25, 1, { rev: 0 })) tone(880, 0.08, 0.12, 'triangle', 1320); }),
   radio: safe(() => { if (!play(['radio-in'], 0.14, 1, { rev: 0, dest: voG })) { tone(1250, 0.05, 0.05, 'square'); noise(0.06, 3200, 0.05, 'bandpass'); } }),
   shout: safe(() => { voice('hands-up', '알파-1', true); }),
+  cut: safe(() => { play(['zip-tie'], 0.45, 1.5, { rev: 0.1 }); play(['mag-click-1'], 0.35, 1.5, { rev: 0.1 }); }), // 케이블 타이 절단
   cuff: safe(() => { if (!play(['handcuff-ratchet', 'zip-tie', 'handcuff-click'], 0.7, 1, { rev: 0.15 })) { noise(0.04, 4200, 0.25, 'highpass'); setTimeout(() => noise(0.03, 5200, 0.2, 'highpass'), 90); } }),
   hit: safe((vol = 0.6, o = {}) => { if (!play(['body-hit-1', 'body-hit-2', 'body-hit-3'], vol, 1, { rev: 0.15, pan: o.pan, lp: o.los === false ? 900 : 0 })) noise(0.08, 700, 0.3); }),
   // 발이 바닥에 닿는 순간 호출. o: { run 0~1, shoe 구두(상대편), grit 부스러기, scuff 고쳐 디딤, kit 장비 무게, lp, pan }
@@ -174,7 +175,7 @@ function vNext() {
   } catch (e) { vBusy = false; } }, 70);
 }
 // 작전 흐름 대사: 대장 명령(ord-)·복창(ack-)·실행 보고. 플레이어가 명령이 먹혔는지 아는 데 필요하므로 '핵심만'에서도 들린다
-const FLOW = /^(ord|ack)-|^(bang-ready|bang-out|charge-on|fire-in|stack-set|stack-ready|left-clear|right-clear|no-door)$/;
+const FLOW = /^(ord|ack)-|^(bang-ready|bang-out|charge-on|fire-in|stack-set|stack-ready|left-clear|right-clear|no-door|covering|sec-set|moving|cuff-cmd|free-cmd|heal-me|aid-on|plate-out)$/;
 export const voice = safe((key, who, urgent) => {
   if (!key || !has('vo:' + key)) return false;
   if (chat0 <= 0 || (chat0 < 2 && !key.startsWith('hq-') && !ESS.has(key) && !FLOW.test(key))) return false; // 대사 빈도 옵션

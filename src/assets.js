@@ -6,7 +6,7 @@ import { loadSounds, registerMusic } from './audio.js';
 import { VO } from './vo.js';
 import { lodReady } from './lod.js';
 import { loadVol } from './volfx.js';
-import { fabric } from './fabric.js';
+import { fabric, loadFabric } from './fabric.js';
 import GEARPAL from './gearpal.json';
 
 export const A = { ready: false, chars: {}, guns: {}, guns2: {}, props: {}, tex: {} };
@@ -53,7 +53,7 @@ export async function loadAssets(onProg) {
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
   jobs.push(loadSounds(list).then(tick));
-  jobs.push(lodReady, loadVol(B)); await Promise.all(jobs); A.ready = true;
+  jobs.push(lodReady, loadVol(B), loadFabric(B)); await Promise.all(jobs); A.ready = true;
 }
 export function texMat(name, tint = 0xffffff) {
   const t = A.tex[name]; if (!t || !t.color) return new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9 });
@@ -89,7 +89,7 @@ export function makeChar(name, tint) {
   bones.fingers = []; for (const h of [bones.RightHand, bones.LeftHand]) if (h) h.traverse((o) => { if (o.isBone && o !== h && !/4$|_end/i.test(o.name)) bones.fingers.push({ b: o, thumb: /thumb/i.test(o.name), left: h === bones.LeftHand }); });
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.env) { o.material = tintCache[o.material.uuid + 'env'] || (tintCache[o.material.uuid + 'env'] = o.material.clone()); o.material.userData.env = 1; o.material.envMapIntensity = 0.35; o.material.metalness = Math.min(o.material.metalness, 0.3); } }); // 천·피부는 반사를 줄인다
   // 천 재질: 대원=멀티캠 전투복+레인저그린 장비, 적=니트·코듀라 (fabric.js)
-  const FAB = { operator_t1: [[/^uniform/, { camo: 'multi', k: 1.25, mask: 1 }], [/^gearcamo/, { camo: 'ranger', k: 1.3, weave: 3 }], [/^gearcloth/, { weave: 3 }]], enemy_fsb: [[/^uniform/, { dim: 0.55 }], [/^pouch/, { weave: 3, dim: 0.7 }], [/^mask/, { weave: 2 }]], enemy_thug: [[/./, { weave: 2 }]] }[name];
+  const FAB = { operator_t1: [[/^uniform/, { camo: 'multi', k: 1.25, mask: 1 }], [/^gearcamo/, { camo: 'ranger', k: 1.3, weave: 3 }], [/^gearcloth/, { weave: 3 }]], enemy_thug: [[/./, { weave: 2 }]], civilian_suit: [[/./, { weave: 4, suit: 1 }]] }[name];
   if (FAB) root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t1') { if (/^(head|boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; if (/^(lens|nvg|gearhard)/.test(m.name)) m.envMapIntensity = 0.8; } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
   return { name, root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
 }
