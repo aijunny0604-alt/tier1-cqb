@@ -1,5 +1,6 @@
 // 폭발·섬광탄·연기·파편 파티클 (재질은 시작할 때 한 번만 만들어 셰이더 재컴파일 없음)
 import * as THREE from 'three';
+import { VolFX, Streaks } from './volfx.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function canvasTex(draw, n = 128) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -8,10 +9,11 @@ const smokeTex = canvasTex((x, n) => {
   for (let i = 0; i < 26; i++) { const r = rnd(n * 0.12, n * 0.3), cx = n / 2 + rnd(-1, 1) * (n * 0.42 - r) * 0.8, cy = n / 2 + rnd(-1, 1) * (n * 0.42 - r) * 0.8, g = x.createRadialGradient(cx, cy, 0, cx, cy, r); const a = rnd(0.12, 0.3); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }
 });
 const glowTex = canvasTex((x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }, 64);
-const scorchTex = canvasTex((x, n) => {
-  const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.45, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n);
-  for (let i = 0; i < 40; i++) { const a = rnd(0, 7), l = rnd(n * 0.2, n * 0.48); x.strokeStyle = `rgba(0,0,0,${rnd(0.1, 0.35)})`; x.lineWidth = rnd(1, 4); x.beginPath(); x.moveTo(n / 2, n / 2); x.lineTo(n / 2 + Math.cos(a) * l, n / 2 + Math.sin(a) * l); x.stroke(); }
-});
+const scorchTex = canvasTex((x, n) => { const c = n / 2;
+  for (let i = 0; i < 90; i++) { const a = rnd(0, 6.28), l = rnd(0, 0.24) * n, r = rnd(0.05, 0.2) * n, px = c + Math.cos(a) * l, py = c + Math.sin(a) * l, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(6,5,4,${rnd(0.08, 0.22)})`); g.addColorStop(1, 'rgba(6,5,4,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }
+  for (let i = 0; i < 130; i++) { const a = rnd(0, 6.28), l0 = rnd(0.1, 0.25) * n, l1 = l0 + rnd(0.05, 0.24) * n, g = x.createLinearGradient(c + Math.cos(a) * l0, c + Math.sin(a) * l0, c + Math.cos(a) * l1, c + Math.sin(a) * l1); g.addColorStop(0, `rgba(8,6,5,${rnd(0.1, 0.35)})`); g.addColorStop(1, 'rgba(8,6,5,0)'); x.strokeStyle = g; x.lineWidth = rnd(1, 7); x.beginPath(); x.moveTo(c + Math.cos(a) * l0, c + Math.sin(a) * l0); x.lineTo(c + Math.cos(a) * l1, c + Math.sin(a) * l1); x.stroke(); }
+  for (let i = 0; i < 160; i++) { const a = rnd(0, 6.28), l = rnd(0.15, 0.48) * n; x.fillStyle = `rgba(10,8,6,${rnd(0.15, 0.5)})`; x.fillRect(c + Math.cos(a) * l, c + Math.sin(a) * l, rnd(1, 3), rnd(1, 3)); }
+}, 512);
 
 const VS = `attribute float aSize; attribute float aAlpha; attribute vec3 aCol; attribute float aRot; uniform float uScale;
 varying float vA; varying vec3 vC; varying float vR;
@@ -65,7 +67,7 @@ const flashTex = (() => { const W = 256, H = 128, c = document.createElement('ca
     for (const s of [-1, 1]) { const l = R(26, 52), a = R(0.9, 1.3); for (let i = 0; i < 12; i++) { const t = i / 12; blob(16 + Math.cos(a) * l * t, cy + s * Math.sin(a) * l * t, 7 * (1 - t) + 1, '255,196,120', 0.24); } } // 소염기 옆구멍
     blob(22, cy, 20, '255,244,214', 0.95); blob(38, cy, 14, '255,238,196', 0.7); x.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-function gunFX(scene, smoke, glow, debris) {
+function gunFX(scene, smoke, glow, debris, STR) {
   // 화염: 총열 축을 따라 3장을 겹쳐 어느 각도에서도 부피가 보이게 한다. 재질을 공유하고 4벌을 미리 만들어 둔다
   const geos = [0, 1, 2, 3].map((k) => { const pos = [], uv = [], ix = []; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, cx = Math.cos(a) * 0.25, cy = Math.sin(a) * 0.25, b = pos.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const s = v * 2 - 1; pos.push(cx * s, cy * s, u - 0.07); uv.push(u, 1 - (k + 1 - v) / 4); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; });
   const FM = [1, 0.5].map((o) => new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(3.2, 2.5, 1.9) })); // 일반 합성: 밝은 벽 앞에서도 불꽃 색이 묻히지 않는다
@@ -101,7 +103,7 @@ function gunFX(scene, smoke, glow, debris) {
     },
     // 피탄: 벽=파편·먼지 원뿔·불꽃, 사람=피 안개 (nx,nz = 튀어나오는 방향)
     wall(x, y, z, nx, nz, metal) {
-      const n = metal ? 10 : 4; for (let i = 0; i < n; i++) { const a = rnd(-1, 1), s = rnd(2, 8); glow.add({ x, y, z, vx: (nx - nz * a) * s, vy: rnd(-1, 4), vz: (nz + nx * a) * s, g: 11, drag: 2.5, life: rnd(0.08, 0.28), s0: rnd(0.03, 0.055), s1: 0.02, a0: 1, c0: [1, 0.85, 0.55], c1: [1, 0.35, 0.06], pow: 0.8 }); }
+      const n = metal ? 10 : 4; for (let i = 0; i < n; i++) { const a = rnd(-1, 1), s = rnd(2, 9); STR.add(x, y, z, (nx - nz * a) * s, rnd(-1, 4), (nz + nx * a) * s, rnd(0.08, 0.3), rnd(0.008, 0.015), rnd(0.6, 1.1), 11, 2.5); }
       for (let i = 0; i < 4; i++) { const a = rnd(-0.6, 0.6), s = rnd(0.6, 3), g = rnd(0.5, 0.62); smoke.add({ x: x + nx * 0.05, y, z: z + nz * 0.05, vx: (nx - nz * a) * s, vy: rnd(-0.1, 0.7), vz: (nz + nx * a) * s, drag: 4.5, g: 0.25, life: rnd(0.4, 1.1), s0: 0.08, s1: rnd(0.35, 0.75), a0: 0.42, c0: [g, g * 0.96, g * 0.9], pow: 1.6 }); }
       if (Math.random() < 0.7) debris(x + nx * 0.06, y, z + nz * 0.06, 2, [0x8c8780, 0xa39c90, 0x6d6a64], 1.8, 0.035);
     },
@@ -118,38 +120,39 @@ function gunFX(scene, smoke, glow, debris) {
 }
 const ZP = new THREE.Vector3(0, 0, 1), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
 export function createFX(scene) {
-  const smoke = new Pool(scene, 420, smokeTex, false, 9), glow = new Pool(scene, 380, glowTex, true, 10), GUN = gunFX(scene, smoke, glow, (...a) => debris(...a));
+  const smoke = new Pool(scene, 420, smokeTex, false, 9), glow = new Pool(scene, 380, glowTex, true, 10), VOL = new VolFX(scene), STR = new Streaks(scene), GUN = gunFX(scene, smoke, glow, (...a) => debris(...a), STR);
   // 파편: 인스턴스 상자 (중력·바닥 튕김)
-  const DN = 160, deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), DN); deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); deb.castShadow = true; deb.frustumCulled = false; deb.count = 0; scene.add(deb);
+  const DN = 220, deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), DN); deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); deb.castShadow = true; deb.frustumCulled = false; deb.count = 0; scene.add(deb);
   deb.setColorAt(0, new THREE.Color(1, 1, 1)); const D = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   // 그을음 자국
   const scMat = new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), scGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), scorch = [];
   function addScorch(x, z, s) { let m; if (scorch.length >= 30) m = scorch.shift(); else { m = new THREE.Mesh(scGeo, scMat); m.renderOrder = 1; scene.add(m); } m.position.set(x, 0.025, z); m.rotation.y = rnd(0, 6.28); m.scale.set(s, 1, s); m.updateMatrix(); m.matrixAutoUpdate = false; scorch.push(m); }
-  function debris(x, y, z, n, colors, speed, size) { for (let i = 0; i < n; i++) { if (D.length >= DN) D.shift(); const a = rnd(0, 6.28), sp = rnd(0.3, 1) * speed; D.push({ x, y, z, vx: Math.cos(a) * sp, vy: rnd(1.5, 5.5), vz: Math.sin(a) * sp, rx: rnd(0, 6), ry: rnd(0, 6), rv: rnd(-14, 14), s: rnd(0.4, 1) * size, sy: rnd(0.3, 1), c: colors[(Math.random() * colors.length) | 0], t: 0, rest: false }); } }
+  function dustFall(x, z, R, n, solid) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), l = Math.sqrt(Math.random()) * R, px = x + Math.cos(a) * l, pz = z + Math.sin(a) * l, g = rnd(0.42, 0.55); if (solid && solid(px, pz)) continue; smoke.add({ x: px, y: rnd(1.9, 2.5), z: pz, vx: rnd(-0.1, 0.1), vy: -0.2, vz: rnd(-0.1, 0.1), g: 1.1, drag: 1.4, life: rnd(1.2, 2.4), s0: 0.06, s1: rnd(0.35, 0.8), a0: 0.26, fin: rnd(0.1, 0.4), c0: [g, g * 0.96, g * 0.88], pow: 1.2 }); } } // 충격으로 천장에서 떨어지는 먼지
+  function debris(x, y, z, n, colors, speed, size, dir) { for (let i = 0; i < n; i++) { if (D.length >= DN) D.shift(); let a = rnd(0, 6.28); if (dir != null && Math.random() < 0.7) a = Math.PI / 2 - dir + rnd(-0.55, 0.55); const sp = rnd(0.3, 1) * speed; D.push({ x, y, z, vx: Math.cos(a) * sp, vy: rnd(1.5, 5.5), vz: Math.sin(a) * sp, rx: rnd(0, 6), ry: rnd(0, 6), rv: rnd(-14, 14), s: rnd(0.4, 1) * size, sy: rnd(0.3, 1), c: colors[(Math.random() * colors.length) | 0], t: 0, rest: false }); } }
 
   return {
     gun: GUN,
     // 섬광탄: 순간 백색 섬광 + 불꽃 + 하얀 연기 + 작은 그을음
-    flashbang(x, z) {
-      glow.add({ x, y: 0.4, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: 6, s1: 9, a0: 1, c0: [1, 1, 1], pow: 2.5, rv: 0 });
-      glow.add({ x, y: 0.3, z, vx: 0, vy: 0, vz: 0, life: 0.35, s0: 2.5, s1: 4, a0: 0.9, c0: [1, 0.97, 0.9], c1: [1, 0.7, 0.4], pow: 2 });
-      for (let i = 0; i < 34; i++) { const a = rnd(0, 6.28), sp = rnd(4, 12); glow.add({ x, y: 0.25, z, vx: Math.cos(a) * sp, vy: rnd(1, 5), vz: Math.sin(a) * sp, g: 9, drag: 3.5, life: rnd(0.15, 0.5), s0: rnd(0.08, 0.16), s1: 0.03, a0: 1, c0: [1, 0.95, 0.8], c1: [1, 0.5, 0.15], pow: 1 }); }
-      for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28), sp = rnd(0.4, 2.2); const g = rnd(0.78, 0.9); smoke.add({ x: x + rnd(-0.2, 0.2), y: rnd(0.15, 0.7), z: z + rnd(-0.2, 0.2), vx: Math.cos(a) * sp, vy: rnd(0.1, 0.6), vz: Math.sin(a) * sp, drag: 1.1, lift: 0.12, life: rnd(3.5, 7), s0: rnd(0.5, 0.9), s1: rnd(2.4, 3.8), a0: rnd(0.45, 0.7), fin: 0.08, c0: [g, g, g * 0.98], pow: 1.3 }); }
-      addScorch(x, z, 0.9);
+    flashbang(x, z, solid) { // 백색 섬광(2~3프레임) → 마그네슘 불티 → 바닥을 타고 퍼지는 흰 연기
+      glow.add({ x, y: 0.5, z, vx: 0, vy: 0, vz: 0, life: 0.075, s0: 5, s1: 7.5, a0: 1, c0: [2.2, 2.3, 2.5], pow: 1.2, rv: 0 });
+      glow.add({ x, y: 0.3, z, vx: 0, vy: 0, vz: 0, life: 0.2, s0: 1.3, s1: 2.2, a0: 0.9, c0: [2.4, 2.2, 1.9], c1: [1.2, 0.6, 0.25], pow: 2 });
+      VOL.play('bang', x, z, { solid, lum: 0.8 });
+      for (let i = 0; i < 70; i++) { const a = rnd(0, 6.28), sp = rnd(5, 19); STR.add(x, rnd(0.08, 0.35), z, Math.cos(a) * sp, rnd(0.5, 7), Math.sin(a) * sp, rnd(0.18, 0.7), rnd(0.012, 0.026), rnd(0.7, 1.5), 9, 3); }
+      for (let i = 0; i < 5; i++) { const a = rnd(0, 6.28), sp = rnd(0.6, 1.7), g = rnd(0.6, 0.7); smoke.add({ x, y: rnd(0.2, 0.6), z, vx: Math.cos(a) * sp, vy: rnd(0.05, 0.3), vz: Math.sin(a) * sp, drag: 0.9, lift: 0.05, life: rnd(4, 7), s0: 0.7, s1: rnd(2.2, 3.2), a0: 0.16, fin: 0.6, c0: [g, g, g], pow: 1.3 }); }
+      debris(x, 0.1, z, 7, [0x2a2d30, 0x4a4e52, 0x8c8780], 4, 0.035); dustFall(x, z, 3.2, 7, solid); addScorch(x, z, 1.05);
     },
-    // 폭약·폭발: 화구 + 불티 + 검은 연기 기둥 + 바닥 먼지 + 파편 + 큰 그을음
-    explosion(x, z, size = 1, wood = true) {
-      for (let i = 0; i < 14; i++) { const a = rnd(0, 6.28), sp = rnd(1, 4) * size; glow.add({ x: x + rnd(-0.3, 0.3), y: rnd(0.4, 1.4), z: z + rnd(-0.3, 0.3), vx: Math.cos(a) * sp, vy: rnd(0.5, 3), vz: Math.sin(a) * sp, drag: 5, life: rnd(0.18, 0.45), s0: rnd(0.9, 1.6) * size, s1: rnd(2.2, 3.2) * size, a0: 0.7, c0: [1, 0.78, 0.45], c1: [0.75, 0.2, 0.03], cs: 2, pow: 1.6 }); }
-      glow.add({ x, y: 1, z, vx: 0, vy: 0, vz: 0, life: 0.09, s0: 4.5 * size, s1: 6 * size, a0: 0.55, c0: [1, 0.8, 0.5], pow: 2 });
-      for (let i = 0; i < 45; i++) { const a = rnd(0, 6.28), sp = rnd(5, 16) * size; glow.add({ x, y: rnd(0.4, 1.2), z, vx: Math.cos(a) * sp, vy: rnd(1, 8), vz: Math.sin(a) * sp, g: 10, drag: 2.2, life: rnd(0.4, 1.4), s0: rnd(0.07, 0.15), s1: 0.03, a0: 1, c0: [1, 0.8, 0.4], c1: [0.8, 0.2, 0.02], pow: 0.8 }); }
-      for (let i = 0; i < 22; i++) { const a = rnd(0, 6.28), sp = rnd(0.5, 2.5) * size, g = rnd(0.13, 0.24); smoke.add({ x: x + rnd(-0.4, 0.4), y: rnd(0.4, 1.6), z: z + rnd(-0.4, 0.4), vx: Math.cos(a) * sp, vy: rnd(0.6, 2.2), vz: Math.sin(a) * sp, drag: 1.3, lift: 0.25, life: rnd(4, 9), s0: rnd(1, 1.6) * size, s1: rnd(3.5, 5.5) * size, a0: rnd(0.6, 0.85), fin: 0.15, c0: [0.35, 0.28, 0.22], c1: [g, g * 0.97, g * 0.95], cs: 3, pow: 1.2 }); }
-      for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28 + rnd(-0.2, 0.2), sp = rnd(3, 6) * size, g = rnd(0.42, 0.52); smoke.add({ x, y: 0.25, z, vx: Math.cos(a) * sp, vy: 0.05, vz: Math.sin(a) * sp, drag: 2.4, lift: 0.05, life: rnd(2, 3.5), s0: 0.8 * size, s1: rnd(2.5, 3.5) * size, a0: 0.5, fin: 0.05, c0: [g, g * 0.95, g * 0.88], pow: 1.5 }); }
-      debris(x, 1, z, Math.round(26 * size), wood ? [0x5a3e26, 0x7a5636, 0x3b2a1a, 0x8c8780] : [0x6d6a64, 0x8c8780, 0x4a4844], 7 * size, 0.09);
-      addScorch(x, z, 2.4 * size);
+    // 폭약: 화구가 굴러 오르며 검은 연기로 식고, 바닥 먼지 고리와 불티·파편이 튄다
+    explosion(x, z, size = 1, wood = true, solid, dir) {
+      glow.add({ x, y: 1, z, vx: 0, vy: 0, vz: 0, life: 0.07, s0: 4.5 * size, s1: 6.5 * size, a0: 0.8, c0: [2, 1.6, 1.1], pow: 1.2 });
+      VOL.play('dust', x, z, { size: 0.95 * size, solid, alpha: 0.8 }); VOL.play('expl', x, z, { size, solid });
+      for (let i = 0; i < 110; i++) { let a = rnd(0, 6.28); if (dir != null && Math.random() < 0.6) a = dir + rnd(-0.6, 0.6); const sp = rnd(4, 22) * size; STR.add(x, rnd(0.3, 1.5), z, Math.sin(a) * sp, rnd(0, 9), Math.cos(a) * sp, rnd(0.3, 1.5), rnd(0.012, 0.032), rnd(0.6, 1.4), 9.5, 1.8); }
+      for (let i = 0; i < 7; i++) { const a = rnd(0, 6.28), sp = rnd(0.5, 2) * size, g = rnd(0.12, 0.2); smoke.add({ x: x + rnd(-0.4, 0.4), y: rnd(0.8, 2), z: z + rnd(-0.4, 0.4), vx: Math.cos(a) * sp, vy: rnd(0.3, 0.9), vz: Math.sin(a) * sp, drag: 0.9, lift: 0.1, life: rnd(5, 9), s0: 1 * size, s1: rnd(3, 4.4) * size, a0: 0.24, fin: 0.9, c0: [g, g * 0.97, g * 0.94], pow: 1.2 }); }
+      const W = wood ? [0x5a3e26, 0x7a5636, 0x3b2a1a, 0x8c8780] : [0x6d6a64, 0x8c8780, 0x4a4844]; debris(x, 1, z, Math.round(34 * size), W, 8 * size, 0.09, dir); debris(x, 1.2, z, Math.round(26 * size), W, 11 * size, 0.035, dir); dustFall(x, z, 5, 16, solid);
+      addScorch(x, z, 2.6 * size);
     },
     puff(x, y, z, hex, size, life) { const c = C(hex); smoke.add({ x, y, z, vx: rnd(-0.3, 0.3), vy: rnd(0.05, 0.3), vz: rnd(-0.3, 0.3), drag: 2, life: life * 1.6, s0: 0.25, s1: 0.24 * (1 + 3 * size), a0: 0.55, c0: c, pow: 1.5 }); },
     update(dt, cam, h, solid) {
-      GUN.update(dt, solid); smoke.update(dt, cam, h, solid); glow.update(dt, cam, h, solid);
+      GUN.update(dt, solid); VOL.update(dt); STR.update(dt, cam, solid); smoke.update(dt, cam, h, solid); glow.update(dt, cam, h, solid);
       let k = 0; for (let i = D.length - 1; i >= 0; i--) { if ((D[i].t += dt) > 14) D.splice(i, 1); }
       for (const o of D) {
         if (!o.rest) { o.vy -= 14 * dt; const nx = o.x + o.vx * dt, nz = o.z + o.vz * dt; if (solid && solid(nx, nz)) { o.vx *= -0.4; o.vz *= -0.4; } else { o.x = nx; o.z = nz; } o.y += o.vy * dt; o.rx += o.rv * dt; o.ry += o.rv * 0.7 * dt; if (o.y < o.s * 0.3) { o.y = o.s * 0.3; o.vy = -o.vy * 0.3; o.vx *= 0.55; o.vz *= 0.55; o.rv *= 0.5; if (Math.abs(o.vy) < 0.4 && Math.hypot(o.vx, o.vz) < 0.3) o.rest = true; } }
@@ -158,7 +161,7 @@ export function createFX(scene) {
       }
       deb.count = k; deb.instanceMatrix.needsUpdate = true; if (deb.instanceColor) deb.instanceColor.needsUpdate = true;
     },
-    clear() { smoke.p.length = 0; glow.p.length = 0; D.length = 0; for (const m of scorch) scene.remove(m); scorch.length = 0; },
-    warm() { GUN.warm(); smoke.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); glow.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); debris(0, -50, 0, 1, [0x888888], 0, 0.1); addScorch(0, -50, 0.1); },
+    clear() { VOL.clear(); STR.p.length = 0; smoke.p.length = 0; glow.p.length = 0; D.length = 0; for (const m of scorch) scene.remove(m); scorch.length = 0; },
+    warm() { for (const k of ['expl', 'bang', 'dust']) VOL.play(k, 0, -50); STR.add(0, -50, 0, 1, 0, 0, 0.05, 0.02); GUN.warm(); smoke.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); glow.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); debris(0, -50, 0, 1, [0x888888], 0, 0.1); addScorch(0, -50, 0.1); },
   };
 }

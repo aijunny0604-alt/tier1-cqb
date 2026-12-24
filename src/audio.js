@@ -82,6 +82,7 @@ const PITCH = { mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.
 let heartT = null;
 const GEAR = ['gear-1', 'gear-2', 'gear-3', 'gear-4', 'gear-5', 'gear-6', 'gear-7', 'gear-8'];
 function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.currentTime); deaf.frequency.setValueAtTime(f, c.currentTime); deaf.frequency.exponentialRampToValueAtTime(20000, c.currentTime + t); }
+function later(list, ts, vol) { ts.forEach((t, i) => setTimeout(() => { try { play(list, vol * (1 - i / ts.length * 0.6), 1, { rev: 0.5, pan: Math.random() * 1.4 - 0.7 }); } catch (e) { /* */ } }, t + Math.random() * 90)); }
 function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + 0.16); }
 export const sfx = {
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
@@ -96,7 +97,7 @@ export const sfx = {
     const P = wid === 'g19', S = wid === 'm870', A = wid === 'ak' || wid === 'uzi' || wid === 'mp7', X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
     if (n === 'magout') X([P ? 'p-magout' : 'r-magout'], 0.8); else if (n === 'magdrop') X([P ? 'p-magout' : 'r-magout'], 0.75, 1.05); else if (n === 'magin') { X([P ? 'p-magin' : 'r-magin'], 1); X(GEAR, 0.25); } else if (n === 'tap') X(['mag-click-2'], 0.5, 0.75);
     else if (n === 'bolt') X([P ? 'p-slide' : A ? 'ak-bolt' : 'r-bolt'], 1); else if (n === 'pump') X(['sg-pump'], 0.95, 1.15); else if (n === 'shell') X(['shell-in-1', 'shell-in-2'], 0.75); else if (n === 'grab') X(GEAR, 0.55); else if (n === 'stash') X(GEAR, 0.5, 0.85); else if (n === 'draw') { X(['mag-click-1'], 0.55, 1.2); X(GEAR, 0.5, 1.1); } else if (n === 'stow') { X(['mag-click-1'], 0.7, 0.85); X(GEAR, 0.4); }
-    else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
+    else if (n === 'bangdrop') { X(['bullet-impact-metal-1', 'bullet-impact-metal-2'], 0.5, 0.62); X(['shell-casing-1', 'shell-casing-2', 'casing-floor-1'], 0.9, 0.5); } else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
   }),
   tink: safe((vol, kind, surf, second, pan = 0) => { // 탄피가 실제로 바닥에 닿는 순간의 소리: 종류·바닥·몇 번째 튐인지에 따라
     if (surf === 'carpet' || kind === 'hull') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * (kind === 'hull' ? 0.7 : 0.35), kind === 'hull' ? 1.0 : 1.5, { rev: 0.1, pan }); return; }
@@ -108,8 +109,15 @@ export const sfx = {
     play(L, vol, r, { rev: 0.35, pan }); setTimeout(() => { try { play(L, vol * 0.4, r * 1.18, { rev: 0.35, pan }); } catch (e) { /* */ } }, 110 + Math.random() * 110);
   }),
   locked: safe(() => { play(['door-locked-1', 'door-locked-2'], 0.5, 1, { rev: 0.25 }); setTimeout(() => { try { play(['door-locked-1'], 0.35, 1.1, { rev: 0.25 }); } catch (e) { /* */ } }, 140); }), // 잠긴 문 손잡이(녹음)
-  bang: safe((near) => { if (!play(['flashbang-bang-1', 'flashbang-bang-2'], 1, 1, { rev: 0.9 })) noise(0.6, 5000, 0.9, 'lowpass', 0.8); play(['explosion-low'], 0.5, 1.25, { rev: 0.6 }); if (near) { deafen(420, 5.5); if (!play('ear-ring', 0.5, 1, { rev: 0 })) tone(3400, 2.6, 0.1); } else deafen(2600, 1.2); }),
-  boom: safe(() => { if (!play(['bang-heavy', 'explosion-crunch'], 1, 1, { rev: 0.9 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['explosion-low'], 0.8, 1, { rev: 0.7 }); play(['door-break-1', 'door-break-2', 'wood-break'], 0.8); deafen(1100, 2.4); for (const t of [160, 330, 520]) setTimeout(() => { try { play(['debris-wood-1', 'debris-wood-2', 'debris-wood-3', 'debris-wood-4', 'debris-wood-5', 'debris-wood-6', 'debris-rock-1', 'debris-rock-3'], 0.3, 1, { rev: 0.5, pan: Math.random() * 1.2 - 0.6 }); } catch (e) { /* */ } }, t + Math.random() * 80); }), // 파편 떨어지는 소리
+  // 섬광탄: 찢어지는 파열음 → 실내 반사 → 귀울림. o: { d 거리, los 직선으로 들리는지 }
+  bang: safe((o = {}) => { const d = o.d ?? 6, los = o.los !== false, near = los && d < 5.5, v = Math.max(0.35, 1.15 - d / 26) * (los ? 1 : 0.7), lp = los ? (d > 9 ? 7000 : 0) : 1100;
+    if (!play(['fbang-1', 'fbang-2', 'fbang-3'], v, 1, { rev: los ? 0.5 : 0.9, lp, pan: o.pan, dest: gun, tail: 0.3 })) noise(0.6, 5000, 0.9, 'lowpass', 0.8); if (near) { play(['flashbang-bang-1', 'flashbang-bang-2'], 0.4, 1.1, { rev: 0.4 }); tone(120, 0.22, 0.5, 'sine', 45, gun); }
+    duck(near ? 0.12 : 0.45); if (near) { setTimeout(() => { try { deafen(380, 5); if (!play('ear-ring', 0.5, 1, { rev: 0 })) tone(3400, 2.6, 0.1); } catch (e) { /* */ } }, 130); } else if (los) deafen(3800, 0.9); later(['debris-rock-1', 'debris-rock-3'], [220, 480], 0.16 * v); }),
+  // 폭약: 압력파 → 묵직한 몸통과 저역 → 문 조각·잔해가 떨어지는 소리
+  boom: safe((o = {}) => { const d = o.d ?? 5, los = o.los !== false, v = Math.max(0.5, 1.25 - d / 34), lp = los ? 0 : 1500;
+    if (!play(['blast-1', 'blast-2'], v, 1, { rev: 0.45, lp, pan: o.pan, dest: gun, tail: 0.5 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['door-break-1', 'door-break-2', 'wood-break'], 0.75 * v, 0.9, { lp }); tone(74, 0.5, 0.55 * v, 'sine', 30, gun); play(['explosion-low'], 0.4 * v, 0.9, { rev: 0.5 });
+    duck(0.15); setTimeout(() => { try { deafen(d < 5 ? 520 : 1300, d < 5 ? 3.6 : 2); if (d < 4) play('ear-ring', 0.28, 1, { rev: 0 }); } catch (e) { /* */ } }, 170);
+    later(['debris-wood-1', 'debris-wood-2', 'debris-wood-3', 'debris-wood-4', 'debris-wood-5', 'debris-wood-6', 'debris-rock-1', 'debris-rock-3'], [190, 300, 420, 560, 760, 1050, 1500], 0.34 * v); }),
   door: safe((close) => { if (!play(close ? ['door-close-1', 'door-close-2'] : ['door-open-1', 'door-open-2', 'door-creak-1'], 0.55, 1, { rev: 0.3 })) noise(0.12, 400, 0.35); }),
   doorBreak: safe(() => { if (!play(['door-kick-1', 'door-kick-2'], 0.95, 1, { rev: 0.6 })) noise(0.2, 300, 0.6, 'lowpass', 0.6); play(['debris-wood-2', 'debris-wood-4'], 0.3, 1, { rev: 0.4 }); }),
   click: safe(() => { if (!play(['ui-click'], 0.4, 1, { rev: 0 })) noise(0.03, 3000, 0.2, 'highpass'); }),

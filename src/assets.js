@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadSounds, registerMusic } from './audio.js';
 import { VO } from './vo.js';
+import { lodReady } from './lod.js';
+import { loadVol } from './volfx.js';
 import { fabric } from './fabric.js';
 import GEARPAL from './gearpal.json';
 
@@ -16,7 +18,7 @@ const TEX = { 'concrete-floor': 3, 'wood-floor': 1.7, 'tile-floor': 3, carpet: 0
 const SND = {
   guns: ['ar-1', 'ar-2', 'ar-3', 'ar-4', 'akm-1', 'akm-2', 'akm-3', 'akm-4', 'smg-1', 'smg-2', 'smg-3', 'pist-1', 'pist-2', 'pist-3', 'sg-1', 'sg-2', 'sg-3', 'sup-1', 'sup-2', 'sup-3', 'r-magout', 'r-magin', 'r-bolt', 'p-magout', 'p-magin', 'p-slide', 'ak-bolt', 'sg-pump', 'shell-in-1', 'shell-in-2'],
   weapons: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'],
-  explosions: ['flashbang-bang-1', 'flashbang-bang-2', 'bang-heavy', 'explosion-crunch', 'explosion-low'],
+  explosions: ['flashbang-bang-1', 'flashbang-bang-2', 'bang-heavy', 'explosion-crunch', 'explosion-low', 'blast-1', 'blast-2', 'fbang-1', 'fbang-2', 'fbang-3'],
   doors: ['door-open-1', 'door-open-2', 'door-close-1', 'door-close-2', 'door-break-1', 'door-break-2', 'door-kick-1', 'door-kick-2', 'door-metal-slam'],
   footsteps: ['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3', 'footstep-concrete-4', 'footstep-carpet-1', 'footstep-carpet-2', 'footstep-carpet-3', 'footstep-wood-1', 'footstep-wood-2', 'footstep-wood-3'],
   impacts: ['body-hit-1', 'body-hit-2', 'body-hit-3', 'body-fall', 'bullet-impact-wood-1', 'bullet-impact-wood-2', 'bullet-impact-metal-1', 'bullet-impact-metal-2', 'bullet-impact-glass-1', 'bullet-impact-glass-2', 'shell-casing-1', 'shell-casing-2', 'shell-casing-3'],
@@ -50,7 +52,7 @@ export async function loadAssets(onProg) {
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
   jobs.push(loadSounds(list).then(tick));
-  await Promise.all(jobs); A.ready = true;
+  jobs.push(lodReady, loadVol(B)); await Promise.all(jobs); A.ready = true;
 }
 export function texMat(name, tint = 0xffffff) {
   const t = A.tex[name]; if (!t || !t.color) return new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9 });

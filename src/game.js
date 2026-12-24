@@ -10,7 +10,10 @@ import { createFX } from './fx.js';
 import { applyMods, attachMods, modsOf } from './gunmods.js';
 import { attachGear } from './gear.js';
 import { giStart, giUpdate, giStop, injectGI } from './gi.js';
-import { GFX, postRender, postTarget } from './post.js';
+import { ragKick } from './ragdoll.js';
+import { shock, shockStep, GFX, postRender, postTarget, autoRes, gpuBegin, gpuEnd, gpuStat } from './post.js';
+import { dress, wallSide, wallTop, floorFx, PAL as WPAL } from './dress.js';
+import { lodify, lodReady, LOD } from './lod.js';
 import { createRig, updateRig, rigHit, rigKick, gesture, bangModel, shellModel } from './rig.js';
 import { A, makeChar, playAnim, fitProp, makeGun, texMat, poseArms, gripArms } from './assets.js';
 
@@ -81,7 +84,7 @@ export function init(canvas) {
   hud.onCmd = (c) => { if (S && S.state === 'play' && !S.paused) doorCmd(c); };
   hud.onPause = (a) => { if (!S) return; const s = S; if (a === 'resume') setPause(false); else if (a === 'restart') { hud.pause(false); startMission(s.mission, s.save, s.onEnd, s.onAbort); } else if (a === 'abort') { hud.pause(false); hud.show(false); s.onAbort && s.onAbort(); } };
   requestAnimationFrame(loop);
-  window.__cqb = { newGun: (w) => newGun(w), get S() { return S; }, get G() { return G; }, get L() { return L; }, stepLobby(dt) { updateLobby(dt); }, THREE, makeGun, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgBlast(fb, dx = 3, dz = 0) { const p = S.player; blast(p.x + dx, p.z + dz, fb ? 0xffffff : 0xffc27a, fb ? 2.4 : 1.6); if (!fb) sfx.boom(); }, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, get GFX() { return GFX; }, shot() { if (S) giUpdate(renderer, giDyn()); postRender(renderer, scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
+  window.__cqb = { LOD, GFX, gpuStat, newGun: (w) => newGun(w), get S() { return S; }, get G() { return G; }, get L() { return L; }, stepLobby(dt) { updateLobby(dt); }, THREE, makeGun, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgBlast(fb, dx = 3, dz = 0) { const p = S.player; blast(p.x + dx, p.z + dz, fb ? 0xffffff : 0xffc27a, fb ? 2.4 : 1.6); if (!fb) sfx.boom(); }, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, get GFX() { return GFX; }, shot() { if (S) giUpdate(renderer, giDyn()); postRender(renderer, scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
 }
 
 // ───────────────────────── 모델 ─────────────────────────
@@ -158,62 +161,23 @@ function buildWorld() {
   setEnv(0.5); scene.add(new THREE.HemisphereLight(0xa9bcd8, 0x23262c, 0.34));
   const sun = new THREE.DirectionalLight(0xb4c8ea, 0.42); sun.position.set(W / 2 - 9, 26, H / 2 + 10); sun.target.position.set(W / 2, 0, H / 2);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera, e = Math.max(W, H) / 2 + 3; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.far = 80; sun.shadow.bias = -0.0006;
-  scene.add(sun, sun.target);
+  scene.add(sun, sun.target); S.sun = sun;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x101214 })); ground.rotation.x = -PI / 2; ground.position.set(W / 2, -0.02, H / 2); scene.add(ground);
   let nW = 0; const crates = [], kinds = {}, KIND = ['wood-floor', 'carpet', 'tile-floor'];
   for (let i = 0; i < W * H; i++) if (G.t[i] === 1) nW++;
   const wSide = texMat('plaster-wall', 0xffffff); wSide.map = null; wSide.normalScale.set(0.8, 0.8); // 무늬 대신 칠한 석고: 색은 방별 페인트, 질감은 노멀맵으로
   // 벽: 칸마다 텍스처가 반복되지 않도록 월드 좌표로 이어 붙이고, 바닥 쪽은 때·그늘로 어둡게
-  wSide.onBeforeCompile = (sh) => { injectGI(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy; varying vec3 vWp;').replace('#include <uv_vertex>', `#include <uv_vertex>
-      { vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vec2 wuv = vec2(abs(normal.x) > 0.5 ? wp.z : wp.x, wp.y) / 2.0; vWy = wp.y; vWp = wp.xyz;
-        #ifdef USE_MAP
-        vMapUv = wuv;
-        #endif
-        #ifdef USE_NORMALMAP
-        vNormalMapUv = wuv;
-        #endif
-        #ifdef USE_ROUGHNESSMAP
-        vRoughnessMapUv = wuv;
-        #endif
-        #ifdef USE_AOMAP
-        vAoMapUv = wuv;
-        #endif
-      }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vWy; varying vec3 vWp;
-      float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`).replace('#include <map_fragment>', `#include <map_fragment>
-      { float n1 = vn(vWp * vec3(1.3, 0.9, 1.3)), n2 = vn(vWp * vec3(7.0, 2.0, 7.0)), st = vn(vec3(vWp.x * 9.0 + vWp.z * 9.0, vWp.y * 0.6, 0.0));
-        diffuseColor.rgb *= 0.86 + 0.14 * n1; diffuseColor.rgb *= 0.95 + 0.07 * n2; diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(0.55, 0.9, st) * (1.0 - smoothstep(0.3, 1.3, vWy)); } // 얼룩·때·흘러내린 자국
-      diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.12, 1.1, vWy)); // 바닥 쪽 손때·그늘
-      if (vWy < 0.14) { diffuseColor.rgb = vec3(0.045, 0.042, 0.038) * (vWy > 0.125 ? 2.2 : 1.0); } // 걸레받이 + 윗턱 하이라이트
-      else if (vWy > ${(WALLH - 0.06).toFixed(2)}) diffuseColor.rgb *= 0.82; // 천장 닿는 모서리 그늘`);
-  };
-  // 윗면 = 건물 단면도처럼: 어두운 심재 + 방 쪽으로 드러난 면에 밝은 마감선(석고보드)
-  const wTop = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
-  wTop.onBeforeCompile = (sh) => { injectGI(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aN; varying float vN; varying vec2 vXZ, vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vN = aN; vF = position.xz + 0.5; vXZ = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vN; varying vec2 vXZ, vF;').replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 f = vF; float n = floor(vN + 0.5), e = 1.0;
-      float b0 = mod(n, 2.0), b1 = mod(floor(n / 2.0), 2.0), b2 = mod(floor(n / 4.0), 2.0), b3 = mod(floor(n / 8.0), 2.0);
-      float d = min(min(mix(9.0, f.x, b0), mix(9.0, 1.0 - f.x, b1)), min(mix(9.0, f.y, b2), mix(9.0, 1.0 - f.y, b3)));
-      float gr = fract(sin(dot(floor(vXZ * 24.0), vec2(12.9898, 78.233))) * 43758.5453);
-      vec3 core = vec3(0.011, 0.012, 0.014) * (0.85 + 0.3 * gr);
-      vec3 skin = vec3(0.30, 0.29, 0.27);
-      diffuseColor.rgb = d < 0.04 ? skin : (d < 0.06 ? vec3(0.004) : core);`);
-  };
-  const wgeo = new THREE.BoxGeometry(1, WALLH, 1), aN = new Float32Array(nW); wgeo.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 1));
+  wallSide(wSide); const wTop = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }); wallTop(wTop); // 벽면 도장·단면 (dress.js)
+  const wgeo = new THREE.BoxGeometry(1, WALLH, 1), aN = new Float32Array(nW); const aP = new Float32Array(nW * 4); wgeo.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 1)); wgeo.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4));
   const wl = new THREE.InstancedMesh(wgeo, [wSide, wSide, wTop, wSide, wSide, wSide], nW); wl.castShadow = wl.receiveShadow = true;
-  const PAINT = [0xd8d0c0, 0xc6ccce, 0xbcc4b0, 0xe2ded5, 0xcdb9a0, 0xb9c0c8], open = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] !== 1;
+  const open = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] !== 1;
   let wi = 0; const wallCol = {}, lamps = [];
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const i = x + z * W;
     if (G.t[i] === 1) { dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix);
       aN[wi] = (open(x - 1, z) ? 1 : 0) + (open(x + 1, z) ? 2 : 0) + (open(x, z - 1) ? 4 : 0) + (open(x, z + 1) ? 8 : 0);
-      let paint = 0xb4b1aa; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz; if (!open(nx, nz)) continue; const rr = G.room[nx + nz * W]; if (rr >= 0 && !G.rooms[rr].corridor) { paint = PAINT[rr % PAINT.length]; break; } }
-      wallCol[i] = [(paint >> 16) & 255, (paint >> 8) & 255, paint & 255]; wl.setColorAt(wi++, col.setHex(paint).multiplyScalar(rnd(0.5, 0.54))); continue; }
+      let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && !G.rooms[rr].corridor ? 1 + rr % (WPAL.length - 1) : 0; aP[wi * 4 + k++] = q; if (q) paint = q; }
+      const pc = WPAL[paint][0]; wallCol[i] = [(pc >> 16) & 255, (pc >> 8) & 255, pc & 255]; wi++; continue; }
     const rid = G.room[i], r = rid >= 0 ? G.rooms[rid] : null, k = !r || r.corridor ? 'concrete-floor' : KIND[rid % 3];
     (kinds[k] = kinds[k] || []).push({ x, z });
     if (G.t[i] === 2) crates.push({ x, z });
@@ -223,7 +187,7 @@ function buildWorld() {
     const sz = (A.tex[k] && A.tex[k].size) || 2, pos = [], uv = [], nor = [], idx = [], fc = [];
     kinds[k].forEach((c, n) => { for (const [dx, dz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push(c.x + dx, 0, c.z + dz); uv.push((c.x + dx) / sz, (c.z + dz) / sz); nor.push(0, 1, 0); const vx = c.x + dx, vz = c.z + dz; let wn = 0; for (const [ox, oz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const tx = vx + ox, tz = vz + oz; if (tx < 0 || tz < 0 || tx >= W || tz >= H || G.t[tx + tz * W] === 1) wn++; } const ao = 1 - 0.2 * wn; fc.push(ao, ao, ao); /* 벽과 맞닿는 바닥 모서리를 어둡게(접지 그늘) */ } idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2); });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); geo.setIndex(idx);
-    const fmat = texMat(k, k === 'concrete-floor' ? 0xb4b4b4 : k === 'wood-floor' ? 0x9d8a7c : 0xc4c4c4); fmat.vertexColors = true; const fm = new THREE.Mesh(geo, fmat); fm.receiveShadow = true; scene.add(fm);
+    const fmat = texMat(k, k === 'concrete-floor' ? 0xb4b4b4 : k === 'wood-floor' ? 0x9d8a7c : 0xc4c4c4); fmat.vertexColors = true; floorFx(fmat, k); const fm = new THREE.Mesh(geo, fmat); fm.receiveShadow = true; scene.add(fm);
   }
   // 엄폐물 = 방 테마별 가구·화물 (CC0 모델, 칸 크기에 자동 맞춤)
   const THEMES = [{ s: ['crate-wood', 'oil-drum', 'cardboard-box', 'barrel-explosive'], d: ['shelf-tall'] }, { s: ['armchair', 'table-coffee', 'television', 'trashcan'], d: ['sofa'] }, { s: ['side-table-drawers', 'bookcase-open', 'chair-desk'], d: ['desk', 'table'] }, { s: ['fridge', 'kitchen-cabinet', 'cardboard-box'], d: ['bed-single', 'table'] }];
@@ -262,7 +226,7 @@ function buildWorld() {
       lamps.push({ x: lx, z: lz, h: 2.4, r: 12, c: new THREE.Color(r.id % 3 ? 0xffd2a0 : 0xd6e4ff).multiplyScalar(r.corridor ? 1.05 : 1.45) });
     }
   }
-  giStart(G, lamps, wallCol); // 벽에 막히는 실시간 조명
+  dress(scene, G, WALLH); giStart(G, lamps, wallCol); // 벽에 막히는 실시간 조명
   // 문 선택 표시
   S.doorMark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, WALLH + 0.1, 1.04)), new THREE.LineBasicMaterial({ color: 0xe0a84a })); S.doorMark.visible = false; scene.add(S.doorMark);
   { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(20 * 3), 3));
@@ -381,9 +345,10 @@ function updateObjectives(dt) {
 }
 // 첫 사격·폭발·방 진입 때 셰이더 컴파일·텍스처 업로드로 멈추지 않도록 작전 시작 시 미리 처리
 function prewarm() {
+  lodify(scene);
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
-  add(holeGeo, holeMat); decal(-50, -50, 0x3d0909, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); for (const b of [bangModel(), shellModel()]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
+  add(holeGeo, holeMat); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); for (const b of [bangModel(), shellModel()]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
  
   giUpdate(renderer, giDyn()); try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
   if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)
@@ -476,8 +441,8 @@ function shoot(u, ang) {
     if (best) { // 타격감: 피격 경직·밀림·혈흔 분사
       const hx = dx, hz = dz; if (best.team !== 'blue' || !best.isPlayer) { best.flinch = S.time + 0.22; best.hitA = Math.atan2(hx, hz); move(best, hx * 0.07, hz * 0.07); }
       if (k < 3) S.FX.gun.blood(best.x - hx * 0.1, rnd(1.05, 1.45), best.z - hz * 0.1, hx, hz);
-      if (Math.random() < 0.6) decal(best.x + hx * rnd(0.5, 1.3), best.z + hz * rnd(0.5, 1.3), 0x3d0909, rnd(0.07, 0.16));
-      damage(best, w.dmg * (Math.random() < 0.12 ? 2.2 : 1), u); if (!best.alive) { move(best, hx * 0.2, hz * 0.2); if (u.isPlayer) S.shake = Math.min(0.2, S.shake + 0.07); } } else if (Math.random() < 0.3) sfx.impact(Math.max(0.05, 0.3 - pd0 / 60));
+      if (Math.random() < 0.6) decal(best.x + hx * rnd(0.5, 1.3), best.z + hz * rnd(0.5, 1.3), 0x240404, rnd(0.07, 0.16));
+      best.imp = w.pellets ? 4.6 : w.pistol ? 1.7 : 2.6; damage(best, w.dmg * (Math.random() < 0.12 ? 2.2 : 1), u); if (!best.alive) { move(best, hx * 0.2, hz * 0.2); if (u.isPlayer) S.shake = Math.min(0.2, S.shake + 0.07); } } else if (Math.random() < 0.3) sfx.impact(Math.max(0.05, 0.3 - pd0 / 60));
     else if (w.breach && dW < 2.6) { const dr = G.doorAt(u.x + dx * (dW + 0.05), u.z + dz * (dW + 0.05)); if (dr && !dr.gone && !dr.open) destroyDoor(dr, false); }
   }
   const pd = dist(u, S.player);
@@ -534,13 +499,13 @@ function damage(e, dmg, src) {
   if (e.inv > S.time) return; // 소생 직후 잠깐 무적
   if (e.team === 'blue' && !e.isPlayer) dmg *= 0.65; // AI 대원 생존력 보정
   if (e.armor > 0) { e.armor = Math.max(0, e.armor - dmg * 0.5); dmg *= 0.4; }
-  e.hp -= dmg; decal(e.x, e.z, 0x4a0d0d, rnd(0.1, 0.22)); sfx.hit(e.isPlayer ? 0.7 : Math.max(0.08, 0.4 - dist(e, S.player) / 40)); if (e.isPlayer) { hud.hurt(); if (src && src !== e) { const a = scr(e.x, e.z), b2 = scr(src.x, src.z); hud.dmgDir(a.x, a.y, Math.atan2(b2.y - a.y, b2.x - a.x) * 180 / PI + 90); } }
+  e.hp -= dmg; decal(e.x, e.z, 0x2a0606, rnd(0.1, 0.22)); sfx.hit(e.isPlayer ? 0.7 : Math.max(0.08, 0.4 - dist(e, S.player) / 40)); if (e.isPlayer) { hud.hurt(); if (src && src !== e) { const a = scr(e.x, e.z), b2 = scr(src.x, src.z); hud.dmgDir(a.x, a.y, Math.atan2(b2.y - a.y, b2.x - a.x) * 180 / PI + 90); } }
   else if (src && src.isPlayer && e.team === 'red') hud.hitmark(mouse.x, mouse.y, e.hp <= 0);
   if (e.team === 'red' && e.state !== 'surrender' && e.state !== 'engage') { e.state = 'alert'; e.lkx = src.x; e.lkz = src.z; }
   if (e.hp <= 0) kill(e, src);
 }
 function kill(e, src) {
-  e.hp = 0; if (!e.mesh.userData.ch) { e.mesh.userData.body.rotation.x = -PI / 2; e.mesh.userData.body.position.y = 0.2; e.mesh.userData.body.scale.y = 1; } decal(e.x, e.z, 0x3a0a0a, 0.45); sfx.fall(Math.max(0.1, 0.6 - dist(e, S.player) / 30));
+  e.hp = 0; if (!e.mesh.userData.ch) { e.mesh.userData.body.rotation.x = -PI / 2; e.mesh.userData.body.position.y = 0.2; e.mesh.userData.body.scale.y = 1; } decal(e.x, e.z, 0x200404, 0.45); sfx.fall(Math.max(0.1, 0.6 - dist(e, S.player) / 30));
   if (e.team === 'blue') {
     e.down = true; e.target = null; S.stats.downs++;
     if (e.isPlayer) { radio(callOf(0), '리더 다운! 리더 다운!');
@@ -588,15 +553,25 @@ function destroyDoor(d, charge) {
   d.gone = true; d.open = true; scene.remove(d.mesh);
   for (let i = 0; i < 6; i++) { const m = box(rnd(0.15, 0.4), 0.05, rnd(0.1, 0.3), 0x5d4a34, d.x + 0.5 + rnd(-1.2, 1.2), 0.03, d.z + 0.5 + rnd(-1.2, 1.2)); m.rotation.y = rnd(0, 3); scene.add(m); }
   if (charge) {
-    sfx.boom(); blast(d.x + 0.5, d.z + 0.5, 0xffc27a, 1.6); alertNoise(d.x + 0.5, d.z + 0.5, 26, null);
+    sfx.boom(hear(d.x + 0.5, d.z + 0.5)); { const s = S.squad.side, ux = s ? s.far.x - d.x : 0, uz = s ? s.far.z - d.z : 0; blast(d.x + 0.5 + ux * 0.45, d.z + 0.5 + uz * 0.45, 0xffc27a, 1.6, s ? Math.atan2(ux, uz) : null); } alertNoise(d.x + 0.5, d.z + 0.5, 26, null);
     for (const u of S.units) { if (!u.alive || u.team === 'blue') continue; const dd = Math.hypot(u.x - d.x - 0.5, u.z - d.z - 0.5); if (dd < 6.5 && G.los(d.x + 0.5, d.z + 0.5, u.x, u.z)) u.stun = Math.max(u.stun, 5); }
-    for (const u of S.units.slice()) { if (!u.alive || u.team === 'blue') continue; if (Math.hypot(u.x - d.x - 0.5, u.z - d.z - 0.5) < 2.4 && G.los(d.x + 0.5, d.z + 0.5, u.x, u.z)) damage(u, 85, S.player); } // 폭압: 문 바로 뒤는 인질도 위험
+    for (const u of S.units.slice()) { if (!u.alive || u.team === 'blue') continue; if (Math.hypot(u.x - d.x - 0.5, u.z - d.z - 0.5) < 2.4 && G.los(d.x + 0.5, d.z + 0.5, u.x, u.z)) { u.imp = 7; u.hitA = Math.atan2(u.x - d.x - 0.5, u.z - d.z - 0.5); u.flinch = S.time + 0.3; damage(u, 85, S.player); } } // 폭압: 문 바로 뒤는 인질도 위험
   } else sfx.doorBreak();
 }
-function blast(x, z, color, size) { // 섬광탄(흰색)이면 섬광·하얀 연기, 아니면 화구·검은 연기·파편
-  const fb = color === 0xffffff; if (fb) S.FX.flashbang(x, z); else S.FX.explosion(x, z, Math.min(1.5, size / 1.6), true);
-  S.flashLight.color.setHex(fb ? 0xeef4ff : 0xffa860); S.flashLight.distance = fb ? 14 : 16; S.flashLight.position.set(x, 1.4, z); S.flashLight.intensity = fb ? 90 : 70;
-  S.shake = Math.max(S.shake, (fb ? 0.25 : 0.55) * Math.max(0, 1 - Math.hypot(S.player.x - x, S.player.z - z) / 14));
+const hear = (x, z) => { const p = S.player; return { d: Math.hypot(p.x - x, p.z - z), los: G.los(x, z, p.x, p.z), pan: Math.max(-0.7, Math.min(0.7, (x - p.x) / 9)) }; };
+function blast(x, z, color, size, dir) { // 섬광탄(흰색)이면 섬광·하얀 연기, 아니면 화구·검은 연기·파편
+  const fb = color === 0xffffff, p = S.player, d = Math.hypot(p.x - x, p.z - z), near = Math.max(0, 1 - d / 16), los = G.los(x, z, p.x, p.z) ? 1 : 0.45; if (fb) S.FX.flashbang(x, z, fxSolid); else S.FX.explosion(x, z, Math.min(1.5, size / 1.6), true, fxSolid, dir);
+  S.flashLight.color.setHex(fb ? 0xeef4ff : 0xffa860); S.flashLight.distance = fb ? 14 : 16; S.flashLight.position.set(x, 1.4, z); S.flashLight.intensity = fb ? 130 : 95;
+  shock(x, 0.8, z, (fb ? 0.028 : 0.045) * los, (fb ? 0.75 : 0.4) * near * los); S.shake = Math.max(S.shake, (fb ? 0.2 : 0.4) * near); S.quake = Math.max(S.quake || 0, (fb ? 0.55 : 1) * near * (los + 0.3)); S.qT = 0; S.hs = fb ? 0.035 : 0.06; S.punch = Math.max(S.punch || 0, (fb ? 4 : 8) * near);
+  if (!fb) for (const u of S.units) if (!u.alive && u.mesh.userData.rig && Math.hypot(u.x - x, u.z - z) < 4 && G.los(x, z, u.x, u.z)) ragKick(u.mesh.userData.rig, Math.atan2(u.x - x, u.z - z), 3.5);
+  for (const u of S.units) if (u.alive && !u.down && !u.isPlayer && Math.hypot(u.x - x, u.z - z) < (fb ? 4 : 5) && G.los(x, z, u.x, u.z)) { u.flinch = S.time + 0.3; u.hitA = Math.atan2(u.x - x, u.z - z); } // 폭압에 몸이 밀린다
+}
+// 날아가서 바닥에 두 번 튕기고 굴러 멈춘다
+function bangFly(b, dt) {
+  const t = b.t, F = 0.42, y0 = b.y0 || 1.2; let k, y; if (t < F) { const f = t / F; k = f * 0.82; y = y0 * (1 - f) + 0.05 + Math.sin(f * PI) * 0.45 * (1 - f * 0.3); } else if (t < F + 0.24) { const f = (t - F) / 0.24; k = 0.82 + f * 0.12; y = 0.05 + Math.sin(f * PI) * 0.26; } else if (t < F + 0.38) { const f = (t - F - 0.24) / 0.14; k = 0.94 + f * 0.04; y = 0.05 + Math.sin(f * PI) * 0.07; } else { const f = Math.min(1, (t - F - 0.38) / 0.35); k = 0.98 + 0.02 * f; y = 0.05; }
+  b.m.position.set(b.fx + (b.tx - b.fx) * k, y, b.fz + (b.tz - b.fz) * k); const n = t < F ? 0 : t < F + 0.24 ? 1 : t < F + 0.38 ? 2 : 3;
+  if (n !== (b.hit || 0)) { b.hit = n; const d = Math.hypot(S.player.x - b.tx, S.player.z - b.tz); sfx.foley('bangdrop', null, Math.max(0.08, 0.75 - d / 22) * (n === 1 ? 1 : n === 2 ? 0.6 : 0.35)); }
+  b.sp = n === 0 ? 15 : n === 1 ? 9 : n === 2 ? 6 : (b.sp || 0) * Math.exp(-dt * 6); b.m.rotation.x += dt * b.sp; b.m.rotation.z += dt * b.sp * 0.6;
 }
 function bangMesh() { const m = bangModel(); m.scale.setScalar(1.3); scene.add(m); return m; }
 function throwBang(fx, fz, tx, tz) {
@@ -605,7 +580,8 @@ function throwBang(fx, fz, tx, tz) {
   S.bangs.push({ fx, fz, tx: fx + dx * Math.max(0.2, l), tz: fz + dz * Math.max(0.2, l), t: 0, m });
 }
 function detonate(b) {
-  scene.remove(b.m); sfx.bang(Math.hypot(S.player.x - b.tx, S.player.z - b.tz) < 5 && G.los(b.tx, b.tz, S.player.x, S.player.z)); blast(b.tx, b.tz, 0xffffff, 2.4); alertNoise(b.tx, b.tz, 16, null);
+  if (b.on) b.on();
+  scene.remove(b.m); sfx.bang(hear(b.tx, b.tz)); blast(b.tx, b.tz, 0xffffff, 2.4); alertNoise(b.tx, b.tz, 16, null);
   for (const u of S.units) {
     if (!u.alive || u.down) continue; const d = Math.hypot(u.x - b.tx, u.z - b.tz); if (d > 7 || !G.los(b.tx, b.tz, u.x, u.z)) continue;
     if (u.team === 'blue') { if (u.isPlayer && d < 4.5) { u.stun = 1.6; hud.flash(1 - d / 6); } continue; }
@@ -700,6 +676,10 @@ function orderDoor(d, plan, auto) {
   S.squad = { mode: 'stack', door: d, plan, auto, t: 0, side: sd, lastRoom: S.squad.lastRoom };
   const left = spots.slice();
   for (const m of ms) { if (!left.length) break; let bi = 0, bd = 1e9; left.forEach((s, i) => { const dd = Math.hypot(s.x - m.x, s.z - m.z); if (dd < bd) { bd = dd; bi = i; } }); m.goal = left.splice(bi, 1)[0]; m.fast = false; m.faceAng = Math.atan2(d.x + 0.5 - m.goal.x, d.z + 0.5 - m.goal.z); }
+  { const c = { x: d.x + 0.5, z: d.z + 0.5 }, bySpot = ms.filter((m) => m.goal).sort((a, b) => Math.hypot(a.goal.x - c.x, a.goal.z - c.z) - Math.hypot(b.goal.x - c.x, b.goal.z - c.z)), br = bySpot.find((m, i) => i < 2 && m.role === '브리처') || bySpot[1] || bySpot[0], rest = bySpot.filter((m) => m !== br);
+    S.squad.R = { opener: br, point: rest[0] || br, thrower: rest[1] || rest[0] || br };
+    const nx = sd.near.x - d.x, nz = sd.near.z - d.z; for (const m of ms) if (m.goal) { m.goal = { x: m.goal.x - nx * 0.13, z: m.goal.z - nz * 0.13 }; } // 벽에 붙는다
+    if (rest[1]) rest[1].faceAng = Math.atan2(nx * 0.5 + (rest[1].goal.x - c.x), nz * 0.5 + (rest[1].goal.z - c.z)); } // 마지막 대원은 후방 경계
   if (!auto) gest(p, 'point'); if (!auto) radio(p.call, { stack: '스택 업.', open: '스택 후 개방. 진입 소탕.', bang: '뱅 앤 클리어 준비.', breach: '브리처 업. 폭파 후 진입.' }[plan]);
 }
 function doorCmd(n) {
@@ -709,7 +689,7 @@ function doorCmd(n) {
   const d = S.ctxDoor; if (!d || d.gone || n < 1 || n > 5) return;
   if (n === 5) { mirror(d); return; }
   const plan = ['stack', 'open', 'bang', 'breach'][n - 1];
-  if (d.open && plan !== 'stack') { const sd = doorSides(d, S.player); S.squad = { mode: 'stack', door: d, plan: 'stack', t: 0, side: sd }; if (plan === 'bang' && S.teamBangs > 0) { S.teamBangs--; bangInto(d, sd); startEntry(sd.farRoom, d, 1.3); } else startEntry(sd.farRoom, d, 0); return; }
+  if (d.open && plan !== 'stack' && !(plan === 'bang' && S.teamBangs > 0)) { startEntry(doorSides(d, S.player).farRoom, d, 0); return; }
   if (plan === 'breach' && S.charges <= 0) { radio(callOf(1), '차지 소진.'); return; }
   orderDoor(d, plan === 'bang' && S.teamBangs <= 0 ? (radio(callOf(0), '섬광탄 소진. 개방 진입으로 전환.'), 'open') : plan, false);
 }
@@ -719,7 +699,39 @@ function mirror(d) { // 문 밑 미러: 반대편 방을 5초간 확인
   r.peek = S.time + 5; if (!r.revealed) { r.fog.material.opacity = 0.45; if (r.props) for (const m of r.props) m.visible = true; }
   sfx.click(); radio(S.player.call, `미러 확인 — 탱고 ${ne}명${nh ? ', 인질 ' + nh + '명' : ''}.`, 'mirror');
 }
-function bangInto(d, sd) { const dx = sd.far.x - sd.near.x, dz = sd.far.z - sd.near.z, l = Math.hypot(dx, dz); throwBang(d.x + 0.5, d.z + 0.5, d.x + 0.5 + (dx / l) * 3.5, d.z + 0.5 + (dz / l) * 3.5); const tm = nearest(liveMates(), { x: d.x + 0.5, z: d.z + 0.5 }, 6); if (tm) { tm.th = 1.12; tm.thGo = { done: true }; tm.fireCd = Math.max(tm.fireCd, 0.4); } radio(callOf(0), '뱅 아웃!'); }
+// 진입조 역할: 포인트(문을 겨누는 1번) · 투척(포인트 뒤) · 개방(문 옆). 쓰러진 역할은 남은 대원이 대신한다
+const roleOf = (sq, k) => { const ms = liveMates(), u = sq.R && sq.R[k]; return u && u.alive && !u.down ? u : ms[Math.min(ms.length - 1, { point: 0, thrower: 1, opener: 2 }[k])] || null; };
+const braceAll = (d, t, skip) => { for (const m of liveMates()) if (m !== skip) { m.brace = S.time + t; } S.pBrace = S.time + t; };
+function chargeMesh(d, sd) { // 문에 붙이는 도폭선 스트립 + 기폭기
+  const g = new THREE.Group(), k = (w, h, dd, c, x, y, e) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: e || 0, emissiveIntensity: e ? 2 : 0 })); m.position.set(x, y, 0); g.add(m); };
+  k(0.05, 1.5, 0.03, 0x2b2d24, 0, 1.0); k(0.34, 0.05, 0.03, 0x2b2d24, 0.12, 1.7); k(0.34, 0.05, 0.03, 0x2b2d24, 0.12, 0.35); k(0.12, 0.09, 0.05, 0x16181a, 0.02, 1.12); k(0.015, 0.015, 0.06, 0xff2211, 0.05, 1.13, 0xff2211);
+  const dx = sd.near.x - d.x, dz = sd.near.z - d.z; g.position.set(d.x + 0.5 + dx * 0.12, 0, d.z + 0.5 + dz * 0.12); g.rotation.y = Math.atan2(dx, dz); scene.add(g); return g;
+}
+function execDoor(sq, dt) { // 단계: 0 준비 신호 → 1 개방/설치 → 2 투척·대비 → 3 폭발 대기
+  const d = sq.door, sd = sq.side, plan = sq.plan, ux = sd.far.x - d.x, uz = sd.far.z - d.z, was = sq.ex; sq.ex += dt; const at = (t) => was < t && sq.ex >= t;
+  const op = roleOf(sq, 'opener'), th = roleOf(sq, 'thrower'), pt = roleOf(sq, 'point'); if (!op) { S.squad = { mode: 'follow', lastRoom: sq.lastRoom }; return; }
+  if (plan === 'breach') {
+    if (at(0.05)) { sq.home = op.goal; op.goal = { x: sd.near.x + 0.5 - ux * 0.05, z: sd.near.z + 0.5 - uz * 0.05 }; op.faceAng = Math.atan2(ux, uz); radio(op.call, '차지 설치.'); }
+    if (sq.home && !sq.plant && (Math.hypot(op.x - op.goal.x, op.z - op.goal.z) < 0.35 || sq.ex > 2)) { sq.plant = sq.ex; gest(op, 'push'); }
+    if (sq.plant && !sq.ch && sq.ex > sq.plant + 0.45) { sq.ch = chargeMesh(d, sd); sfx.foley('grab', null, 0.6); }
+    if (sq.plant && !sq.back && sq.ex > sq.plant + 0.75) { sq.back = sq.ex; op.goal = sq.home; op.fast = true; radio(op.call, '파이어 인 더 홀!'); braceAll(d, 1.75); }
+    if (sq.back && sq.ex > sq.back + 1.15) { S.charges--; scene.remove(sq.ch); destroyDoor(d, true); startEntry(sd.farRoom, d, 0.32, sq); }
+    return;
+  }
+  if (at(0.02)) { if (th && th !== pt) gest(th, 'grab'); if (plan === 'bang') radio(callOf(0), '뱅 준비.'); }
+  if (at(0.42)) { gest(op, 'push'); if (plan === 'bang' && th) { th.th = 0; th.thGo = null; th.hold = 1; sfx.foley('pin', null, 0.5); } }
+  if (at(0.62)) { openDoor(d); if (plan !== 'bang') { startEntry(sd.farRoom, d, 0.1, sq); return; } }
+  if (plan === 'bang') {
+    if (at(0.9)) { S.teamBangs--; if (th) { th.hold = 0; th.th = Math.max(1, th.th || 0); th.thGo = { done: true }; th.fireCd = 0.5; }
+    }
+    if (at(1.02)) { // 던지는 손에서 문턱을 지나 안쪽 바닥으로
+      const L = 3.4, off = (S.time % 1 - 0.5) * 0.9, cx = d.x + 0.5, cz = d.z + 0.5, room = Math.max(0.5, Math.min(L, G.ray(cx, cz, ux, uz, L) - 0.4)), fx = th ? cx * 0.72 + th.x * 0.28 : cx, fz = th ? cz * 0.72 + th.z * 0.28 : cz;
+      S.bangs.push({ fx, fz, y0: 1.45, tx: cx + ux * room - uz * off, tz: cz + uz * room + ux * off, t: 0, m: bangMesh(), on: () => { if (S.squad === sq) startEntry(sd.farRoom, d, 0.16, sq); } }); sfx.foley('grab', null, 0.4); radio(th ? th.call : callOf(0), '뱅 아웃!');
+    }
+    if (at(1.3)) braceAll(d, 1.15);
+    if (sq.ex > 4) startEntry(sd.farRoom, d, 0, sq);
+  }
+}
 function roomPods(room, ref) {
   const cs = room.cells.filter((c) => G.t[c.x + c.z * G.W] === 0), res = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { let b = null, bv = -1e9; for (const c of cs) { const v = sx * c.x + sz * c.z; if (v > bv) { bv = v; b = c; } } if (b && !res.includes(b)) res.push(b); }
@@ -732,12 +744,15 @@ function roomPods(room, ref) {
     res.length = 0; res.push(...near); }
   return res.map((c) => ({ x: c.x + 0.5, z: c.z + 0.5 }));
 }
-function startEntry(room, door, delay) {
+function startEntry(room, door, delay, from) {
   if (!room || room.corridor) { if (room) room.cleared = true; S.squad = { mode: 'follow', lastRoom: S.squad.lastRoom }; for (const m of S.mates) m.fast = false; return; }
   const ref = door ? { x: door.x, z: door.z } : { x: S.player.x, z: S.player.z }, pods = roomPods(room, ref);
   S.squad = { mode: 'entry', room, door, t: -delay, lastRoom: room };
-  liveMates().forEach((m, k) => { m.pod = pods[k % pods.length]; m.delay = k * 0.35; m.fast = true; m.faceAng = Math.atan2(room.cx - m.pod.x, room.cz - m.pod.z); });
-  if (delay <= 0) radio(callOf(0), '진입! 진입!');
+  let ms = liveMates(); const seq = from && from.R ? ['point', 'thrower', 'opener'].map((k) => from.R[k]).filter((u) => ms.includes(u)) : []; if (seq.length) ms = [...new Set([...seq, ...ms])]; else if (door) ms.sort((a, b) => dist(a, ref) - dist(b, ref));
+  if (door && pods.length > 1 && ms[0]) { // 1번은 서 있던 쪽의 반대편 구석(교차), 2번은 그 반대쪽(버튼훅)
+    const lat = (q) => (door.ns ? q.x - door.x - 0.5 : q.z - door.z - 0.5), s0 = lat(ms[0]); if (Math.sign(lat(pods[0])) === Math.sign(s0) && Math.sign(lat(pods[1])) !== Math.sign(s0)) [pods[0], pods[1]] = [pods[1], pods[0]]; }
+  const gone = {}; ms.forEach((m, k) => { m.pod = pods[k % pods.length]; m.delay = k * 0.27; m.fast = true; m.brace = 0; m.hold = 0; m.swept = null; m.way = door ? [{ x: door.x + 0.5, z: door.z + 0.5 }] : null; m.cor = null; if (door) { const a = Math.atan2(m.pod.x - door.x - 0.5, m.pod.z - door.z - 0.5); m.cor = a; m.faceAng = a; } m.sweep = Math.atan2(room.cx - m.pod.x, room.cz - m.pod.z); if (!door) m.faceAng = m.sweep; });
+  if (delay <= 0) radio(callOf(0), '진입! 진입!'); S.squad.R = from && from.R;
 }
 function updateSquad(dt) {
   const p = S.player, sq = S.squad, ms = liveMates();
@@ -760,24 +775,23 @@ function updateSquad(dt) {
     });
   } else if (sq.mode === 'stack') {
     sq.t += dt; const d = sq.door;
-    if (d.open || d.gone) { startEntry(sq.side.farRoom, d, 0); return; }
+    if (sq.ex != null) { execDoor(sq, dt); return; }
+    if ((d.open && sq.plan !== 'bang') || d.gone) { startEntry(sq.side.farRoom, d, 0, sq); return; }
     if (Math.hypot(d.x + 0.5 - p.x, d.z + 0.5 - p.z) > (sq.auto ? 3.6 : 8)) { S.squad = { mode: 'follow', lastRoom: sq.lastRoom }; return; }
     const allIn = ms.every((m) => m.goal && Math.hypot(m.x - m.goal.x, m.z - m.goal.z) < 0.5);
     if (allIn && !sq.said) { sq.said = true; radio(callOf(0), sq.plan === 'stack' ? '스택 완료. 지시 대기.' : '스택 완료.'); }
     if (sq.plan !== 'stack' && (allIn || sq.t > 5)) {
-      if (sq.execT === undefined) {
-        if (d.locked && sq.plan !== 'breach') { radio(callOf(1), '도어 잠김. 브리칭 필요.'); sq.plan = 'stack'; return; }
-        sq.execT = sq.plan === 'breach' ? 1.5 : 0.35; if (sq.plan === 'breach') radio(callOf(1), '차지 설치. 파이어 인 더 홀!');
-      } else if ((sq.execT -= dt) <= 0) {
-        const sd = sq.side, plan = sq.plan;
-        if (plan === 'breach') { S.charges--; destroyDoor(d, true); startEntry(sd.farRoom, d, 0.15); }
-        else { gest(nearest(liveMates(), { x: d.x + 0.5, z: d.z + 0.5 }, 3), 'push'); openDoor(d); if (plan === 'bang') { S.teamBangs--; bangInto(d, sd); startEntry(sd.farRoom, d, 1.3); } else startEntry(sd.farRoom, d, 0); }
-      }
+      if (d.locked && sq.plan !== 'breach' && !d.open) { radio(callOf(1), '도어 잠김. 브리칭 필요.'); sq.plan = 'stack'; return; }
+      sq.ex = 0; for (const m of ms) if (m === sq.R.thrower) m.faceAng = Math.atan2(d.x + 0.5 - m.x, d.z + 0.5 - m.z);
     }
   } else if (sq.mode === 'entry') {
     const was = sq.t; sq.t += dt; if (was < 0 && sq.t >= 0) radio(callOf(0), '진입! 진입!');
     if (sq.t < 0) return;
-    for (const m of ms) if (sq.t > m.delay && m.pod) m.goal = m.pod;
+    for (const m of ms) if (sq.t > m.delay && m.pod) {
+      if (m.way && m.way.length) { m.goal = m.way[0]; if (Math.hypot(m.x - m.goal.x, m.z - m.goal.z) < 0.55 || sq.t > m.delay + 2.2) m.way.shift(); } if (!m.way || !m.way.length) m.goal = m.pod;
+      if (m.cor != null) { // 자기 구석을 먼저 겨누고, 구석이 비면 방 안쪽으로 총구를 쓸어 온다
+        const l = Math.hypot(m.x - m.pod.x, m.z - m.pod.z); if (m.swept == null && !(m.way && m.way.length) && l < 1.5) m.swept = 0; if (m.swept != null) { m.swept = Math.min(1, m.swept + dt / 0.75); const e = m.swept * m.swept * (3 - 2 * m.swept); m.faceAng = m.cor + angDiff(m.sweep, m.cor) * e; if (m.swept >= 1 && !m.job && !m.csaid) { m.csaid = 1; if (sq.t < 6 && ms.indexOf(m) < 2) radio(m.call, ms.indexOf(m) ? '우측 클리어!' : '좌측 클리어!'); } }
+      } }
     const hostile = S.reds.some((e) => e.alive && e.state !== 'surrender' && G.roomAt(e.x, e.z) === sq.room);
     const arrived = ms.every((m) => m.pod && Math.hypot(m.x - m.pod.x, m.z - m.pod.z) < 0.6);
     if (!hostile && sq.t > 1.2 && sq.t < 13) { // 위협 제거 후: 투항자 결박·인질 확보
@@ -786,7 +800,7 @@ function updateSquad(dt) {
     }
     if ((sq.t > 1.2 && !hostile && (arrived || sq.t > 7)) || sq.t > 16 || Math.hypot(p.x - sq.room.cx, p.z - sq.room.cz) > 16) {
       if (!hostile) { sq.room.cleared = true; radio(callOf(0), '룸 클리어!'); }
-      for (const m of ms) { m.fast = false; m.job = null; } S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; p.still = 0;
+      for (const m of ms) { m.fast = false; m.job = null; m.cor = null; m.way = null; m.csaid = 0; } S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; p.still = 0;
     }
   }
 }
@@ -955,7 +969,7 @@ function update(dt) { if (S && S.hold) return;
     for (const m of S.mates) updateMate(m, dt);
     for (const e of S.reds) if (e.alive) updateEnemy(e, dt);
     separate();
-    for (let i = S.bangs.length - 1; i >= 0; i--) { const b = S.bangs[i]; b.t += dt; const f = Math.min(1, b.t / 0.45); b.m.position.set(b.fx + (b.tx - b.fx) * f, (b.y0 || 1.2) * (1 - f) + 0.06 + Math.sin(f * PI) * 0.8, b.fz + (b.tz - b.fz) * f); b.m.rotation.x += dt * 12; if (b.t > 1.25) { detonate(b); S.bangs.splice(i, 1); } }
+    for (let i = S.bangs.length - 1; i >= 0; i--) { const b = S.bangs[i]; b.t += dt; bangFly(b, dt); if (b.t > 1.25) { detonate(b); S.bangs.splice(i, 1); } }
     if ((S.tick.reveal -= dt) <= 0) { S.tick.reveal = 0.15; updateReveal(); }
     if ((S.tick.cuff -= dt) <= 0) { S.tick.cuff = 0.25; autoCuff(); }
     if ((S.tick.end -= dt) <= 0) { S.tick.end = 0.4; checkEnd(); }
@@ -963,7 +977,7 @@ function update(dt) { if (S && S.hold) return;
     if ((S.tick.hud -= dt) <= 0) { S.tick.hud = 0.12; updateHud(); }
   }
   // 연출
-  S.FX.update(dt, camera, PX.on && PX.rt ? PX.rt.height : renderer.domElement.height, fxSolid);
+  S.FX.update(dt, camera, PX.on && PX.rt ? PX.rt.height : renderer.domElement.height * GFX.s, fxSolid);
   updateThreats(dt); if (S.player) hud.compass((PI - S.player.ang) * 180 / PI);
   for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.life -= dt; if (f.grow) { const k = 1 - f.life / f.max; f.m.scale.setScalar(1 + k * f.grow * 3); f.m.material.opacity = (f.op || 0.7) * (1 - k); } if (f.life <= 0) { scene.remove(f.m); if (f.own) f.m.material.dispose(); S.fx.splice(i, 1); } }
   for (let i = S.fades.length - 1; i >= 0; i--) { const r = S.fades[i]; r.fog.material.opacity -= dt * 3.5; if (r.fog.material.opacity <= 0) { r.fog.visible = false; S.fades.splice(i, 1); } }
@@ -1006,13 +1020,14 @@ function update(dt) { if (S && S.hold) return;
   const lead = 0.18 + 0.4 * S.lookK; camT.lerp(tmpV.set(p.x + (S.aim.x - p.x) * lead, 0, p.z + (S.aim.z - p.z) * lead), Math.min(1, dt * 6));
   S.shake *= Math.pow(0.002, dt); S.kickT = (S.kickT || 0) * Math.exp(-dt * 14); const shx = (Math.random() - 0.5) * S.shake - (S.kickX || 0) * S.kickT, shz = (Math.random() - 0.5) * S.shake - (S.kickZ || 0) * S.kickT; // 사격 반대 방향으로 카메라가 튄다
   S.punch = (S.punch || 0) * Math.exp(-dt * 13); const cd = camDist * (1 - 0.0065 * S.punch) * (1 + 0.22 * (S.lookK || 0)) * (PX.on ? PX.k : 1); const fov = PX.on ? 8 : 40; if (camera.fov !== fov) { camera.fov = fov; camera.far = PX.on ? 600 : 200; camera.near = PX.on ? 20 : 0.5; camera.updateProjectionMatrix(); } camera.position.set(camT.x + shx, 23 * cd, camT.z + 9.5 * cd + shz); camera.lookAt(camT.x + shx, 0.8, camT.z + shz);
+  if (S.quake > 0.004) { S.qT += dt; S.quake *= Math.exp(-dt * 4.2); const q = S.quake * S.quake, T = S.qT; camera.rotation.z += q * 0.028 * Math.sin(T * 41 + 0.6); camera.position.x += q * 0.16 * Math.sin(T * 53); camera.position.z += q * 0.16 * Math.sin(T * 47 + 1.3); } shockStep(dt, camera); // 폭발: 묵직하게 흔들렸다가 가라앉는다
 }
 // 유닛 상태 → 리그 입력 (보행·조준·재장전·피격·투항·결박·사망)
 const RO = {}, SW = { k: 0, pistol: false, prev: null };
 function poseUnit(u, dt) {
   const ud = u.mesh.userData, rig = ud.rig, dead = !u.alive || u.down, sur = u.state === 'surrender', civ = u.team === 'civ', o = RO;
   if (u.kick) { rigKick(rig, u.w && u.w.pellets); u.kick = 0; }
-  if (u.swT > 0) { u.swT -= dt; if (u.swT <= 0) { u.swT = 0; if (ud.prevG) { ud.prevG.visible = false; ud.prevG = null; } } } if (!u.isPlayer && u.th != null && !dead) { u.th += dt / 0.4; if (u.th >= 2) { u.th = null; u.thGo = null; } }
+  if (u.swT > 0) { u.swT -= dt; if (u.swT <= 0) { u.swT = 0; if (ud.prevG) { ud.prevG.visible = false; ud.prevG = null; } } } if (!u.isPlayer && u.th != null && !dead) { u.th = u.hold ? Math.min(1, u.th + dt / 0.42) : u.th + dt / 0.4; if (u.th >= 2) { u.th = null; u.thGo = null; } }
   if (u.flinch && u.flinch !== rig.fl) { rig.fl = u.flinch; rigHit(rig, u.hitA == null ? null : u.hitA - u.va); }
   if (!u.mesh.visible && !dead) { rig.feet = null; return; } // 안 보이는 유닛은 자세 계산 생략
   if (u.reload > 0) { if (!u.rl0 || u.reload > u.rl0) u.rl0 = u.reload; } else u.rl0 = 0;
@@ -1023,9 +1038,11 @@ function poseUnit(u, dt) {
   o.aim = u.team === 'blue' ? (u.isPlayer || u.target || hot || S.squad.mode === 'entry' || S.squad.mode === 'stack' ? 1 : 0.0) : u.state === 'idle' ? 0 : 1;
   if (!u.isPlayer && o.aim < 0.5 && !dead && o.hands === 'gun') { if (!(u.lkT > S.time)) { u.lkT = S.time + rnd(0.7, 2.4); u.lkG = Math.random() < 0.3 ? 0 : rnd(-0.85, 0.85); } u.lk = (u.lk || 0) + ((u.lkG || 0) - (u.lk || 0)) * (1 - Math.exp(-5.5 * dt)); o.look = u.lk; } else u.lk = 0; // 경계: 고개를 돌려 구역을 훑는다
   o.crouch = u.team === 'blue' && !u.isPlayer && S.squad.mode === 'stack' ? 0.45 : u.reload > 0 ? 0.3 : u.down ? 0 : hot ? 0.18 : 0;
+  const brc = !dead && !u.isPlayer && u.brace > S.time && u.th == null && !u.target; if (brc) { const s = S.squad.door ? angDiff(Math.atan2(S.squad.door.x + 0.5 - u.x, S.squad.door.z + 0.5 - u.z), u.va) : 1; o.crouch = 0.62; o.kn1 = 0; o.aim = 0; o.look = s > 0 ? -1 : 1; o.brace = 1; } else o.brace = 0; // 폭발 직전: 몸을 낮추고 고개를 돌린다
   o.rlE = u.rlE; o.rlN = u.rlN; o.th = dead ? null : u.th; o.sling = ud.sling; o.sw = u.swT > 0 && !dead ? SW : null; if (o.sw) { SW.k = 1 - u.swT / SWAP_T; SW.pistol = !!ud.sling; SW.prev = ud.prevG; }
   if (ud.holG) ud.holG.visible = ud.gun && ud.gun.userData.wid === 'g19' ? !!o.sw && SW.k < 0.36 : !(o.sw && SW.k < 0.42); if (ud.prevG) ud.prevG.visible = !!o.sw && SW.k < 0.44; if (ud.gun) ud.gun.visible = !sur && !(o.sw && SW.pistol && SW.k < 0.36);
-  const still = (u.svx || 0) ** 2 + (u.svz || 0) ** 2 < 0.05; u.kn = u.team === 'blue' && !u.isPlayer && still && !u.th && ((S.squad.mode === 'hold' && S.time - (u.stT ?? S.time) > 0.7) || (S.squad.mode === 'stack' && S.squad.t > 0.8)) && S.mates.indexOf(u) % 2 === 0; if (!still) u.stT = S.time; else if (u.stT == null) u.stT = S.time; o.kn1 = u.kn ? 1 : 0; if (u.kn) o.crouch = 0; // 대기·스택 때 한 명 걸러 무릎쏴(높낮이 사격)
+  const still = (u.svx || 0) ** 2 + (u.svz || 0) ** 2 < 0.05; u.kn = u.team === 'blue' && !u.isPlayer && still && !u.th && ((S.squad.mode === 'hold' && S.time - (u.stT ?? S.time) > 0.7) || (S.squad.mode === 'stack' && S.squad.t > 0.8)) && S.mates.indexOf(u) % 2 === 0; if (!still) u.stT = S.time; else if (u.stT == null) u.stT = S.time; o.kn1 = u.kn ? 1 : 0; if (u.kn && !brc) o.crouch = 0; if (brc) o.kn1 = 0; // 대기·스택 때 한 명 걸러 무릎쏴(높낮이 사격)
+  o.solid = fxSolid; o.imp = u.imp || 2.2;
   updateRig(rig, dt, o); if (rig.ev.length) { const d = dist(u, S.player), los = u.isPlayer || G.los(u.x, u.z, S.player.x, S.player.z), v = u.isPlayer ? 0.62 : d < 13 ? Math.max(0.05, 0.42 - d / 32) * (los ? 1 : 0.5) : 0, pn = u.isPlayer ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - S.player.x) / 8));
     for (const n of rig.ev) { if (n === 'pump' && !(u.reload > 0) && u.w.pellets) ejectBrass(u, u.ang); if (n === 'magdrop' && ud.gun.userData.mags && ud.gun.userData.mags.length) S.FX.gun.mag(ud.gun.userData.mags.map((m) => m.o), (u.svx || 0) * 0.6 + rnd(-0.2, 0.2), (u.svz || 0) * 0.6 + rnd(-0.2, 0.2), (sec) => { if (!sec && d < 13) sfx.foley('floor', null, Math.max(0.05, 0.4 - d / 32)); }); if (v) sfx.foley(n, ud.gun.userData.wid, v, { pan: pn, lp: los ? 0 : 900 }); } rig.ev.length = 0; }
   if (u.heat > 0) { u.heat = Math.max(0, u.heat - dt * 2.2); const since = S.time - (u.fireT || -9); if (!dead && u.heat > 4 && since > 0.12 && since < 2.2 && (u.wsT = (u.wsT || 0) - dt) <= 0) { u.wsT = 0.07; S.FX.gun.wisp(muzzlePos(u, u.ang)); } }
@@ -1043,8 +1060,8 @@ function giDyn() {
 function setScale() { renderer.setPixelRatio(Math.min(devicePixelRatio, GFX.q > 1 ? 2 : GFX.q ? 1.5 : 1) * GFX.scale); }
 function present(dt) {
   if (GFX.changed) { GFX.changed = false; setScale(); }
-  if (!S.paused && !window.__cqb.manual && document.hasFocus()) { S.slow = (S.slow || 0) * 0.98 + (dt > 0.0215 ? 1 : 0) * 0.02; if (S.time > 4 && S.slow > 0.6 && GFX.scale > 0.6 && S.time - (S.scT || 0) > 3) { GFX.scale = Math.max(0.6, GFX.scale - 0.15); S.scT = S.time; S.slow = 0; setScale(); } }
-  giUpdate(renderer, giDyn()); if (PX.on) pxRender(); else postRender(renderer, scene, camera);
+  autoRes(dt, !S.paused && !window.__cqb.manual && S.time > 1); S.fr = (S.fr || 0) + 1; if (S.sun) { S.sun.shadow.autoUpdate = false; if (S.fr & 1) S.sun.shadow.needsUpdate = true; } // 천장 조명 그림자는 두 프레임에 한 번
+  gpuBegin(renderer); giUpdate(renderer, giDyn()); if (PX.on) pxRender(); else postRender(renderer, scene, camera); gpuEnd(renderer);
 }
 function loop(t) {
   requestAnimationFrame(loop);
@@ -1053,7 +1070,7 @@ function loop(t) {
   if (!S) return;
   if (!S.warm) { S.warm = true; for (const b of S.blues) b.mesh.traverse((o) => { if (o.isSprite) o.visible = false; }); prewarm(); }
   if (!S.hold) updateTags();
-  if (!S.paused && !window.__cqb.manual) update(dt); present(dt);
+  if (!S.paused && !window.__cqb.manual) { let k = dt; if (S.hs > 0) { S.hs -= dt; k = dt * 0.12; } update(k); } present(dt); // hs: 폭발 순간 아주 짧게 시간이 눌린다
 }
 
 // ───────────────────────── 준비실(로비) 3D 씬 ─────────────────────────

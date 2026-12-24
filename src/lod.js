@@ -1,0 +1,30 @@
+// 거리별 간략화: 정점은 그대로 두고 삼각형 번호표만 [원본 | 멀리서 볼 때 | 그림자용] 세 벌로 이어 붙인다. 그릴 때 구간만 바꾸므로 재질·뼈대는 그대로
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptSimplifier as S } from 'meshoptimizer/simplifier';
+
+export const LOD = { near: 6.5, on: true };
+const done = new WeakMap(), hooked = new WeakSet();
+export const lodReady = S.ready;
+const flat = (a, k) => { const n = a.count, r = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) r[i * k + j] = a.getComponent(i, j); return r; };
+function build(g, min) {
+  if (done.has(g)) return done.get(g); done.set(g, null); if (!g.index || g.groups.length > 1 || g.morphAttributes.position || g.drawRange.count !== Infinity) return null;
+  const N = g.index.count; if (N / 3 < min) return null;
+  const p = flat(g.attributes.position, 3), nr = g.attributes.normal ? flat(g.attributes.normal, 3) : null, ix = Uint32Array.from(g.index.array), T = (r) => Math.max(36, Math.floor(N * r / 3) * 3);
+  // 삼각형이 촘촘할수록 더 많이 줄인다
+  const r1 = Math.min(0.6, Math.max(0.14, 3200 / (N / 3))), r2 = Math.min(0.4, Math.max(0.03, 500 / (N / 3)));
+  const a = nr ? S.simplifyWithAttributes(ix, p, 3, nr, 3, [0.25, 0.25, 0.25], null, T(r1), 0.02)[0] : S.simplify(ix, p, 3, T(r1), 0.02)[0];
+  let b = S.simplify(a, p, 3, T(r2), 0.06)[0]; if (b.length > T(r2) * 1.8) b = S.simplifySloppy(a, p, 3, null, T(r2), 0.08)[0] || b; if (b.length < 30) b = a;
+  const A = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, all = new A(N + a.length + b.length); all.set(ix); all.set(a, N); all.set(b, N + a.length);
+  g.index = new THREE.BufferAttribute(all, 1); const L = { full: [0, N], far: [N, a.length], sh: [N + a.length, b.length] }; g.setDrawRange(0, N); done.set(g, L); return L;
+}
+const v = new THREE.Vector3();
+export function lodify(root, min = 900) {
+  root.traverse((o) => {
+    if (!o.isMesh || hooked.has(o) || Array.isArray(o.material)) return; const L = build(o.geometry, min); if (!L) return; hooked.add(o); const g = o.geometry, full = () => g.setDrawRange(L.full[0], L.full[1]);
+    const pb = o.onBeforeRender; let cen = null; if (!o.isSkinnedMesh) { if (!g.boundingSphere) g.computeBoundingSphere(); cen = g.boundingSphere.center; }
+    o.onBeforeRender = function (r, s, cam, ge, m, gr) { if (pb) pb.call(o, r, s, cam, ge, m, gr); if (cen) v.copy(cen).applyMatrix4(o.matrixWorld); else v.setFromMatrixPosition((o.skeleton.bones[0] || o).matrixWorld); const R = LOD.on && (o.isInstancedMesh || v.distanceTo(cam.position) > LOD.near) ? L.far : L.full; g.setDrawRange(R[0], R[1]); };
+    o.onAfterRender = full; o.onBeforeShadow = () => { const R = LOD.on ? L.sh : L.full; g.setDrawRange(R[0], R[1]); }; o.onAfterShadow = full;
+  });
+}
+export const weld = (g) => mergeVertices(g, 1e-5);

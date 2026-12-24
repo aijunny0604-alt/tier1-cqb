@@ -1,5 +1,6 @@
 // 절차적 전신 리그: 모캡 보행 클립(하체) + 조준 상체 + 총 견착 + 양손/양발 IK
 // 모든 계산은 캐릭터 모델 공간(+Z 전방, +X 왼쪽, +Y 위)에서 하고, 본의 바인드 자세를 기준으로 회전을 만들어 어떤 뼈대에도 같은 자세가 나온다
+import { ragStart, ragStep } from './ragdoll.js';
 import * as THREE from 'three';
 import { gait, mkGait } from './gait.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), qt = () => new THREE.Quaternion(), PI = Math.PI;
@@ -181,15 +182,13 @@ function poseRig(rig, dt, o) {
   const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); rig.t += dt;
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
   if (o.dead) {
-    if (!rig.dead) { rig.dead = 1; rig.dt = 0; rig.snap = Object.keys(B).map((k) => [B[k], B[k].quaternion.clone(), B[k].position.clone()]); if (rig.raw) for (const s of rig.raw) { s[0].quaternion.copy(s[1]); s[0].position.copy(s[2]); } rig.gd = o.gun ? [o.gun.position.clone(), o.gun.quaternion.clone()] : null; for (const c of CLIPS) A[c].setEffectiveWeight(0); const d = A.Death; d.reset(); d.setLoop(THREE.LoopOnce, 1); d.clampWhenFinished = true; d.timeScale = 1.35; d.setEffectiveWeight(1); d.play(); }
-    rig.dt += dt; if (rig.dt > 5 && rig.done) return; ch.mixer.update(dt); rig.done = rig.dt > 5;
-    const k = sm(rig.dt / 0.3); if (k < 1) for (const [b, q, p] of rig.snap) { b.quaternion.slerp(q, 1 - k); if (b === B.hips) b.position.lerp(p, 1 - k); }
-    curl(rig.HL, 0.35); curl(rig.HR, 0.35); if (rig.props) for (const q in rig.props) rig.props[q].visible = false; if (o.gun && o.gun.userData.mags && o.gun.userData.mags.moved) magHome(o.gun.userData); root.position.y = -rig.sole * k;
+    if (!rig.dead) { rig.dead = 1; rig.dt = 0; rig.gd = o.gun ? [o.gun.position.clone(), o.gun.quaternion.clone(), Math.random() < 0.5 ? 1 : -1, Math.random()] : null; root.position.y = 0; curl(rig.HL, 0.4); curl(rig.HR, 0.4); if (rig.props) for (const q in rig.props) rig.props[q].visible = false; if (o.gun && o.gun.userData.mags && o.gun.userData.mags.moved) magHome(o.gun.userData); ragStart(rig, RH_, o); }
+    rig.dt += dt; if (rig.rag.done && rig.dt > 1) return; ragStep(rig, RH_, dt, o);
     if (o.sling) { mp(B.chest, root, _chp); mq(B.chest, root, _dc).multiply(_q.copy(R.q.chest).invert()); slingPose(rig, 0, 0, o.sling.position, o.sling.quaternion); o.sling.position.y = Math.max(0.05, o.sling.position.y); }
-    if (o.gun && rig.gd) { const f = cl(rig.dt / 0.55, 0, 1); _k.set(-0.55, 0.045, 0.35); o.gun.position.lerpVectors(rig.gd[0], _k, f); o.gun.position.y = lerp(rig.gd[0].y, 0.045, f * f); o.gun.quaternion.slerpQuaternions(rig.gd[1], eq(0, 0.9, PI / 2, _q), sm(f)); }
+    if (o.gun && rig.gd) { const f = cl(rig.dt / 0.55, 0, 1); _k.set(-0.4 - 0.3 * rig.gd[3], 0.045, 0.3 * rig.gd[2] + 0.15); o.gun.position.lerpVectors(rig.gd[0], _k, f); o.gun.position.y = lerp(rig.gd[0].y, 0.045, f * f); o.gun.quaternion.slerpQuaternions(rig.gd[1], eq(0, 0.9 * rig.gd[2] + rig.gd[3], PI / 2 * rig.gd[2], _q), sm(f)); }
     return;
   }
-  if (rig.dead) { rig.dead = 0; root.position.y = 0; rig.done = false; A.Death.stop(); rig.feet = null; } // 소생
+  if (rig.dead) { rig.dead = 0; root.position.y = 0; rig.rag = null; rig.feet = null; } // 소생
   // ── 이동: 속도 → 보행 혼합, 방향 → 골반 회전(뒤로 갈 땐 클립을 거꾸로) ──
   const sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), lx = o.vx * cy - o.vz * sy, lz = o.vx * sy + o.vz * cy, spd = Math.hypot(lx, lz), rel = spd > 0.15 ? Math.atan2(lx, lz) : 0;
   const mv = spd > 0.35 ? 1 : 0; rig.move = damp(rig.move, mv, mv ? 11 : 9, dt); const M = sm(rig.move);
@@ -331,4 +330,5 @@ function poseRig(rig, dt, o) {
     for (const [k, sg, H, P] of [['L', 1, rig.HL, LM.armL], ['R', -1, rig.HR, LM.armR]]) { mp(B['ua' + k], root, _e); const sw = -sg * Math.cos(rig.ph * 2 * PI) * 0.28 * M; _wp.copy(_e).add(_k.set(sg * 0.07, -(P.l1 + P.l2) * 0.95, 0.07 + sw)); basis(_hf.set(0, -1, 0.15 + sw), _hn.set(-sg, 0, 0), _wq).multiply(H.inv).multiply(R.q['ha' + k]); ik(rig, 'ua' + k, 'fa' + k, 'ha' + k, P, _wp, _pole.set(sg * 0.3, 0, -1), _wq); curl(H, 0.35); }
   }
 }
+const RH_ = { mp, mq, setMQ };
 export function rigHit(rig, a) { rig.hit = 1; rig.hitA = a ?? Math.random() * 6.28; }

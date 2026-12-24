@@ -22,6 +22,7 @@ const pad = (w, h, d) => { const g = new THREE.SphereGeometry(1, 26, 12, 0, 2 * 
 const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1));
 
 const bodyCache = {}, cache = {}, texCache = {};
+import { weld } from './lod.js';
 const PK = ['unit', 'med', 'b1', 'b2', 'b3', 'b4']; let PMAT = null; // 천 패치: 한 장의 아틀라스(3x2칸)
 function patchMat() {
   if (PMAT) return PMAT; const c = document.createElement('canvas'); c.width = 768; c.height = 512; const x = c.getContext('2d');
@@ -86,7 +87,7 @@ class Kit {
   build() { // 뼈 번호를 정점에 심어 재질별로 한 덩어리 (뼈 로컬 좌표 그대로, 역바인드=단위행렬)
     const by = {}, tagB = (g, bone) => { const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), b = BN.indexOf(bone); for (let i = 0; i < n; i++) { si[i * 4] = b; sw[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return g; };
     for (const k in this.parts) { const [bone, kind] = k.split('|'); for (const g of this.parts[k]) (by[kind] = by[kind] || []).push(tagB(g, bone)); }
-    const out = Object.keys(by).map((k) => ({ mat: mats()[k], geo: mergeGeometries(by[k]), sh: k !== 'metal' }));
+    const out = Object.keys(by).map((k) => ({ mat: mats()[k], geo: weld(mergeGeometries(by[k])), sh: k !== 'metal' }));
     if (this.pat.length) out.push({ mat: patchMat(), sh: false, geo: mergeGeometries(this.pat.map(([bone, g, kind]) => { const u = g.attributes.uv, i = PK.indexOf(kind); for (let q = 0; q < u.count; q++) u.setXY(q, (i % 3 + 0.01 + u.getX(q) * 0.98) / 3, 1 - ((i / 3 | 0) + 0.01 + (1 - u.getY(q)) * 0.98) / 2); return tagB(g, bone); })) });
     return out; }
 }
