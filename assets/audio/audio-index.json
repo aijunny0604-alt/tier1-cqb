@@ -208,71 +208,6 @@
   "notes": "\"Walkie Talkie radio static\" - 3.9 s static bed to layer under voice lines. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +13.5 dB (peak-normalised to -12 dBFS). Original: fs_701330_SEF7.mp3. Not auditioned by ear - chosen by title/description/measurements."
  },
  {
-  "path": "assets/audio/sfx/bullet-whiz-1.ogg",
-  "kind": "sfx",
-  "name": "bullet-whiz-1",
-  "seconds": 0.75,
-  "bytes": 9996,
-  "license": "CC0 1.0",
-  "source": "https://freesound.org/people/Daleonfire/sounds/505238/",
-  "author": "Daleonfire",
-  "meanVolumeDb": -19.0,
-  "maxVolumeDb": 0.0,
-  "notes": "\"Whizzby\" (synth), leading/trailing silence trimmed. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_505238_Daleonfire.mp3. Not auditioned by ear - chosen by title/description/measurements."
- },
- {
-  "path": "assets/audio/sfx/bullet-whiz-2.ogg",
-  "kind": "sfx",
-  "name": "bullet-whiz-2",
-  "seconds": 1.31,
-  "bytes": 13974,
-  "license": "CC0 1.0",
-  "source": "https://freesound.org/people/modusmogulus/sounds/789222/",
-  "author": "modusmogulus",
-  "meanVolumeDb": -25.3,
-  "maxVolumeDb": -0.8,
-  "notes": "\"Fly-by whiz SFX (subsonic)\" (recorded whip). Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -3.0 dB (peak-normalised to -3 dBFS). Original: fs_789222_modusmogulus.mp3. Not auditioned by ear - chosen by title/description/measurements."
- },
- {
-  "path": "assets/audio/sfx/ricochet-1.ogg",
-  "kind": "sfx",
-  "name": "ricochet-1",
-  "seconds": 0.5,
-  "bytes": 8261,
-  "license": "CC0 1.0",
-  "source": "https://freesound.org/people/aust_paul/sounds/30932/",
-  "author": "aust_paul",
-  "meanVolumeDb": -30.4,
-  "maxVolumeDb": -2.6,
-  "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 0s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -0.7 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
- },
- {
-  "path": "assets/audio/sfx/ricochet-2.ogg",
-  "kind": "sfx",
-  "name": "ricochet-2",
-  "seconds": 0.65,
-  "bytes": 9634,
-  "license": "CC0 1.0",
-  "source": "https://freesound.org/people/aust_paul/sounds/30932/",
-  "author": "aust_paul",
-  "meanVolumeDb": -26.8,
-  "maxVolumeDb": -2.7,
-  "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 0.95s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain +3.7 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
- },
- {
-  "path": "assets/audio/sfx/ricochet-3.ogg",
-  "kind": "sfx",
-  "name": "ricochet-3",
-  "seconds": 0.76,
-  "bytes": 10416,
-  "license": "CC0 1.0",
-  "source": "https://freesound.org/people/aust_paul/sounds/30932/",
-  "author": "aust_paul",
-  "meanVolumeDb": -29.8,
-  "maxVolumeDb": -3.5,
-  "notes": "\"bullet ricochet.wav\" (simulated), variation cut at 1.6s. Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono, gain -0.9 dB (peak-normalised to -3 dBFS). Original: fs_30932_aust_paul.mp3. Not auditioned by ear - chosen by title/description/measurements."
- },
- {
   "path": "assets/audio/sfx/handcuff-click.ogg",
   "kind": "sfx",
   "name": "handcuff-click",
@@ -995,55 +930,5 @@
   "source": "https://opengameart.org/content/handgun-reload-sound-effect",
   "author": "zer0_sol",
   "notes": "녹음 샘플(합성음 대체용). 무음 제거·음량 정규화 후 OGG 재인코딩."
- },
- {
-  "name": "bimpact-1",
-  "path": "assets/audio/sfx/bimpact-1.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-2",
-  "path": "assets/audio/sfx/bimpact-2.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-3",
-  "path": "assets/audio/sfx/bimpact-3.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-4",
-  "path": "assets/audio/sfx/bimpact-4.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-5",
-  "path": "assets/audio/sfx/bimpact-5.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-6",
-  "path": "assets/audio/sfx/bimpact-6.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-7",
-  "path": "assets/audio/sfx/bimpact-7.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bimpact-8",
-  "path": "assets/audio/sfx/bimpact-8.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bcrack-1",
-  "path": "assets/audio/sfx/bcrack-1.ogg",
-  "kind": "sfx"
- },
- {
-  "name": "bcrack-2",
-  "path": "assets/audio/sfx/bcrack-2.ogg",
-  "kind": "sfx"
  }
 ]
