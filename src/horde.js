@@ -69,11 +69,15 @@ function hordeMat(src, U, kind) {
 }
 function depthMat(U) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', `${VSH}\nvoid main() { vec3 hP = position, hN = vec3(0., 1., 0.); hskin(hP, hN);`).replace('#include <begin_vertex>', 'vec3 transformed = hP;'); }; m.customProgramCacheKey = () => 'hordeD'; return m; }
 
+// 시민 몸에서 목 위만 떼어 낸다
+function headOf(b, y0 = 1.53, r = 0.115) { return b.parts.map((p) => { const F = p.geo.attributes.aF, ix = p.geo.index.array, out = []; for (let i = 0; i < ix.length; i += 3) { let ok = true; for (let k = 0; k < 3; k++) if (F.getY(ix[i + k]) < y0 || Math.abs(F.getX(ix[i + k])) > r) ok = false; if (ok) out.push(ix[i], ix[i + 1], ix[i + 2]); } if (!out.length) return null; const g = p.geo.clone(); g.setIndex(out); return { geo: g, mat: p.src, head: true }; }).filter(Boolean); }
 const BODY = {}; // 몸 종류는 한 번만 굽는다
 function body(kind) {
   if (BODY[kind]) return BODY[kind]; const ch = makeChar(kind === 'civ' ? 'civilian_suit' : 'enemy_thug'); if (!ch) return null; if (kind === 'hood') wear({ userData: { ch } }, 3);
   const b = bake(ch), U = { hT: { value: b.tex }, hR: { value: b.rest } }; b.U = U; b.dm = depthMat(U);
-  b.parts = b.parts.filter((p) => !(p.cl && p.geo.attributes.position.count < 600)).map((p) => ({ geo: p.geo, mat: hordeMat(p.mat, U, p.cl ? 'cloth' : kind === 'civ' ? 'zciv' : /face|head/i.test(p.mat.name) ? 'head' : 'body') })); return (BODY[kind] = b);
+  b.parts = b.parts.filter((p) => !(p.cl && p.geo.attributes.position.count < 600));
+  if (kind !== 'civ') { const C0 = body('civ'); if (C0) b.parts = [...b.parts.filter((p) => !/face|head/i.test(p.mat.name)), ...headOf(C0)]; } // 두건 얼굴 대신 평범한 시민 얼굴을 얹는다
+  b.parts = b.parts.map((p) => ({ geo: p.geo, src: p.mat, mat: hordeMat(p.mat, U, p.head ? 'zciv' : p.cl ? 'cloth' : kind === 'civ' ? 'zciv' : /face|head/i.test(p.mat.name) ? 'head' : 'body') })); return (BODY[kind] = b);
 }
 const C = (h) => { const c = new THREE.Color(h); const m = (c.r + c.g + c.b) / 3; return [c.r, c.g, c.b].map((x) => (x * 0.72 + m * 0.28) * 0.62); }, TOPS = [0x7d2f2a, 0x2f4a63, 0x5b6b3f, 0xb09a62, 0x8a8f94, 0x3b3d42, 0x9a5a2e, 0x4a7a78, 0xb5b0a2, 0x6a4a6b, 0x2c5a3c, 0xa8763f, 0x51606e, 0x8c4a4a].map(C), PANTS = [0x2b3a55, 0x3d4a5e, 0x2a2b2f, 0x6a5c46, 0x4b4d50, 0x54483a, 0x39465a].map(C), HAIR = [0x1c1512, 0x2e2018, 0x4a3524, 0x0f0f11, 0x6a5a48, 0x5e3a22].map(C);
 const _m = new THREE.Matrix4(), _q = Q(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = V(), _s = V();

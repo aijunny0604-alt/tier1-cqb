@@ -17,6 +17,7 @@ function step() {
   const vis = S.reds.filter((e) => e.alive && e.state !== 'surrender' && G.los(p.x, p.z, e.x, e.z) && Math.hypot(e.x - p.x, e.z - p.z) < 20).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   const O = S.obj || { intel: [] }, bomb = O.bomb && !O.bomb.done ? O.bomb : null, unseen = (o) => !o.mesh.visible;
   if (bomb && bomb.defusing) return; // 해체 중에는 제자리
+  if (Zm && Zm.phase === 'board') { const g = Zm.goal(); if (Math.abs(g.x - p.x) < 3 && Math.abs(g.z - p.z) < 5) { key('KeyF'); return; } }
   const items = O.intel.filter((i) => !i.got).map((i) => ({ x: i.x, z: i.z, item: true, hid: unseen(i) })); if (bomb) items.push({ x: bomb.x, z: bomb.z, item: true, hid: unseen(bomb) });
   if (Zm) { const g = Zm.goal(); items.push({ x: g.x, z: g.z, item: true, hid: false }); if (Zm.phase === 'hold' && Math.hypot(g.x - p.x, g.z - p.z) < 5 && !vis.length) return; }
   const units = S.units.filter((u) => u.team !== 'blue' && u.alive && !u.cuffed), byD = (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z);

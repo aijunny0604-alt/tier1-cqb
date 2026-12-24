@@ -17,7 +17,7 @@ import { giStart, giUpdate, giStop, injectGI } from './gi.js';
 import { ragKick } from './ragdoll.js';
 import { shock, shockStep, GFX, postRender, postTarget, autoRes, gpuBegin, gpuEnd, gpuStat } from './post.js';
 import { makeZ } from './zmode.js';
-import { TOWN, townRooms, buildTown, roofMat } from './town.js';
+import { TOWN, townRooms, buildTown, roofMat, roofUnit } from './town.js';
 import { dress, wallSide, wallTop, floorFx, PAL as WPAL } from './dress.js';
 import { lodify, lodReady, LOD } from './lod.js';
 import { createRig, updateRig, rigHit, rigKick, gesture, bangModel, shellModel, bonePos } from './rig.js';
@@ -165,10 +165,10 @@ const FLOORS = [0x5b5f63, 0x6b5a45, 0x53606b, 0x66605a, 0x4d5a50];
 function buildWorld() {
   const W = G.W, H = G.H, dummy = new THREE.Object3D(), col = new THREE.Color();
   scene.background = new THREE.Color(0x090b0d);
-  const NT = !!S.mission.night, TW = !!G.town; setEnv(NT ? 0.045 : TW ? 0.36 : 0.5); scene.add(TW ? new THREE.HemisphereLight(0x9fb2e6, 0x4a3a30, 0.62) : new THREE.HemisphereLight(0xa9bcd8, 0x23262c, NT ? 0.03 : 0.34)); S.las = makeLasers(scene);
+  const NT = !!S.mission.night, TW = !!G.town; setEnv(NT ? 0.045 : TW ? 0.42 : 0.5); scene.add(TW ? new THREE.HemisphereLight(0xa6c0f6, 0x4c4a48, 1.05) : new THREE.HemisphereLight(0xa9bcd8, 0x23262c, NT ? 0.03 : 0.34)); S.las = makeLasers(scene);
   const sun = new THREE.DirectionalLight(0xb4c8ea, NT ? 0.05 : 0.42); sun.position.set(W / 2 - 9, 26, H / 2 + 10); sun.target.position.set(W / 2, 0, H / 2);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera, e = Math.max(W, H) / 2 + 3; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.far = 80; sun.shadow.bias = -0.0006;
-  if (TW) { sun.color.setHex(0xff9a52); sun.intensity = 4.4; sc.left = sc.bottom = -27; sc.right = sc.top = 27; sc.far = 90; sun.shadow.normalBias = 0.03; scene.background.setHex(0x1b1613); } // 해 질 녘: 낮은 주황빛, 그림자는 플레이어 주변만
+  if (TW) { sun.color.setHex(0xffb678); sun.intensity = 4.0; sc.left = sc.bottom = -27; sc.right = sc.top = 27; sc.far = 90; sun.shadow.normalBias = 0.03; scene.background.setHex(0x1b1613); } // 해 질 녘: 낮은 주황빛, 그림자는 플레이어 주변만
   scene.add(sun, sun.target); S.sun = sun;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x101214 })); ground.rotation.x = -PI / 2; ground.position.set(W / 2, -0.02, H / 2); scene.add(ground);
   let nW = 0; const crates = [], kinds = {}, KIND = ['wood-floor', 'carpet', 'tile-floor'];
@@ -223,7 +223,7 @@ function buildWorld() {
     if (r.outdoor) { r.fog = { material: {}, visible: false }; continue; } const pos = [], idx = [];
     r.cells.forEach((c, k) => { pos.push(c.x, 0, c.z, c.x + 1, 0, c.z, c.x + 1, 0, c.z + 1, c.x, 0, c.z + 1); idx.push(k * 4, k * 4 + 2, k * 4 + 1, k * 4, k * 4 + 3, k * 4 + 2); });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-    r.fog = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x06080a, transparent: true, opacity: 0.97, depthWrite: false })); r.fog.position.y = 0.06; r.fog.renderOrder = 10; scene.add(r.fog); if (TW) { geo.computeVertexNormals(); r.fog.material = RF.clone(); r.fog.material.onBeforeCompile = RF.onBeforeCompile; r.fog.material.customProgramCacheKey = RF.customProgramCacheKey; r.fog.position.y = WALLH + 0.015; r.fog.castShadow = false; r.fog.receiveShadow = true; } // 도심: 들어가기 전에는 지붕이 덮여 있다
+    r.fog = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x06080a, transparent: true, opacity: 0.97, depthWrite: false })); r.fog.position.y = 0.06; r.fog.renderOrder = 10; scene.add(r.fog); if (TW) { geo.computeVertexNormals(); r.fog.material = RF.clone(); r.fog.material.onBeforeCompile = RF.onBeforeCompile; r.fog.material.customProgramCacheKey = RF.customProgramCacheKey; r.fog.position.y = WALLH + 0.015; r.fog.castShadow = false; r.fog.receiveShadow = true; if (r.cells.length >= 12) { r.top = roofUnit(r.id); r.top.position.set(r.cx + rnd(-0.7, 0.7), WALLH + 0.02, r.cz + rnd(-0.5, 0.5)); r.top.rotation.y = (r.id % 4) * PI / 2; scene.add(r.top); } } // 도심: 들어가기 전에는 지붕이 덮여 있다
   }
   // 방 조명: 일부 방은 소등 상태 → 웨폰 라이트가 중요
   for (const r of G.rooms) {
@@ -717,8 +717,9 @@ function interact() {
   const p = S.player;
   const t = nearest(S.reds.filter((e) => e.alive && e.state === 'surrender' && !e.cuffed).concat(S.civs.filter((c) => c.alive && !c.cuffed)), p, 1.7);
   if (t) { if (!t.act) startAct(p, t, t.team === 'civ' ? 'free' : 'cuff'); return; }
+  if (S.z && S.z.phase === 'board' && S.z.use()) return; // 시동이 걸렸으면 쓰러진 대원 옆이라도 탑승이 먼저
   const m = nearest(S.mates.filter((m) => m.down), p, 1.7);
-  if (m) { if (S.medkits > 0) startAct(p, m, 'aid'); else hud.banner('', '구급 키트 없음'); return; }
+  if (m) { if (S.medkits > 0) startAct(p, m, 'aid'); else if (S.z && S.z.use()) return; else hud.banner('', '구급 키트 없음'); return; }
   if (S.z && S.z.use()) return;
   const it = nearest(S.obj.intel.filter((i) => !i.got && i.mesh.visible), p, 1.6);
   if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; S.stats.intel = (S.stats.intel || 0) + 1; sfx.confirm(); radio(p.call, '증거물 확보.'); return; }
@@ -837,7 +838,7 @@ function doorCmd(n) {
 function mirror(d) { // 문 밑 미러: 반대편 방을 5초간 확인
   if (d.open) { refuse('열린 문은 미러가 필요 없음'); return; } const sd = doorSides(d, S.player), r = sd.farRoom; if (!r) return;
   let ne = 0, nh = 0; for (const u of S.units) { if (u.team === 'blue' || !u.alive || G.roomAt(u.x, u.z) !== r) continue; u.spot = S.time + 5; if (u.team === 'red' && u.state !== 'surrender') ne++; else if (u.team === 'civ') nh++; }
-  r.peek = S.time + 5; if (!r.revealed) { r.fog.material.opacity = 0.45; if (r.props) for (const m of r.props) m.visible = true; }
+  r.peek = S.time + 5; if (!r.revealed) { if (r.top) r.top.visible = false; r.fog.material.opacity = 0.45; if (r.props) for (const m of r.props) m.visible = true; }
   sfx.click(); radio(S.player.call, `미러 확인 — 탱고 ${ne}명${nh ? ', 인질 ' + nh + '명' : ''}.`, 'mirror');
 }
 // 진입조 역할: 포인트(문을 겨누는 1번) · 투척(포인트 뒤) · 개방(문 옆). 쓰러진 역할은 남은 대원이 대신한다
@@ -1032,11 +1033,11 @@ function findCover(e) {
   return best;
 }
 // ───────────────────────── 시야·진행 ─────────────────────────
-function reveal(r, instant) { if (!r || r.revealed) return; r.revealed = true; r.fog.material.opacity = Math.max(r.fog.material.opacity, 0.5); if (r.props) for (const m of r.props) m.visible = true; if (instant) r.fog.visible = false; else S.fades.push(r); }
+function reveal(r, instant) { if (!r || r.revealed) return; r.revealed = true; if (r.top) r.top.visible = false; r.fog.material.opacity = Math.max(r.fog.material.opacity, 0.5); if (r.props) for (const m of r.props) m.visible = true; if (instant) r.fog.visible = false; else S.fades.push(r); }
 function updateReveal() {
   for (const b of S.blues) { if (b.down) continue; reveal(G.roomAt(b.x, b.z));
     for (const d of G.doors) { if (!(d.open || d.gone)) continue; if (Math.hypot(d.x + 0.5 - b.x, d.z + 0.5 - b.z) < 13 && G.los(b.x, b.z, d.x + 0.5, d.z + 0.5)) for (const id of d.rooms) if (id >= 0) reveal(G.rooms[id]); } }
-  for (const r of G.rooms) if (r.peek && r.peek < S.time && !r.revealed) { r.peek = 0; r.fog.material.opacity = 0.97; if (r.props) for (const m of r.props) m.visible = false; }
+  for (const r of G.rooms) if (r.peek && r.peek < S.time && !r.revealed) { r.peek = 0; if (r.top) r.top.visible = true; r.fog.material.opacity = 0.97; if (r.props) for (const m of r.props) m.visible = false; }
   for (const u of S.units) { if (u.team === 'blue') continue; const seen = S.blues.some((b) => !b.down && dist(b, u) < 28 && G.los(b.x, b.z, u.x, u.z)); if (seen) u.ever = true; u.mesh.visible = !!(seen || u.spot > S.time || (u.ever && (!u.alive || u.cuffed || u.state === 'surrender'))); }
 }
 function autoCuff() {
@@ -1174,7 +1175,7 @@ function update(dt) { if (S && S.hold) return;
       }
     } else { const lg = u.mesh.userData.legs, sw = u.moving && u.alive && !u.down ? Math.sin(u.walk * 2.6) * 0.55 : 0; lg[0].rotation.x = sw; lg[1].rotation.x = -sw; }
     if (u.light) { if (u.light.userData.i0 == null) u.light.userData.i0 = u.light.intensity; u.light.intensity = u.down ? 0 : u.light.userData.i0; }
-    if (u.cone) { u.cone.visible = !u.down; if (!u.down) updateCone(u.cone, u, u.isPlayer ? 1.9 : 1.0, u.isPlayer ? 17 : 7); }
+    if (u.cone) { u.cone.visible = !u.down && !(S.town && (u.dk ?? 0) < 0.5); if (u.cone.visible) updateCone(u.cone, u, u.isPlayer ? 1.9 : 1.0, u.isPlayer ? 17 : 7); }
   }
   if (S.town) { const sx = Math.round(camT.x), sz = Math.round(camT.z); S.sun.position.set(sx - 22, 19, sz + 13); S.sun.target.position.set(sx, 0, sz); S.sun.target.updateMatrixWorld(); }
   S.lookK = (S.lookK || 0) + ((mouse.look ? 1 : 0) - (S.lookK || 0)) * Math.min(1, dt * 7); // 우클릭 홀드: 조준 방향으로 멀리 보기
@@ -1225,13 +1226,13 @@ function poseUnit(u, dt) {
   if (u.heat > 0) { u.heat = Math.max(0, u.heat - dt * 2.2); const since = S.time - (u.fireT || -9); if (!dead && u.heat > 4 && since > 0.12 && since < 2.2 && (u.wsT = (u.wsT || 0) - dt) <= 0) { u.wsT = 0.07; S.FX.gun.wisp(muzzlePos(u, u.ang)); } }
 }
 // 조명맵에 넣을 동적 광원: 총구 화염·폭발, 대원 웨폰 라이트, 플레이어 라이트가 벽에 부딪혀 튕기는 빛
-const DYN = [];
+const DYN = [], dayK = (u) => { if (!S.town) return 1; const r = G.roomAt(u.x, u.z), w = r && r.outdoor ? 0 : 1; u.dk = (u.dk ?? w) + (w - (u.dk ?? w)) * 0.06; if (Math.abs(u.dk - w) < 0.02) u.dk = w; return u.dk; }; // 바깥은 해가 있어 라이트가 거의 안 보인다
 function giDyn() {
   DYN.length = 0; const f = S.flashLight, p = S.player;
   if (f.intensity > 0.05) { const k = f.intensity * 0.55; DYN.push({ x: f.position.x, z: f.position.z, h: 1.1, r: Math.max(6, f.distance), c: [f.color.r * k, f.color.g * k, f.color.b * k] }); }
-  for (const m of S.mates) if (m.alive && !m.down) { const a = m.va ?? m.ang, dx = Math.sin(a), dz = Math.cos(a), k = 1.9 * (m.wlight || 1); DYN.push({ x: m.x + dx * 0.3, z: m.z + dz * 0.3, h: 3.2, r: 11, c: [0.93 * k, 0.97 * k, k], dx, dz, c0: 0.86, c1: 0.97 }); }
+  for (const m of S.mates) if (m.alive && !m.down && dayK(m) > 0) { const a = m.va ?? m.ang, dx = Math.sin(a), dz = Math.cos(a), k = 1.9 * (m.wlight || 1) * (S.town ? m.dk : 1); DYN.push({ x: m.x + dx * 0.3, z: m.z + dz * 0.3, h: 3.2, r: 11, c: [0.93 * k, 0.97 * k, k], dx, dz, c0: 0.86, c1: 0.97 }); }
   if (S.mission.night) { let n = 0; for (const e of S.reds) if (n < Math.min(4, 8 - S.mates.length) && e.torch && e.alive && e.state !== 'surrender' && !(e.stun > 0) && dist(e, p) < 26) { n++; const a = e.va ?? e.ang; DYN.push({ x: e.x + Math.sin(a) * 0.35, z: e.z + Math.cos(a) * 0.35, h: 2.6, r: 10, c: [1.9, 1.75, 1.45], dx: Math.sin(a), dz: Math.cos(a), c0: 0.88, c1: 0.975 }); } } // 손전등을 든 적
-  if (!p.down) { const dx = Math.sin(p.ang), dz = Math.cos(p.ang), d = G.ray(p.x, p.z, dx, dz, 14), k = 1.5 * (p.wlight || 1) / (1 + d * 0.22); DYN.push({ x: p.x + dx * Math.max(0.3, d - 0.35), z: p.z + dz * Math.max(0.3, d - 0.35), h: 1.2, r: 7, c: [k, k, k] }); }
+  if (!p.down && dayK(p) > 0) { const dx = Math.sin(p.ang), dz = Math.cos(p.ang), d = G.ray(p.x, p.z, dx, dz, 14), k = 1.5 * (p.wlight || 1) * (S.town ? p.dk : 1) / (1 + d * 0.22); DYN.push({ x: p.x + dx * Math.max(0.3, d - 0.35), z: p.z + dz * Math.max(0.3, d - 0.35), h: 1.2, r: 7, c: [k, k, k] }); }
   return DYN;
 }
 // 화면 출력 + 자동 해상도: 프레임이 계속 밀리면 내부 해상도를 단계적으로 낮춘다
