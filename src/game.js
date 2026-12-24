@@ -184,7 +184,7 @@ function buildWorld() {
     const i = x + z * W;
     if (G.t[i] === 1) { if (TW && G.big[i]) { wallCol[i] = [120, 96, 80]; continue; } dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix);
       aN[wi] = (open(x - 1, z) ? 1 : 0) + (open(x + 1, z) ? 2 : 0) + (open(x, z - 1) ? 4 : 0) + (open(x, z + 1) ? 8 : 0);
-      let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && G.rooms[rr].outdoor ? WPAL.length - 1 : rr >= 0 && !G.rooms[rr].corridor ? 1 + rr % (WPAL.length - 2) : 0; aP[wi * 4 + k++] = q; if (q) paint = q; }
+      let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && G.rooms[rr].outdoor ? WPAL.length - 1 : rr >= 0 && !G.rooms[rr].corridor ? G.rooms[rr].pal ?? 1 + rr % (WPAL.length - 2) : 0; aP[wi * 4 + k++] = q; if (q) paint = q; }
       const pc = WPAL[paint][0]; wallCol[i] = [(pc >> 16) & 255, (pc >> 8) & 255, pc & 255]; wi++; continue; }
     const rid = G.room[i], r = rid >= 0 ? G.rooms[rid] : null, k = r && r.outdoor ? ['asphalt', 'pavement', 'grass', 'concrete-floor'][TOWN.g[i] - 1] || 'pavement' : r && r.floor ? r.floor : !r || r.corridor ? 'concrete-floor' : KIND[rid % 3];
     (kinds[k] = kinds[k] || []).push({ x, z });
@@ -198,16 +198,19 @@ function buildWorld() {
     const fmat = texMat(k, k === 'asphalt' ? 0x9a9a9a : k === 'grass' ? 0x93a878 : k === 'concrete-floor' ? 0xb4b4b4 : k === 'wood-floor' ? 0x9d8a7c : 0xc4c4c4); fmat.vertexColors = true; floorFx(fmat, k === 'asphalt' ? 'concrete-floor' : k); const fm = new THREE.Mesh(geo, fmat); fm.userData.noLod = true; fm.receiveShadow = true; scene.add(fm);
   }
   // 엄폐물 = 방 테마별 가구·화물 (CC0 모델, 칸 크기에 자동 맞춤)
-  const THEMES = [{ s: ['crate-wood', 'oil-drum', 'cardboard-box', 'barrel-explosive'], d: ['shelf-tall'] }, { s: ['armchair', 'table-coffee', 'television', 'trashcan'], d: ['sofa'] }, { s: ['side-table-drawers', 'bookcase-open', 'chair-desk'], d: ['desk', 'table'] }, { s: ['fridge', 'kitchen-cabinet', 'cardboard-box'], d: ['bed-single', 'table'] }];
-  const PH = [{ s: ['wooden_crate_02', 'Barrel_01', 'cardboard_box_01', 'barrel_03', 'metal_tool_chest'], d: ['steel_frame_shelves_03', 'wooden_crate_02'] }, { s: ['ArmChair_01', 'Television_01', 'SchoolChair_01'], d: ['Sofa_01', 'sofa_03', 'WoodenTable_01'] }, { s: ['drawer_cabinet', 'wooden_bookshelf_worn', 'SchoolChair_01'], d: ['metal_office_desk', 'vintage_wooden_drawer_01'] }, { s: ['electric_stove', 'vintage_microwave', 'cardboard_box_01'], d: ['vintage_day_bed', 'WoodenTable_01'] }];
-  const used = new Set(), isC = (x, z) => G.t[x + z * W] === 2 && !used.has(x + z * W), pick = (a, n) => a[n % a.length];
+  const THEMES = [{ s: ['crate-wood', 'oil-drum', 'cardboard-box', 'barrel-explosive'], d: ['shelf-tall'] }, { s: ['armchair', 'table-coffee', 'television', 'trashcan'], d: ['sofa'] }, { s: ['side-table-drawers', 'bookcase-open', 'chair-desk'], d: ['desk', 'table'] }, { s: ['fridge', 'kitchen-cabinet', 'cardboard-box'], d: ['bed-single', 'table'] }, { s: ['side-table-drawers', 'cardboard-box'], d: ['bed-single'] }];
+  // w1·w2: 벽에 등을 대는 한 칸·두 칸 가구, f1·f2: 방 가운데 두는 것
+  const PH = [{ w1: ['metal_tool_chest', 'barrel_03', 'wooden_crate_02'], w2: ['steel_frame_shelves_03'], f1: ['wooden_crate_02', 'cardboard_box_01', 'barrel_03'], f2: ['wooden_crate_02'] }, { w1: ['Television_01', 'wooden_bookshelf_worn', 'ArmChair_01'], w2: ['Sofa_01', 'vintage_wooden_drawer_01'], f1: ['ArmChair_01', 'cardboard_box_01'], f2: ['sofa_03', 'WoodenTable_01'] }, { w1: ['drawer_cabinet', 'wooden_bookshelf_worn'], w2: ['metal_office_desk', 'vintage_wooden_drawer_01'], f1: ['cardboard_box_01', 'ArmChair_01'], f2: ['metal_office_desk', 'WoodenTable_01'] }, { w1: ['electric_stove', 'drawer_cabinet', 'metal_tool_chest', 'wooden_bookshelf_worn'], w2: ['vintage_day_bed', 'vintage_wooden_drawer_01'], f1: ['cardboard_box_01', 'wooden_crate_02'], f2: ['WoodenTable_01'] }, { w1: ['drawer_cabinet', 'metal_tool_chest'], w2: ['vintage_day_bed', 'metal_office_desk'], f1: ['cardboard_box_01', 'ArmChair_01'], f2: ['vintage_day_bed'] }];
+  const used = new Set(), isC = (x, z) => G.t[x + z * W] === 2 && !used.has(x + z * W), pick = (a, n) => a[n % a.length], wall = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] === 1, BK = [[0, -1, 0], [-1, 0, PI / 2], [1, 0, -PI / 2], [0, 1, PI]], _bx = new THREE.Box3(), one = (r, a, n) => { const t = r ? (r.fn = r.fn || {}) : {}; let b = null; for (let i = 0; i < a.length; i++) { const k = a[(n + i) % a.length]; if (b == null || (t[k] || 0) < (t[b] || 0)) b = k; } t[b] = (t[b] || 0) + 1; return b; }; // 한 방에서 같은 가구가 겹치지 않게 덜 쓴 것부터
   for (const c of crates) {
     if (!isC(c.x, c.z)) continue; used.add(c.x + c.z * W);
-    const rr = G.roomAt(c.x + 0.5, c.z + 0.5), ti = rr && rr.theme != null ? rr.theme : rr && !rr.corridor ? rr.id % 4 : 0, th = THEMES[ti], ph = PH[ti], seed = c.x * 7 + c.z * 3; let m = null, px = c.x + 0.5;
-    if (isC(c.x + 1, c.z) && seed % 3 !== 0) { m = fitProp([pick(ph.d, seed), pick(th.d, seed)], 1.86, 0.88, 1.6); if (m) { used.add(c.x + 1 + c.z * W); px = c.x + 1; } }
-    if (!m) m = fitProp([pick(ph.s, seed), pick(th.s, seed)], 0.86, 0.86, 1.5);
+    const rr = G.roomAt(c.x + 0.5, c.z + 0.5), ti = rr && rr.theme != null ? rr.theme : rr && !rr.corridor ? rr.id % 4 : 0, th = THEMES[ti], ph = PH[ti], seed = c.x * 7 + c.z * 3; let m = null, px = c.x + 0.5, pz = c.z + 0.5, ry = [0, PI][seed % 2];
+    const ex = seed % 3 !== 0 ? (isC(c.x + 1, c.z) ? 1 : isC(c.x, c.z + 1) ? 2 : 0) : 0, x2 = c.x + (ex === 1), z2 = c.z + (ex === 2), back = BK.find(([a, b]) => (ex === 0 || (ex === 1 ? b : a)) && wall(c.x + a, c.z + b) && wall(x2 + a, z2 + b));
+    if (ex) { m = fitProp([one(rr, back ? ph.w2 : ph.f2, seed), pick(th.d, seed)], 1.86, 0.88, 1.6, !!back); if (m) { used.add(x2 + z2 * W); px = (c.x + x2 + 1) / 2; pz = (c.z + z2 + 1) / 2; ry = back ? back[2] : ex === 2 ? PI / 2 : ry; } }
+    else m = fitProp([one(rr, back ? ph.w1 : ph.f1, seed), pick(th.s, seed)], 0.86, 0.86, 1.5, !!back), ry = back ? back[2] : ry;
     if (!m) { const h = rnd(0.7, 1.0); m = box(0.9, h, 0.9, 0x6d5b3c, 0, h / 2, 0); }
-    m.position.set(px, 0, c.z + 0.5); m.rotation.y = [0, PI][seed % 2] + rnd(-0.06, 0.06); m.visible = false; scene.add(m);
+    m.position.set(px, 0, pz); m.rotation.y = ry + (back ? 0 : rnd(-0.12, 0.12)); if (back) { m.updateMatrixWorld(true); _bx.setFromObject(m); if (back[0] < 0) m.position.x -= _bx.min.x - c.x - 0.02; else if (back[0] > 0) m.position.x += c.x + 0.98 - _bx.max.x; else if (back[1] < 0) m.position.z -= _bx.min.z - c.z - 0.02; else m.position.z += c.z + 0.98 - _bx.max.z; } // 벽에 붙인다
+    m.visible = false; scene.add(m);
     if (rr) (rr.props = rr.props || []).push(m);
   }
   // 문
@@ -291,7 +294,7 @@ function freeCellsNear(cx, cz, n, skipFirst) {
 
 let hudWarm = false;
 export function startMission(mission, save, onEnd, onAbort) {
-  L = null; scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); const team = squadOf(save, mission); if (mission.zombie) townRooms(G); else scatter(Math.max(0, team.length - 4));
+  L = null; scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); const team = squadOf(save, mission); if (mission.zombie) townRooms(G); else { const f = PLACE[mission.id]; if (f) for (const r of G.rooms) if (!r.corridor) { const [floor, theme, pal] = f(r, r.cells.length); Object.assign(r, { floor, theme, pal }); } } if (!mission.zombie) scatter(Math.max(0, team.length - 4));
   S = { state: 'play', time: 0, mission, save, onEnd, onAbort, brass: [], holes: [], units: [], blues: [], mates: [], reds: [], civs: [], fx: [], bangs: [], trail: [], fades: [], stats: { kills: 0, arrests: 0, rescued: 0, civKilled: 0, badKills: 0, downs: 0 }, squad: { mode: 'follow' }, aim: { x: 0, z: 0 }, tick: { hud: 0, reveal: 0, cuff: 0, end: 0 }, ctxDoor: null, shake: 0, paused: false, medkits: 3, pills: 2, acts: [], drops: [], charges: 2, teamBangs: 2, bangCount: 3 };
   buildWorld();
   const sp = G.spawn.P, spots = freeCellsNear(sp.x, sp.z, team.length, false);
@@ -373,6 +376,13 @@ export function stopMission() { if (S && S.z) S.z.stop(); S = null; giStop(); hu
 
 const radio = (who, msg, key) => { hud.radio(who, msg); voice(key || VO[msg], who, who === '본부'); };
 const onRug = (x, z) => { for (const g of G.rugs || []) { const dx = x - g.x, dz = z - g.z, c = Math.cos(g.a), s = Math.sin(g.a); if (Math.abs(dx * c - dz * s) < g.w && Math.abs(dx * s + dz * c) < g.h) return true; } return false; };
+// 작전 장소에 맞춘 방 꾸밈: [바닥, 가구 묶음(0 창고 1 거실 2 사무실 3 침실·부엌 4 병실), 벽 도장]
+const PLACE = {
+  terminal: (r, n) => (n > 90 || r.cz > 13 ? ['concrete-floor', 0, r.id % 2 ? 4 : 6] : [r.id % 2 ? 'tile-floor' : 'carpet', 2, 2 + (r.id % 3)]),
+  ward: (r) => ['tile-floor', 4, [2, 6, 3][r.id % 3]],
+  bunker: (r) => (r.cx > 13 && r.cx < 25 && r.cz > 7 && r.cz < 15 ? ['tile-floor', 2, 6] : ['concrete-floor', 0, [2, 4, 6][r.id % 3]]),
+  blackout: (r, n) => (n > 60 && r.cx > 11 && r.cx < 26 ? ['concrete-floor', 0, 4] : [['carpet', 'tile-floor', 'wood-floor'][r.id % 3], 2, undefined]),
+};
 const surfAt = (x, z) => { if (onRug(x, z)) return 'carpet'; const r = G.roomAt(x, z); if (r && r.outdoor) return TOWN.g[Math.floor(x) + Math.floor(z) * G.W] === 3 ? 'carpet' : 'concrete'; if (r && r.floor) return { 'wood-floor': 'wood', 'tile-floor': 'tile', carpet: 'carpet' }[r.floor] || 'concrete'; return !r || r.corridor ? 'concrete' : ['wood', 'carpet', 'tile'][G.rooms.indexOf(r) % 3]; }; // 바닥 재질(발소리·탄피 소리용)
 
 // ───────────────────────── 이동 ─────────────────────────

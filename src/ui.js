@@ -21,7 +21,8 @@ export const hud = {
   },
   tags(list) {
     const box = $('#tags'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = '<span><b></b><em></em></span><div class="h"><i></i></div><div class="a"><i></i></div>'; box.appendChild(d); }
-    list.forEach((o, i) => { const d = box.children[i], c = d._c || (d._c = {}); d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y)}px) translate(-50%,-100%)`;
+    const put = []; [...list.keys()].sort((p, q) => list[q].y - list[p].y).forEach((i) => { const o = list[i], d = box.children[i], c = d._c || (d._c = {}); let y = o.y; for (let k = 0; k < put.length; k++) for (const q of put) if (Math.abs(q.x - o.x) < 66 && Math.abs(q.y - y) < 25) y = q.y - 25; put.push({ x: o.x, y }); c.off = (c.off || 0) + (y - o.y - (c.off || 0)) * 0.18; }); // 겹치면 위로 비켜선다
+    list.forEach((o, i) => { const d = box.children[i], c = d._c; d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y + c.off)}px) translate(-50%,-100%)`;
       const key = o.name + '|' + o.n + '|' + (o.hp * 50 | 0) + '|' + (o.ar * 25 | 0) + '|' + o.down + '|' + o.me; if (c.key === key) return; c.key = key;
       d.className = 'tag' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); d.querySelector('b').textContent = o.n; d.querySelector('em').textContent = o.name; d.querySelector('.h i').style.width = o.hp * 100 + '%'; d.querySelector('.a i').style.width = o.ar * 100 + '%'; });
     for (let i = list.length; i < box.children.length; i++) box.children[i].style.transform = 'translate(-999px,-999px)';

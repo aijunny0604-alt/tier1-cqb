@@ -101,11 +101,11 @@ export function playAnim(ch, name, { once = false, fade = 0.15, speed = 1 } = {}
   if (ch.cur) a.crossFadeFrom(ch.cur, fade, false); a.play(); ch.cur = a;
 }
 // 소품을 지정한 바닥 면적(가로×세로, m)에 맞춰 축소·정렬. 원점은 바닥 중심.
-export function fitProp(name, w, d, maxH = 1.7) {
-  if (Array.isArray(name)) { for (const n of name) { const r = fitProp(n, w, d, maxH); if (r) return r; } return null; }
+export function fitProp(name, w, d, maxH = 1.7, keep = false) { // keep: 모델의 앞면(+z)을 그대로 둔다
+  if (Array.isArray(name)) { for (const n of name) { const r = fitProp(n, w, d, maxH, keep); if (r) return r; } return null; }
   const g = A.props[name]; if (!g) return null;
   const m = g.scene.clone(true), wrap = new THREE.Group(); let box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3());
-  if ((s.z > s.x) !== (d > w)) { m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(m); s = box.getSize(new THREE.Vector3()); }
+  if (!keep && (s.z > s.x) !== (d > w)) { m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(m); s = box.getSize(new THREE.Vector3()); }
   const k = Math.min(w / s.x, d / s.z, maxH / s.y, g.parser ? 1.3 : 99), c = box.getCenter(new THREE.Vector3());
   m.position.set(-c.x * k, -box.min.y * k, -c.z * k); m.scale.multiplyScalar(k); wrap.add(m); wrap.userData.h = s.y * k; return wrap;
 }
