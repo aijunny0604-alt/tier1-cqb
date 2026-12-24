@@ -1,0 +1,156 @@
+// 해 질 녘 도심 한 블록(88×64 m): 경찰서·약국·전파상·정비소·주택·공원 + 큰길. 배치(문자 그리드)와 야외 모델링
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { A, texMat, fitProp } from './assets.js';
+import { loadSounds } from './audio.js';
+import { injectGI } from './gi.js';
+import { NOISE } from './dress.js';
+const PI = Math.PI, W = 88, H = 64, rnd = (a, b) => a + Math.random() * (b - a);
+
+// ───────── 배치 ─────────
+// 자동차·장애물: [모델, x, z, 각도, 색] — 차지하는 칸은 실제 회전한 바닥 모양으로 계산한다
+const PAINT = [0x7d1f1a, 0x2c3f55, 0xb9b6ad, 0x1c1e21, 0x59665a, 0x8c8f92, 0x8a6a3a, 0x3f5a63];
+const CARS = [['car_sedan', 13, 30.4, PI / 2 + 0.06, 0], ['car_suv', 20.6, 34.2, PI / 2 - 0.12, 1], ['car_hatch', 28.4, 31.2, 0.95, 2], ['car_wagon', 54.5, 30.6, PI / 2 - 0.08, 4], ['car_minivan', 61.6, 34.2, PI / 2 + 0.05, 5], ['car_pickup', 71.6, 31.4, 1.15, 6], ['car_sedan', 79, 34.2, PI / 2, 3],
+  ['car_sedan', 42.4, 8.5, 0.03, 7], ['car_hatch', 46.2, 17.6, 0.2, 0], ['car_pickup', 42.7, 47.5, -0.08, 1], ['car_suv', 46.2, 55.6, 0.02, 3], ['car_minivan', 45.6, 41.8, 0.7, 2],
+  ['car_hatch', 22.2, 41.6, 0.02, 5], ['covered_car', 25.4, 41.6, 0, null], ['car_wagon', 31.8, 41.7, -0.03, 0], ['car_pickup', 22.4, 57.2, 0.04, 2], ['car_sedan', 31.5, 23.4, PI / 2, 3], ['car_suv', 36.2, 6.6, 0.05, 2], ['car_sedan', 67.6, 24.6, 0.4, 4], ['van', 33.4, 13, 0, null]];
+const DIM = { car_sedan: [1.9, 4.4], car_suv: [2.0, 4.7], car_wagon: [1.9, 4.7], car_pickup: [2.0, 5.2], car_minivan: [1.95, 4.8], car_hatch: [1.85, 4.1], covered_car: [1.8, 4.4], van: [2.5, 6.2], barrier: [1.56, 0.6], utility_box_01: [0.6, 0.6], table: [1.7, 0.9], hedge: [2, 0.7] };
+const BAR = [[2.4, 29.6, PI / 2], [2.7, 31.2, PI / 2 + 0.1], [2.4, 34.4, PI / 2], [85.4, 30, PI / 2], [85.1, 33.4, PI / 2 - 0.1], [85.4, 35, PI / 2], [41.8, 2.4, 0], [43.4, 2.2, 0.08], [46.6, 2.4, 0], [41.8, 61.4, 0], [45, 61.6, 0.06], [46.8, 61.2, 0], [35.4, 29.6, 0.2], [37.1, 30.1, 0.3], [52.5, 34.4, -0.25], [30.4, 18.2, 0], [32, 18.2, 0]];
+const BOOM = [[17.5, 33.5], [36.5, 35.5], [50.5, 29.5], [66.5, 30.5], [28.5, 47.5], [20.5, 50.5], [29.5, 8.5], [68.5, 11.5], [44.5, 36.5], [44.5, 24.5], [75.5, 29.5], [66.5, 46.5]];
+const HEDGE = []; for (let x = 52; x < 66; x += 2) { if (x !== 58) HEDGE.push([x + 1, 40.5, 0], [x + 1, 58.5, 0]); } for (let z = 42; z < 58; z += 2) if (z !== 48 && z !== 50) HEDGE.push([51.5, z + 0.5, PI / 2], [65.5, z + 0.5, PI / 2]);
+const inRect = (px, pz, x, z, a, w, l, pad) => { const dx = px - x, dz = pz - z, c = Math.cos(a), s = Math.sin(a); return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < l / 2 + pad; };
+function layout() {
+  const t = Array.from({ length: H }, () => Array(W).fill('B')), g = new Uint8Array(W * H), car = new Int16Array(W * H).fill(-1);
+  const fill = (x0, z0, x1, z1, ch, gr) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { t[z][x] = ch; if (gr != null) g[x + z * W] = gr; } }, put = (s, ch) => { for (const [x, z] of s) t[z][x] = ch; };
+  const house = (x0, z0, x1, z1) => { fill(x0, z0, x1, z1, '#', 0); fill(x0 + 1, z0 + 1, x1 - 1, z1 - 1, '.', 0); };
+  fill(3, 3, 38, 26, ',', 4); fill(50, 3, 84, 26, ',', 2); fill(3, 38, 38, 60, ',', 4); fill(50, 38, 84, 60, ',', 3);
+  fill(0, 27, 87, 37, ',', 2); fill(39, 0, 49, 63, ',', 2); fill(0, 29, 87, 35, ',', 1); fill(41, 0, 47, 63, ',', 1); fill(39, 27, 40, 28, ',', 2);
+  fill(3, 21, 27, 26, ',', 2); fill(66, 3, 69, 26, ',', 4); fill(66, 38, 68, 60, ',', 2); fill(50, 38, 66, 38, ',', 2); fill(58, 39, 59, 60, ',', 2); fill(50, 49, 66, 50, ',', 2); fill(69, 38, 84, 39, ',', 3); // 공원 길
+  // 경찰서
+  house(6, 5, 27, 20); fill(7, 11, 26, 11, '#'); fill(7, 14, 26, 14, '#'); fill(13, 6, 13, 10, '#'); fill(20, 6, 20, 10, '#'); fill(18, 15, 18, 19, '#');
+  put([[10, 11], [17, 11], [23, 11], [12, 14], [22, 14], [27, 12], [12, 20]], 'D'); put([[8, 6], [12, 8], [14, 6], [15, 6], [19, 9], [21, 6], [22, 6], [26, 9], [9, 16], [10, 16], [16, 18], [20, 17], [21, 17], [25, 16], [25, 19], [18, 12]], 'c'); t[12][18] = '.';
+  // 약국
+  house(52, 8, 65, 22); fill(53, 14, 64, 14, '#'); fill(59, 9, 59, 13, '#'); put([[55, 14], [62, 14], [52, 11]], 'D'); t[22][58] = 'O'; put([[54, 17], [55, 17], [54, 19], [55, 19], [61, 17], [62, 17], [61, 19], [62, 19], [53, 9], [57, 9], [64, 10], [64, 12]], 'c');
+  // 전파상
+  house(70, 6, 84, 22); fill(71, 13, 83, 13, '#'); fill(77, 7, 77, 12, '#'); put([[74, 13], [80, 13], [70, 17]], 'D'); t[22][77] = 'O'; put([[72, 16], [73, 16], [72, 19], [73, 19], [80, 16], [81, 16], [82, 20], [71, 7], [75, 7], [83, 7], [83, 10], [79, 7]], 'c');
+  // 정비소
+  house(5, 42, 18, 56); fill(6, 46, 17, 46, '#'); fill(12, 43, 12, 45, '#'); put([[9, 46], [15, 46], [8, 42]], 'D'); t[48][18] = 'O'; t[53][18] = 'O'; put([[6, 48], [6, 49], [6, 55], [7, 55], [12, 55], [13, 55], [10, 51], [11, 51], [6, 45], [17, 43]], 'c');
+  fill(27, 49, 34, 56, 'B', 0);
+  // 주택 두 채
+  house(69, 40, 84, 49); fill(76, 41, 76, 48, '#'); fill(77, 45, 83, 45, '#'); put([[69, 44], [76, 43], [76, 47]], 'D'); put([[71, 41], [72, 41], [75, 45], [74, 41], [82, 41], [79, 48], [80, 48]], 'c');
+  house(69, 52, 84, 60); fill(76, 53, 76, 59, '#'); put([[69, 56], [76, 56]], 'D'); put([[71, 53], [72, 53], [71, 59], [74, 59], [82, 53], [83, 53], [79, 59]], 'c');
+  const stamp = (x, z, a, w, l, id) => { for (let k = Math.floor(z - l); k <= z + l; k++) for (let i = Math.floor(x - l); i <= x + l; i++) if (t[k] && t[k][i] === ',' && inRect(i + 0.5, k + 0.5, x, z, a, w, l, 0.05)) { t[k][i] = 'v'; if (id != null) car[i + k * W] = id; } };
+  CARS.forEach(([k, x, z, a], i) => stamp(x, z, a, ...DIM[k], i)); for (const [x, z, a] of BAR) stamp(x, z, a, ...DIM.barrier); for (const [x, z, a] of HEDGE) stamp(x, z, a, 2, 0.7); for (const [x, z] of BOOM) t[Math.floor(z)][Math.floor(x)] = 'v';
+  t[32][7] = 'P';
+  return { g, car, big: Uint8Array.from(t.flat().map((c) => (c === 'B' ? 1 : 0))), rows: t.map((r) => r.join('').replace(/B/g, '#')) };
+}
+export const TOWN = { W, H, ...layout(), van: { x: 33.4, z: 13 }, BOOM };
+// 방 이름·바닥·가구 종류 (칸 좌표로 찾는다)
+const ROOMS = [[8, 8, '경찰서', 'tile-floor', 2], [15, 8, '경찰서', 'wood-floor', 2], [22, 8, '경찰서', 'tile-floor', 0], [10, 12, '경찰서', 'tile-floor', 0], [9, 18, '경찰서', 'tile-floor', 1], [23, 18, '경찰서', 'wood-floor', 2], [56, 20, '약국', 'tile-floor', 2], [54, 12, '약국', 'tile-floor', 0], [62, 12, '약국', 'tile-floor', 0], [76, 20, '전파상', 'wood-floor', 1], [73, 10, '전파상', 'concrete-floor', 0], [80, 10, '전파상', 'concrete-floor', 0],
+  [12, 53, '정비소', 'concrete-floor', 0], [8, 44, '정비소', 'wood-floor', 2], [15, 44, '정비소', 'concrete-floor', 0], [72, 45, '주택', 'wood-floor', 1], [80, 42, '주택', 'carpet', 3], [80, 47, '주택', 'tile-floor', 3], [72, 56, '주택', 'wood-floor', 1], [80, 56, '주택', 'carpet', 3]];
+export function townRooms(G) {
+  G.town = TOWN; G.big = TOWN.big; const o = G.roomAt(7.5, 32.5); o.outdoor = o.corridor = o.revealed = o.cleared = true; o.name = '거리';
+  for (const [x, z, name, floor, theme] of ROOMS) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, floor, theme }); }
+}
+// 찾아야 할 물건이 놓일 수 있는 자리
+export const SITES = { fuel: [[15, 48, '정비소'], [8, 54, '정비소'], [15, 45, '정비소']], gen: [[80, 11, '전파상'], [73, 9, '전파상'], [82, 57, '주택']], radio: [[23, 8, '경찰서'], [16, 8, '경찰서'], [82, 43, '주택']], med: [[56, 11, '약국'], [62, 11, '약국']] };
+
+// ───────── 에셋 (좀비 작전을 처음 열 때만 받는다) ─────────
+export const Z = { m: {}, ready: null };
+const MODELS = ['car_sedan', 'car_suv', 'car_wagon', 'car_pickup', 'car_minivan', 'car_hatch', 'covered_car', 'van', 'concrete_road_barrier_02', 'street_lamp_02', 'trashbag', 'utility_box_01', 'old_tyre', 'metal_jerrycan_green', 'portable_generator', 'medical_box', 'vintage_radio_transceiver'];
+export function loadZ() {
+  if (Z.ready) return Z.ready; const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), B = 'assets/', jobs = [];
+  for (const n of MODELS) jobs.push(gl.loadAsync(`${B}models/z/${n}.glb`).then((g) => { Z.m[n] = norm(g.scene, n); }).catch((e) => console.warn('좀비 에셋', n, e)));
+  for (const [n, size] of Object.entries({ asphalt: 4, pavement: 2.6, grass: 3.2, brick: 2 })) { const t = A.tex[n] = { size }; for (const k of ['color', 'normal', 'roughness', 'ao']) jobs.push(tl.loadAsync(`${B}textures/${n}/${n}-${k}.jpg`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch(() => {})); }
+  jobs.push(loadSounds([...Array.from({ length: 11 }, (_, i) => `groan-${i + 1}`), 'wind-loop', 'fire-loop', 'siren-far', 'crow', 'car-start', 'car-alarm'].map((n) => ({ name: 'z:' + n, url: `${B}audio/z/${n}.ogg` }))));
+  return (Z.ready = Promise.all(jobs));
+}
+// 모델 정렬: 긴 축을 Z로 돌리고 바닥 중심을 원점으로 옮긴다
+function norm(s, n) {
+  s.updateMatrixWorld(true); const v = new THREE.Vector3(), P = []; s.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const p = o.geometry.attributes.position, st = Math.max(1, (p.count / 900) | 0); for (let i = 0; i < p.count; i += st) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); P.push([v.x, v.z]); } for (const m of [].concat(o.material)) { m.envMapIntensity = 0.7; if (m.transparent) o.castShadow = false; } });
+  let a = 0; if (/^(car_|van|covered)/.test(n)) { let best = 1e9; for (let i = 0; i < 180; i++) { const r = i * PI / 180, c = Math.cos(r), q = Math.sin(r); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { const X = x * c + z * q, Y = -x * q + z * c; x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Y); z1 = Math.max(z1, Y); } const ar = (x1 - x0) * (z1 - z0) + (x1 - x0 > z1 - z0 ? 50 : 0); if (ar < best) { best = ar; a = r; } } }
+  const w = new THREE.Group(); s.rotation.y += 0; const h = new THREE.Group(); h.rotation.y = a; h.add(s); w.add(h); w.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(w, true), c = b.getCenter(new THREE.Vector3()); h.position.set(-c.x, -b.min.y, -c.z); w.userData.size = b.getSize(new THREE.Vector3()); return w;
+}
+const tint = {};
+export function prop(n, color) { // 복제 + 차체 색
+  const s = Z.m[n]; if (!s) return new THREE.Group(); const m = s.clone(true);
+  if (color != null) m.traverse((o) => { if (!o.isMesh || !/^body/i.test(o.material.name || o.name)) return; const k = o.material.uuid + color; o.material = tint[k] || (tint[k] = Object.assign(o.material.clone(), { color: new THREE.Color(color), roughness: 0.42, metalness: 0.25 })); });
+  return m;
+}
+
+// ───────── 야외 모델링 ─────────
+const wuv = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aN; varying float vN; varying vec3 vWp, vWn; varying vec2 vF;').replace('#include <uv_vertex>', `#include <uv_vertex>
+  { vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.); vWp = wp.xyz; vWn = normal; vN = aN; vF = position.xz + .5; vec2 q = abs(normal.x) > .5 ? vec2(wp.z, wp.y) : abs(normal.y) > .5 ? wp.xz : vec2(wp.x, wp.y); q /= 2.;
+    #ifdef USE_MAP
+    vMapUv = q;
+    #endif
+    #ifdef USE_NORMALMAP
+    vNormalMapUv = q;
+    #endif
+    #ifdef USE_ROUGHNESSMAP
+    vRoughnessMapUv = q;
+    #endif
+    #ifdef USE_AOMAP
+    vAoMapUv = q;
+    #endif
+  }`); };
+function facade(m) { // 벽돌 외벽 + 창문·셔터 + 옥상 띠
+  m.onBeforeCompile = (sh) => { injectGI(sh); wuv(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vN; varying vec3 vWp, vWn; varying vec2 vF; float gR = -1.;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
+      { float u = abs(vWn.x) > .5 ? vWp.z : vWp.x, y = vWp.y, b = floor(u / 9. + (abs(vWn.x) > .5 ? 3. : 0.)); vec3 k = diffuseColor.rgb; float t = h21(vec2(b, 7.)); k = mix(k, vec3(dot(k, vec3(.33))) * vec3(1.15, 1.05, .92) * 1.5, step(.45, t) * .8); k *= .75 + .5 * fb(vec2(u, y) * .7);
+        float c = floor(u / 1.8), x = (fract(u / 1.8) - .5) * 1.8, r = h21(vec2(c, 3.)); vec2 d = vec2(abs(x) - .55, abs(y - 1.62) - .72); float e = max(d.x, d.y);
+        if (r > .18) { if (e < 0.) { float fr = max(max(d.x + .06, d.y + .06), max(.022 - abs(x), .022 - abs(y - 1.9))); vec3 gl = mix(vec3(.018, .022, .03), vec3(.42, .22, .12), smoothstep(.9, 2.4, y + x * .35 + n21(vec2(c, y)) * .3) * .45); if (r > .8) { gl = vec3(.1, .098, .09) * (.6 + .5 * step(.35, fract(y * 9.))); gR = .7; } else gR = .12; k = fr > 0. ? vec3(.07, .066, .06) : gl; if (fr > 0.) gR = .6; } else if (y < .9 && y > .82 && d.x < .08) k = vec3(.24, .22, .2); }
+        float dr = smoothstep(.55, .85, n21(vec2(u * 5., 1.))) * smoothstep(3.2, 1.6, y) ; k *= 1. - .28 * dr; k = mix(k, k * vec3(.45, .42, .38), smoothstep(.7, 0., y + fb(vec2(u, y) * 2.) * .4 - .2)); if (y > 3.1) k = vec3(.2, .185, .165) * (.8 + .4 * n21(vec2(u * 8., y))); diffuseColor.rgb = k; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gR >= 0.) roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'if (gR < 0.) {\n#include <normal_fragment_maps>\n}'); }; m.customProgramCacheKey = () => 'facade'; return m;
+}
+function roof(m) { // 옥상: 자갈 방수층 + 난간 테두리
+  m.onBeforeCompile = (sh) => { injectGI(sh); wuv(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vN; varying vec3 vWp, vWn; varying vec2 vF;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 p = vWp.xz; float n = floor(vN + .5), a = fb(p * .5), g = n21(p * 34.), b0 = mod(n, 2.), b1 = mod(floor(n / 2.), 2.), b2 = mod(floor(n / 4.), 2.), b3 = mod(floor(n / 8.), 2.); float d = min(min(mix(9., vF.x, b0), mix(9., 1. - vF.x, b1)), min(mix(9., vF.y, b2), mix(9., 1. - vF.y, b3)));
+        vec3 k = mix(vec3(.075, .071, .067), vec3(.135, .125, .113), a) * (.65 + .7 * g); k *= 1. - .35 * smoothstep(.62, .74, fb(p * .9 + 9.)); vec2 s = abs(fract(p / 3.) - .5) * 3.; k *= 1. - .3 * smoothstep(.03, .01, 1.5 - max(s.x, s.y)); k = mix(k, k * .35, smoothstep(.36, .2, d)); k = mix(vec3(.3, .275, .24) * (.8 + .4 * a), k, smoothstep(.2, .215, d)); k *= mix(.55, 1., smoothstep(.0, .02, d)); diffuseColor.rgb = k; }`); }; m.customProgramCacheKey = () => 'roofTop'; return m;
+}
+function paint(m) { // 닳은 도로 도색
+  m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPp;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= smoothstep(.62, .4, fb(vPp * 2.6) * .75 + n21(vPp * 26.) * .3) * .82; diffuseColor.rgb *= .75 + .35 * n21(vPp * 9.);'); }; m.customProgramCacheKey = () => 'roadPaint'; return m;
+}
+export function roofMat() { const m = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, envMapIntensity: 0.2 }); m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp = position.xz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPp;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n { vec2 p = vPp; float a = fb(p * .5), g = n21(p * 30.); vec3 k = mix(vec3(.075, .072, .07), vec3(.125, .117, .108), a) * (.7 + .6 * g); vec2 s = abs(fract(p / 3.) - .5) * 3.; k *= 1. - .3 * smoothstep(.035, .01, 1.5 - max(s.x, s.y)); k *= 1. - .3 * smoothstep(.6, .72, fb(p * .8 + 4.)); diffuseColor.rgb = k; }'); }; m.customProgramCacheKey = () => 'roomRoof'; return m; }
+
+export function buildTown(scene, G) {
+  const T = TOWN, o = new THREE.Object3D(), out = { lamps: [], cars: [], barrels: [], fires: [], van: null }, add = (m) => { m.matrixAutoUpdate = false; m.updateMatrix(); m.traverse((q) => { q.matrixAutoUpdate = false; q.updateMatrix(); }); scene.add(m); return m; }, at = (m, x, z, a = 0, y = 0) => { m.position.set(x, y, z); m.rotation.y = a; return add(m); };
+  const isB = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? !((z >= 27 && z <= 37) || (x >= 39 && x <= 49)) : !!T.big[x + z * W]);
+  // 주변 건물: 칸마다 상자 하나, 맵 밖은 큰 상자
+  { const L = []; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (T.big[x + z * W]) L.push([x + 0.5, z + 0.5, 1, 1, (isB(x - 1, z) ? 0 : 1) + (isB(x + 1, z) ? 0 : 2) + (isB(x, z - 1) ? 0 : 4) + (isB(x, z + 1) ? 0 : 8)]); const R = 34; for (const [x0, x1] of [[-R, 0], [0, 39], [50, W], [W, W + R]]) for (const [z0, z1] of [[-R, 0], [0, 27], [38, H], [H, H + R]]) if (x0 < 0 || x1 > W || z0 < 0 || z1 > H) L.push([(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0]);
+    const g = new THREE.BoxGeometry(1, 3.3, 1), side = facade(texMat('brick', 0xb8aaa0)), top = roof(texMat('concrete-floor')), aN = new Float32Array(L.length), m = new THREE.InstancedMesh(g, [side, side, top, side, side, side], L.length); top.map = null; L.forEach(([x, z, w, d, n], i) => { o.position.set(x, 1.65, z); o.rotation.set(0, 0, 0); o.scale.set(w, 1, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); aN[i] = n; }); g.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 1)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; add(m); }
+  // 맵 밖으로 이어지는 도로
+  for (const [n, x0, z0, x1, z1] of [['asphalt', -34, 29, 0, 36], ['asphalt', W, 29, W + 34, 36], ['asphalt', 41, -34, 48, 0], ['asphalt', 41, H, 48, H + 34], ['pavement', -34, 27, 0, 29], ['pavement', -34, 36, 0, 38], ['pavement', W, 27, W + 34, 29], ['pavement', W, 36, W + 34, 38], ['pavement', 39, -34, 41, 0], ['pavement', 48, -34, 50, 0], ['pavement', 39, H, 41, H + 34], ['pavement', 48, H, 50, H + 34]]) { const s = A.tex[n].size, g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, p.getX(i) / s, p.getZ(i) / s); const m = new THREE.Mesh(g, texMat(n, 0x9a9a9a)); m.receiveShadow = true; add(m); }
+  // 도로 도색
+  { const P = [], I = [], C = [], q = (x0, z0, x1, z1, c = [0.62, 0.6, 0.55]) => { const n = P.length / 3; P.push(x0, 0.006, z0, x1, 0.006, z0, x1, 0.006, z1, x0, 0.006, z1); for (let i = 0; i < 4; i++) C.push(...c); I.push(n, n + 2, n + 1, n, n + 3, n + 2); }, Y = [0.62, 0.42, 0.1];
+    for (const [a, b] of [[-34, 38], [51, W + 34]]) for (const d of [-0.16, 0.06]) q(a, 32.5 + d, b, 32.6 + d, Y); for (const [a, b] of [[-34, 26], [39, H + 34]]) for (const d of [-0.16, 0.06]) q(44.5 + d, a, 44.6 + d, b, Y);
+    for (let i = 0; i < 7; i++) { q(37.6, 29.2 + i, 39.8, 29.75 + i); q(49.2, 29.2 + i, 51.4, 29.75 + i); q(41.2 + i, 25.6, 41.75 + i, 27.8); q(41.2 + i, 37.2, 41.75 + i, 39.4); }
+    q(36.7, 32.8, 37, 35.8); q(52, 29.2, 52.3, 32.2); q(41.2, 24.6, 44.2, 24.9); q(44.8, 40.1, 47.8, 40.4);
+    for (let i = 0; i < 6; i++) { q(20.6 + i * 3.2, 39.2, 20.7 + i * 3.2, 44); q(20.6 + i * 3.2, 57, 20.7 + i * 3.2, 60.6); } for (let i = 0; i < 4; i++) q(29.2 + i * 3, 3.6, 29.3 + i * 3, 9);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const m = new THREE.Mesh(g, paint(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); m.receiveShadow = true; add(m); }
+  // 연석
+  { const L = [], gr = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? 0 : T.g[x + z * W]); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (gr(x, z) === 1) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (gr(x + a, z + b) > 1) L.push([x + 0.5 + a * 0.57, z + 0.5 + b * 0.57, a]);
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (gr(x, z) === 3) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (gr(x + a, z + b) === 2) L.push([x + 0.5 + a * 0.54, z + 0.5 + b * 0.54, a, 0.5]);
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.09, 0.15), texMat('concrete-wall', 0xb9b2a6), L.length); L.forEach(([x, z, a, k = 1], i) => { o.position.set(x, 0.025, z); o.rotation.set(0, a ? PI / 2 : 0, 0); o.scale.set(1.0, 1, k); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.receiveShadow = m.castShadow = true; m.frustumCulled = false; add(m); }
+  // 자동차·바리케이드
+  CARS.forEach(([k, x, z, a, c], i) => { const m = at(prop(k, c == null ? null : PAINT[c]), x, z, a + (i % 3 === 0 ? PI : 0)); const q = { k, x, z, a, mesh: m }; out.cars.push(q); if (k === 'van') out.van = q; });
+  for (const [x, z, a] of BAR) at(prop('concrete_road_barrier_02'), x, z, a);
+  for (const [x, z] of BOOM) { const m = fitProp(['Barrel_01', 'barrel-explosive'], 0.64, 0.64, 0.98); if (!m) continue; m.traverse((q) => { if (!q.isMesh) return; q.castShadow = q.receiveShadow = true; const k = q.material.uuid + 'boom'; q.material = tint[k] || (tint[k] = Object.assign(q.material.clone(), { color: new THREE.Color(1.5, 0.16, 0.07), roughness: 0.5, metalness: 0.1 })); }); at(m, x, z, rnd(0, 6)); out.barrels.push({ x, z, i: Math.floor(x) + Math.floor(z) * W, mesh: m, on: true }); }
+  // 가로등: 기둥은 코드로, 등기구는 모델
+  { const pole = new THREE.MeshStandardMaterial({ color: 0x24282a, roughness: 0.55, metalness: 0.6 }), glow = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+    for (const [x, z, a] of [[10.5, 28.4, 0], [24.5, 36.6, PI], [38.6, 28.4, 0], [50.6, 36.6, PI], [64.5, 28.4, 0], [78.5, 36.6, PI], [40.4, 12.5, PI / 2], [48.6, 52.5, -PI / 2]]) { const g = new THREE.Group(), P = (geo, X, Y, Q, r) => { const m = new THREE.Mesh(geo, pole); m.position.set(X, Y, Q); if (r) m.rotation.x = r; m.castShadow = true; g.add(m); }; P(new THREE.CylinderGeometry(0.045, 0.075, 4, 10), 0, 2, 0); P(new THREE.CylinderGeometry(0.13, 0.15, 0.35, 10), 0, 0.17, 0); P(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 8), 0, 3.95, 0.6, PI / 2); const h = prop('street_lamp_02'); h.scale.setScalar(0.55); h.position.set(0, 3.45, 1.15); g.add(h); const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), glow); e.position.set(0, 3.52, 1.15); g.add(e); at(g, x, z, a); out.lamps.push({ x: x + Math.sin(a) * 1.15, z: z + Math.cos(a) * 1.15, h: 3.4, r: 11, c: new THREE.Color(0xffc68a).multiplyScalar(0.7) }); } }
+  // 자잘한 소품 (길을 막지 않는다)
+  for (const [n, list] of Object.entries({ trashbag: [[51.4, 21.4], [51.2, 20.7], [69.2, 9.6], [66.6, 20.5], [66.4, 21.2], [28.6, 20.6], [19.3, 43.2], [19.5, 43.9], [68.4, 50.6], [48.7, 28.2], [4.6, 27.4]], utility_box_01: [[28.4, 6.5], [66.4, 14.4], [19.4, 55.6], [38.7, 26.5], [49.6, 38.4]], old_tyre: [[19.6, 46.4], [20.2, 46.9], [19.5, 57.3], [7.3, 47.6], [16.4, 55.3]] })) list.forEach(([x, z], i) => { const m = prop(n); m.scale.setScalar(n === 'trashbag' ? 1.25 : 1); at(m, x, z, i * 2.1); });
+  for (const [x, z, a] of [[55, 46, 0.2], [62.5, 53.5, 1.4]]) { const m = fitProp(['WoodenTable_01', 'table'], 1.7, 0.95, 0.85); if (m) { at(m, x, z, a); } }
+  hedges(add); return out;
+}
+// 생울타리·풀: 잎 조각을 모아 만든 한 덩이를 인스턴스로 반복
+function hedges(add) {
+  const leaf = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 7; i++) { x.save(); x.translate(32 + Math.cos(i * 0.9) * 15, 32 + Math.sin(i * 0.9) * 15); x.rotate(i * 0.9 + 0.6); x.fillStyle = ['#8a9a58', '#6f8347', '#a39a52'][i % 3]; x.beginPath(); x.ellipse(0, 0, 13, 6, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(30,40,15,.6)'; x.beginPath(); x.moveTo(-12, 0); x.lineTo(12, 0); x.stroke(); x.restore(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const mk = (n, w, h, d, s) => { const P = [], N = [], U = [], C = [], I = [], e = new THREE.Euler(), v = new THREE.Vector3(), c = new THREE.Color(); for (let i = 0; i < n; i++) { const f = Math.random(), x = rnd(-w / 2, w / 2), y = f < 0.45 ? h - rnd(0, 0.1) : rnd(0.03, h), z = f < 0.45 ? rnd(-d / 2, d / 2) : (Math.random() < 0.5 ? -1 : 1) * (d / 2 - rnd(0, 0.08)); e.set(rnd(-1.1, -0.4) * (f < 0.45 ? 1.3 : 1), rnd(0, 6.28), rnd(-0.5, 0.5)); c.setHSL(0.2 + rnd(-0.035, 0.03), 0.32, 0.24 + 0.26 * (y / h) + rnd(-0.05, 0.05)); const k = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(a * s, b * s, 0).applyEuler(e); P.push(x + v.x, Math.max(0, y + v.y), z + v.z); N.push(x / w * 0.6, 0.8, z / d * 0.6); U.push(a / 2 + 0.5, b / 2 + 0.5); C.push(c.r, c.g, c.b); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; };
+  const mat = new THREE.MeshStandardMaterial({ map: leaf, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.3 }), o = new THREE.Object3D();
+  { const m = new THREE.InstancedMesh(mk(460, 2.05, 0.85, 0.7, 0.085), mat, HEDGE.length), core = new THREE.InstancedMesh(new THREE.BoxGeometry(1.96, 0.76, 0.56).translate(0, 0.38, 0), new THREE.MeshStandardMaterial({ color: 0x161a0c, roughness: 1 }), HEDGE.length); HEDGE.forEach(([x, z, a], i) => { o.position.set(x, 0, z); o.rotation.set(0, a + (i % 2 ? PI : 0), 0); o.scale.set(1, rnd(0.92, 1.06), 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); core.setMatrixAt(i, o.matrix); }); m.castShadow = core.castShadow = m.receiveShadow = true; m.frustumCulled = core.frustumCulled = false; add(m); add(core); }
+  { const cs = []; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (TOWN.g[x + z * W] === 3 && TOWN.rows[z][x] === ',') cs.push([x, z]); const n = Math.min(520, cs.length), m = new THREE.InstancedMesh(mk(9, 0.4, 0.14, 0.4, 0.06), mat, n); for (let i = 0; i < n; i++) { const [x, z] = cs[(Math.random() * cs.length) | 0]; o.position.set(x + Math.random(), 0, z + Math.random()); o.rotation.set(0, rnd(0, 6), 0); o.scale.setScalar(rnd(0.7, 1.4)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.receiveShadow = true; m.frustumCulled = false; add(m); }
+}

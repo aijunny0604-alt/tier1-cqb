@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { injectGI } from './gi.js';
 const rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
-const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+export const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n21(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }
 float fb(vec2 p){ return n21(p) * .5 + n21(p * 2.03 + 7.1) * .28 + n21(p * 4.1 + 3.3) * .15 + n21(p * 8.3) * .07; }`;
 // 방 도장: [윗벽, 아랫벽, 방식 0 단색 · 1 투톤 도장 · 2 나무 징두리]
-export const PAL = [[0xa9a69c, 0x5c6762, 1], [0xb9b2a0, 0x4b3626, 2], [0x9fabae, 0x9fabae, 0], [0xa8b09a, 0x55614c, 1], [0xbdb7aa, 0xbdb7aa, 0], [0xad9779, 0x43301f, 2], [0x98a2ac, 0x47545f, 1]];
+export const PAL = [[0xa9a69c, 0x5c6762, 1], [0xb9b2a0, 0x4b3626, 2], [0x9fabae, 0x9fabae, 0], [0xa8b09a, 0x55614c, 1], [0xbdb7aa, 0xbdb7aa, 0], [0xad9779, 0x43301f, 2], [0x98a2ac, 0x47545f, 1], [0x9a5f48, 0x9a5f48, 3]]; // 마지막 = 건물 바깥 벽돌
 export function wallSide(m) { // 면마다 접한 방의 색을 쓴다(정점 셰이더가 aP에서 고른다)
   const c = (h) => { const k = new THREE.Color(h); return new THREE.Vector3(k.r, k.g, k.b); }, U = { uPa: { value: PAL.map((p) => c(p[0]).multiplyScalar(0.62)) }, uPb: { value: PAL.map((p) => c(p[1]).multiplyScalar(0.7)) }, uPs: { value: PAL.map((p) => p[2]) } };
   m.onBeforeCompile = (sh) => { injectGI(sh); Object.assign(sh.uniforms, U);
@@ -25,12 +25,13 @@ export function wallSide(m) { // 면마다 접한 방의 색을 쓴다(정점 �
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vP; varying vec3 vWp; varying vec2 vFw; uniform vec3 uPa[${PAL.length}], uPb[${PAL.length}]; uniform float uPs[${PAL.length}]; float wR = 1.;\n${NOISE}`).replace('#include <map_fragment>', `
       { int i = int(vP + .5); vec3 a = uPa[i], b = uPb[i]; float st = uPs[i], y = vWp.y, u = vFw.x, big = fb(vFw * vec2(.8, 1.1) + float(i) * 9.), fine = fb(vFw * 6.);
         vec3 k = a; float line = 0.; if (st > .5 && st < 1.5) { float e = .82 + (n21(vec2(u * 3., 2.)) - .5) * .006; k = mix(b, a, smoothstep(e - .004, e + .004, y)); line = smoothstep(.018, .012, abs(y - e - .02)); k = mix(k, b * .45, line); wR = y < e ? .55 : 1.; }
+        else if (st > 2.5) { vec2 q = vec2(u / .24, y / .082); q.x += mod(floor(q.y), 2.) * .5; vec2 f = abs(fract(q) - .5), id = floor(q); float mo = max(smoothstep(.44, .47, f.x), smoothstep(.40, .45, f.y)); k = a * (.55 + .75 * h21(id)); k = mix(k, k * vec3(.62, .58, .6), step(.82, h21(id + 7.))); k = mix(k, vec3(.27, .25, .225), mo); k *= .7 + .55 * n21(vFw * 1.3); }
         else if (st > 1.5) { float pw = .34, px = abs(fract(u / pw) - .5) * pw; if (y < .86) { float gr = fb(vec2(u * 26., y * 1.6 + floor(u / pw) * 5.)); k = b * (.7 + .7 * gr); k *= 1. - .75 * smoothstep(.165, .17, px); float py = min(y - .16, .76 - y); k *= 1. - .45 * smoothstep(.012, .0, abs(min(.15 - px, py)) ); if (y > .8) k = b * (1.15 + .3 * gr) * (y > .845 ? .5 : 1.); wR = .5; } }
         k *= .82 + .3 * big; k *= .95 + .1 * fine;
         float drip = smoothstep(.6, .85, n21(vec2(u * 7., 1.7))) * n21(vec2(u * 30., y * .9)); k *= 1. - .3 * drip * smoothstep(.2, 1.5, y); // 위에서 흘러내린 물자국
         k = mix(k, k * vec3(.52, .47, .4), smoothstep(.55, .0, y + (big - .5) * .5) * .75); // 바닥 쪽 때
         float scf = smoothstep(.8, .95, n21(vec2(u * 1.6, y * 34.))) * smoothstep(.62, .7, n21(vec2(u * .9 + 4., y * 2.))) * smoothstep(.4, .2, abs(y - .5)); k *= 1. - .3 * scf; // 긁힌 자국
-        float chip = smoothstep(.76, .772, fb(vFw * 3.1 + float(i) * 3.)); k = mix(k, vec3(.24, .225, .2) * (.7 + .5 * fine), chip * .85); if (chip > .5) wR = 1.; // 벗겨진 석고
+        float chip = step(st, 2.5) * smoothstep(.76, .772, fb(vFw * 3.1 + float(i) * 3.)); k = mix(k, vec3(.24, .225, .2) * (.7 + .5 * fine), chip * .85); if (chip > .5) wR = 1.; // 벗겨진 석고
         k *= mix(.72, 1., smoothstep(0., .22, 1.5 - y)); diffuseColor.rgb *= k; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= wR;');
   };
 }
@@ -95,7 +96,7 @@ export function dress(scene, G, WALLH) {
   G.rugs = [];
   const W = G.W, H = G.H, D4 = [[-1, 0], [1, 0], [0, -1], [0, 1]], open = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] !== 1, o = new THREE.Object3D(), faces = [], add = (m) => { m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); return m; };
   const door = (x, z, r = 1) => G.doors.find((d) => Math.abs(d.x - x) + Math.abs(d.z - z) <= r);
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (G.t[x + z * W] === 1) for (const [dx, dz] of D4) if (open(x + dx, z + dz) && !G.doors.some((d) => d.x === x + dx && d.z === z + dz)) faces.push({ x: x + 0.5 + dx * 0.5, z: z + 0.5 + dz * 0.5, dx, dz, cx: x + dx, cz: z + dz, rot: Math.atan2(dx, dz) });
+  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (G.t[x + z * W] === 1) for (const [dx, dz] of D4) if (open(x + dx, z + dz) && !(G.town && (G.big[x + z * W] || G.roomAt(x + dx + 0.5, z + dz + 0.5)?.outdoor)) && !G.doors.some((d) => d.x === x + dx && d.z === z + dz)) faces.push({ x: x + 0.5 + dx * 0.5, z: z + 0.5 + dz * 0.5, dx, dz, cx: x + dx, cz: z + dz, rot: Math.atan2(dx, dz) });
   // 걸레받이: 실제로 튀어나온 몰딩
   { const g = new THREE.BoxGeometry(1.03, 0.12, 0.022).translate(0, 0.06, 0.011), m = add(new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x2a231c, roughness: 0.55 }), faces.length)); faces.forEach((f, i) => { o.position.set(f.x, 0, f.z); o.rotation.set(0, f.rot, 0); o.scale.set(1, 1, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); }
   // 문틀 + 문턱
@@ -110,6 +111,6 @@ export function dress(scene, G, WALLH) {
   // 러그
   for (const r of G.rooms) { if (r.corridor || r.id % 4 === 0 || r.cells.length < 16) continue; const w = r.maxX - r.minX + 1, h = r.maxZ - r.minZ + 1, rw = Math.min(3.4, Math.max(w, h) * 0.55), rug = new THREE.Mesh(new THREE.PlaneGeometry(rw, rw * 0.7).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: rugTex(r.id % 3), roughness: 1, envMapIntensity: 0.1 })); rug.position.set(r.cx + rnd(-0.3, 0.3), 0.014, r.cz + rnd(-0.3, 0.3)); rug.rotation.y = (h > w ? PI / 2 : 0) + rnd(-0.08, 0.08); rug.updateMatrix(); G.rugs.push({ x: rug.position.x, z: rug.position.z, a: rug.rotation.y, w: rw / 2, h: rw * 0.35 }); rug.receiveShadow = true; rug.matrixAutoUpdate = false; scene.add(rug); }
   // 바닥 얼룩·잔해
-  { const cs = []; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (G.t[x + z * W] === 0) cs.push([x, z]); const n = Math.min(420, Math.round(cs.length * 0.5)), g = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m = add(new THREE.InstancedMesh(g, atlasMat(litAtlas(), 4, 4, { transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), n)), a = new Float32Array(n); m.renderOrder = 1;
+  { const cs = []; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (G.t[x + z * W] === 0) cs.push([x, z]); const n = Math.min(G.town ? 760 : 420, Math.round(cs.length * 0.5)), g = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m = add(new THREE.InstancedMesh(g, atlasMat(litAtlas(), 4, 4, { transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), n)), a = new Float32Array(n); m.renderOrder = 1;
     for (let i = 0; i < n; i++) { const [x, z] = cs[(Math.random() * cs.length) | 0], r = G.roomAt(x + 0.5, z + 0.5), cor = !r || r.corridor, p = Math.random(), k = p < 0.5 ? [3, 4, 5, 11, 4][(Math.random() * 5) | 0] : cor ? [7, 7, 1, 8, 10, 6][(Math.random() * 6) | 0] : [0, 1, 2, 7, 8, 9, 6, 10][(Math.random() * 8) | 0], big = k >= 3 && k <= 5 || k === 11, s = big ? rnd(0.9, 2) : k === 8 ? 1.1 : k === 9 ? 0.6 : rnd(0.5, 0.8); let px = x + rnd(0.2, 0.8), pz = z + rnd(0.2, 0.8); if (big) for (const [dx, dz] of D4) if (!open(x + dx, z + dz)) { px -= dx * (s / 2 - 0.4); pz -= dz * (s / 2 - 0.4); } o.position.set(px, 0.017 + (big ? 0 : 0.003) + i * 4e-6, pz); o.rotation.set(0, rnd(0, 6.28), 0); o.scale.set(s, 1, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); a[i] = k; } g.setAttribute('aI', new THREE.InstancedBufferAttribute(a, 1)); }
 }

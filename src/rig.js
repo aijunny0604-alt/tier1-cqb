@@ -6,7 +6,7 @@ import { gait, mkGait } from './gait.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), qt = () => new THREE.Quaternion(), PI = Math.PI;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const NAMES = {
+export const NAMES = {
   hips: ['mixamorigHips', 'hips', 'Hips'], spine: ['mixamorigSpine', 'spine', 'Spine'], spine1: ['mixamorigSpine1', 'Spine_1', 'Spine1'], chest: ['mixamorigSpine2', 'chest', 'Chest'], neck: ['mixamorigNeck', 'neck', 'Neck'], head: ['mixamorigHead', 'head', 'Head'],
   clL: ['mixamorigLeftShoulder', 'L_shoulder', 'Clavicle_L'], clR: ['mixamorigRightShoulder', 'R_shoulder', 'Clavicle_R'],
   uaL: ['mixamorigLeftArm', 'L_arm', 'Upper_Arm_L'], uaR: ['mixamorigRightArm', 'R_arm', 'Upper_Arm_R'], faL: ['mixamorigLeftForeArm', 'L_elbow', 'Lower_Arm_L'], faR: ['mixamorigRightForeArm', 'R_elbow', 'Lower_Arm_R'],
@@ -349,5 +349,5 @@ function poseRig(rig, dt, o) {
     for (const [k, sg, H, P] of [['L', 1, rig.HL, LM.armL], ['R', -1, rig.HR, LM.armR]]) { mp(B['ua' + k], root, _e); const sw = -sg * Math.cos(rig.ph * 2 * PI) * 0.28 * M; _wp.copy(_e).add(_k.set(sg * 0.07, -(P.l1 + P.l2) * 0.95, 0.07 + sw)); basis(_hf.set(0, -1, 0.15 + sw), _hn.set(-sg, 0, 0), _wq); if (o.hands === 'rub') { mp(B.chest, root, _chp); const r = Math.sin(rig.t * 6.5) * 0.025; _wp.set(_chp.x + sg * (0.035 + (sg > 0 ? r : -r)), _chp.y - 0.16, _chp.z + 0.3 + sg * 0.03); basis(_hf.set(-sg * 0.85, 0.3, 0.25), _hn.set(-sg * 0.1, sg > 0 ? -0.8 : 0.8, -0.4), _wq); } /* 풀려난 손목을 문지른다 */ _wq.multiply(H.inv).multiply(R.q['ha' + k]); armEase(rig, k, _wp, _wq, dt, 7); ik(rig, 'ua' + k, 'fa' + k, 'ha' + k, P, _wp, _pole.set(sg * 0.3, 0, -1), _wq); curl(H, 0.35); }
   }
 }
-const RH_ = { mp, mq, setMQ };
+export const RH_ = { mp, mq, setMQ };
 export function rigHit(rig, a) { rig.hit = 1; rig.hitA = a ?? Math.random() * 6.28; }

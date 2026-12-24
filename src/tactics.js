@@ -59,9 +59,9 @@ export function makeTactics(X) { // X: { S(), G(), live(), trail(d), gest(u,n), 
   // 이동 대형
   function travel(dt) {
     const S = X.S(), G = X.G(), p = S.player, ms = X.live(), r = G.roomAt(p.x, p.z), v = hyp(p.svx || 0, p.svz || 0), T = S.tv || (S.tv = { a: p.ang }); if (v > 0.8) T.a += wrap(Math.atan2(p.svx, p.svz) - T.a) * Math.min(1, dt * 5);
-    const wide = r && !r.corridor && Math.min(r.maxX - r.minX, r.maxZ - r.minZ) >= 4 && !p.sprint, dx = Math.sin(T.a), dz = Math.cos(T.a), W = [[-1.35, -1.0], [1.35, -1.0], [0.1, -2.3]];
+    const wide = r && (r.outdoor || (!r.corridor && Math.min(r.maxX - r.minX, r.maxZ - r.minZ) >= 4)) && !p.sprint, dx = Math.sin(T.a), dz = Math.cos(T.a), W = [[-1.35, -1.0], [1.35, -1.0], [0.1, -2.3], [-2.6, -2.1], [2.6, -2.1], [-1.35, -3.4], [1.45, -3.4]];
     ms.forEach((m, k) => { m.sec = null; m.tst = null; let g = null; const last = k === ms.length - 1 && ms.length > 1;
-      if (wide) { const [a, b] = W[k % 3], x = p.x + dz * a + dx * b, z = p.z - dx * a + dz * b; if (!G.circleBlocked(x, z, 0.32) && G.walkLine(p.x, p.z, x, z)) g = { x, z }; }
+      if (wide) { const [a, b] = W[k % 7], x = p.x + dz * a + dx * b, z = p.z - dx * a + dz * b; if (!G.circleBlocked(x, z, 0.32) && G.walkLine(p.x, p.z, x, z)) g = { x, z }; }
       if (!g) { const sp = p.sprint ? 1.15 : 1.3, tp = X.trail(sp * (k + 1)); if (tp) { g = { x: tp.x, z: tp.z }; if (!p.sprint) { const s = k % 2 ? -1 : 1; for (const w of [1.05, 0.8, 0.5]) { const x = tp.x + tp.dz * s * w, z = tp.z - tp.dx * s * w; if (!G.circleBlocked(x, z, 0.34) && G.walkLine(tp.x, tp.z, x, z)) { g = { x, z }; break; } } } } else { const x = p.x - Math.sin(p.ang) * 1.3 * (k + 1), z = p.z - Math.cos(p.ang) * 1.3 * (k + 1); g = G.free(Math.floor(x), Math.floor(z)) ? { x, z } : { x: p.x, z: p.z }; } }
       if (!m.goal || hyp(g.x - m.goal.x, g.z - m.goal.z) > 0.22) m.goal = g; m.fast = false; m.sector = true;
       const base = T.a; m.faceAng = p.sprint ? base : last ? base + (Math.sin(S.time * 0.95 + k) > 0.1 ? PI - 0.25 : 0.5) : base + (k % 2 ? -0.6 : 0.6); m.look = !p.sprint; });

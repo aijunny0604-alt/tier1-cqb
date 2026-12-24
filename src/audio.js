@@ -84,7 +84,10 @@ const GEAR = ['gear-1', 'gear-2', 'gear-3', 'gear-4', 'gear-5', 'gear-6', 'gear-
 function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.currentTime); deaf.frequency.setValueAtTime(f, c.currentTime); deaf.frequency.exponentialRampToValueAtTime(20000, c.currentTime + t); }
 function later(list, ts, vol) { ts.forEach((t, i) => setTimeout(() => { try { play(list, vol * (1 - i / ts.length * 0.6), 1, { rev: 0.5, pan: Math.random() * 1.4 - 0.7 }); } catch (e) { /* */ } }, t + Math.random() * 90)); }
 function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + 0.16); }
+const loops = {};
 export const sfx = {
+  any: safe((n, vol = 0.3, rate = 1, o = {}) => play(n, vol, rate, o)),
+  loop: safe((n, vol = 0) => { if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
@@ -161,7 +164,7 @@ export const sfx = {
 };
 
 // ── 무전 음성: 겹치지 않게 큐로 재생, 호출 부호별로 음색을 조금씩 달리함
-const RATE = { '알파-1': 1.0, '알파-2': 1.03, '알파-3': 0.97, '알파-4': 1.045, '알파': 1.0, '본부': 1.0 }; // 음높이가 인위적으로 들리지 않게 차이는 작게
+const RATE = { '알파-1': 1.0, '알파-2': 1.03, '알파-3': 0.97, '알파-4': 1.045, '알파-5': 0.985, '알파-6': 0.955, '알파-7': 1.055, '알파-8': 1.015, '알파': 1.0, '본부': 1.0 }; // 음높이가 인위적으로 들리지 않게 차이는 작게
 const vq = []; let vBusy = false, vCur = null; const said = {};
 const ESS = new Set(['leader-down', 'man-down', 'leader-up', 'revived', 'surrender', 'hvt-id', 'locked', 'no-charge', 'no-bang', 'bomb-found', 'defused', 'pistol-switch', 'hands-up', 'go-go', 'fire-hole', 'room-clear', 'mirror']); // '핵심만'에서 들리는 분대 대사
 function vNext() {

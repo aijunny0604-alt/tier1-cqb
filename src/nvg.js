@@ -15,7 +15,7 @@ export function nvStep(dt, want, night) { // 증폭관이 켜질 때: 암전 →
 }
 // IR 레이저: 총구에서 벽·사람까지. 심 + 옅은 번짐 + 끝점
 export function makeLasers(scene) {
-  const n = 4, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 } },
+  const n = 8, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 } },
     vertexShader: 'attribute float aL; varying vec2 vU; varying float vL; varying vec3 vW; void main(){ vU = uv; vL = aL; vec4 w = instanceMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * modelViewMatrix * w; }',
     fragmentShader: `varying vec2 vU; varying float vL; varying vec3 vW; uniform float uT; float h(vec3 p){ return fract(sin(dot(floor(p), vec3(12.99, 78.2, 37.7))) * 43758.5); }
       void main(){ float x = abs(vU.x - .5) * 2.; float a; if (vL < 0.) { float r = length(vU - .5) * 2.; a = exp(-r * r * 26.) * 5. + exp(-r * r * 5.) * .22; a *= 1. - smoothstep(.8, 1., r); }

@@ -150,3 +150,10 @@ Fonts:
 - FSD50K: Fonseca, Favory, Pons, Font, Serra, "FSD50K: an Open Dataset of Human-Labeled Sound Events" (CC BY 4.0)
 
 == 옷감 텍스처 (2026-12-24) == Poly Haven (polyhaven.com), CC0 — stretch_poplin, hessian_380, knitted_fleece, poly_wool_herringbone, denmin_fabric_02 (법선·명암만 추려 재구성)
+
+== 도시 탈출 (좀비 모드, 2026-12-24) ==
+- 자동차 — "Generic passenger car pack" by Comrade1280 (CC BY 4.0) https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5 (수정: 압축·색 조정)
+- 장갑 밴 — "SWAT Police Van" by Zack_Hawley (CC BY 4.0) https://sketchfab.com/3d-models/swat-police-van-5b9076973cda47e98609640d745bb8ce (수정: 압축·재질 조정)
+- 소품·바닥·벽돌 — Poly Haven (polyhaven.com), CC0 — asphalt_02, concrete_pavement_02, withered_grass, red_brick_03, 제리캔·발전기·무전기·드럼통 등
+- 감염자 걸음 — 100STYLE Dataset (CC BY 4.0) 위와 같음, 변형 사용
+- 소리 — FSD50K 중 CC0 음원: 신음 196721 196720 196718 196723 193759 166124 329908 369298 / 바람 380941 / 불 376838 / 사이렌 159745 / 까마귀 391841 / 시동 241756 / 차량 경보 150981

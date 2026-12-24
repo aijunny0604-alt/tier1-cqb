@@ -1,6 +1,7 @@
 import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyView, PX, setPixelMode } from './game.js';
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
+import { loadZ } from './town.js';
 import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
 
 init(document.getElementById('c'));
@@ -10,7 +11,7 @@ function showMenu() {
   menu(save, MISSIONS, (i) => {
     const M0 = MISSIONS[i], M = save.hard && save.best[M0.id] ? { ...M0, id: M0.id + '_h', hard: true, diff: (M0.diff || 1) * 1.25, bombTime: M0.bombTime ? Math.round(M0.bombTime * 0.85) : undefined, name: M0.name + ' [하드]' } : M0;
     const bot = location.search.includes('bot');
-    (bot ? Promise.resolve() : loading(M)).then(() => startMission(M, save, (res) => {
+    Promise.all([bot ? 0 : loading(M), M.zombie ? loadZ() : 0]).then(() => startMission(M, save, (res) => {
       const rep = applyResult(save, M, res); saveGame(save);
       debrief(res, rep, save, showMenu);
     }, showMenu));

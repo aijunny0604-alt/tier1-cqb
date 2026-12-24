@@ -13,11 +13,12 @@ B.run = async (opts = {}) => {
 };
 function step() {
   const { S, G, keys: K, mouse } = c(); if (!S || S.state !== 'play') return;
-  const p = S.player, now = performance.now(); K.KeyW = K.KeyA = K.KeyS = K.KeyD = false; mouse.down = false;
+  const p = S.player, now = performance.now(), Zm = S.z; if (Zm && Zm.offer) key('Digit' + (1 + (Math.random() * 3 | 0))); K.KeyW = K.KeyA = K.KeyS = K.KeyD = false; mouse.down = false;
   const vis = S.reds.filter((e) => e.alive && e.state !== 'surrender' && G.los(p.x, p.z, e.x, e.z) && Math.hypot(e.x - p.x, e.z - p.z) < 20).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   const O = S.obj || { intel: [] }, bomb = O.bomb && !O.bomb.done ? O.bomb : null, unseen = (o) => !o.mesh.visible;
   if (bomb && bomb.defusing) return; // 해체 중에는 제자리
   const items = O.intel.filter((i) => !i.got).map((i) => ({ x: i.x, z: i.z, item: true, hid: unseen(i) })); if (bomb) items.push({ x: bomb.x, z: bomb.z, item: true, hid: unseen(bomb) });
+  if (Zm) { const g = Zm.goal(); items.push({ x: g.x, z: g.z, item: true, hid: false }); if (Zm.phase === 'hold' && Math.hypot(g.x - p.x, g.z - p.z) < 5 && !vis.length) return; }
   const units = S.units.filter((u) => u.team !== 'blue' && u.alive && !u.cuffed), byD = (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z);
   let goal = (bomb && bomb.armed && (!unseen(bomb) || bomb.hint) ? items[items.length - 1] : null) || units.concat(items.filter((i) => !i.hid)).sort(byD)[0] || items.sort(byD)[0]; if (!goal) return;
   // 목표 고정: 두 목표 사이를 왕복하지 않도록 살아 있는 유닛 목표는 20초간 유지
@@ -27,8 +28,8 @@ function step() {
   if (p.act) return; if (p.hp < 65 && vis.length && !(p.pillT > S.time)) key('KeyZ'); if (p.hp < 60 && !vis.length && !p.heal) key('KeyH');
   const down = S.medkits > 0 && S.mates.find((m) => m.down && Math.hypot(m.x - p.x, m.z - p.z) < 1.6); if (down && !vis.length) { key('KeyF'); return; }
   if (p.ammo <= 0 && p.slots[p.slot].mags <= 0 && p.reload <= 0) { if (p.slots[p.slot ^ 1].ammo + p.slots[p.slot ^ 1].mags > 0) key('KeyQ'); else key('KeyR'); }
-  if (vis.length) {
-    window.__aimT = vis[0];
+  if (vis.length && !(Zm && Math.hypot(vis[0].x - p.x, vis[0].z - p.z) > 9)) {
+    window.__aimT = vis[0]; if (Zm) { const e = vis[0], d = Math.hypot(e.x - p.x, e.z - p.z); if (d < 2.6) { if (e.x > p.x) K.KeyA = true; else K.KeyD = true; if (e.z > p.z) K.KeyW = true; else K.KeyS = true; } }
     if (B.opts.arrest && now - B.shoutT > 900) { B.shoutT = now; key('KeyV'); }
     if (!B.opts.arrest || now - (vis[0].__seen || (vis[0].__seen = now)) > 700) mouse.down = true; // 체포 모드: 권고 후 불응 시 사격
     return;
@@ -52,7 +53,7 @@ B.rep = () => {
   const base = { err: B.err, fpsAvg: f.length ? Math.round(f.reduce((a, b) => a + b, 0) / f.length) : 0, fpsMin: f.length ? Math.min(...f) : 0, stuck: B.stuck, log: B.log.slice(-5) };
   if (!S) return { ...base, none: 1, deb: document.querySelector('#debrief').innerText.replace(/\s+/g, ' ').slice(0, 260) };
   const pl = S.player, sl = pl.slots[pl.slot]; base.ammo = pl.ammo + '/' + sl.mags + ' alt ' + pl.slots[pl.slot ^ 1].ammo + '/' + pl.slots[pl.slot ^ 1].mags; base.aim = window.__aimT && (window.__aimT.hvt ? 'HVT ' : '') + (window.__aimT.state || window.__aimT.team || 'item') + '@' + (window.__aimT.x | 0) + ',' + (window.__aimT.z | 0);
-  return { ...base, state: S.state, time: S.time | 0, mode: S.squad.mode, hp: S.player.hp | 0, ar: S.player.armor | 0, p: [+S.player.x.toFixed(1), +S.player.z.toFixed(1)], mates: S.mates.map((m) => m.status + ':' + (m.hp | 0)).join(' '), st: S.stats, reds: S.reds.filter((e) => e.alive && !e.cuffed).map((e) => e.state + '@' + (e.x | 0) + ',' + (e.z | 0)).join(' '), civ: S.civs.filter((x) => x.alive && !x.cuffed).length };
+  return { ...base, state: S.state, time: S.time | 0, mode: S.squad.mode, hp: S.player.hp | 0, ar: S.player.armor | 0, p: [+S.player.x.toFixed(1), +S.player.z.toFixed(1)], mates: S.mates.map((m) => m.status + ':' + (m.hp | 0)).join(' '), st: S.stats, reds: S.reds.filter((e) => e.alive && !e.cuffed).map((e) => e.state + '@' + (e.x | 0) + ',' + (e.z | 0)).join(' '), civ: S.civs.filter((x) => x.alive && !x.cuffed).length, ...(S.z ? { reds: S.z.nAlive(), z: S.z.phase + ' items ' + S.z.items.filter((i) => i.got).length + ' kills ' + S.z.kills + ' hold ' + (S.z.hold | 0) + ' perks ' + JSON.stringify(S.z.perks) } : {}) };
 };
 B.wait = async (sec) => { for (let i = 0; i < sec * 2; i++) { await new Promise((r) => setTimeout(r, 500)); const S = c().S; if (!S || S.state !== 'play') break; } await new Promise((r) => setTimeout(r, 2300)); return B.rep(); };
 B.frail = () => { const p = c().S.player; p.hp = 1; p.armor = 0; };
@@ -62,7 +63,7 @@ B.series = async (mission, n = 3, opts = {}) => {
   for (let i = 0; i < n; i++) {
     await B.run({ mission, speed: 8, ...opts });
     for (let k = 0; k < 400; k++) { await new Promise((r) => setTimeout(r, 500)); const S = c().S; if (!S || S.state !== 'play' || S.time > (opts.maxT || 900)) break; }
-    const S = c().S, r = B.rep(); out.push({ win: /완료/.test(document.querySelector('#banner')?.innerText || '') || (S && S.state === 'end' && !S.failWhy && S.player && !S.player.down), t: r.time, why: (S && S.failWhy) || (r.state === 'play' ? 'TIMEOUT ' + r.aim + ' ammo ' + r.ammo + ' p ' + r.p + ' stuck ' + B.stuck + ' sq ' + S.squad.mode + ' hp ' + (S.player.hp | 0) + (S.player.down ? ' DOWN' : '') + (S.bleed ? ' BLEED' : '') + ' path ' + (window.__aimT ? (c().G.path(S.player.x, S.player.z, window.__aimT.x, window.__aimT.z, true) || []).length : -1) + ' log ' + B.log.slice(-4).join(',') + ' doors ' + c().G.doors.filter((d) => d.locked && !d.gone).length + ' ch ' + S.charges : ''), k: r.st && r.st.kills, a: r.st && r.st.arrests, dn: r.st && r.st.downs, civ: r.st && r.st.civKilled, by: r.st && r.st.by, left: (r.reds || '').split(' ').filter(Boolean).length, rev: !!(S && S.revived), err: r.err.length });
+    const S = c().S, r = B.rep(); out.push({ win: /완료/.test(document.querySelector('#banner')?.innerText || '') || (S && S.state === 'end' && !S.failWhy && S.player && !S.player.down), t: r.time, why: (S && S.failWhy) || (r.state === 'play' ? 'TIMEOUT ' + r.aim + ' ammo ' + r.ammo + ' p ' + r.p + ' stuck ' + B.stuck + ' sq ' + S.squad.mode + ' hp ' + (S.player.hp | 0) + (S.player.down ? ' DOWN' : '') + (S.bleed ? ' BLEED' : '') + ' path ' + (window.__aimT ? (c().G.path(S.player.x, S.player.z, window.__aimT.x, window.__aimT.z, true) || []).length : -1) + ' log ' + B.log.slice(-4).join(',') + ' doors ' + c().G.doors.filter((d) => d.locked && !d.gone).length + ' ch ' + S.charges : ''), k: r.st && r.st.kills, a: r.st && r.st.arrests, dn: r.st && r.st.downs, civ: r.st && r.st.civKilled, by: r.st && r.st.by, left: String(r.reds || '').split(' ').filter(Boolean).length, rev: !!(S && S.revived), err: r.err.length });
     clearInterval(B.sim); if (S && S.state === 'play') { c().manual = false; key('Escape'); }
     for (let k = 0; k < 20 && !document.querySelector('#back'); k++) await new Promise((r) => setTimeout(r, 300));
     const b = document.querySelector('#back'); if (b) b.click(); else { const ab = document.querySelector('[data-p="abort"],[data-p="menu"],[data-p="quit"]'); if (ab) ab.click(); }

@@ -9,7 +9,8 @@ export class Grid {
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
       const ch = rows[z][x] || '#', i = x + z * W;
       if (ch === '#' || ch === ' ') this.t[i] = 1;
-      else if (ch === 'c') this.t[i] = 2;
+      else if (ch === 'c' || ch === 'v') this.t[i] = 2;
+      else if (ch === 'O') { this.door[i] = this.doors.length; this.doors.push({ id: this.doors.length, x, z, open: true, locked: false, gone: true, free: true, swing: 1 }); } // 문짝 없는 출입구
       else if (ch === 'D' || ch === 'L') { this.door[i] = this.doors.length; this.doors.push({ id: this.doors.length, x, z, open: false, locked: ch === 'L', gone: false, swing: 0 }); }
       else if (ch === 'P') this.spawn.P = { x, z };
       else if (ch === 'E' || ch === 'A') this.spawn.E.push({ x, z, heavy: ch === 'A' });
@@ -86,13 +87,13 @@ export class Grid {
     };
     const isDoor = (x, z) => this.door[x + z * W] >= 0;
     if (!pass(tx, tz)) return null;
-    const N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N), s0 = sx + sz * W, open = [s0];
+    const N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N), s0 = sx + sz * W, open = [s0], F = [0]; // 이진 힙
+    const push = (i, f) => { let k = open.length; open.push(i); F.push(f); while (k > 0) { const p = (k - 1) >> 1; if (F[p] <= f) break; open[k] = open[p]; F[k] = F[p]; k = p; } open[k] = i; F[k] = f; };
+    const pop = () => { const r = open[0], i = open.pop(), f = F.pop(), n = open.length; if (n) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; open[k] = open[c]; F[k] = F[c]; k = c; } open[k] = i; F[k] = f; } return r; };
     g[s0] = 0;
     const h = (x, z) => { const dx = Math.abs(x - tx), dz = Math.abs(z - tz); return Math.max(dx, dz) + 0.41 * Math.min(dx, dz); };
     while (open.length) {
-      let bi = 0, bf = 1e9;
-      for (let k = 0; k < open.length; k++) { const i = open[k], f = g[i] + h(i % W, (i / W) | 0); if (f < bf) { bf = f; bi = k; } }
-      const cur = open.splice(bi, 1)[0]; if (closed[cur]) continue; closed[cur] = 1;
+      const cur = pop(); if (closed[cur]) continue; closed[cur] = 1;
       const cx = cur % W, cz = (cur / W) | 0;
       if (cx === tx && cz === tz) { const out = []; let i = cur; while (i !== s0 && i >= 0) { out.push({ x: (i % W) + 0.5, z: ((i / W) | 0) + 0.5 }); i = from[i]; } return out.reverse(); }
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -101,7 +102,7 @@ export class Grid {
         if (dx && dz && (!pass(cx + dx, cz) || !pass(cx, cz + dz) || isDoor(nx, nz) || isDoor(cx, cz) || isDoor(cx + dx, cz) || isDoor(cx, cz + dz))) continue;
         const ni = nx + nz * W; if (closed[ni]) continue;
         const c = g[cur] + (dx && dz ? 1.41 : 1) + (isDoor(nx, nz) ? 2 : 0);
-        if (c < g[ni]) { g[ni] = c; from[ni] = cur; open.push(ni); }
+        if (c < g[ni]) { g[ni] = c; from[ni] = cur; push(ni, c + h(nx, nz)); }
       }
     }
     return null;

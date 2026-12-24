@@ -21,7 +21,7 @@ function build(g, min) {
 const v = new THREE.Vector3();
 export function lodify(root, min = 900) {
   root.traverse((o) => {
-    if (!o.isMesh || hooked.has(o) || Array.isArray(o.material)) return; const L = build(o.geometry, min); if (!L) return; hooked.add(o); const g = o.geometry, full = () => g.setDrawRange(L.full[0], L.full[1]);
+    if (!o.isMesh || o.userData.noLod || hooked.has(o) || Array.isArray(o.material)) return; const L = build(o.geometry, min); if (!L) return; hooked.add(o); const g = o.geometry, full = () => g.setDrawRange(L.full[0], L.full[1]);
     const pb = o.onBeforeRender; let cen = null; if (!o.isSkinnedMesh) { if (!g.boundingSphere) g.computeBoundingSphere(); cen = g.boundingSphere.center; }
     o.onBeforeRender = function (r, s, cam, ge, m, gr) { if (pb) pb.call(o, r, s, cam, ge, m, gr); if (cen) v.copy(cen).applyMatrix4(o.matrixWorld); else v.setFromMatrixPosition((o.skeleton.bones[0] || o).matrixWorld); const R = LOD.on && (o.isInstancedMesh || v.distanceTo(cam.position) > LOD.near) ? L.far : L.full; g.setDrawRange(R[0], R[1]); };
     o.onAfterRender = full; o.onBeforeShadow = () => { const R = LOD.on ? L.sh : L.full; g.setDrawRange(R[0], R[1]); }; o.onAfterShadow = full;

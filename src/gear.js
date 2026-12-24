@@ -24,15 +24,15 @@ const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().c
 
 const bodyCache = {}, cache = {}, texCache = {};
 import { weld } from './lod.js';
-const PK = ['unit', 'med', 'b1', 'b2', 'b3', 'b4']; let PMAT = null; // 천 패치: 한 장의 아틀라스(3x2칸)
+const PK = ['unit', 'med', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8']; let PMAT = null; // 천 패치: 한 장의 아틀라스(3x2칸)
 function patchMat() {
-  if (PMAT) return PMAT; const c = document.createElement('canvas'); c.width = 768; c.height = 512; const x = c.getContext('2d');
+  if (PMAT) return PMAT; const c = document.createElement('canvas'); c.width = 768; c.height = 1024; const x = c.getContext('2d');
   PK.forEach((kind, i) => { const W = 256, H = 256; x.save(); x.translate((i % 3) * 256, (i / 3 | 0) * 256); x.beginPath(); x.rect(0, 0, W, H); x.clip();
     const seam = (col, k) => { x.strokeStyle = col; x.lineWidth = 7; x.setLineDash([6, 3]); x.save(); x.scale(1, k); x.strokeRect(9, 9 / k, W - 18, H / k - 18 / k); x.restore(); x.setLineDash([]); };
     if (kind === 'unit') { x.fillStyle = '#2b2e25'; x.fillRect(0, 0, W, H); seam('#6d6a50', 1); x.fillStyle = '#b3a57c'; for (const y of [58, 98]) { x.beginPath(); x.moveTo(48, y + 48); x.lineTo(128, y); x.lineTo(208, y + 48); x.lineTo(208, y + 72); x.lineTo(128, y + 24); x.lineTo(48, y + 72); x.fill(); } x.fillRect(120, 32, 16, 26); x.font = '700 36px sans-serif'; x.textAlign = 'center'; x.fillText('ALPHA', 128, 224); }
     else { const T = kind === 'med' ? ['MED', '#d9d6c6', '#3d4a35'] : ['A-' + kind[1], '#b3a57c', '#2b2e25']; x.fillStyle = T[2]; x.fillRect(0, 0, W, H); seam('#77735a', 1); x.fillStyle = T[1]; x.scale(1, 2); x.font = '800 76px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(T[0], W / 2, H / 4 + 4); }
     x.restore(); });
-  x.globalAlpha = 0.14; for (let i = 0; i < 512; i += 3) { x.fillStyle = i % 2 ? '#000' : '#fff'; x.fillRect(0, i, 768, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  x.globalAlpha = 0.14; for (let i = 0; i < 1024; i += 3) { x.fillStyle = i % 2 ? '#000' : '#fff'; x.fillRect(0, i, 768, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return (PMAT = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }));
 }
 const BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'uaR', 'faL', 'faR', 'haL', 'haR', 'thL', 'thR', 'caL', 'caR', 'ftL', 'ftR', 'knL', 'knR', 'elL', 'elR'];
@@ -90,7 +90,7 @@ class Kit {
     const by = {}, tagB = (g, bone) => { const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), b = BN.indexOf(bone); for (let i = 0; i < n; i++) { si[i * 4] = b; sw[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return g; };
     for (const k in this.parts) { const [bone, kind] = k.split('|'); for (const g of this.parts[k]) (by[kind] = by[kind] || []).push(tagB(g, bone)); }
     const out = Object.keys(by).map((k) => ({ mat: mats()[k], geo: weld(mergeGeometries(by[k])), sh: k !== 'metal' }));
-    if (this.pat.length) out.push({ mat: patchMat(), sh: false, geo: mergeGeometries(this.pat.map(([bone, g, kind]) => { const u = g.attributes.uv, i = PK.indexOf(kind); for (let q = 0; q < u.count; q++) u.setXY(q, (i % 3 + 0.01 + u.getX(q) * 0.98) / 3, 1 - ((i / 3 | 0) + 0.01 + (1 - u.getY(q)) * 0.98) / 2); return tagB(g, bone); })) });
+    if (this.pat.length) out.push({ mat: patchMat(), sh: false, geo: mergeGeometries(this.pat.map(([bone, g, kind]) => { const u = g.attributes.uv, i = PK.indexOf(kind); for (let q = 0; q < u.count; q++) u.setXY(q, (i % 3 + 0.01 + u.getX(q) * 0.98) / 3, 1 - ((i / 3 | 0) + 0.01 + (1 - u.getY(q)) * 0.98) / 4); return tagB(g, bone); })) });
     return out; }
 }
 const F = V(0, 0, -1), BK = V(0, 0, 1);
@@ -100,7 +100,7 @@ function thug(K, v) { // 적: AK 탄창 체스트 리그 + 어깨끈 + (변형) 
   for (const s of [-1, 1]) { K.pouch('spine', K.at(V(s * 0.155, y0, 0.8), F, { mix: 0.7 }), 0.06, 0.1, 0.035, col, { flap: 0.4 }); }
   if (f.armor) { K.knee('L', 0x2c2d28, 0.95); K.knee('R', 0x2c2d28, 0.95); } if (f.pack) K.pouch('chest', K.at(V(0, P.chest.y + 0.02, -0.8), BK, { mix: 0.2 }), 0.25, 0.3, 0.1, 0x3d3a2e, { flap: 0.3, web: 2 }); if (f.lead || v === 1) K.radio('spine', K.at(V(0.7, P.hips.y + 0.08, P.hips.z), V(-1, 0, 0), { mix: 0.3 }), col, 0.16);
 }
-const PACK = { '팀 리더': 'lead', '포인트맨': 'point', '브리처': 'breach', '메딕': 'medic' };
+const PACK = { '팀 리더': 'lead', '포인트맨': 'point', '브리처': 'breach', '메딕': 'medic', '지정사수': 'point', '지원사수': 'breach' };
 function operator(K, idx, role) { // 천 패치: 어깨 부대 마크 + 등 식별표
   const P = K.rig.P0; K.arm = true;
   for (const [k, s] of [['L', 1], ['R', -1]]) { const a = P['ua' + k], e = P['fa' + k], ax = a.clone().sub(e).normalize(), out = V(s, 0, 0).addScaledVector(ax, -ax.x * s).normalize(), b = K.at(a.clone().lerp(e, 0.3).addScaledVector(out, 0.35), out.clone().negate(), { up: ax, mix: 0.7 }); K.add('ua' + k, b, 'cloth', rb(0.066, 0.074, 0.005, 0.002), 0x23261e, M(0, 0, 0.002)); K.patch('ua' + k, b, 0.058, 0.066, 'unit', 0.0055); }

@@ -1,4 +1,5 @@
 // 장비·임무·세이브 데이터
+import { TOWN } from './town.js';
 export const WEAPONS = {
   mk18: { name: 'MK18 CQBR', desc: '10.3인치 단축 소총 · 균형형', dmg: 38, rpm: 780, mag: 30, spread: 0.034, reload: 2.1, auto: true, range: 40, noise: 22 },
   hk416: { name: 'HK416 D10', desc: '가스피스톤 소총 · 정확도↑', dmg: 41, rpm: 700, mag: 30, spread: 0.026, reload: 2.3, auto: true, range: 45, noise: 22 },
@@ -20,7 +21,23 @@ export const ROLE_PERK = {
   '포인트맨': '반응 속도 +20%',
   '브리처': '브리칭 차지 +1',
   '메딕': '구급 키트 +1 · 전투 후 회복·소생 체력↑',
+  '지정사수': '사거리 +35% · 위력 +15% · 분산 -25%',
+  '지원사수': '장탄수 +60% · 예비 탄창 +3 · 재장전 15% 느림',
 };
+export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수']; // 팀 리더는 1번 대원 고정
+export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMods 가 돌려준 사본을 고친다)
+  if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;
+}
+// 작전별 투입 인원: [권장, 최대]
+export const SQ = { safehouse: [4, 5], outbreak: [6, 8] };
+const sqBase = (m) => m.id.replace(/_h$/, ''), byArea = (m) => { const a = m.rows.length * m.rows[0].length; return a < 750 ? [4, 5] : [4, 6]; };
+export const squadLimit = (m) => SQ[sqBase(m)] || byArea(m);
+export function squadOf(save, m) { // 투입 대원 번호 목록 (0번=팀 리더는 항상 포함)
+  const [rec, max] = squadLimit(m), s = (save.sq || {})[sqBase(m)], l = (Array.isArray(s) ? s : save.ops.map((_, i) => i).slice(0, rec)).filter((i) => save.ops[i]); return [...new Set([0, ...l])].sort((a, b) => a - b).slice(0, max);
+}
+export function squadToggle(save, m, i) { // 넣기·빼기. 정원이 찼으면 false
+  const l = squadOf(save, m); if (i === 0) return false; const k = l.indexOf(i); if (k >= 0) l.splice(k, 1); else if (l.length >= squadLimit(m)[1]) return false; else l.push(i); (save.sq = save.sq || {})[sqBase(m)] = l; return true;
+}
 
 export const MISSIONS = [
   {
@@ -167,6 +184,8 @@ export const MISSIONS = [
   },
 ];
 
+MISSIONS.push({ id: 'outbreak', zombie: true, open: true, rows: TOWN.rows, name: '작전 06 — 도시 탈출', brief: '감염이 번진 도심에 고립됐다. 연료통·발전기·무전기를 어떤 순서로든 모아 경찰서 옆 장갑 밴을 살려라. 시동을 거는 60초를 버티면 탈출한다. 총소리는 무리를 부른다 — 마음껏 쏴라.' });
+
 const KEY = 'tier1cqb.save.v1';
 export const defaultSave = () => ({
   ops: [
@@ -174,11 +193,16 @@ export const defaultSave = () => ({
     { call: '알파-2', name: '윤서준', role: '포인트맨', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'mp7', armor: 'light', kills: 0 },
     { call: '알파-3', name: '박태호', role: '브리처', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'm870', armor: 'heavy', kills: 0 },
     { call: '알파-4', name: '이진우', role: '메딕', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'hk416', armor: 'light', kills: 0 },
+    { call: '알파-5', name: '최민석', role: '지정사수', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'hk416', armor: 'light', kills: 0 },
+    { call: '알파-6', name: '한지훈', role: '지원사수', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'mk18', armor: 'heavy', kills: 0 },
+    { call: '알파-7', name: '서민재', role: '포인트맨', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'mp7', armor: 'light', kills: 0 },
+    { call: '알파-8', name: '문태윤', role: '브리처', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'm870', armor: 'heavy', kills: 0 },
   ],
   best: {},
 });
 export function loadSave() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.ops && s.ops.length === 4) return s; } catch (e) { /* 새로 시작 */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.ops && s.ops.length >= 4) { // 예비 대원이 없던 저장본: 현재 분대 평균 레벨로 합류
+    const L = Math.max(1, Math.round(s.ops.reduce((a, o) => a + o.lvl, 0) / s.ops.length)); for (const o of defaultSave().ops.slice(s.ops.length)) s.ops.push({ ...o, lvl: L, sp: L }); return s; } } catch (e) { /* 새로 시작 */ }
   return defaultSave();
 }
 export const saveGame = (s) => localStorage.setItem(KEY, JSON.stringify(s));
@@ -186,9 +210,9 @@ export const xpNeed = (lvl) => 150 + lvl * 100;
 
 // 임무 결과 → 경험치·레벨 반영
 export function applyResult(save, mission, res) {
-  const rep = res.ops.map((r, i) => {
-    const o = save.ops[i];
-    const gain = Math.round(Math.max(20, Math.round(res.score * (res.win ? 0.25 : 0.08)) + r.kills * 15 + r.arrests * 30) * (mission.hard ? 1.5 : 1));
+  const rep = res.ops.map((r) => {
+    const o = save.ops[r.idx];
+    const gain = Math.round(Math.max(20, Math.round(res.score * (res.win ? 0.25 : 0.08) * (res.z ? 0.4 : 1)) + r.kills * (res.z ? 1.5 : 15) + r.arrests * 30) * (mission.hard ? 1.5 : 1));
     o.xp += gain; o.kills += r.kills;
     let ups = 0;
     while (o.xp >= xpNeed(o.lvl)) { o.xp -= xpNeed(o.lvl); o.lvl++; o.sp++; ups++; }

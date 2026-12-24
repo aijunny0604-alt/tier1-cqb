@@ -1,0 +1,97 @@
+// 군중 렌더러: 모캡(100STYLE, CC BY 4.0)·물리 쓰러짐을 텍스처에 구워 두고 GPU에서 뼈대를 움직인다.
+// 한 몸 종류당 그리기 몇 번으로 백 명 넘게 그린다. 인스턴스마다 옷·머리색·때가 다르다
+import * as THREE from 'three';
+import Z from './zmo.json';
+import { NAMES, RH_ } from './rig.js';
+import { ragStart, ragStep } from './ragdoll.js';
+import { makeChar } from './assets.js';
+import { wear } from './outfit.js';
+import { fabric } from './fabric.js';
+import { injectGI } from './gi.js';
+import { lodify } from './lod.js';
+const { mq, mp, setMQ } = RH_, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), PI = Math.PI;
+const BN = ['hips', 'spine', 'spine1', 'chest', 'neck', 'head', 'clL', 'uaL', 'faL', 'haL', 'clR', 'uaR', 'faR', 'haR', 'thL', 'caL', 'ftL', 'thR', 'caR', 'ftR'], NB = BN.length;
+const SRC = { hips: 'Hips', spine1: 'Chest2', chest: 'Chest4', neck: 'Neck', head: 'Head', clL: 'LeftCollar', clR: 'RightCollar', uaL: 'LeftShoulder', uaR: 'RightShoulder', faL: 'LeftElbow', faR: 'RightElbow', haL: 'LeftWrist', haR: 'RightWrist', thL: 'LeftHip', thR: 'RightHip', caL: 'LeftKnee', caR: 'RightKnee', ftL: 'LeftAnkle', ftR: 'RightAnkle' };
+const TDIR = { uaL: [1, 0, 0], faL: [1, 0, 0], uaR: [-1, 0, 0], faR: [-1, 0, 0], thL: [0, -1, 0], caL: [0, -1, 0], thR: [0, -1, 0], caR: [0, -1, 0] }, KID = { uaL: 'faL', faL: 'haL', uaR: 'faR', faR: 'haR', thL: 'caL', caL: 'ftL', thR: 'caR', caR: 'ftR' };
+export const CLIP = {}; // 이름 → { r0 첫 줄, n 줄 수, fps, loop, v 원래 이동 속도 }
+const FPS = 20, FALL_N = 46, FALLS = [[0, 2.8], [PI, 2.8], [PI / 2, 2.8], [-PI / 2, 2.8], [PI, 6.2], [0, 6.2]];
+
+// ── 굽기: 자세마다 관절 위치 + 회전 변화량을 한 줄에 쓴다 ──
+function bake(ch) {
+  const root = ch.root, B = {}; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.traverse((o) => { if (o.isBone) for (const k in NAMES) if (!B[k] && NAMES[k].includes(o.name)) B[k] = o; }); root.updateWorldMatrix(true, true);
+  const names = BN.map((k) => (B[k] ? k : 'spine')), R = { q: {}, p: {} }; for (const k in B) { R.q[k] = mq(B[k], root, Q()); R.p[k] = mp(B[k], root, V()); }
+  const T = {}; for (const k in B) { T[k] = R.q[k].clone(); if (KID[k]) T[k].premultiply(Q().setFromUnitVectors(R.p[KID[k]].clone().sub(R.p[k]).normalize(), V(...TDIR[k]))); } // 기준 자세를 T자로
+  for (const [h, f] of [['haL', 'faL'], ['haR', 'faR']]) T[h] = T[f].clone().multiply(R.q[f].clone().invert()).multiply(R.q[h]);
+  const legS = R.p.hips.y, legM = 0.965, k0 = legS / legM, L0 = {}; for (const k in B) L0[k] = B[k].position.clone();
+  const rows = [], q = Q(), q2 = Q(), v = V(), g = {}, put = () => { const r = new Float32Array(NB * 8); names.forEach((k, i) => { mq(B[k], root, q).multiply(q2.copy(R.q[k]).invert()); mp(B[k], root, v); r.set([q.x, q.y, q.z, q.w, v.x, v.y, v.z, 1], i * 8); }); rows.push(r); };
+  const hipTo = (x, y, z) => B.hips.position.copy(B.hips.parent.worldToLocal(root.localToWorld(v.set(x, y, z))));
+  const load = (c, f) => { for (const k in SRC) if (B[k]) g[k] = (g[k] || Q()).fromArray(c.q[SRC[k]], f * 4).normalize(); if (B.spine) g.spine = (g.spine || Q()).copy(g.hips).slerp(g.spine1 || g.chest, 0.5); }, apply = (H) => { hipTo(H[0], H[1], H[2]); for (const k of BN) if (B[k]) setMQ(B[k], root, q.copy(g[k]).multiply(T[k])); };
+  const hp = (c, f) => [c.p.Hips[f * 3] * k0, c.p.Hips[f * 3 + 1] * k0, c.p.Hips[f * 3 + 2] * k0], put0 = (n, c, o) => { CLIP[n] = { r0: rows.length, n: c.n, fps: FPS, loop: 1, v: c.v * k0, ...o }; for (let f = 0; f < c.n; f++) { load(c, f); apply(hp(c, f)); put(); } };
+  Z.walk.forEach((c, i) => put0('walk' + i, c)); Z.run.forEach((c, i) => put0('run' + i, c)); put0('idle', Z.idle[0], { v: 0 });
+  // 휘두르기: 서 있는 자세에서 두 팔을 앞으로 들었다가 내리친다
+  const E = new THREE.Euler(), lean = Q(), d = V(), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (const [n, lr] of [['atk0', 0], ['atk1', 1]]) { const N = 20; CLIP[n] = { r0: rows.length, n: N, fps: FPS, loop: 0, v: 0 };
+    for (let f = 0; f < N; f++) { const t = f / (N - 1), up = sm(0, 0.34, t), dn = sm(0.4, 0.58, t), bk = sm(0.72, 1, t); load(Z.idle[0], 0); const b = 0.1 + 0.32 * dn * (1 - bk) - 0.12 * up * (1 - dn); lean.setFromEuler(E.set(b, (lr ? 0.35 : 0) * (up - 1.7 * dn) * (1 - bk), 0)); for (const k of ['spine1', 'chest', 'neck', 'head', 'clL', 'clR']) if (g[k]) g[k].premultiply(lean);
+      for (const s of ['L', 'R']) { const sx = s === 'L' ? 1 : -1, w = (lr && s === 'L' ? 0.35 : 1) * up * (1 - bk), hi = d.set(sx * 0.32, 0.3 - 0.95 * dn, 0.9).normalize(), ax = V(sx, 0, 0), a = Q().setFromUnitVectors(ax, hi); g['ua' + s].slerp(a, w); d.set(sx * -0.05, 0.55 - 1.15 * dn, 0.8).normalize(); a.setFromUnitVectors(ax, d); g['fa' + s].slerp(a, w); g['ha' + s].slerp(a, w); }
+      const h = hp(Z.idle[0], 0); h[2] += 0.1 * dn * (1 - bk); h[1] -= 0.03 * dn * (1 - bk); apply(h); put(); } }
+  // 쓰러짐: 걷던 자세에서 방향·힘별로 물리 계산을 한 번 돌려 기록한다
+  FALLS.forEach(([a, F], i) => { const c = Z.walk[i % 3]; for (const k in B) B[k].position.copy(L0[k]); load(c, (i * 13) % c.n); apply(hp(c, (i * 13) % c.n)); root.updateWorldMatrix(true, true); const rig = { B, root, hitA: a }, o = { yaw: 0, vx: 0, vz: 0.5, x: 0, z: 0, imp: F }; ragStart(rig, RH_, o); CLIP['fall' + i] = { r0: rows.length, n: FALL_N, fps: FPS, loop: 0, v: 0 }; for (let f = 0; f < FALL_N; f++) { put(); for (let s = 0; s < 3; s++) ragStep(rig, RH_, 1 / 60, o); } });
+  for (const k in B) { B[k].position.copy(L0[k]); setMQ(B[k], root, R.q[k]); }
+  for (const k of BN) if (B[k]) setMQ(B[k], root, R.q[k]); root.updateWorldMatrix(true, true);
+  const data = new Float32Array(rows.length * NB * 8); rows.forEach((r, i) => data.set(r, i * NB * 8)); const tex = new THREE.DataTexture(data, NB * 2, rows.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+  // 형상: 기준 자세의 모델 공간 좌표로 펴고 뼈 번호를 20개로 줄인다
+  const idx = new Map(); names.forEach((k, i) => { if (B[k] && !idx.has(B[k])) idx.set(B[k], i); }); const find = (b) => { for (let p = b; p; p = p.parent) if (idx.has(p)) return idx.get(p); return 0; }, parts = [], inv = root.matrixWorld.clone().invert();
+  root.traverse((o) => { if (!o.isSkinnedMesh) return; o.updateWorldMatrix(true, false); o.skeleton.update(); const s = o.geometry, n = s.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), F = new Float32Array(n * 3), I = new Uint8Array(n * 4), W = new Float32Array(n * 4), m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), a = V(), b = V(), mp_ = o.skeleton.bones.map(find);
+    for (let i = 0; i < n; i++) { o.getVertexPosition(i, a); a.applyMatrix4(m); a.toArray(P, i * 3); b.fromBufferAttribute(s.attributes.position, i).addScaledVector(d.fromBufferAttribute(s.attributes.normal, i), 0.01); o.applyBoneTransform(i, b); b.applyMatrix4(m).sub(a).normalize().toArray(N, i * 3); F[i * 3] = s.attributes.position.getX(i); F[i * 3 + 1] = s.attributes.position.getY(i); F[i * 3 + 2] = s.attributes.position.getZ(i);
+      const w = {}; for (let k = 0; k < 4; k++) { const x = s.attributes.skinWeight.getComponent(i, k); if (x > 0) { const j = mp_[s.attributes.skinIndex.getComponent(i, k)]; w[j] = (w[j] || 0) + x; } } let t = 0; const e = Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 4); for (const x of e) t += x[1]; e.forEach(([j, x], k) => { I[i * 4 + k] = +j; W[i * 4 + k] = x / t; }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aF', new THREE.BufferAttribute(F, 3)); if (s.attributes.uv) g.setAttribute('uv', s.attributes.uv); g.setAttribute('hI', new THREE.BufferAttribute(I, 4)); g.setAttribute('hW', new THREE.BufferAttribute(W, 4));
+    const ix = s.index, cnt = s.userData.n0 || (ix ? ix.count : n); g.setIndex(ix ? Array.from(ix.array.slice(0, Math.min(cnt, s.drawRange.count === Infinity ? cnt : s.drawRange.count))) : Array.from({ length: n }, (_, i) => i)); parts.push({ geo: g, mat: o.userData.m0 || o.material, cl: !!o.userData.cl }); });
+  return { tex, parts, rest: names.map((k) => R.p[k].clone()) };
+}
+// ── 셰이더: 인스턴스별 두 동작을 섞어 뼈대를 적용 ──
+const VSH = `uniform highp sampler2D hT; uniform vec3 hR[${NB}]; attribute vec4 hI, hW, iP, iQ; 
+  vec3 hrot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+  void hget(int b, vec4 r, out vec4 q, out vec3 p){ vec4 a = texelFetch(hT, ivec2(b * 2, int(r.x + .5)), 0), c = texelFetch(hT, ivec2(b * 2, int(r.y + .5)), 0); q = mix(a, dot(a, c) < 0. ? -c : c, r.z); p = mix(texelFetch(hT, ivec2(b * 2 + 1, int(r.x + .5)), 0).xyz, texelFetch(hT, ivec2(b * 2 + 1, int(r.y + .5)), 0).xyz, r.z); }
+  void hskin(inout vec3 P, inout vec3 N){ vec3 v = vec3(0.), n = vec3(0.); for (int k = 0; k < 4; k++) { float w = hW[k]; if (w < .001) continue; int b = int(hI[k] + .5); vec4 q; vec3 p; hget(b, iP, q, p); if (iP.w > .001) { vec4 q2; vec3 p2; hget(b, iQ, q2, p2); q = mix(q, dot(q, q2) < 0. ? -q2 : q2, iP.w); p = mix(p, p2, iP.w); } q = normalize(q); v += w * (hrot(q, P - hR[b]) + p); n += w * hrot(q, N); } P = v; N = normalize(n); }`;
+function hordeMat(src, U, kind) {
+  const m = Object.assign(src.clone(), { roughness: 0.94, roughnessMap: null, metalness: 0, metalnessMap: null, normalMap: null, envMapIntensity: 0.22 }); const zero = V();
+  if (kind === 'cloth') { m.onBeforeCompile = injectGI; m.color.set(0xffffff); m.map = null; m.side = THREE.DoubleSide; } else fabric(m, { weave: kind === 'zciv' ? 4 : kind === 'head' ? 2 : 1, fit: kind, u: { uTop2: { value: zero }, uLine: { value: zero }, uSkin: { value: 1 }, uFl: { value: new THREE.Vector4(0, 0, 1, 0) }, uOpen: { value: 0 }, uLn: { value: 0 } } });
+  const base = m.onBeforeCompile, VR = 'varying vec3 vTop, vPant, vHair; varying vec4 vS;';
+  m.onBeforeCompile = (sh) => { base(sh); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${VSH}\nattribute vec3 aF, iT, iB, iH; attribute vec4 iS; ${VR}\nvoid main() { vec3 hP = position, hN = normal; hskin(hP, hN); vTop = iT; vPant = iB; vHair = iH; vS = iS;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = hN;').replace('#include <begin_vertex>', 'vec3 transformed = hP;').replace('vFp = position; vFn = normal;', 'vFp = aF; vFn = normal;')
+      .replace('#include <skinnormal_vertex>', '').replace('vFm = normalMatrix;', 'vFm = normalMatrix * mat3(instanceMatrix);');
+    let f = sh.fragmentShader.replace('uniform vec3 uTop, uTop2, uShirt, uPant, uLine;', '\n#define uTop vTop\n#define uPant vPant\n#define uShirt (vTop * .5 + .05)\nuniform vec3 uTop2, uLine;').replace('uniform vec3 uMask;', '\n#define uMask (vec3(.30, .225, .175) * vS.y)\n').replace('vec3(.33, .185, .118) * uSkin', 'vec3(.30, .225, .175) * vS.y').replace('fn3(vFp * vec3(7., 5., 7.) + 3.)', 'fn3(vFp * vec3(7., 5., 7.) + vS.x * 31.)');
+    if (kind === 'cloth') f = f.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = vTop * .92;');
+    if (kind === 'head') f = f.replace('clamp(pow(max(l, 1e-4) / .012, .6), .45, 1.7)', 'clamp(pow(max(l, 1e-4) / .012, .3), .72, 1.25)').replace('c0 * uSkin * .85, sk);', `c0 * vec3(.92, .9, .86) * uSkin * .85, sk); fMk = 0.;
+      { float cap = smoothstep(-.006, .006, vFp.y - 1.742 + vFp.z * .10 + (fn3(vFp * 60.) - .5) * .014) + smoothstep(.01, -.01, vFp.z + .012) * step(1.635, vFp.y); diffuseColor.rgb = mix(diffuseColor.rgb, vHair * (.55 + .9 * fn3(vFp * vec3(170., 60., 170.))), clamp(cap, 0., 1.)); }`);
+    sh.fragmentShader = f.replace('void main() {', `${VR}\nvoid main() {`); };
+  const key = 'horde' + kind; m.customProgramCacheKey = () => key; return m;
+}
+function depthMat(U) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', `${VSH}\nvoid main() { vec3 hP = position, hN = vec3(0., 1., 0.); hskin(hP, hN);`).replace('#include <begin_vertex>', 'vec3 transformed = hP;'); }; m.customProgramCacheKey = () => 'hordeD'; return m; }
+
+const BODY = {}; // 몸 종류는 한 번만 굽는다
+function body(kind) {
+  if (BODY[kind]) return BODY[kind]; const ch = makeChar(kind === 'civ' ? 'civilian_suit' : 'enemy_thug'); if (!ch) return null; if (kind === 'hood') wear({ userData: { ch } }, 3);
+  const b = bake(ch), U = { hT: { value: b.tex }, hR: { value: b.rest } }; b.U = U; b.dm = depthMat(U);
+  b.parts = b.parts.filter((p) => !(p.cl && p.geo.attributes.position.count < 600)).map((p) => ({ geo: p.geo, mat: hordeMat(p.mat, U, p.cl ? 'cloth' : kind === 'civ' ? 'zciv' : /face|head/i.test(p.mat.name) ? 'head' : 'body') })); return (BODY[kind] = b);
+}
+const C = (h) => { const c = new THREE.Color(h); const m = (c.r + c.g + c.b) / 3; return [c.r, c.g, c.b].map((x) => (x * 0.72 + m * 0.28) * 0.62); }, TOPS = [0x7d2f2a, 0x2f4a63, 0x5b6b3f, 0xb09a62, 0x8a8f94, 0x3b3d42, 0x9a5a2e, 0x4a7a78, 0xb5b0a2, 0x6a4a6b, 0x2c5a3c, 0xa8763f, 0x51606e, 0x8c4a4a].map(C), PANTS = [0x2b3a55, 0x3d4a5e, 0x2a2b2f, 0x6a5c46, 0x4b4d50, 0x54483a, 0x39465a].map(C), HAIR = [0x1c1512, 0x2e2018, 0x4a3524, 0x0f0f11, 0x6a5a48, 0x5e3a22].map(C);
+const _m = new THREE.Matrix4(), _q = Q(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = V(), _s = V();
+let ONE = null; export const getHorde = (scene) => { if (!ONE) ONE = new Horde(scene); for (const k of ONE.kinds) for (const m of k.ms) scene.add(m); return ONE; }; // 형상·간략화는 한 번만 만들고 장면만 옮겨 다닌다
+export class Horde {
+  constructor(scene, max = 150) {
+    this.max = max; this.kinds = ['civ', 'hood', 'thug'].map((k) => { const b = body(k); if (!b) return null; const A = {}; for (const [n, s] of [['iP', 4], ['iQ', 4], ['iT', 3], ['iB', 3], ['iH', 3], ['iS', 4]]) { A[n] = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); A[n].setUsage(THREE.DynamicDrawUsage); } let im = null; const ms = b.parts.map((p) => { const g = p.geo.clone(); for (const n in A) g.setAttribute(n, A[n]); const m = new THREE.InstancedMesh(g, p.mat, max); if (im) m.instanceMatrix = im; else { im = m.instanceMatrix; im.setUsage(THREE.DynamicDrawUsage); } m.customDepthMaterial = b.dm; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 1; m.matrixAutoUpdate = false; lodify(m, 300); scene.add(m); return m; });
+      im.setXYZW(0, 0, 0, 0, 0); return { k, A, ms, im, n: 0 }; }).filter(Boolean);
+  }
+  look(z) { const r = Math.random; z.look = { k: this.kinds[(r() * this.kinds.length) | 0], t: TOPS[(r() * TOPS.length) | 0], b: PANTS[(r() * PANTS.length) | 0], h: HAIR[(r() * HAIR.length) | 0], s: r(), sk: 0.86 + r() * 0.3 }; z.an = { c: CLIP.idle, t: r() * 4, o: null, ot: 0, w: 0 }; }
+  play(z, name, t = 0, fade = 5) { const a = z.an, c = CLIP[name]; if (a.c === c && c.loop) return; a.o = a.c; a.ot = a.t; a.w = 1; a.fd = fade; a.c = c; a.t = t; a.n = name; }
+  row(c, t, A, i, w) { let f = t * c.fps, a, b; if (c.loop) { f = ((f % c.n) + c.n) % c.n; a = Math.floor(f); b = (a + 1) % c.n; } else { f = Math.min(c.n - 1.001, Math.max(0, f)); a = Math.floor(f); b = Math.min(c.n - 1, a + 1); } A.setXYZW(i, c.r0 + a, c.r0 + b, f - Math.floor(f), w); }
+  // list: { x, z, y, va, sc, an, look, lx, lz(기울기) }
+  update(dt, list, cx, cz, R) {
+    for (const k of this.kinds) k.n = 0;
+    for (const z of list) { const a = z.an; a.t += dt * (z.rate || 1); if (a.w > 0) { a.w = Math.max(0, a.w - dt * a.fd); a.ot += dt; } if (z.hide || Math.abs(z.x - cx) > R || Math.abs(z.z - cz) > R * 0.8) continue; const K = z.look.k, i = K.n; if (i >= this.max) continue; K.n++;
+      _e.set(z.lx || 0, z.va, z.lz || 0); _m.compose(_p.set(z.x, z.y || 0, z.z), _q.setFromEuler(_e), _s.set(z.sc * (z.fat || 1), z.sc, z.sc * (z.fat || 1))); _m.toArray(K.im.array, i * 16); this.row(a.c, a.t, K.A.iP, i, a.w > 0 && a.o ? a.w * a.w * (3 - 2 * a.w) : 0); if (a.w > 0 && a.o) this.row(a.o, a.ot, K.A.iQ, i, 0);
+      const L = z.look; K.A.iT.set(L.t, i * 3); K.A.iB.set(L.b, i * 3); K.A.iH.set(L.h, i * 3); K.A.iS.setXYZW(i, L.s, L.sk, 0, 0); }
+    for (const k of this.kinds) { for (const m of k.ms) { m.count = k.n; m.visible = k.n > 0; } k.im.needsUpdate = true; for (const n in k.A) { k.A[n].clearUpdateRanges(); k.A[n].addUpdateRange(0, k.n * k.A[n].itemSize); k.A[n].needsUpdate = true; } }
+  }
+}
