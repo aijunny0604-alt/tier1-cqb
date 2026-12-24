@@ -46,7 +46,7 @@ export function createRig(ch, name) {
     return { inv: basis(f, palm, qt()).invert(), fingers, len: mp(md, root, v3()).distanceTo(wrist) };
   };
   const HL = hand(B.haL, true), HR = hand(B.haR, false); if (!HL || !HR) return null;
-  const rig = { root, B, R, P0, LM, HL, HR, ch, w: { Idle: 1, Walk: 0, Run: 0, Sprint: 0 }, ph: Math.random(), legYaw: 0, stepYaw: 0, back: false, move: 0, aim: 1, crouch: 0, kneel: 0, kick: 0, hit: 0, hitA: 0, stun: 0, feet: null, rt: 0, rl: 0, dead: 0, snap: null, t: Math.random() * 10, lastYaw: 0, turn: 0, gpos: v3(), grot: qt(), init: false, off: R.p.ftL.y, rc: 0, kn1: 0, pump: 1, ev: [], ges: null };
+  const rig = { root, B, R, P0, LM, HL, HR, ch, steps: [], w: { Idle: 1, Walk: 0, Run: 0, Sprint: 0 }, ph: Math.random(), legYaw: 0, stepYaw: 0, back: false, move: 0, aim: 1, crouch: 0, kneel: 0, kick: 0, hit: 0, hitA: 0, stun: 0, feet: null, rt: 0, rl: 0, dead: 0, snap: null, t: Math.random() * 10, lastYaw: 0, turn: 0, gpos: v3(), grot: qt(), init: false, off: R.p.ftL.y, rc: 0, kn1: 0, pump: 1, ev: [], ges: null };
   root.updateWorldMatrix(true, true); rig.sole = soleCache[name] ?? (soleCache[name] = (() => { let mn = 9; const v = v3(); root.traverse((o) => { if (!o.isSkinnedMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix); const j = o.geometry.attributes.skinIndex.getX(i), b = o.skeleton.bones[j]; if (b && (b === B.ftL || b.parent === B.ftL)) { o.getVertexPosition(i, v); o.updateWorldMatrix(true, false); root.updateWorldMatrix(true, false); v.applyMatrix4(o.matrixWorld).applyMatrix4(_m4.copy(root.matrixWorld).invert()); mn = Math.min(mn, v.y); } } }); return mn < 1 ? cl(mn, -0.08, 0.08) : 0; })());
   for (const c of CLIPS) { const a = ch.acts[c]; a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.play(); a.timeScale = 0; a.setEffectiveWeight(c === 'Idle' ? 1 : 0); }
   // 클립별 보폭 실측: 디딘 발이 뒤로 밀리는 속도 = 실제 이동 속도 → 발이 미끄러지지 않는다
@@ -179,7 +179,7 @@ export function rigKick(rig, big) { rig.kick = big ? 1.7 : 1; rig.kx = Math.rand
 const spr = (r, n, imp, k, c, dt, lim) => { const s = r.sp[n] || (r.sp[n] = [0, 0]); s[1] += imp; const h = dt / 2; for (let i = 0; i < 2; i++) { s[1] += (-k * s[0] - c * s[1]) * h; s[0] += s[1] * h; } if (Math.abs(s[0]) > lim) { s[0] = Math.sign(s[0]) * lim; s[1] *= 0.3; } return s[0]; };
 const _gd = new THREE.Vector3(), _gf = new THREE.Vector3(), _gy = qt(), _gc = qt();
 function poseRig(rig, dt, o) {
-  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); rig.t += dt;
+  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); rig.t += dt; rig.steps.length = 0;
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
   if (o.dead) {
     if (!rig.dead) { rig.dead = 1; rig.dt = 0; rig.gd = o.gun ? [o.gun.position.clone(), o.gun.quaternion.clone(), Math.random() < 0.5 ? 1 : -1, Math.random()] : null; root.position.y = 0; curl(rig.HL, 0.4); curl(rig.HR, 0.4); if (rig.props) for (const q in rig.props) rig.props[q].visible = false; if (o.gun && o.gun.userData.mags && o.gun.userData.mags.moved) magHome(o.gun.userData); ragStart(rig, RH_, o); }
@@ -220,14 +220,15 @@ function poseRig(rig, dt, o) {
   for (const [k, other, clipP, yoff] of [['L', 'R', _fl, 0.12], ['R', 'L', _fr, -0.5]]) { const f = F[k];
     if (M > 0.55) { // 디딘 발은 떼기 전까지 세계 좌표에 고정한다 → 방향을 틀어도 미끄러지지 않음
       toW(clipP, _k); const on = SP < 0.5 && (k === 'L' ? GT.cl : GT.cr) > 0.5, fy = o.yaw + rig.legYaw; if (f.ox == null) { f.ox = f.oz = f.oy = 0; f.lk = false; }
-      if (on && !f.lk) { f.lk = true; f.lx = _k.x + f.ox; f.lz = _k.z + f.oz; f.ly = fy + f.oy; const w = Math.min(1, spd / 3); rig.st = w; } else if (!on) f.lk = false;
+      if (on && !f.lk) { f.lk = true; f.lx = _k.x + f.ox; f.lz = _k.z + f.oz; f.ly = fy + f.oy; const w = Math.min(1, spd / 3); rig.st = w; rig.steps.push(spd); } else if (!on) f.lk = false;
+      if (SP >= 0.5) { const hy = clipP.y, dn = hy < f.hy - 1e-4; if (f.dn && !dn && rig.t - (f.ht || -9) > 0.2 && spd > 1) { f.ht = rig.t; rig.steps.push(spd); } if (Math.abs(hy - f.hy) > 1e-4 || f.hy == null) f.dn = dn; f.hy = hy; } // 전력질주: 발이 가장 낮아진 순간
       if (f.lk) { f.ox = f.lx - _k.x; f.oz = f.lz - _k.z; f.oy = wrap(f.ly - fy); const d = Math.hypot(f.ox, f.oz), mx = 0.32; if (d > mx) { f.ox *= mx / d; f.oz *= mx / d; f.lx = _k.x + f.ox; f.lz = _k.z + f.oz; } if (Math.abs(f.oy) > 0.7) { f.oy = Math.sign(f.oy) * 0.7; f.ly = fy + f.oy; } }
       else { const e = Math.exp(-11 * dt); f.ox *= e; f.oz *= e; f.oy *= e; }
       f.p.set(_k.x + f.ox, 0, _k.z + f.oz); f.y = fy + f.oy; f.t = 1; clipP.x += f.ox * cy - f.oz * sy; clipP.z += f.ox * sy + f.oz * cy; (k === 'L' ? _flq : _frq).premultiply(eq(0, f.oy, 0, _q)); continue; }
     f.ox = f.oz = f.oy = 0; f.lk = false;
     toW(STANCE[k], _k); const far = Math.hypot(_k.x - f.p.x, _k.z - f.p.z), dy = Math.abs(wrap(o.yaw + yoff - f.y));
     if (f.t >= 1 && F[other].t >= 0.75 && (far > 0.16 || dy > 0.55)) { f.t = 0; f.a.copy(f.p); f.ay = f.y; }
-    if (f.t < 1) { f.t = Math.min(1, f.t + dt / (far > 0.45 ? 0.2 : 0.28)); const e = sm(f.t); f.p.lerpVectors(f.a, _k, e); f.p.y = Math.sin(f.t * PI) * 0.07; f.y = f.ay + wrap(o.yaw + yoff - f.ay) * e; }
+    if (f.t < 1) { f.t = Math.min(1, f.t + dt / (far > 0.45 ? 0.2 : 0.28)); if (f.t >= 1) rig.steps.push(-1); const e = sm(f.t); f.p.lerpVectors(f.a, _k, e); f.p.y = Math.sin(f.t * PI) * 0.07; f.y = f.ay + wrap(o.yaw + yoff - f.ay) * e; }
   }
   toM(F.L.p, _a); _a.y += ank; toM(F.R.p, _b); _b.y += ank; const pw = 1 - M;
   _fl.lerp(_a, pw); _fr.lerp(_b, pw); _flq.slerp(eq(0, wrap(F.L.y - o.yaw), 0, _q).multiply(R.q.ftL), pw); _frq.slerp(eq(0, wrap(F.R.y - o.yaw), 0, _q).multiply(R.q.ftR), pw);

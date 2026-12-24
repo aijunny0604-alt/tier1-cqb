@@ -57,7 +57,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   node.connect(g); g.connect(o.dest || master);
   if (o.rev !== 0 && (!o.dest || o.dest === gun)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
-  s.start(); return s;
+  s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
 function noise(dur, freq, vol, type = 'lowpass', wet = 0) {
   const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -79,7 +79,7 @@ const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { /* 오디�
 // 총성: CC0 실사격 녹음(근거리 크랙 + 다른 거리 마이크의 몸통·꼬리 + 저역)을 총마다 3~4벌씩 겹쳐 만든 샘플 (guns/)
 const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'], sup: ['sup-1', 'sup-2', 'sup-3'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'] };
 const PITCH = { mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.0 }, LEV = { mk18: 0.82, hk416: 0.82, m870: 1.05, g19: 0.72, ak: 0.88, uzi: 0.72, mp7: 0.7 };
-let heartT = null;
+let heartT = null; const _ss = {}, SS = (g, n) => _ss[g] || (_ss[g] = Array.from({ length: n }, (_, i) => `${g}-${i + 1}`));
 const GEAR = ['gear-1', 'gear-2', 'gear-3', 'gear-4', 'gear-5', 'gear-6', 'gear-7', 'gear-8'];
 function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.currentTime); deaf.frequency.setValueAtTime(f, c.currentTime); deaf.frequency.exponentialRampToValueAtTime(20000, c.currentTime + t); }
 function later(list, ts, vol) { ts.forEach((t, i) => setTimeout(() => { try { play(list, vol * (1 - i / ts.length * 0.6), 1, { rev: 0.5, pan: Math.random() * 1.4 - 0.7 }); } catch (e) { /* */ } }, t + Math.random() * 90)); }
@@ -118,22 +118,33 @@ export const sfx = {
     if (!play(['blast-1', 'blast-2'], v, 1, { rev: 0.45, lp, pan: o.pan, dest: gun, tail: 0.5 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['door-break-1', 'door-break-2', 'wood-break'], 0.75 * v, 0.9, { lp }); tone(74, 0.5, 0.55 * v, 'sine', 30, gun); play(['explosion-low'], 0.4 * v, 0.9, { rev: 0.5 });
     duck(0.15); setTimeout(() => { try { deafen(d < 5 ? 520 : 1300, d < 5 ? 3.6 : 2); if (d < 4) play('ear-ring', 0.28, 1, { rev: 0 }); } catch (e) { /* */ } }, 170);
     later(['debris-wood-1', 'debris-wood-2', 'debris-wood-3', 'debris-wood-4', 'debris-wood-5', 'debris-wood-6', 'debris-rock-1', 'debris-rock-3'], [190, 300, 420, 560, 760, 1050, 1500], 0.34 * v); }),
-  door: safe((close) => { if (!play(close ? ['door-close-1', 'door-close-2'] : ['door-open-1', 'door-open-2', 'door-creak-1'], 0.55, 1, { rev: 0.3 })) noise(0.12, 400, 0.35); }),
-  doorBreak: safe(() => { if (!play(['door-kick-1', 'door-kick-2'], 0.95, 1, { rev: 0.6 })) noise(0.2, 300, 0.6, 'lowpass', 0.6); play(['debris-wood-2', 'debris-wood-4'], 0.3, 1, { rev: 0.4 }); }),
+  // 문: 거리·방향·벽 차폐 반영. 철문은 낮고 묵직하게, 가끔 경첩 소리
+  door: safe((close, o = {}, steel) => { const d = o.d ?? 2, far = o.los === false && d > 3, v = Math.max(0.05, 0.6 - d / 24) * (far ? 0.6 : 1), X = { rev: far ? 0.5 : 0.3, lp: far ? 700 : 0, pan: o.pan }, r = steel ? 0.82 : 1;
+    if (!play(close ? ['door-close-1', 'door-close-2'] : ['door-open-1', 'door-open-2'], v, r, X)) noise(0.12, 400, 0.35); if (steel) play(['bullet-impact-metal-1', 'bullet-impact-metal-2'], v * 0.16, 0.5, X); if (!close && Math.random() < 0.4) setTimeout(() => { try { play(['door-creak-1', 'door-creak-2'], v * 0.35, r, X); } catch (e) { /* */ } }, 90); }),
+  doorBreak: safe((o = {}) => { if (!play(['door-kick-1', 'door-kick-2'], Math.max(0.35, 1 - (o.d ?? 2) / 30), 1, { rev: 0.6, pan: o.pan })) noise(0.2, 300, 0.6, 'lowpass', 0.6); play(['debris-wood-2', 'debris-wood-4'], 0.3, 1, { rev: 0.4 }); }),
   click: safe(() => { if (!play(['ui-click'], 0.4, 1, { rev: 0 })) noise(0.03, 3000, 0.2, 'highpass'); }),
   confirm: safe(() => { if (!play(['ui-confirm', 'ui-click'], 0.25, 1, { rev: 0 })) tone(880, 0.08, 0.12, 'triangle', 1320); }),
   radio: safe(() => { if (!play(['radio-in'], 0.14, 1, { rev: 0, dest: voG })) { tone(1250, 0.05, 0.05, 'square'); noise(0.06, 3200, 0.05, 'bandpass'); } }),
   shout: safe(() => { voice('hands-up', '알파-1', true); }),
   cuff: safe(() => { if (!play(['handcuff-ratchet', 'zip-tie', 'handcuff-click'], 0.7, 1, { rev: 0.15 })) { noise(0.04, 4200, 0.25, 'highpass'); setTimeout(() => noise(0.03, 5200, 0.2, 'highpass'), 90); } }),
-  hit: safe((vol = 0.6) => { if (!play(['body-hit-1', 'body-hit-2', 'body-hit-3'], vol, 1, { rev: 0.15 })) noise(0.08, 700, 0.3); }),
-  step: safe((vol = 0.12, surf = 'concrete', o = {}) => { // 바닥 재질별 발소리 + 장비 스치는 소리
-    const L = surf === 'carpet' ? ['footstep-carpet-1', 'footstep-carpet-2', 'footstep-carpet-3'] : surf === 'wood' ? ['footstep-wood-1', 'footstep-wood-2', 'footstep-wood-3'] : ['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3', 'footstep-concrete-4'];
-    play(L, vol * (surf === 'carpet' ? 1.25 : 1), surf === 'tile' ? 1.08 : 1, { rev: surf === 'carpet' ? 0.1 : 0.35, lp: o.lp, pan: o.pan });
-    if (o.gear && Math.random() < 0.3 + o.gear * 0.4) play(GEAR, vol * o.gear * 0.55, 1, { rev: 0.1 }); // 장비·옷 스치는 소리(녹음)
+  hit: safe((vol = 0.6, o = {}) => { if (!play(['body-hit-1', 'body-hit-2', 'body-hit-3'], vol, 1, { rev: 0.15, pan: o.pan, lp: o.los === false ? 900 : 0 })) noise(0.08, 700, 0.3); }),
+  // 발이 바닥에 닿는 순간 호출. o: { run 0~1, shoe 구두(상대편), grit 부스러기, scuff 고쳐 디딤, kit 장비 무게, lp, pan }
+  step: safe((vol = 0.12, surf = 'concrete', o = {}) => {
+    const k = { concrete: 'con', wood: 'wood', tile: 'tile', carpet: 'carpet' }[surf] || 'con', soft = k === 'carpet', wet = soft ? 0.05 : k === 'tile' ? 0.42 : k === 'con' ? 0.36 : 0.24, run = o.run > 0.55, X = { lp: o.lp, pan: o.pan }, P = (g, n, v, r, w) => play(SS(g, n), v, r, { ...X, rev: w });
+    if (!has('st-con-r-1')) { play(['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3'], vol, 1, { rev: wet, ...X }); return; }
+    if (o.scuff) { P('st-scuff', 6, vol * (soft ? 0.5 : 0.8), k === 'tile' ? 1.12 : 1, wet * 0.5); if (o.kit) P('kit-cloth', 10, vol * 0.5 * o.kit, 1, 0.05); return; }
+    P(o.shoe && !soft ? 'st-shoe' : `st-${k}-${run ? 'r' : 'w'}`, o.shoe && !soft ? 8 : soft && run ? 6 : 8, vol * (0.88 + Math.random() * 0.24), (o.shoe ? 1.05 : 0.97) * (k === 'wood' && o.shoe ? 0.93 : 1), wet);
+    if (o.grit > 0.05 && !soft) P('st-grit', 8, vol * o.grit, 1, 0.1);
+    if (o.kit) { // 몸이 흔들리며 나는 소리: 옷감은 매 걸음, 클립·버클은 뛸 때 주로
+      setTimeout(() => { try { P('kit-cloth', 10, vol * o.kit * (run ? 0.62 : 0.4), run ? 1.08 : 0.95, 0.05); } catch (e) { /* */ } }, 30 + Math.random() * 40);
+      if (Math.random() < (run ? 0.75 : 0.28)) setTimeout(() => { try { P('kit-clip', 10, vol * o.kit * (run ? 0.6 : 0.3), 0.92, 0.08); } catch (e) { /* */ } }, 20 + Math.random() * 90); }
   }),
-  fall: safe((vol = 0.5) => { play(['body-fall', 'body-fall-wood'], vol, 1, { rev: 0.3 }); }),
-  impact: safe((vol = 0.3, mat = 'wall') => { // 실제 피탄 녹음(콘크리트·석고) + 재질 레이어 + 부스러기. 도비탄 '피융' 소리는 쓰지 않는다
-    const pan = Math.random() * 1.2 - 0.6, r = 0.9 + Math.random() * 0.2, IMP = ['bimpact-1', 'bimpact-2', 'bimpact-3', 'bimpact-4', 'bimpact-5', 'bimpact-6', 'bimpact-7', 'bimpact-8'];
+  // 걷지 않을 때의 장구류 소리: turn 몸 돌리기, kneel 무릎 꿇기·일어서기, stop 급정지, aim 견착
+  kit: safe((n, vol = 0.15, o = {}) => { const P = (g, c, v, r = 1) => play(SS(g, c), vol * v, r, { rev: 0.08, lp: o.lp, pan: o.pan });
+    if (n === 'turn') { P('kit-cloth', 10, 0.8, 1.05); if (Math.random() < 0.4) P('kit-clip', 10, 0.4); } else if (n === 'kneel') { P('kit-equip', 3, 0.8, 0.9); P('kit-clip', 10, 0.7, 0.85); } else if (n === 'stop') { P('kit-cloth', 10, 1); P('kit-clip', 10, 0.75, 0.9); } else if (n === 'pouch') { P('kit-velcro', 2, 0.8); P('kit-cloth', 10, 0.6); } else P('kit-cloth', 10, 0.6); }),
+  fall: safe((vol = 0.5, o = {}, surf) => { const X = { rev: surf === 'carpet' ? 0.12 : 0.3, pan: o.pan, lp: o.los === false ? 700 : surf === 'carpet' ? 2600 : 0 }; play(surf === 'wood' ? ['body-fall-wood', 'body-fall'] : ['body-fall'], vol, surf === 'wood' ? 1 : 0.95, X); setTimeout(() => { try { play(SS('kit-equip', 3), vol * 0.5, 0.85, X); play(SS('kit-clip', 10), vol * 0.45, 0.85, X); } catch (e) { /* */ } }, 40); }), // 쓰러질 때 바닥 재질 + 장비가 부딪히는 소리
+  impact: safe((vol = 0.3, mat = 'wall', o = {}) => { // 실제 피탄 녹음(콘크리트·석고) + 재질 레이어 + 부스러기. 도비탄 '피융' 소리는 쓰지 않는다
+    const pan = o.pan ?? Math.random() * 1.2 - 0.6, r = 0.9 + Math.random() * 0.2, IMP = ['bimpact-1', 'bimpact-2', 'bimpact-3', 'bimpact-4', 'bimpact-5', 'bimpact-6', 'bimpact-7', 'bimpact-8'];
     if (mat === 'wood') { play(['bullet-impact-wood-1', 'bullet-impact-wood-2'], vol, r, { rev: 0.35, pan }); play(IMP, vol * 0.35, r * 0.8, { rev: 0.2, pan }); }
     else if (mat === 'metal') { play(['bullet-impact-metal-1', 'bullet-impact-metal-2'], vol * 0.8, r, { rev: 0.4, pan }); play(IMP, vol * 0.6, r, { rev: 0.3, pan }); }
     else play(IMP, vol, r, { rev: 0.4, pan });
@@ -150,22 +161,26 @@ export const sfx = {
 
 // ── 무전 음성: 겹치지 않게 큐로 재생, 호출 부호별로 음색을 조금씩 달리함
 const RATE = { '알파-1': 1.0, '알파-2': 1.03, '알파-3': 0.97, '알파-4': 1.045, '알파': 1.0, '본부': 1.0 }; // 음높이가 인위적으로 들리지 않게 차이는 작게
-const vq = []; let vBusy = false; const said = {};
+const vq = []; let vBusy = false, vCur = null; const said = {};
 const ESS = new Set(['leader-down', 'man-down', 'leader-up', 'revived', 'surrender', 'hvt-id', 'locked', 'no-charge', 'no-bang', 'bomb-found', 'defused', 'pistol-switch', 'hands-up', 'go-go', 'fire-hole', 'room-clear', 'mirror']); // '핵심만'에서 들리는 분대 대사
 function vNext() {
   const it = vq.shift(); if (!it) { vBusy = false; return; } vBusy = true;
   const c = ac(), b = buf['vo:' + it.key]; if (!b) { vBusy = false; return vNext(); }
   play(['radio-in'], 0.06 + 0.12 * nz0, 1, { rev: 0, dest: voG });
   setTimeout(() => { try {
-    const s = play('vo:' + it.key, 1, RATE[it.who] || 1, { rev: 0, dest: voG, exact: true }); if (!s) { vBusy = false; return vNext(); }
+    const s = play('vo:' + it.key, 1, RATE[it.who] || 1, { rev: 0, dest: voG, exact: true }); if (!s) { vBusy = false; return vNext(); } vCur = { s, key: it.key };
     if (nz0 > 0.01) { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = buf['radio-static'] || nbuf; n.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.6; g.gain.value = (buf['radio-static'] ? 0.3 : 0.09) * nz0; n.connect(f).connect(g).connect(voG); n.start(c.currentTime, Math.random() * 0.5); n.stop(c.currentTime + b.duration + 0.05); } // 무전 잡음(옵션)
-    s.onended = () => { try { if (nz0 > 0.01) play('radio-out-2', 0.05 + 0.2 * nz0, 1, { rev: 0, dest: voG }); } catch (e) { /* 무시 */ } setTimeout(vNext, 140); };
+    s.onended = () => { vCur = null; try { if (nz0 > 0.01) play('radio-out-2', 0.05 + 0.2 * nz0, 1, { rev: 0, dest: voG }); } catch (e) { /* 무시 */ } setTimeout(vNext, 140); };
   } catch (e) { vBusy = false; } }, 70);
 }
+// 작전 흐름 대사: 대장 명령(ord-)·복창(ack-)·실행 보고. 플레이어가 명령이 먹혔는지 아는 데 필요하므로 '핵심만'에서도 들린다
+const FLOW = /^(ord|ack)-|^(bang-ready|bang-out|charge-on|fire-in|stack-set|stack-ready|left-clear|right-clear|no-door)$/;
 export const voice = safe((key, who, urgent) => {
   if (!key || !has('vo:' + key)) return false;
-  if (chat0 <= 0 || (chat0 < 2 && !key.startsWith('hq-') && !ESS.has(key))) return false; // 대사 빈도 옵션
-  const now = performance.now(); if (!urgent && now - (said[key] || -1e9) < 7000) return false; said[key] = now; // 같은 대사 연속 방지
+  if (chat0 <= 0 || (chat0 < 2 && !key.startsWith('hq-') && !ESS.has(key) && !FLOW.test(key))) return false; // 대사 빈도 옵션
+  const now = performance.now(); if (!urgent && now - (said[key] || -1e9) < (FLOW.test(key) ? 700 : key === 'go-go' ? 2500 : 7000)) return false; said[key] = now; // 같은 대사 연속 방지
+  if (key.startsWith('ord-')) { for (let i = vq.length - 1; i >= 0; i--) if (!vq[i].key.startsWith('hq-')) vq.splice(i, 1); vq.unshift({ key, who }); if (vCur && !/^(ord-|leader-down|man-down)/.test(vCur.key)) try { vCur.s.stop(); } catch (e) { /* */ } if (!vBusy) vNext(); return true; } // 새 명령이 나오면 밀린 대사는 버린다
+  if (/^(bang-out|fire-in|go-go)$/.test(key)) { for (let i = vq.length - 1; i >= 0; i--) if (FLOW.test(vq[i].key) && !vq[i].key.startsWith('ord-')) vq.splice(i, 1); vq.push({ key, who }); if (!vBusy) vNext(); return true; } // 순간이 중요한 신호는 밀린 복창보다 먼저
   if (vq.some((q) => q.key === key)) return false;
   if (urgent) vq.unshift({ key, who }); else { if (vq.length >= 2) vq.shift(); vq.push({ key, who }); }
   if (!vBusy) vNext(); return true;

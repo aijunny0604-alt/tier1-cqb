@@ -50,13 +50,17 @@ export const hud = {
     el.querySelector('.gr').innerHTML = [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('');
   },
   door(d, mode) {
-    { const m = $('#mode'), t = '분대 ' + mode; if (m.textContent !== t) m.textContent = t; }
     const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
     el.style.display = 'flex';
-    const key = `${d.locked}${d.open}${d.bangs}${d.charges}`; if (el.dataset.k === key) return; el.dataset.k = key;
+    const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
-      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>T</kbd>미러</button>'}`;
+      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>T</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
+  },
+  order(o, mode) { // 분대 표시줄: 평소엔 대형, 명령 중에는 명령 이름과 진행 단계
+    const m = $('#mode'), k = o ? [o.n, o.cur, o.sub, o.bad, o.done, o.wait].join('|') : '분대 ' + mode; if (m._k === k) return; m._k = k;
+    m.className = o ? (o.bad ? 'bad' : o.done ? 'od ok' : 'od') : ''; if (!o) { m.textContent = k; return; } if (o.bad) { m.innerHTML = `<b>실행 불가</b>${o.bad}`; return; }
+    m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
   pause(v) { $('#pause').style.display = v ? 'flex' : 'none'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
@@ -85,7 +89,7 @@ export const hud = {
     for (let k = 0; k < 4 && alive(); k++) {
       hud.squad(men(k)); hud.tags(men(3 - k)); hud.threats([{ x: 80, y: 200, a: 1 + k, d: 12, n: 1, fire: k & 1 }, { x: 200, y: 90, a: 2, d: 9, n: 3, hot: 1 }, { x: 300, y: 90, a: 3, d: 21, n: 1 }]); hud.compass(40 + k * 80);
       hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0 });
-      hud.door({ locked: k & 1, open: k === 2, bangs: 2, charges: 1 }, '추종'); hud.prog(pg.fr, '해체', X, Y + 60);
+      hud.door({ locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }, '추종'); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '추종'); hud.prog(pg.fr, '해체', X, Y + 60);
       hud.radio('알파', '교신 점검'); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('old');
       hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
       await nap(230);
