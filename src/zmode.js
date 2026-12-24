@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
 import { getHorde, CLIP } from './horde.js';
-import { sfx } from './audio.js';
+import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
 const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), pick = (a) => a[(Math.random() * a.length) | 0];
-const MAXA = 95, KIND = { walk: { hp: 98, sp: [0.95, 1.3], sc: [0.95, 1.04], dmg: [11, 16] }, run: { hp: 72, sp: [2.4, 3.0], sc: [0.94, 1.0], dmg: [10, 14] }, big: { hp: 430, sp: [0.95, 1.1], sc: [1.2, 1.26], dmg: [26, 34] } };
+const MAXA = 95, KIND = { walk: { hp: 98, sp: [0.72, 1.18], sc: [0.95, 1.04], dmg: [11, 16] }, run: { hp: 72, sp: [2.4, 3.0], sc: [0.94, 1.0], dmg: [10, 14] }, big: { hp: 430, sp: [0.8, 1.0], sc: [1.2, 1.26], dmg: [26, 34] } };
 const ITEMN = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' }, MODEL = { fuel: 'metal_jerrycan_green', gen: 'portable_generator', radio: 'vintage_radio_transceiver', med: 'medical_box' };
 const PERKS = [
   { id: 'dmg', n: '강화탄', d: '위력 +25%' }, { id: 'pen', n: '관통탄', d: '한 명 더 꿰뚫음' }, { id: 'rl', n: '신속 장전', d: '재장전 30% 단축' }, { id: 'rpm', n: '사격 통제', d: '분산 -25%' }, { id: 'sp', n: '경량 장비', d: '이동 +10%' },
@@ -30,30 +30,30 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   const alive = () => S.blues.filter((b) => !b.down), nAlive = () => { let n = 0; for (const e of S.reds) if (e.alive) n++; return n; };
   // ── 등장 ──
   function spawn(x, z, kind, idle) {
-    const K = KIND[kind], sc = rnd(...K.sc), e = { zed: true, team: 'red', alive: true, shouted: true, state: idle ? 'idle' : 'engage', kind, x, z, ang: rnd(0, 6.28), r: 0.3, hp: K.hp * (1 + 0.04 * Math.min(10, Zm.wave)), maxHp: K.hp, sp: rnd(...K.sp) * (1 + 0.03 * Zm.wave), dmg: K.dmg, sc, fat: kind === 'big' ? 1.16 : rnd(0.95, 1.06), lx: 0, lz: 0, stag: 0, stun: 0, at: -1, cd: rnd(0, 0.6), sen: rnd(0, 0.4), mesh: { visible: true, userData: {} }, clip: kind === 'run' ? pick(['run0', 'run1']) : pick(['walk0', 'walk1', 'walk2']), wt: rnd(1, 6), rate: 1, armor: 0, resolve: 9 };
+    const K = KIND[kind], sc = rnd(...K.sc), e = { zed: true, team: 'red', alive: true, shouted: true, state: idle ? 'idle' : 'engage', kind, x, z, ang: rnd(0, 6.28), r: 0.3, hp: K.hp * (1 + 0.04 * Math.min(10, Zm.wave)), maxHp: K.hp, sp: rnd(...K.sp) * (1 + 0.03 * Zm.wave), dmg: K.dmg, sc, fat: kind === 'big' ? 1.16 : rnd(0.95, 1.06), lx: 0, lz: 0, stag: 0, stun: 0, at: -1, cd: rnd(0, 0.6), sen: rnd(0, 0.4), mesh: { visible: true, userData: {} }, clip: kind === 'run' ? 'run' + ((Math.random() * 4) | 0) : kind === 'big' ? pick(['walk1', 'walk3', 'walk4']) : 'walk' + ((Math.random() * 8) | 0), idc: pick(['idle', 'idle', 'idle1', 'idle2']), wv: rnd(0, 6.28), wf: rnd(0.7, 1.5), lu: rnd(0.15, 0.42), wt: rnd(1, 6), rate: 1, armor: 0, resolve: 9 };
     e.va = e.ang; HD.look(e); S.reds.push(e); return e;
   }
   const offscreen = (x, z) => { const p = S.player; return Math.abs(x - p.x) > 15 || z - p.z > 10.5 || p.z - z > 12; };
   function spot(a, b) { for (let k = 0; k < 60; k++) { const i = pick(free), f = Zm.flow[i]; if (f < a * 5 || f > b * 5) continue; const x = (i % W) + 0.5, z = ((i / W) | 0) + 0.5; if (!offscreen(x, z)) continue; const r = G.roomAt(x, z); if (!r || (!r.outdoor && r.revealed)) continue; return { x, z }; } return null; }
   const mixK = (q) => { const r = Math.random(); return r < q ? 'run' : r > 0.965 - Math.min(0.03, Zm.wave * 0.008) ? 'big' : 'walk'; };
   const F0 = Math.max(0.7, 1 + 0.12 * (S.blues.length - 4)); // 투입 인원에 맞춘 무리 크기
-  function horde(n, runs, say) { Zm.queue += Math.round(n * F0); Zm.qk = runs; Zm.qt = 0; Zm.seed = null; Zm.wave++; if (say) { hud.banner('무리 접근', say); sfx.any(['z:siren-far'], 0.35, 1, { rev: 0.4 }); } sfx.heat && sfx.heat(); }
+  function horde(n, runs, say) { Zm.queue += Math.round(n * F0); Zm.qk = runs; Zm.qt = 0; Zm.seed = null; Zm.wave++; if (say) { hud.banner('무리 접근', say); sfx.any(['z:siren-far'], 0.35, 1, { rev: 0.4 }); } music.heat(); }
   // ── 피해 ──
   function die(e, src, dx, dz, hard) {
     e.alive = false; e.dt = 0; e.lx = e.lz = 0; e.state = 'dead'; S.stats.kills++; Zm.kills++; if (src) src.kills++; const q = wrap(Math.atan2(dx, dz) - e.va), a = Math.abs(q);
-    HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
-    Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
+    HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
+    Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); sfx.fx('combo'); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
     if ((e.kind === 'big' || Math.random() < 0.075) && S.sup.filter((s) => !s.got).length < 14) X.supDrop(e.kind === 'big' ? pick(['nade', 'plate', 'med']) : pick(['ammo', 'ammo', 'ammo', 'nade', 'pill', 'plate', 'med']), e.x, e.z);
     if (Zm.kills >= [18, 45, 80, 125, 180, 245, 320, 400][Zm.next]) { Zm.next++; offer(); }
   }
   function hurt(e, dmg, src, dx, dz, hard) {
     if (!e.alive) return; const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
-    e.lx = -Math.cos(wrap(Math.atan2(dx, dz) - e.va + PI)) * 0.22 * m; if (e.state === 'idle') wake(e); X.move(e, dx * 0.09 * m, dz * 0.09 * m);
+    e.lx = -Math.cos(wrap(Math.atan2(dx, dz) - e.va + PI)) * 0.22 * m; if (e.state === 'idle') wake(e, true); e.wk = 0; if (e.stag > 0.1 && e.at < 0 && !(e.hT > S.time)) { const q = wrap(Math.atan2(dx, dz) - e.va); e.hT = S.time + 0.5; e.hc = Math.abs(q) < PI / 2 ? 'hit2' : q > 0 ? 'hit0' : 'hit1'; HD.play(e, e.hc, 0, 14); e.rate = 1.1; } X.move(e, dx * 0.09 * m, dz * 0.09 * m);
     if (src && src.isPlayer) hud.hitmark(X.mouse.x, X.mouse.y, e.hp <= 0); S.FX.puff(e.x - dx * 0.15, rnd(1.05, 1.4) * e.sc, e.z - dz * 0.15, 0x8f8474, 0.22, 0.22); if (e.hp <= 0) { X.move(e, dx * 0.2, dz * 0.2); die(e, src, dx, dz, hard); }
   }
-  function wake(e) { if (e.state !== 'idle') return; e.state = 'engage'; for (const o of S.reds) if (o.alive && o.state === 'idle' && hyp(o.x - e.x, o.z - e.z) < 4.5) o.state = 'engage'; }
+  function wake(e, hit) { if (e.state !== 'idle') return; e.state = 'engage'; vo(e.kind === 'big' ? 'zbig' : 'zwake', e, 0.8); e.wk = hit ? 0 : rnd(0.55, 0.75); for (const o of S.reds) if (o.alive && o.state === 'idle' && hyp(o.x - e.x, o.z - e.z) < 4.5) { o.state = 'engage'; o.wk = rnd(0.6, 1.1); } }
   function boom(x, z, R, D, src) { // 수류탄·드럼통
-    R *= Math.sqrt(Zm.boom); D *= Zm.boom; X.blast(x, z, 0xffc27a, 2); sfx.boom(X.hear(x, z)); X.decal(x, z, 0x0c0b0a, 1.5);
+    R *= Math.sqrt(Zm.boom); D *= Zm.boom; X.blast(x, z, 0xffc27a, 2); sfx.boom({ ...X.hear(x, z), out: true }); X.decal(x, z, 0x0c0b0a, 1.5);
     for (const e of S.reds.slice()) { if (!e.alive) continue; const d = hyp(e.x - x, e.z - z); if (d < R && G.los(x, z, e.x, e.z)) { const l = d || 1; hurt(e, D * (1 - 0.65 * d / R), src, (e.x - x) / l, (e.z - z) / l, true); } else if (d < 24) wake(e); }
     for (const b of S.blues) { const d = hyp(b.x - x, b.z - z); if (!b.down && d < R * 0.75 && G.los(x, z, b.x, b.z)) X.damage(b, 42 * (1 - d / (R * 0.75)), src || b); }
     for (const q of S.town.barrels) if (q.on && hyp(q.x - x, q.z - z) < R) setTimeout(() => { if (X.live()) barrel(q, src); }, 90 + 120 * Math.random());
@@ -74,7 +74,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   // ── 강화 ──
   function offer() { const L = PERKS.slice(), o = []; while (o.length < 3) o.push(L.splice((Math.random() * L.length) | 0, 1)[0]); Zm.offer = o; Zm.ot = 14; sfx.confirm(); }
   function choose(i) {
-    const p = Zm.offer && Zm.offer[i]; if (!p) return false; Zm.offer = null; Zm.perks[p.id] = (Zm.perks[p.id] || 0) + 1; sfx.kit('pouch', 0.35); hud.banner('', `${p.n} · ${p.d}`);
+    const p = Zm.offer && Zm.offer[i]; if (!p) return false; Zm.offer = null; Zm.perks[p.id] = (Zm.perks[p.id] || 0) + 1; sfx.fx('perk'); sfx.kit('pouch', 0.35); hud.banner('', `${p.n} · ${p.d}`);
     if (p.id === 'dmg') Zm.dmg *= 1.25; else if (p.id === 'pen') Zm.pen++; else if (p.id === 'boom') Zm.boom *= 1.35; else if (p.id === 'nade') S.bangCount += 3; else if (p.id === 'med') { S.medkits += 2; for (const b of S.blues) if (!b.down) b.hp = b.maxHp; }
     for (const b of S.blues) { if (p.id === 'rl') b.reloadMul *= 0.7; if (p.id === 'rpm') b.spreadMul *= 0.75; if (p.id === 'sp') b.speedMul *= 1.1; if (p.id === 'arm') b.armor = b.maxArmor; } if (p.id === 'arm') Zm.guard *= 0.85; return true;
   }
@@ -88,16 +88,17 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   const need = () => Zm.items.filter((i) => i.k !== 'med' && !i.got);
   function use() { // F
     const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8);
-    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.confirm(); sfx.kit('pouch', 0.4);
+    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.confirm(); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
       if (it.k === 'med') { S.medkits += 3; S.pills += 2; for (const b of S.blues) if (!b.down) b.hp = Math.min(b.maxHp, b.hp + 50); hud.banner('의료 상자 확보', '구급 키트 3 · 진통제 2'); return true; }
       const n = need().length; p.slots[0].mags = Math.min(14, p.slots[0].mags + 3); S.bangCount++; X.radio(p.call, `${ITEMN[it.k]} 확보.`); if (n) horde(34 + (3 - n) * 14, 0.42, `${ITEMN[it.k]} 확보 · 남은 물자 ${n}개`); else { horde(66, 0.5, '물자 확보 완료 · 장갑 밴으로 이동'); } return true; }
     const v = TOWN.van; if (Math.abs(p.x - v.x) < 3.2 && Math.abs(p.z - v.z) < 5.7) {
-      if (Zm.phase === 'collect') { if (need().length) { hud.banner('', '필요: ' + need().map((i) => ITEMN[i.k]).join(' · ')); return true; } Zm.phase = 'hold'; Zm.hold = 60; Zm.hw = 0; p.slots[0].mags = Math.min(14, p.slots[0].mags + 8); p.slots[1].mags = Math.min(9, p.slots[1].mags + 3); S.bangCount += 3; X.gest(p, 'push'); sfx.kit('stop', 0.4); sfx.any(['z:car-start'], 0.35, 0.9); X.radio(p.call, '연료 주입, 전원 연결. 1분만 버텨라!'); hud.banner('밴을 지켜라', '밴 적재함에서 탄약 보급 · 멀어지면 예열이 멈춘다'); return true; }
+      if (Zm.phase === 'collect') { if (need().length) { hud.banner('', '필요: ' + need().map((i) => ITEMN[i.k]).join(' · ')); return true; } Zm.phase = 'hold'; Zm.hold = 60; Zm.hw = 0; p.slots[0].mags = Math.min(14, p.slots[0].mags + 8); p.slots[1].mags = Math.min(9, p.slots[1].mags + 3); S.bangCount += 3; X.gest(p, 'push'); sfx.fx('refuel'); sfx.any(['z:car-start'], 0.35, 0.9); X.radio(p.call, '연료 주입, 전원 연결. 1분만 버텨라!'); hud.banner('밴을 지켜라', '밴 적재함에서 탄약 보급 · 멀어지면 예열이 멈춘다'); return true; }
       if (Zm.phase === 'board') { const far = alive().filter((b) => hyp(b.x - v.x, b.z - v.z) > 9); if (far.length && Zm.warn !== 1) { Zm.warn = 1; hud.banner('', `${far.length}명이 멀리 있다 — 다시 F: 바로 출발`); return true; } win(); return true; }
       if (Zm.phase === 'hold') { hud.banner('', `예열 중 — ${Math.ceil(Zm.hold)}초`); return true; } }
     return false;
   }
-  function win() { Zm.phase = 'done'; sfx.any(['z:car-start'], 0.7, 1); X.end(true); }
+  function win() { Zm.phase = 'done'; sfx.loop('x:engine-idle', 0); sfx.fx('drive'); X.end(true); }
+  const vo = (n, e, gap) => { if ((Zm.vt || 0) > S.time) return; const h = X.hear(e.x, e.z); if (h.d > 17) return; Zm.vt = S.time + gap; sfx.fx(n, { h, r: e.kind === 'big' ? 0.72 : undefined }); }; // 감염자 목소리: 동시에 몰리지 않게
   // ── 매 프레임 ──
   const cell = new Map(), key = (x, z) => (x / 0.8 | 0) + (z / 0.8 | 0) * 256;
   function update(dt) {
@@ -110,11 +111,13 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
       const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed; e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
       if (e.stun > 0) { e.stun -= dt; HD.play(e, 'idle', rnd(0, 2)); e.rate = 1.6; e.lz = Math.sin(S.time * 5 + i) * 0.08; continue; } e.lz *= 0.9;
       if ((e.sen -= dt) <= 0) { e.sen = rnd(0.25, 0.4); let b = null, bd = 1e9; for (const q of bl) { const d = hyp(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; b = q; } } e.tg = b; e.td = bd; e.see = bd < 13 && G.los(e.x, e.z, b.x, b.z); if (e.state === 'idle' && ((e.see && bd < (Math.abs(wrap(Math.atan2(b.x - e.x, b.z - e.z) - e.va)) < 1.4 ? 10 : 5)) || bd < 2.5)) wake(e); else if (e.state === 'alert') e.state = 'engage'; }
-      if (e.state === 'idle') { if ((e.wt -= dt) <= 0) { e.wt = rnd(3, 9); e.wa = Math.random() < 0.45 ? rnd(-PI, PI) : null; } if (e.wa != null) { step(e, Math.sin(e.wa), Math.cos(e.wa), 0.42, dt); if (e.blk) e.wa = null; } else { HD.play(e, 'idle', rnd(0, 3)); e.rate = 1; } continue; }
+      if (e.state === 'idle') { if ((e.wt -= dt) <= 0) { e.wt = rnd(3, 9); e.wa = Math.random() < 0.45 ? rnd(-PI, PI) : null; } if (e.wa != null) { step(e, Math.sin(e.wa), Math.cos(e.wa), 0.42, dt); if (e.blk) e.wa = null; } else { HD.play(e, e.idc, rnd(0, 3)); e.rate = 1; } continue; }
+      if (e.wk > 0) { e.wk -= dt; if (e.tg) turn(e, Math.atan2(e.tg.x - e.x, e.tg.z - e.z), 3, dt); HD.play(e, 'wake', 0, 8); e.rate = 1.15; continue; }
       // 공격
       const b = e.tg, d = b ? hyp(b.x - e.x, b.z - e.z) : 99, reach = 1.02 * e.sc + 0.12;
-      if (e.at >= 0) { e.at += dt; if (b) turn(e, Math.atan2(b.x - e.x, b.z - e.z), 5, dt); if (!e.hit && e.at > 0.5) { e.hit = 1; if (b && !b.down && d < reach + 0.4 && e.stag <= 0 && play) { Zm.hits = (Zm.hits | 0) + 1; X.damage(b, rnd(...e.dmg) * Zm.guard, e); const h = X.hear(e.x, e.z); sfx.hit(Math.max(0.06, 0.4 - h.d / 30), h); } } if (e.at > 0.98) { e.at = -1; e.cd = rnd(0.35, 0.8); } continue; }
-      if (b && !b.down && d < reach && e.cd <= 0 && e.stag <= 0 && G.los(e.x, e.z, b.x, b.z)) { e.at = 0; e.hit = 0; HD.play(e, Math.random() < 0.5 ? 'atk0' : 'atk1', 0, 7); e.rate = 1; continue; }
+      if (e.at >= 0) { e.at += dt; if (b) turn(e, Math.atan2(b.x - e.x, b.z - e.z), 5, dt); if (!e.hit && e.at > 0.5) { e.hit = 1; if (b && !b.down && d < reach + 0.4 && e.stag <= 0 && play) { Zm.hits = (Zm.hits | 0) + 1; X.damage(b, rnd(...e.dmg) * Zm.guard, e); } } if (e.at > 0.98) { e.at = -1; e.cd = rnd(0.35, 0.8); } continue; }
+      if (b && !b.down && d < reach && e.cd <= 0 && e.stag <= 0 && G.los(e.x, e.z, b.x, b.z)) { e.at = 0; e.hit = 0; HD.play(e, 'atk' + ((Math.random() * 4) | 0), 0, 7); e.rate = 1; vo('zatk', e, 0.35); continue; }
+      if (e.hT > S.time + 0.05 && e.an.n === e.hc) continue; // 맞고 휘청이는 동안은 못 움직인다
       let dx = 0, dz = 0; const F = Zm.lure && !(e.see && e.td < 7) && hyp(Zm.lure.x - e.x, Zm.lure.z - e.z) < 30 ? Zm.lure.flow : Zm.flow;
       if (F === Zm.flow && b && d < 8 && e.see && G.walkLine(e.x, e.z, b.x, b.z, 0.26)) { dx = (b.x - e.x) / d; dz = (b.z - e.z) / d; if (d < reach * 0.8) { HD.play(e, 'idle', rnd(0, 2)); e.rate = 1; turn(e, Math.atan2(dx, dz), 5, dt); continue; } }
       else { const cx = Math.floor(e.x), cz = Math.floor(e.z), c0 = F[cx + cz * W]; let bi = -1, bv = c0; for (let k = 0; k < 8; k++) { const nx = cx + DX[k], nz = cz + DZ[k]; if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue; const j = nx + nz * W, v = F[j]; if (v < bv && (k < 4 || (G.t[nx + cz * W] === 0 && G.t[cx + nz * W] === 0))) { bv = v; bi = j; } }
@@ -131,7 +134,14 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     HD.update(dt, S.reds, p.x, p.z, 22);
   }
   function turn(e, a, r, dt) { const d = wrap(a - e.va), m = r * dt; e.va += Math.abs(d) < m ? d : Math.sign(d) * m; e.ang = e.va; }
-  function step(e, dx, dz, v, dt) { turn(e, Math.atan2(dx, dz), e.kind === 'run' ? 6 : 3.6, dt); const x0 = e.x, z0 = e.z, f = Math.max(0.35, Math.cos(wrap(Math.atan2(dx, dz) - e.va))); X.move(e, dx * v * f * dt, dz * v * f * dt); e.blk = hyp(e.x - x0, e.z - z0) < v * dt * 0.15; const c = CLIP[v < 0.6 && e.kind === 'run' ? 'walk1' : e.clip]; HD.play(e, v < 0.6 && e.kind === 'run' ? 'walk1' : e.clip, rnd(0, 2)); e.rate = Math.max(0.5, v / Math.max(0.2, c.v * e.sc)); }
+  // 걸음: 발을 끄는 박자에 맞춰 울컥울컥 나아가고, 멀리 있을 때는 좌우로 비틀거린다
+  function step(e, dx, dz, v, dt) {
+    const run = e.kind === 'run', far = Math.min(1, Math.max(0, ((e.td ?? 9) - 2.5) / 3)), n = v < 0.6 && run ? 'walk1' : e.clip, c = CLIP[n], ph = e.an.c === c ? e.an.t * c.fps / c.n : 0;
+    if (e.stT > 0) e.stT -= dt; else if (!run && Math.random() < dt * 0.05) e.stT = 0.5; const tr = e.stT > 0 ? Math.sin(e.stT / 0.5 * PI) : 0; e.lx += (tr * 0.2 - e.lx) * Math.min(1, dt * 9) * (tr > 0 ? 1 : 0); // 가끔 발이 걸린다
+    const a = Math.atan2(dx, dz) + Math.sin(S.time * e.wf * (run ? 2 : 1) + e.wv) * (run ? 0.16 : 0.34) * far, su = 1 + e.lu * (run ? 0.4 : 1) * Math.sin(ph * 4 * PI + 0.6);
+    turn(e, a, run ? 6 : 3.4, dt); const x0 = e.x, z0 = e.z, f = Math.max(0.35, Math.cos(wrap(Math.atan2(dx, dz) - e.va))), s = v * f * su * (1 - 0.6 * tr), w = 0.55 * far; X.move(e, (dx * (1 - w) + Math.sin(e.va) * w) * s * dt, (dz * (1 - w) + Math.cos(e.va) * w) * s * dt); e.blk = hyp(e.x - x0, e.z - z0) < v * dt * 0.15;
+    HD.play(e, n, rnd(0, 2)); e.rate = Math.max(0.6, Math.min(run ? 2.1 : 1.75, v * (0.75 + 0.25 * su) / Math.max(0.2, c.v * e.sc)));
+  }
   function direct(dt) { // 무리 연출
     const n = nAlive(), T = S.time; if (Zm.queue > 0 && (Zm.qt -= dt) <= 0) { Zm.qt = 0.3; if (n < MAXA) { const sd = Zm.seed || (Zm.seed = [null, null]), q = (Zm.qi = (Zm.qi | 0) ^ 1); if (!sd[q] || Math.random() < 0.1) sd[q] = spot(14, 32); const s = sd[q]; // 두 방향에서 번갈아 온다
       if (s) for (let k = 0; k < 3 && Zm.queue > 0; k++) { const x = s.x + rnd(-2.2, 2.2), z = s.z + rnd(-2.2, 2.2); if (G.circleBlocked(x, z, 0.3)) continue; Zm.queue--; spawn(x, z, mixK(Zm.qk), false); } if (s && !offscreen(s.x, s.z)) sd[q] = null; } }
@@ -144,7 +154,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function ambience(dt) {
     const p = S.player; if ((Zm.groan -= dt) <= 0) { Zm.groan = rnd(0.9, 2.6); const L = S.reds.filter((e) => e.alive && !e.hide && hyp(e.x - p.x, e.z - p.z) < 13); if (L.length) { const e = pick(L), h = X.hear(e.x, e.z); sfx.any(GR, Math.max(0.03, 0.2 - h.d / 75), e.kind === 'big' ? 0.78 : rnd(0.94, 1.12), { pan: h.pan, rev: 0.2, lp: h.los ? 5200 : 900 }); } }
     if ((Zm.amb -= dt) <= 0) { Zm.amb = rnd(22, 46); sfx.any([Math.random() < 0.6 ? 'z:crow' : 'z:siren-far'], rnd(0.07, 0.13), 1, { pan: rnd(-0.8, 0.8), rev: 0.5 }); }
-    let fd = 99; for (const f of Zm.fires) fd = Math.min(fd, hyp(f.position.x - p.x, f.position.z - p.z)); sfx.loop('z:fire-loop', Math.max(0, 0.3 * (1 - fd / 11)));
+    let fd = 99; for (const f of Zm.fires) fd = Math.min(fd, hyp(f.position.x - p.x, f.position.z - p.z)); sfx.loop('z:fire-loop', Math.max(0, 0.3 * (1 - fd / 11))); { const vd = hyp(TOWN.van.x - p.x, TOWN.van.z - p.z), on = Zm.phase === 'board' ? 1 : Zm.phase === 'hold' ? 0.55 : 0; if (on || Zm.phase === 'done') sfx.loop('x:engine-idle', on * Math.max(0.03, 0.5 * (1 - vd / 26))); }
   }
   const near2 = () => { const p = S.player, L = Zm.phase === 'collect' && need().length ? need() : [{ x: TOWN.van.x, z: TOWN.van.z + 4, k: 'van' }]; return L.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; };
   function objective() {

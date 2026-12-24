@@ -2,16 +2,19 @@
 import { TOWN } from './town.js';
 export const WEAPONS = {
   mk18: { name: 'MK18 CQBR', desc: '10.3인치 단축 소총 · 균형형', dmg: 38, rpm: 780, mag: 30, spread: 0.034, reload: 2.1, auto: true, range: 40, noise: 22 },
-  hk416: { name: 'HK416 D10', desc: '가스피스톤 소총 · 정확도↑', dmg: 41, rpm: 700, mag: 30, spread: 0.026, reload: 2.3, auto: true, range: 45, noise: 22 },
+  hk416: { name: 'HK416 A5', desc: '11인치 가스피스톤 소총 · 고장 적고 정확', dmg: 41, rpm: 700, mag: 30, spread: 0.026, reload: 2.3, auto: true, range: 45, noise: 22 },
   mp7: { name: 'MP7A1 소음기', desc: 'PDW · 저소음, 연사↑ 위력↓', dmg: 25, rpm: 950, mag: 40, spread: 0.04, reload: 1.8, auto: true, range: 30, noise: 7 },
   m870: { name: 'M870 브리처', desc: '산탄총 · 근접 제압, 잠긴 문 파괴', dmg: 20, pellets: 8, rpm: 75, mag: 6, spread: 0.1, reload: 3.0, auto: false, range: 16, noise: 25, breach: true },
+  marsl: { name: 'MARS-L 5.56', desc: '일체형 상부 14.5인치 소총 · 사거리·정확도↑', dmg: 43, rpm: 680, mag: 30, spread: 0.022, reload: 2.3, auto: true, range: 52, noise: 23 },
+  mpx: { name: 'MPX-K 9mm', desc: '9mm 기관단총 · 가볍고 반동 적음', dmg: 27, rpm: 850, mag: 30, spread: 0.032, reload: 1.8, auto: true, range: 28, noise: 16 },
+  m1014: { name: 'M1014', desc: '반자동 산탄총 · 연속 제압', dmg: 18, pellets: 8, rpm: 170, mag: 7, spread: 0.105, reload: 3.4, auto: false, range: 17, noise: 25, breach: true, semi: true },
   g19: { name: 'G19', desc: '보조 권총', dmg: 27, rpm: 420, mag: 17, spread: 0.04, reload: 1.4, auto: false, range: 25, noise: 18 },
   ak: { name: 'AKM', dmg: 24, rpm: 600, mag: 30, spread: 0.045, reload: 2.6, auto: true, range: 35, noise: 22 },
   uzi: { name: 'SMG', dmg: 15, rpm: 820, mag: 32, spread: 0.07, reload: 2.2, auto: true, range: 22, noise: 20 },
 };
 for (const k in WEAPONS) WEAPONS[k].id = k;
-export const PRIMARIES = ['mk18', 'hk416', 'mp7', 'm870'];
-export const UNLOCK = { hk416: 3, m870: 2, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
+export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014'];
+export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
 export const ARMORS = {
   light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 기동 100%', armor: 100, speed: 1.0 },
   heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },
@@ -185,6 +188,33 @@ export const MISSIONS = [
 ];
 
 MISSIONS.push({ id: 'outbreak', zombie: true, open: true, rows: TOWN.rows, name: '작전 06 — 도시 탈출', brief: '감염이 번진 도심에 고립됐다. 연료통·발전기·무전기를 어떤 순서로든 모아 경찰서 옆 장갑 밴을 살려라. 시동을 거는 60초를 버티면 탈출한다. 총소리는 무리를 부른다 — 마음껏 쏴라.' });
+
+MISSIONS.push({ id: 'device', open: true, extra: ['bomb'], bombs: 3, bombTime: 420, diff: 0.95, name: '작전 07 — 붉은 배선', brief: '폐쇄된 연구동에 폭발물 3개가 설치됐다. 시계는 하나, 이미 돌고 있다. 방을 확보하고 장치 앞에서 직접 해체하라. 덮개를 열고, 테스터로 전선을 가려내고, 전원선부터 자른다. 해체하는 동안 주변은 분대가 지킨다.', rows: [
+  '########################################',
+  '#........#............#...........#....#',
+  '#..E.....#...c....E...D....cc.....#.E..#',
+  '#........D............#...........D....#',
+  '#...cc...#......cc....#...E.......#..c.#',
+  '#........#............#...........#....#',
+  '####D########L##########D##########D####',
+  '#......................................#',
+  '#....E...........cc..............E.....#',
+  '###D#######D##........##D########D######',
+  '#.......#.....#......#.......#.........#',
+  '#..c....#..E..#..A...#...E...#....E....#',
+  '#.......D.....D......D.......D.........#',
+  '#..E....#.....#......#..cc...#..c...c..#',
+  '#.......#..cc.#......#.......#.........#',
+  '#####D#######L###D######D#########D#####',
+  '#..........#..............#............#',
+  '#...cc.....D......cc......D.....E...H..#',
+  '#......E...#..............#............#',
+  '#..........#....E.....E...#......cc....#',
+  '######D##########D##############D#######',
+  '#......................................#',
+  '#.................P....................#',
+  '########################################',
+] });
 
 const KEY = 'tier1cqb.save.v1';
 export const defaultSave = () => ({

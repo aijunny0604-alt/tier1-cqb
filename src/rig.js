@@ -42,7 +42,9 @@ export function createRig(ch, name) {
     const f = mp(md, root, v3()).sub(wrist).normalize(), side = idx && pk ? mp(idx, root, v3()).sub(mp(pk, root, v3())).normalize() : v3(0, 0, 1);
     const palm = v3().crossVectors(f, side).normalize(); if (!left) palm.negate();
     const axis = v3().crossVectors(f, palm).normalize(), fingers = [];
-    for (const b of fb) { if (/_end|leaf|4$|End/i.test(b.name)) continue; const th = /thumb/i.test(b.name), a = axis.clone().applyQuaternion(mq(b, root, qt()).invert()); fingers.push({ b, r: b.quaternion.clone(), a, th, ix: /index/i.test(b.name) }); }
+    // 엄지는 손바닥 쪽으로 따로 접힌다: 총열덮개를 쥐면 위로 넘어가 감싼다
+    const tb = fb.filter((o) => /thumb/i.test(o.name)), td = tb.length > 1 ? mp(tb[tb.length - 1], root, v3()).sub(mp(tb[0], root, v3())).normalize() : f, thA = v3().crossVectors(td, palm).addScaledVector(v3().crossVectors(td, f), 1.1).normalize();
+    for (const b of fb) { if (/_end|leaf|4$|End/i.test(b.name)) continue; const th = /thumb/i.test(b.name), a = (th ? thA : axis).clone().applyQuaternion(mq(b, root, qt()).invert()); fingers.push({ b, r: b.quaternion.clone(), a, th, ix: /index/i.test(b.name) }); }
     return { inv: basis(f, palm, qt()).invert(), fingers, len: mp(md, root, v3()).distanceTo(wrist) };
   };
   const HL = hand(B.haL, true), HR = hand(B.haR, false); if (!HL || !HR) return null;
@@ -82,12 +84,15 @@ const GR = {
   mp7: { R: RH, L: { at: v3(0, 0.0, 0.205), z0: 0.205, f: v3(-0.2, -0.05, 0.97), p: v3(-1, 0, 0) }, mag: v3(0, -0.13, 0.015) },
   g19: { R: RH, L: { at: v3(0.022, -0.004, 0.026), z0: 0.026, f: v3(-0.22, -0.42, 0.88), p: v3(-1, 0, 0) }, mag: v3(0, -0.06, -0.01) },
 };
+function KD(gun, wid) { // 앞 손잡이를 달면 왼손이 그것을 쥔다
+  const k = GR[wid || gun.userData.wid] || GR.mk18, h = gun && gun.userData.hold, b = gun && gun.userData.hgb; if (!h && b == null) return k; const ud = gun.userData; if (ud.kd && ud.kdh === h && ud.kdb === b && ud.kd0 === k) return ud.kd; ud.kdh = h; ud.kdb = b; ud.kd0 = k;
+  return (ud.kd = { ...k, L: h ? { at: v3(0, h[1], h[0]), z0: h[0], f: v3(-0.2, -0.05, 0.97), p: v3(-1, 0, 0) } : { ...k.L, at: v3(k.L.at.x, k.shell ? k.L.at.y : b - 0.004, k.L.at.z) } }); }
 const _hq = qt(), _hp = v3(), _hf = v3(), _hn = v3();
 function handPose(H, gp, gq, at, f, p, outP, outQ, restQ) { // 총 기준 → 모델 공간 손목 위치·방향
   _hf.copy(f).normalize().applyQuaternion(gq); _hn.copy(p).normalize().applyQuaternion(gq); outP.copy(at).applyQuaternion(gq).add(gp).addScaledVector(_hf, -H.len * 0.85).addScaledVector(_hn, -0.03);
   basis(_hf, _hn, outQ).multiply(H.inv).multiply(restQ);
 }
-function curl(H, amt, trig) { for (const k of H.fingers) { const a = k.th ? 0.25 * amt : k.ix && trig ? amt * 0.45 : amt; k.b.quaternion.copy(k.r).multiply(_hq.setFromAxisAngle(k.a, a)); } }
+function curl(H, amt, trig) { for (const k of H.fingers) { const a = k.th ? 0.68 * amt : k.ix && trig ? amt * 0.45 : amt; k.b.quaternion.copy(k.r).multiply(_hq.setFromAxisAngle(k.a, a)); } }
 const _hipQ = qt(), _dh = qt(), _dc = qt(), _sp = v3(), _wp = v3(), _wq = qt(), _wpL = v3(), _wqL = qt(), _wpB = v3(), _wqB = qt(), _fl = v3(), _fr = v3(), _flq = qt(), _frq = qt(), _pole = v3(), _gp = v3(), _gq = qt(), _k = v3();
 const STANCE = { L: v3(0.13, 0, 0.17), R: v3(-0.15, 0, -0.17) };
 // ───────── 전술 동작 데이터 ─────────
@@ -167,6 +172,7 @@ function armEase(rig, k, P, Q, dt, sp = 9) { const a = rig.aw || (rig.aw = {}), 
 const _sh1 = qt().setFromEuler(new THREE.Euler(0, 0, -PI / 2)), _sh2 = qt().setFromEuler(new THREE.Euler(-PI / 2, 0, 0.2));
 const B1 = (at, f, p, d) => ({ at: v3(...at), f: N3(f), p: N3(p), d: v3(...d) });
 const BOLT = { ar: B1([0.03, 0.075, 0.09], [-0.1, 0.3, 0.95], [-1, 0, 0], [-0.012, 0, 0]), ak: B1([-0.045, 0.1, 0.16], [-0.92, 0.3, 0.2], [0.1, -0.15, -1], [0, 0, -0.085]), top: B1([0.0, 0.115, 0.0], [-0.9, 0, 0.45], [0, -1, 0], [0, 0, -0.06]), slide: B1([0.0, 0.085, 0.0], [-0.85, -0.1, 0.5], [0, -1, 0.05], [0, 0, -0.05]) };
+GR.marsl = { R: RH, L: cup(0.08, 0.34, 0.24), mag: v3(0, -0.05, 0.16) }; GR.mpx = { R: RH, L: cup(0.03, 0.24, 0.2), mag: v3(0, -0.08, 0.13) }; GR.m1014 = { R: RH, L: cup(0.05, 0.36, 0.28), mag: v3(0, 0.045, 0.12), shell: 1, semi: 1 };
 GR.ak.bolt = BOLT.ak; GR.mp7.bolt = GR.uzi.bolt = BOLT.top; GR.g19.bolt = BOLT.slide;
 export const bonePos = (rig, n, out) => mp(rig.B[n], rig.root, out); // 모델 공간 뼈 위치
 TG.tap = TG.point; // 앞사람 어깨를 잡는 준비 신호
@@ -278,7 +284,7 @@ function poseRig(rig, dt, o) {
   // ── 총 + 팔 ──
   if (gun && o.gun) {
     const ud = o.gun.userData, k = rig.kick; mp(B.uaR, root, _sp); mp(B.chest, root, _chp); mp(B.hips, root, _hpp);
-    const kd = GR[o.wid] || GR.mk18, bz = ud.bz ?? -0.25, sw = o.sw, sl = o.sling, th = o.th;
+    const kd = KD(o.gun, o.wid), bz = ud.bz ?? -0.25, sw = o.sw, sl = o.sling, th = o.th;
     const GYw = spr(rig, 'gy', -dy * 2.6, 150, 15, dt, 0.13), GP = spr(rig, 'gp', dvz * 0.12 + 0.1 * strike, 170, 14, dt, 0.06), GY = spr(rig, 'gh', -0.055 * strike - 0.03 * Math.hypot(dvx, dvz), 190, 14, dt, 0.03);
     const swX = Math.sin(rig.t * 1.3) * 0.006 + g2 * 0.007 * M + GYw, swY = Math.cos(rig.t * 1.7) * 0.006 + br * 0.4 + GP;
     // 견착: 개머리판이 어깨 홈에 닿는다
@@ -314,13 +320,13 @@ function poseRig(rig, dt, o) {
     o.gun.position.copy(_gp); o.gun.quaternion.copy(_gq);
     // 오른손
     const gR = (g, d, P, Q) => handPose(rig.HR, g.position, g.quaternion, d.R.at, d.R.f, d.R.p, P, Q, R.q.haR); gR(o.gun, kd, _wp, _wq);
-    let cr = 1.05; if (sw) { const x = sw.k; if (sw.pistol && sl) { gR(sl, GR[sl.userData.wid] || GR.mk18, _tp, _tq); const e = sm(x / 0.3); _tp.lerp(_wp, e); _tp.x -= Math.sin(e * PI) * 0.05; _wp.copy(_tp); _wq.copy(_tq.slerp(_wq, e)); cr = 1.05 - 0.7 * Math.sin(cl(x / 0.36, 0, 1) * PI); } else if (sw.prev) { gR(sw.prev, GR.g19, _tp, _tq); const e = sm((x - 0.45) / 0.24); _wp.lerpVectors(_tp, _wp, e); slq(_tq, _wq, e); cr = 1.05 - 0.7 * Math.sin(cl((x - 0.42) / 0.3, 0, 1) * PI); } }
+    let cr = 1.05; if (sw) { const x = sw.k; if (sw.pistol && sl) { gR(sl, KD(sl), _tp, _tq); const e = sm(x / 0.3); _tp.lerp(_wp, e); _tp.x -= Math.sin(e * PI) * 0.05; _wp.copy(_tp); _wq.copy(_tq.slerp(_wq, e)); cr = 1.05 - 0.7 * Math.sin(cl(x / 0.36, 0, 1) * PI); } else if (sw.prev) { gR(sw.prev, GR.g19, _tp, _tq); const e = sm((x - 0.45) / 0.24); _wp.lerpVectors(_tp, _wp, e); slq(_tq, _wq, e); cr = 1.05 - 0.7 * Math.sin(cl((x - 0.42) / 0.3, 0, 1) * PI); } }
     // 왼손: 총열덮개(팔이 닿는 만큼 뒤로 당겨 쥔다)
     const gL = (g, d, P, Q) => { _k.copy(d.L.at); mp(B.uaL, root, _sp); const reach = (LM.armL.l1 + LM.armL.l2) * 0.95; for (let i = 0; i < 3; i++) { handPose(rig.HL, g.position, g.quaternion, _k, d.L.f, d.L.p, P, Q, R.q.haL); const ov = P.distanceTo(_sp) - reach; if (ov <= 0 || _k.z <= d.L.z0) break; _k.z = Math.max(d.L.z0, _k.z - ov * 1.15); } };
-    rig.pump = Math.min(9, rig.pump + dt); let pz = 0; if (kd.shell && rl == null) { const t = rig.pump; pz = t < 0.5 ? sm((t - 0.16) / 0.1) * (1 - sm((t - 0.3) / 0.12)) : 0; if (t >= 0.24 && rig.pumpE) { rig.pumpE = false; rig.ev.push('pump'); } } // 산탄총: 쏜 뒤 펌프를 당겼다 민다
+    rig.pump = Math.min(9, rig.pump + dt); let pz = 0; if (kd.shell && !kd.semi && rl == null) { const t = rig.pump; pz = t < 0.5 ? sm((t - 0.16) / 0.1) * (1 - sm((t - 0.3) / 0.12)) : 0; if (t >= 0.24 && rig.pumpE) { rig.pumpE = false; rig.ev.push('pump'); } } // 산탄총: 쏜 뒤 펌프를 당겼다 민다
     gL(o.gun, kd, _wpL, _wqL); if (pz) { _wpL.add(_k.set(0, 0, -0.085 * pz).applyQuaternion(_gq)); }
     let cu = 1;
-    if (sw) { const x = sw.k; if (sw.pistol && sl) { gL(sl, GR[sl.userData.wid] || GR.mk18, _tp, _tq); const e = sm((x - 0.36) / 0.34); _wpL.lerpVectors(_tp, _wpL, e); slq(_tq, _wqL, e); cu = 1 - 0.6 * Math.sin(e * PI); } else if (sw.prev) { gL(sw.prev, GR.g19, _tp, _tq); const e = sm(x / 0.24); _wpL.lerpVectors(_tp, _wpL, e); slq(_tq, _wqL, e); } }
+    if (sw) { const x = sw.k; if (sw.pistol && sl) { gL(sl, KD(sl), _tp, _tq); const e = sm((x - 0.36) / 0.34); _wpL.lerpVectors(_tp, _wpL, e); slq(_tq, _wqL, e); cu = 1 - 0.6 * Math.sin(e * PI); } else if (sw.prev) { gL(sw.prev, GR.g19, _tp, _tq); const e = sm(x / 0.24); _wpL.lerpVectors(_tp, _wpL, e); slq(_tq, _wqL, e); } }
     // ── 왼손 키프레임 동작: 재장전 · 투척 · 수신호 ──
     let prop = null;
     if (rl != null) { const K = seq === 'shell' ? KEYS.shell : KEYS[(pistol ? 'p' : 'r') + seq]; let u = rl; if (seq === 'shell') { const n = o.rlN || 4, s = cl((rl - 0.06) / 0.86, 0, 0.9999) * n; u = rl < 0.06 ? 0 : rl > 0.92 ? 1 : s % 1; if (rl < 0.06 || rl > 0.92) { const e = rl < 0.06 ? sm(rl / 0.06) : 1 - sm((rl - 0.92) / 0.08); target(rig, 'belt0', kd, _tp, _tq); _wpL.lerp(_tp, e); _wqL.slerp(_tq, e); u = -1; } }

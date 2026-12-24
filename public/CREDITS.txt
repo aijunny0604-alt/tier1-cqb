@@ -1,23 +1,11 @@
 TIER ONE CQB — 에셋 크레딧 / Asset credits
 
 == 3D 모델 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/) — 원본에서 수정함(방향·스케일·텍스처 축소·폴리곤 감소·총 제거·애니메이션 리타겟) ==
-- AR-15/M4 carbine (ACOG) — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798
-- HK416 A7 — r4m (Sketchfab @r4m) — https://sketchfab.com/3d-models/hk-416-a7-free-download-a16768f0ffa24737a4fe324a411cfbd9
 - MP7 PDW (stock extended) — Siedh (Sketchfab @Siedh) — https://sketchfab.com/3d-models/mp7-d64bdb37ae224897917f6ad65a35a562
 - Glock-style 9mm pistol — TORI106 (Sketchfab @TORI106) — https://sketchfab.com/3d-models/9mm-pistol-43bc09f5aace4346a8a2b6e1580fc03f
-- H&K USP pistol — Urpo (Sketchfab @Urpo) — https://sketchfab.com/3d-models/heckler-koch-usp-pistol-972e3643000246e8959a6df509557bcc
 - AK-47 (wood) — Billy Jackman (Sketchfab @billyjackman3d) — https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f
-- AK-47 worn, no dust cover — SpatialNeglect (Sketchfab @jeandiz) — https://sketchfab.com/3d-models/ak-47-df389a54bb964955b0ede4cb8e66cfaa
 - Uzi (stock folded) — creationwasteland (Sketchfab @creationwasteland) — https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f
-- M4A1 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b
-- HK416 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk416-059e968f6f764357880807c62c117ab7
-- MP7 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk-mp7-0ebd1e2b7a60408cb3b587b4807635ab
-- Glock 17 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff
-- Mossberg 590 pump shotgun (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-mossberg-590-c0551a6b841145f7a8e59e9304728f1f
-- IMI Uzi (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-imi-uzi-d9f0070b3c924caf8fe47e41881389f0
-- HK MP5 (flat-colour alt) — TastyTony (Sketchfab @TastyTony) — https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652
 - Remington 870 Police Magnum (pistol-grip stock) — 8sianDude (Sketchfab @haoliu95) — https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
-- Remington 870 (classic synthetic stock) — Andrei Milin (Sketchfab @milinam2002) — https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
 - Operator uniform, boots, gloves (retextured, kitbash) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
 - Operator head, helmet, balaclava (retextured, kitbash) — weedlog (CC BY 4.0) — https://sketchfab.com/3d-models/mich-helmet-ddda4052253241f88861ce79e7b76160
 - Quad night-vision goggles — VassKacsoHunor (CC BY 4.0) — https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e
@@ -48,11 +36,6 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - sfx/radio-out-2 — ReadeOnly — https://freesound.org/people/ReadeOnly/sounds/47646/
 - sfx/radio-beep — bruce965 — https://freesound.org/people/bruce965/sounds/321906/
 - sfx/radio-static — SEF7 — https://freesound.org/people/SEF7/sounds/701330/
-- sfx/bullet-whiz-1 — Daleonfire — https://freesound.org/people/Daleonfire/sounds/505238/
-- sfx/bullet-whiz-2 — modusmogulus — https://freesound.org/people/modusmogulus/sounds/789222/
-- sfx/ricochet-1 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
-- sfx/ricochet-2 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
-- sfx/ricochet-3 — aust_paul — https://freesound.org/people/aust_paul/sounds/30932/
 - sfx/handcuff-click — deoking — https://freesound.org/people/deoking/sounds/411696/
 - sfx/handcuff-ratchet — Nomadyag — https://freesound.org/people/Nomadyag/sounds/193058/
 - sfx/zip-tie — joliestarr — https://freesound.org/people/joliestarr/sounds/827501/
@@ -120,9 +103,6 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - foley/mag-click-2 — Kenney Vleugels (kenney.nl) — https://kenney.nl/assets/rpg-audio (CC0)
 - foley/slide-pistol — zer0_sol — https://opengameart.org/content/handgun-reload-sound-effect (CC0)
 
-- sfx/bimpact-1..8 — pushkin, "bullet impacts" (CC0) — https://freesound.org/people/pushkin/sounds/144444/
-- sfx/bcrack-1 — qubodup, "Real Bullet Flyby Sound" (CC0) — https://freesound.org/people/qubodup/sounds/855248/
-- sfx/bcrack-2 — morganpurkis, "Bullet Crack" (CC0) — https://freesound.org/people/morganpurkis/sounds/386854/
 
 Character animations (Idle/Walk/Jog/Sprint/Death/Hit/Crouch) retargeted onto all characters:
   Universal Animation Library — Quaternius (quaternius.com), CC0 1.0
@@ -157,3 +137,42 @@ Fonts:
 - 소품·바닥·벽돌 — Poly Haven (polyhaven.com), CC0 — asphalt_02, concrete_pavement_02, withered_grass, red_brick_03, 제리캔·발전기·무전기·드럼통 등
 - 감염자 걸음 — 100STYLE Dataset (CC BY 4.0) 위와 같음, 변형 사용
 - 소리 — FSD50K 중 CC0 음원: 신음 196721 196720 196718 196723 193759 166124 329908 369298 / 바람 380941 / 불 376838 / 사이렌 159745 / 까마귀 391841 / 시동 241756 / 차량 경보 150981
+
+
+== 총기·부착물·격납고 모델 (2026-12-25) == 모두 CC BY 4.0. 방향·크기·텍스처·폴리곤 수를 고치고 상표 표시는 지웠다
+- MK18 CQBR 소총 — "( FREE ) Daniel Defense MK18" by nixo_design — https://sketchfab.com/3d-models/087e59e5677445cbb4feb183c5428117
+- 홀로그래픽 조준경 — "EXPS3 Holographic Sight" by nixo_design — https://sketchfab.com/3d-models/9067cce773a84154ae7dcd4e09430df5
+- 배율경 — "Magnifier G43" by nixo_design — https://sketchfab.com/3d-models/de0f9c6ca7884eae8eee86eb65dfab81
+- HK416 소총 — "HK 416 D" by WillC123 — https://sketchfab.com/3d-models/8e3e39f4c0a24937a3fb2ecece17e75f
+- 지정사수 소총 — "LMT New Zealand Reference Rifle" by perry_wubben — https://sketchfab.com/3d-models/64d6fba05b3a47de9892f8dc0203b612
+- 기관단총 — "MPX" by energus — https://sketchfab.com/3d-models/9458e98bb37b4055ba5e32d296bf36bd
+- 자동 산탄총 — "M4 Super 90 (Brand-Friendly)" by 8sianDude (@haoliu95) — https://sketchfab.com/3d-models/7e472e24152246708cac8b6f1613c7a8
+- 4배율 조준경 — "ACOG Scope" by GC_3D_ART — https://sketchfab.com/3d-models/286f48a9123c4f05be81147c85f8d0d7
+- 도트 조준경 — "Romeo3 Reflex Sight" by ense7en — https://sketchfab.com/3d-models/a099c1db8ceb457aa5d1a44e967cb941
+- 9mm 소음기 — "Obsidian 9mm Suppressor" by ense7en — https://sketchfab.com/3d-models/3668af4111b7418dbf16dcc0285b69a7
+- 가변 배율경 — "Vudu 1-6x24" by Se_Oscar_Ya — https://sketchfab.com/3d-models/2d2f9025c2374f39a9155b7dc5f89e68
+- 레이저 표적기 — "Steiner Dbal" by morepolys — https://sketchfab.com/3d-models/5033ea9a09ec446598c8224a3a02760d
+- 웨폰라이트 — "M952V Weapon Light" by RedRogueXIII — https://sketchfab.com/3d-models/208f42ab474b40f08453ee8df016a8e6
+- 소음기 — "Suppressors 10 Pack" by TheWarVet — https://sketchfab.com/3d-models/3a3c123f94a446589873b1d4df53c83c
+- 탄창 — "P-mag Style AR Magazine" by Socksthecat — https://sketchfab.com/3d-models/ba2e473b9add4c3ebe6137c42005f8b5
+- 기계식 조준기 — "MBUS Style Iron Sights V2" by Socksthecat — https://sketchfab.com/3d-models/648b81c7b0ba432a865131844b749971
+- 핸드가드 — "Timber Creek Style Handguard" by Socksthecat — https://sketchfab.com/3d-models/a1582c5dba7547b594bdef68f9c7c2bf
+- 권총손잡이 — "Rifle Parts - Pistol Grips" by Socksthecat — https://sketchfab.com/3d-models/f31877a6a4c04fb3ab3515afe9697f6c
+- 권총손잡이 — "Skeleton AR / M4 Pistol Grip" by Socksthecat — https://sketchfab.com/3d-models/a22db108f086406ba0deabe35fd4c967
+- 정밀 개머리판 — "AR15 Sniper Rifle Stock" by Socksthecat — https://sketchfab.com/3d-models/98cda92940374da49c55d62f3b2f5a2a
+- 수직 손잡이 — "FREE Tactical grip" by r4m — https://sketchfab.com/3d-models/cccb429647ad4101b128488751b007ad
+- 소염기·보정기 — "10 Lowpoly Muzzle Brakes" by valterjherson1 — https://sketchfab.com/3d-models/2c11b7ad550448f0bc67284af358e798
+- 격납고 장갑차 — "Lenco BearCat G3" by Stas_SayHallo — https://sketchfab.com/3d-models/fc9d85ead28d4756ae7bc2a44c63d731
+- 격납고 상자 — "Military crate" by Noahouou — https://sketchfab.com/3d-models/b658f15a9708442c956f5d0baa0ea665
+- 탄약통 — "Ammo Can" by caboose3d — https://sketchfab.com/3d-models/975d4155d0fc4602984b14084e51ce82
+- 작업대 — "Workbench" by jjchalupnik — https://sketchfab.com/3d-models/9634d6a81a494925a909512c8048f446
+- 총기 거치대 — "Gun Rack" by Javier.Fernandez — https://sketchfab.com/3d-models/394e6e2958e04c3bbc8bc7c305e48f4c
+- 무전기 — "Military Radio" by curichenkow — https://sketchfab.com/3d-models/f5c8f0420f054b32a2e977fbcd248d84
+- 배낭 — "Military Tactical Backpack" by liamch — https://sketchfab.com/3d-models/9fa2da2c42234b58896e8d23393cac24
+- 사물함 — "Locker" by neverfollow81 — https://sketchfab.com/3d-models/41f55ae53fca41c3b861cebe5244b5dd
+
+== 동작·전투·작전 효과음 (2026-12-25) == FSD50K 중 CC0 음원을 자르고 가공. 이름 뒤 숫자는 Freesound 번호
+- Kodack 256603 / SoundsForHim 399626 / Halgrimm 218894, 218895 / scorpion67890 396799 / Artmasterrich 345450 / lipalearning 427972 / Drkvixn91 317478, 318077, 318078 / Juandamb 430712 / adeluc4 125326 / galoomayeepos 394784 / giddster 386426 / masmxd 406958 / ddaedalus 428569 / deleted_user_6479820 395265 / KieranKeegan 418229 / LampEight 400653 / ldezem 386203 / Lunardrive 48980 / Yoyodaman234 334683 / AudioPapkin 430977 / JoeyCorlett 208824 / simplen00b 182328 / OBXJohn 262510 / chripei 393663 / RichieMcMullen 386793 / qubodup 187681 / kyles 406194
+- 감염자 추가 걸음 동작 — 100STYLE Dataset (CC BY 4.0) 위와 같음, 변형 사용
+
+== 폭발물 해체 화면 · 로딩 그림 (2026-12-25) == 자체 제작. 로딩 그림은 게임 화면을 직접 찍은 것

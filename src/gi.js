@@ -1,7 +1,7 @@
 // 실시간 2D 레이트레이싱 조명: 벽·닫힌 문이 빛을 실제로 막고, 열린 문으로 빛이 새며, 벽에 튕긴 간접광이 번진다
 // 정적 전등(문이 움직일 때만 재계산) + 동적 광원(총구 화염·폭발·대원 라이트, 매 프레임) + 간접광(시간 누적)
 import * as THREE from 'three';
-const MAXS = 24, MAXD = 10;
+const MAXS = 40, MAXD = 18, MAXB = 10;
 export const GIU = { tGD: { value: null }, tGI: { value: null }, uGS: { value: new THREE.Vector4(1, 1, 0, 0) } }; // xy=1/맵크기, z=켜짐
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const TRACE = `precision highp float; varying vec2 vUv; uniform sampler2D tOcc; uniform vec2 uWH;
@@ -13,10 +13,12 @@ const FS_STATIC = TRACE + `uniform vec4 uL[${MAXS}]; uniform vec3 uC[${MAXS}]; u
 void main(){ vec2 p = vUv * uWH; vec3 E = vec3(0.); if (occ(ivec2(floor(p))) < .5) for (int i = 0; i < ${MAXS}; i++) { if (i >= uN) break; vec2 q = uL[i].xy; float h = uL[i].z, d = distance(p, q); if (d > uL[i].w) continue;
   float s = 0.; for (int k = 0; k < 8; k++) { float a = float(k) * 2.39996, r = .42 * sqrt((float(k) + .5) / 8.); s += vis(p, q + r * vec2(cos(a), sin(a))); }
   float w = 1. - smoothstep(uL[i].w * .6, uL[i].w, d); E += uC[i] * (s / 8.) * w * h * h * h / pow(h * h + d * d, 1.5); } gl_FragColor = vec4(E, 1.); }`;
-const FS_DYN = TRACE + `uniform sampler2D tS; uniform vec4 uL[${MAXD}]; uniform vec4 uD[${MAXD}]; uniform vec3 uC[${MAXD}]; uniform int uN;
+const FS_DYN = TRACE + `uniform sampler2D tS; uniform vec4 uL[${MAXD}]; uniform vec4 uD[${MAXD}]; uniform vec3 uC[${MAXD}]; uniform int uN; uniform vec3 uB[${MAXB}]; uniform int uNB;
+float body(vec2 p, vec2 q){ // 섬광 앞을 막은 사람의 그림자
+  vec2 v = p - q; float L = length(v), s = 1.; v /= max(L, 1e-3); for (int i = 0; i < ${MAXB}; i++) { if (i >= uNB) break; vec2 b = uB[i].xy - q; float t = dot(b, v), r = uB[i].z; if (t < .15 || t > L - r * 1.5) continue; float o = abs(b.x * v.y - b.y * v.x), w = .03 + .05 * (L - t); s *= mix(1., smoothstep(r - w, r + w, o), .85); } return s; }
 void main(){ vec2 p = vUv * uWH; vec3 E = texture2D(tS, vUv).rgb; if (occ(ivec2(floor(p))) < .5) for (int i = 0; i < ${MAXD}; i++) { if (i >= uN) break; vec2 q = uL[i].xy, v = p - q; float d = length(v), h = uL[i].z; if (d > uL[i].w) continue;
   float c = 1.; if (uD[i].z > 0.) { c = smoothstep(uD[i].z, uD[i].w, dot(v / max(d, 1e-3), uD[i].xy)) * smoothstep(.25, 1.1, d); if (c <= 0.) continue; }
-  vec2 n = vec2(-v.y, v.x) / max(d, 1e-3) * .1; float s = (vis(p, q) + vis(p, q + n) + vis(p, q - n)) / 3.;
+  vec2 n = vec2(-v.y, v.x) / max(d, 1e-3) * .1; float s = (vis(p, q) + vis(p, q + n) + vis(p, q - n)) / 3.; if (uD[i].w < 0. && s > 0.) s *= body(p, q);
   E += uC[i] * s * c * (1. - smoothstep(uL[i].w * .5, uL[i].w, d)) * h * h / (h * h + d * d); } gl_FragColor = vec4(E, 1.); }`;
 const FS_BOUNCE = TRACE + `uniform sampler2D tD, tP, tAlb; uniform float uT, uK;
 float h(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -62,18 +64,19 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
   M.s = mk(FS_STATIC, { ...base, uL: { value: arr(MAXS, THREE.Vector4) }, uC: { value: arr(MAXS, THREE.Vector3) }, uN: { value: Math.min(MAXS, lamps.length) } });
   lamps.slice(0, MAXS).forEach((l, i) => { M.s.uniforms.uL.value[i].set(l.x, l.z, l.h, l.r); M.s.uniforms.uC.value[i].set(l.c.r, l.c.g, l.c.b); });
-  M.d = mk(FS_DYN, { ...base, tS: { value: R.S.texture }, uL: { value: arr(MAXD, THREE.Vector4) }, uD: { value: arr(MAXD, THREE.Vector4) }, uC: { value: arr(MAXD, THREE.Vector3) }, uN: { value: 0 } });
+  M.d = mk(FS_DYN, { ...base, tS: { value: R.S.texture }, uL: { value: arr(MAXD, THREE.Vector4) }, uD: { value: arr(MAXD, THREE.Vector4) }, uC: { value: arr(MAXD, THREE.Vector3) }, uN: { value: 0 }, uB: { value: arr(MAXB, THREE.Vector3) }, uNB: { value: 0 } });
   M.b = mk(FS_BOUNCE, { ...base, tD: { value: R.D.texture }, tP: { value: null }, tAlb: { value: R.albT }, uT: { value: 0 }, uK: { value: 0.1 } });
   GIU.tGD.value = R.D.texture; GIU.tGI.value = R.I[0].texture; GIU.uGS.value.set(1 / W, 1 / H, 1, 0);
 }
 export function giStop() { GIU.uGS.value.z = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
 // dyn: [{x,z,h,r,c:[r,g,b], dx,dz,c0,c1}]  c0/c1 = 원뿔 바깥/안쪽 코사인 (없으면 점광원)
-export function giUpdate(renderer, dyn) {
+export function giUpdate(renderer, dyn, bodies = [], fast = 0) { // l.body = 사람 그림자를 만드는 섬광, fast = 간접광이 바로 따라오게(0~1)
   if (!R) return; const run = (m, t) => { q.material = m; renderer.setRenderTarget(t); renderer.render(q, cam); }, old = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   R.G.doors.forEach((d, i) => { const v = d.gone ? 1 : d.swing || 0; if (Math.abs(v - R.sw[i]) > 0.02 || (v !== R.sw[i] && (v === 0 || v === 1))) { R.sw[i] = v; R.occ[(d.x + d.z * R.G.W) * 4] = Math.round(255 * (1 - v)); R.occT.needsUpdate = true; R.dirty = true; } });
   if (R.dirty) { run(M.s, R.S); R.dirty = false; }
-  const u = M.d.uniforms, n = u.uN.value = Math.min(MAXD, dyn.length); for (let i = 0; i < n; i++) { const l = dyn[i]; u.uL.value[i].set(l.x, l.z, l.h, l.r); u.uC.value[i].set(l.c[0], l.c[1], l.c[2]); if (l.c1) u.uD.value[i].set(l.dx, l.dz, l.c0, l.c1); else u.uD.value[i].set(0, 0, 0, 0); }
+  const u = M.d.uniforms, n = u.uN.value = Math.min(MAXD, dyn.length); for (let i = 0; i < n; i++) { const l = dyn[i]; u.uL.value[i].set(l.x, l.z, l.h, l.r); u.uC.value[i].set(l.c[0], l.c[1], l.c[2]); if (l.c1) u.uD.value[i].set(l.dx, l.dz, l.c0, l.c1); else u.uD.value[i].set(0, 0, 0, l.body ? -1 : 0); }
+  const nb = u.uNB.value = Math.min(MAXB, bodies.length); for (let i = 0; i < nb; i++) u.uB.value[i].set(bodies[i].x, bodies[i].z, 0.2);
   run(M.d, R.D);
-  for (let i = R.warm > 0 ? 30 : 1; i > 0; i--) { M.b.uniforms.tP.value = R.I[R.k].texture; M.b.uniforms.uT.value = (R.t = (R.t + 1) % 997); M.b.uniforms.uK.value = R.warm > 0 ? 0.25 : 0.09; R.k ^= 1; run(M.b, R.I[R.k]); } R.warm = 0;
+  for (let i = R.warm > 0 ? 30 : 1; i > 0; i--) { M.b.uniforms.tP.value = R.I[R.k].texture; M.b.uniforms.uT.value = (R.t = (R.t + 1) % 997); M.b.uniforms.uK.value = R.warm > 0 ? 0.25 : 0.09 + 0.3 * fast; R.k ^= 1; run(M.b, R.I[R.k]); } R.warm = 0;
   GIU.tGI.value = R.I[R.k].texture; renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh;
 }

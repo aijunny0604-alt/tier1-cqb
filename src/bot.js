@@ -33,9 +33,9 @@ function step() {
     window.__aimT = vis[0]; if (Zm) { const e = vis[0], d = Math.hypot(e.x - p.x, e.z - p.z); if (d < 2.6) { if (e.x > p.x) K.KeyA = true; else K.KeyD = true; if (e.z > p.z) K.KeyW = true; else K.KeyS = true; } }
     if (B.opts.arrest && now - B.shoutT > 900) { B.shoutT = now; key('KeyV'); }
     if (!B.opts.arrest || now - (vis[0].__seen || (vis[0].__seen = now)) > 700) mouse.down = true; // 체포 모드: 권고 후 불응 시 사격
-    return;
+    if (!Zm || S.time % 7 < 3.5) return; K.KeyW = K.KeyA = K.KeyS = K.KeyD = false; // 좀비 모드: 쏘면서 전진하는 구간을 섞는다
   }
-  window.__aimT = goal;
+  if (!mouse.down) window.__aimT = goal;
   // 끼임 감지
   if (B.lastPos && Math.hypot(B.lastPos.x - p.x, B.lastPos.z - p.z) < 0.02) B.stuck++; else B.stuck = 0; B.lastPos = { x: p.x, z: p.z };
   let path = G.path(p.x, p.z, goal.x, goal.z, true);

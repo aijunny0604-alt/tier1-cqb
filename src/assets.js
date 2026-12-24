@@ -8,6 +8,9 @@ import { VO } from './vo.js';
 import { lodReady } from './lod.js';
 import { loadVol } from './volfx.js';
 import { fabric, loadFabric } from './fabric.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { HOST, PARTS, loadParts } from './gunparts.js';
+import { attachMods } from './gunmods.js';
 import GEARPAL from './gearpal.json';
 
 export const A = { ready: false, chars: {}, guns: {}, guns2: {}, props: {}, tex: {} };
@@ -17,8 +20,7 @@ const GUNS = ['rifle-m4', 'rifle-ak', 'smg', 'shotgun', 'pistol'];
 const PROPS = ['crate-wood', 'oil-drum', 'pallet', 'cardboard-box', 'barrel-explosive', 'shelf-tall', 'sofa', 'armchair', 'table-coffee', 'television', 'desk', 'bookcase-open', 'side-table-drawers', 'chair-desk', 'bed-single', 'fridge', 'kitchen-cabinet', 'table', 'trashcan'];
 const TEX = { 'concrete-floor': 3, 'wood-floor': 1.7, 'tile-floor': 3, carpet: 0.6, 'concrete-wall': 2.71, 'plaster-wall': 1 };
 const SND = {
-  guns: ['ar-1', 'ar-2', 'ar-3', 'ar-4', 'akm-1', 'akm-2', 'akm-3', 'akm-4', 'smg-1', 'smg-2', 'smg-3', 'pist-1', 'pist-2', 'pist-3', 'sg-1', 'sg-2', 'sg-3', 'sup-1', 'sup-2', 'sup-3', 'r-magout', 'r-magin', 'r-bolt', 'p-magout', 'p-magin', 'p-slide', 'ak-bolt', 'sg-pump', 'shell-in-1', 'shell-in-2'],
-  weapons: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'],
+  guns: ['ar-1', 'ar-2', 'ar-3', 'ar-4', 'akm-1', 'akm-2', 'akm-3', 'akm-4', 'smg-1', 'smg-2', 'smg-3', 'pist-1', 'pist-2', 'pist-3', 'sg-1', 'sg-2', 'sg-3', 'imp-con-1', 'imp-con-2', 'imp-con-3', 'imp-con-4', 'imp-con-5', 'imp-con-6', 'imp-met-1', 'imp-met-2', 'imp-met-3', 'imp-met-4', 'imp-wood-1', 'imp-wood-2', 'imp-wood-3', 'imp-wood-4', 'crack-1', 'crack-2', 'crack-3', 'supr-1', 'supr-2', 'supr-3', 'supr-4', 'supp7-1', 'supp7-2', 'supp7-3', 'supp7-4', 'r-magout', 'r-magin', 'r-bolt', 'p-magout', 'p-magin', 'p-slide', 'ak-bolt', 'sg-pump', 'shell-in-1', 'shell-in-2'],
   explosions: ['flashbang-bang-1', 'flashbang-bang-2', 'bang-heavy', 'explosion-crunch', 'explosion-low', 'blast-1', 'blast-2', 'fbang-1', 'fbang-2', 'fbang-3'],
   doors: ['door-open-1', 'door-open-2', 'door-close-1', 'door-close-2', 'door-break-1', 'door-break-2', 'door-kick-1', 'door-kick-2', 'door-metal-slam'],
   footsteps: ['footstep-concrete-1', 'footstep-concrete-2', 'footstep-concrete-3', 'footstep-concrete-4', 'footstep-carpet-1', 'footstep-carpet-2', 'footstep-carpet-3', 'footstep-wood-1', 'footstep-wood-2', 'footstep-wood-3'],
@@ -34,7 +36,7 @@ function fixMats(root, rough = 0.8) {
   });
 }
 export async function loadAssets(onProg) {
-  const gl0 = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = [];
+  const gl0 = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), jobs = [];
   // 굴절(transmission) 재질은 장면 전체를 한 번 더 그리게 만들어 프레임이 반토막 난다 → 끈다
   const gl = { loadAsync: (u) => gl0.loadAsync(u).then((g) => { g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.transmission) { m.transmission = 0; m.thickness = 0; } }); return g; }) };
   let done = 0; const tick = () => onProg && onProg(++done / jobs.length);
@@ -42,7 +44,8 @@ export async function loadAssets(onProg) {
   // Poly Haven 실사 PBR 소품 (index.json 기준, 한 파일에 2개가 든 모델은 제외)
   jobs.push(fetch(`${B}models/ph/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => !['metal_trash_can', 'old_military_crate'].includes(e.id)).map((e) => gl.loadAsync(B + e.gltf.replace(/^assets\//, '')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); A.props[e.id] = g; }).catch((err) => console.warn('PH 로드 실패', e.id, err))))).catch(() => {}).then(tick));
   // v2: 실사 PBR 총기·캐릭터 (CC-BY 4.0, 출처는 models/v2/index.json). 실패하면 기존 모델로 대체
-  jobs.push(fetch(`${B}models/v2/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => !/alt_|_worn|_b\.glb|usp/.test(e.path)).map((e) => gl.loadAsync(B + e.path.replace(/^(public\/)?assets\//, '')).then((g) => { const key = e.path.split('/').pop().replace('.glb', ''); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = e.kind === 'gun'; if (e.kind !== 'gun') o.frustumCulled = false; } }); if (key === 'operator_t1') gearColors(g.scene); (e.kind === 'gun' ? A.guns2 : A.chars)[key] = g; }).catch((err) => console.warn('v2 로드 실패', e.path, err))))).catch(() => {}).then(tick));
+  jobs.push(fetch(`${B}models/v2/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => e.path).map((e) => gl.loadAsync(B + e.path.replace(/^(public\/)?assets\//, '')).then((g) => { const key = e.path.split('/').pop().replace('.glb', ''); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = e.kind === 'gun'; if (e.kind !== 'gun') o.frustumCulled = false; } }); if (key === 'operator_t1') gearColors(g.scene); (e.kind === 'gun' ? A.guns2 : A.chars)[key] = g; }).catch((err) => console.warn('v2 로드 실패', e.path, err))))).catch(() => {}).then(tick));
+  jobs.push(loadParts(gl, B).then(tick));
   CHARS.forEach((n) => glb('characters', n, A.chars, 0.85)); GUNS.forEach((n) => glb('weapons', n, A.guns, 0.5)); PROPS.forEach((n) => glb('props', n, A.props, 0.8));
   for (const n in TEX) {
     const t = A.tex[n] = { size: TEX[n] };
@@ -50,11 +53,13 @@ export async function loadAssets(onProg) {
   }
   const list = []; for (const d in SND) for (const n of SND[d]) list.push({ name: n, url: `${B}audio/${d}/${n}.ogg` });
   for (const [g, n] of Object.entries({ 'st-con-r': 8, 'st-con-w': 8, 'st-wood-r': 8, 'st-wood-w': 8, 'st-tile-r': 8, 'st-tile-w': 8, 'st-carpet-r': 6, 'st-carpet-w': 8, 'st-shoe': 8, 'st-grit': 8, 'st-scuff': 6, 'kit-cloth': 10, 'kit-clip': 10, 'kit-velcro': 2, 'kit-equip': 3 })) for (let i = 1; i <= n; i++) list.push({ name: `${g}-${i}`, url: `${B}audio/steps/${g}-${i}.ogg` }); // 발소리·장구류(FSD50K CC0)
+  for (const [g, n] of Object.entries({ 'pain': 8, 'death': 4, 'effort': 4, 'breath': 3, 'whimper': 2 })) for (let i = 1; i <= n; i++) list.push({ name: `x:${g}-${i}`, url: `${B}audio/x/${g}-${i}.ogg` });
+  for (const n of ['nv-on', 'pills', 'slosh', 'snip', 'tape', 'throw', 'spoon', 'snap', 'ratchet', 'steel-slam', 'shed-door', 'boom-far', 'riser', 'power-down', 'lights-up', 'airbrake', 'engine-idle', 'heli-loop', 'engine-go']) list.push({ name: 'x:' + n, url: `${B}audio/x/${n}.ogg` }); // 작전·임무 효과음
   for (const k of new Set(Object.values(VO))) list.push({ name: 'vo:' + k, url: `${B}audio/voice/ko/${k}.ogg` }); // 무전 음성
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
   jobs.push(loadSounds(list).then(tick));
-  jobs.push(lodReady, loadVol(B), loadFabric(B)); await Promise.all(jobs); A.ready = true;
+  jobs.push(lodReady, loadVol(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
 export function texMat(name, tint = 0xffffff) {
   const t = A.tex[name]; if (!t || !t.color) return new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9 });
@@ -110,10 +115,10 @@ export function fitProp(name, w, d, maxH = 1.7, keep = false) { // keep: 모델�
   m.position.set(-c.x * k, -box.min.y * k, -c.z * k); m.scale.multiplyScalar(k); wrap.add(m); wrap.userData.h = s.y * k; return wrap;
 }
 const GUN_LEN = { 'rifle-m4': 0.8, 'rifle-ak': 0.88, smg: 0.5, shotgun: 0.95, pistol: 0.2 };
-export const GUN_OF = { mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', uzi: 'smg' };
-const GUN2 = { mk18: 'm4_ar15', hk416: 'hk416', mp7: 'mp7', m870: 'shotgun_870', g19: 'pistol_9mm', ak: 'ak47', uzi: 'uzi' };
+export const GUN_OF = { marsl: 'rifle-m4', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', uzi: 'smg' };
+const GUN2 = { mp7: 'mp7', m870: 'shotgun_870', g19: 'pistol_9mm', ak: 'ak47', uzi: 'uzi' };
 // 탄창 분리: 실사 총 메시에서 탄창 삼각형만 떼어 따로 움직일 수 있는 메시로 만든다 (원본 좌표: x 총구, y 위)
-const MAGBOX = { ak: { c: [0.117, 0.262, -0.116, 0.079] }, uzi: { c: [-0.007, 0.034, -0.096, 0.062] }, mp7: { c: [-0.025, 0.055, -0.168, 0.011] }, g19: { c: [-0.046, 0.03, -0.045, 0.073] }, mk18: { t: [0.11, 0.25, -0.2, 0.012] }, hk416: { t: [0.11, 0.24, -0.2, 0.02] } };
+const MAGBOX = { ak: { c: [0.117, 0.262, -0.116, 0.079] }, uzi: { c: [-0.007, 0.034, -0.096, 0.062] }, mp7: { c: [-0.025, 0.055, -0.168, 0.011] }, g19: { c: [-0.046, 0.03, -0.045, 0.073] } };
 function splitMag(root, wid) {
   if (root.userData.magDone) return; root.userData.magDone = true; const M = MAGBOX[wid]; if (!M) return; root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), ms = []; root.traverse((o) => { if (o.isMesh) ms.push(o); });
   for (const o of ms) {
@@ -130,6 +135,7 @@ function splitMag(root, wid) {
   }
 }
 export function makeGun(wid) {
+  if (HOST[wid] && HOST[wid].f && PARTS[HOST[wid].f]) { const w = new THREE.Group(); w.userData.v2 = true; w.userData.wid = wid; w.userData.mags = []; attachMods(w, wid, null); return w; } // 조립식 실물 총
   const g2 = A.guns2[GUN2[wid]]; // 실사 모델: 미터 단위, 원점 = 권총손잡이, 총구 +X
   if (g2) { splitMag(g2.scene, wid); const m2 = g2.scene.clone(true), w2 = new THREE.Group(); m2.rotation.y = -Math.PI / 2; w2.add(m2); w2.userData.v2 = true; w2.userData.wid = wid; const bb = new THREE.Box3().setFromObject(w2); w2.userData.mz = bb.max.z; w2.userData.bz = bb.min.z; w2.userData.top = bb.max.y; w2.updateMatrixWorld(true); w2.userData.mags = []; w2.traverse((o) => { if (o.name === 'MAG') { o.updateMatrix(); o.matrixAutoUpdate = false; w2.userData.mags.push({ o, m0: o.matrix.clone(), pm: w2.matrixWorld.clone().invert().multiply(o.parent.matrixWorld) }); } }); return w2; }
   const n = GUN_OF[wid], g = A.guns[n]; if (!g) return null;
@@ -154,7 +160,7 @@ const GRIP = { // 총 로컬(+Z 총구) 기준 손목 위치 [오른손, 왼손]
   rifle: [[-0.01, -0.05, -0.015], [0.05, 0.005, 0.4]], smg: [[-0.01, -0.05, -0.015], [0.045, -0.01, 0.2]],
   shotgun: [[-0.01, -0.04, -0.03], [0.045, -0.02, 0.4]], pistol: [[-0.01, -0.05, -0.01], [0.03, -0.06, 0.0]],
 };
-const GRIP_OF = { mk18: 'rifle', hk416: 'rifle', ak: 'rifle', mp7: 'smg', uzi: 'smg', m870: 'shotgun', g19: 'pistol' };
+const GRIP_OF = { marsl: 'rifle', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle', hk416: 'rifle', ak: 'rifle', mp7: 'smg', uzi: 'smg', m870: 'shotgun', g19: 'pistol' };
 function ik2(up, fore, hand, target, pole) {
   up.updateWorldMatrix(true, false); up.getWorldPosition(_s); fore.getWorldPosition(_e); hand.getWorldPosition(_h);
   const l1 = _e.distanceTo(_s), l2 = _h.distanceTo(_e) + 0.085; /* 손바닥 중심이 목표에 닿도록 */ _n.copy(target).sub(_s); const d = Math.max(0.05, Math.min(l1 + l2 - 0.004, _n.length())); _n.normalize();

@@ -75,40 +75,89 @@ function tone(freq, dur, vol, type = 'sine', to = freq, dest) {
   g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
   o.connect(g).connect(dest || master); o.start(); o.stop(c.currentTime + dur);
 }
-const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { /* 오디오 불가 환경 무시 */ } };
+const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { if (window.__snd) (window.__sfxErr || (window.__sfxErr = [])).push(String(e)); } };
 // 총성: CC0 실사격 녹음(근거리 크랙 + 다른 거리 마이크의 몸통·꼬리 + 저역)을 총마다 3~4벌씩 겹쳐 만든 샘플 (guns/)
-const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['suppressed-shot-1', 'suppressed-shot-2', 'suppressed-shot-3'], sup: ['sup-1', 'sup-2', 'sup-3'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'] };
-const PITCH = { mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.0 }, LEV = { mk18: 0.82, hk416: 0.82, m870: 1.05, g19: 0.72, ak: 0.88, uzi: 0.72, mp7: 0.7 };
+const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['supp7-1', 'supp7-2', 'supp7-3', 'supp7-4'], sup: ['supr-1', 'supr-2', 'supr-3', 'supr-4'], marsl: ['ar-4', 'ar-1', 'ar-3', 'ar-2'], mpx: ['smg-1', 'smg-2', 'smg-3'], m1014: ['sg-2', 'sg-3', 'sg-1'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'] };
+const PITCH = { marsl: 0.92, mpx: 1.08, m1014: 1.03, mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.0 }, LEV = { marsl: 0.84, mpx: 0.7, m1014: 1.0, mk18: 0.82, hk416: 0.82, m870: 1.05, g19: 0.72, ak: 0.88, uzi: 0.72, mp7: 0.7 };
 let heartT = null; const _ss = {}, SS = (g, n) => _ss[g] || (_ss[g] = Array.from({ length: n }, (_, i) => `${g}-${i + 1}`));
 const GEAR = ['gear-1', 'gear-2', 'gear-3', 'gear-4', 'gear-5', 'gear-6', 'gear-7', 'gear-8'];
 function deafen(f, t) { const c = ac(); deaf.frequency.cancelScheduledValues(c.currentTime); deaf.frequency.setValueAtTime(f, c.currentTime); deaf.frequency.exponentialRampToValueAtTime(20000, c.currentTime + t); }
 function later(list, ts, vol) { ts.forEach((t, i) => setTimeout(() => { try { play(list, vol * (1 - i / ts.length * 0.6), 1, { rev: 0.5, pan: Math.random() * 1.4 - 0.7 }); } catch (e) { /* */ } }, t + Math.random() * 90)); }
 function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + 0.16); }
-const loops = {};
+const loops = {}, GRN = Array.from({ length: 11 }, (_, i) => `z:groan-${i + 1}`);
 export const sfx = {
   any: safe((n, vol = 0.3, rate = 1, o = {}) => play(n, vol, rate, o)),
   loop: safe((n, vol = 0) => { if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
+  // 전투·작전 효과음 묶음. o: { h: hear() 결과(거리·벽·방향), v 음량 }
+  fx: safe((n, o = {}) => { const h = o.h, v = (o.v ?? 1) * (h ? Math.max(0.05, 1 - h.d / 26) * (h.los ? 1 : 0.6) : 1), lp = h && !h.los ? 850 : h && h.d > 10 ? 6000 : 0, P = (l, k, r = 1, t = 0, rev = 0.18) => { const f = () => { try { play(l, k * v, r, { rev, lp, pan: h ? h.pan : 0 }); } catch (e) { /* */ } }; if (t) setTimeout(f, t); else f(); }, X = (g, c) => SS('x:' + g, c), M = (g, c) => SS(g, c);
+    switch (n) {
+      case 'dry': P(['mag-click-2'], 0.55, 1.9, 0, 0.05); P(['p-magout'], 0.12, 1.9, 12, 0.05); break; // 빈 약실에 공이가 떨어지는 소리
+      case 'pain': P(X('pain', 8), 0.5, o.r || 1); break;
+      case 'death': P(X('death', 4), 0.55, o.r || 1); break;
+      case 'effort': P(X('effort', 4), 0.32, o.r || 1); break;
+      case 'breath': P(X('breath', 3), 0.4, 1, 0, 0); break;
+      case 'whimper': P(X('whimper', 2), 0.4); break;
+      case 'plate': P(M('imp-met', 4), 0.4, 0.62); P(M('body-hit', 3), 0.55, 0.8); break; // 방탄판에 맞는 둔탁한 소리
+      case 'gundrop': P(['bullet-impact-metal-1', 'bullet-impact-metal-2'], 0.22, 0.62); P(['mag-click-1'], 0.6, 0.62, 40); P(M('kit-equip', 3), 0.5, 0.9, 20); P(['mag-click-2'], 0.35, 0.75, 170); break;
+      case 'arm': P(['mag-click-1'], 0.5, 0.9); P(M('kit-equip', 3), 0.4); P(['p-magin'], 0.4, 0.9, 260); break;
+      case 'throw': P(['x:throw'], 0.5); P(M('kit-cloth', 10), 0.4, 1.15); P(['x:spoon'], 0.35, 1.1, 170); break; // 휘두르는 소리 → 안전 손잡이가 튕겨 나감
+      case 'snap': P(['x:snap'], 0.45, 1.1, 0, 0.05); P(M('kit-cloth', 10), 0.3); break;
+      case 'plant': P(['x:tape'], 0.5, 0.95); P(M('kit-velcro', 2), 0.4, 0.9, 380); P(['mag-click-1'], 0.55, 1.1, 640); break;
+      case 'click': P(['ui-click'], 0.4, 1, 0, 0); break;
+      case 'arming': [0, 190, 380].forEach((t) => P(['radio-beep'], 0.16, 1.9, t, 0.1)); break;
+      case 'mirror': P(M('kit-velcro', 2), 0.35); P(['mag-click-1'], 0.35, 1.5, 200); P(M('kit-cloth', 10), 0.4, 0.9, 330); break;
+      case 'nvon': P(['mag-click-1'], 0.5, 1.35, 0, 0); P(M('kit-clip', 10), 0.4, 1, 60, 0); P(['x:nv-on'], 0.4, 1, 90, 0); break;
+      case 'nvoff': P(['mag-click-1'], 0.45, 1.15, 0, 0); P(M('kit-clip', 10), 0.35, 0.9, 40, 0); break;
+      case 'blackout': P(['x:shed-door'], 0.6, 0.7, 0, 0.6); P(['x:power-down'], 0.7, 1, 60, 0.4); break;
+      case 'pills': P(['x:pills'], 0.5, 1, 0, 0.05); P(M('kit-velcro', 2), 0.3, 1.1); break;
+      case 'revive': P(M('kit-velcro', 2), 0.45); P(M('kit-cloth', 10), 0.5, 1, 220); P(M('kit-equip', 3), 0.5, 1, 480); break;
+      case 'fuel': P(['x:slosh'], 0.6, 0.95); P(['x:spoon'], 0.2, 0.6); break;
+      case 'gen': P(['x:shed-door'], 0.4, 1.1); P(['x:ratchet'], 0.45, 1, 260); break;
+      case 'radio': P(['radio-static', 'radio-in'], 0.35, 1, 0, 0); P(M('kit-clip', 10), 0.5); break;
+      case 'refuel': P(['x:slosh'], 0.5, 1); P(['x:slosh'], 0.45, 0.9, 1500); P(['x:ratchet'], 0.4, 0.9, 900); break;
+      case 'ratchet': P(['x:ratchet'], 0.45, o.r || 1, 0, 0.1); break;
+      case 'snip': P(['x:snip'], 0.8, o.r || 1, 0, 0.08); P(['mag-click-2'], 0.4, 1.6, 20, 0.05); break;
+      case 'steel': P(['x:steel-slam'], 0.6, o.r || 1, 0, 0.5); break;
+      case 'far': P(['x:boom-far'], 0.8, o.r || 1, 0, 0.3); break;
+      case 'lights': P(['x:shed-door'], 0.3, 0.8, 0, 0.6); P(['x:lights-up'], 0.35, 1, 40, 0.4); break;
+      case 'riser': P(['x:riser'], 0.4, 1, 0, 0.2); break;
+      case 'airbrake': P(['x:airbrake'], 0.4); break;
+      case 'drive': P(['x:engine-go'], 0.8, 1, 0, 0.1); P(['x:airbrake'], 0.3); break;
+      case 'combo': P(['ui-confirm'], 0.35, 1.18, 0, 0); P(['x:boom-far'], 0.18, 1.6, 0, 0.1); break;
+      case 'perk': P(['ui-confirm'], 0.4, 0.84, 0, 0); P(['ui-confirm'], 0.3, 1.26, 130, 0); break;
+      case 'level': [1, 1.26, 1.5].forEach((r, i) => P(['ui-confirm'], 0.35, r, i * 120, 0)); break;
+      case 'deploy': P(['ui-confirm'], 0.35, 0.8, 0, 0); P(['x:steel-slam'], 0.4, 0.8, 60, 0.5); break;
+      case 'err': P(['ui-error'], 0.35, 1, 0, 0); break;
+      case 'hover': P(['ui-hover'], 0.1, 1, 0, 0); break;
+      case 'back': P(['ui-back'], 0.3, 1, 0, 0); break;
+      case 'zwake': P(GRN, 0.32, 1.12); break;
+      case 'zatk': P(GRN, 0.42, o.r || 1.28); P(['x:throw'], 0.25, 0.8, 260); break;
+      case 'zdie': P(GRN, 0.26, 0.8); break;
+      case 'zbig': P(GRN, 0.7, 0.6, 0, 0.4); break;
+      default: P([n], 0.4);
+    } }),
+  suspend: safe((on) => { const c = ac(); if (on) c.suspend(); else c.resume(); }), // 일시정지 동안 이어지는 소리까지 멈춘다
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
     const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
     if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass'); if (Math.random() < 0.5) play(['mag-click-2'], sup ? 0.12 : 0.07, 1.5, { rev: 0, dest: gun }); if (!sup) duck(w.id === 'm870' ? 0.4 : 0.62); } // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass'); if (Math.random() < 0.5) play(['mag-click-2'], sup ? 0.12 : 0.07, 1.5, { rev: 0, dest: gun }); if (!sup) duck(w.pellets ? 0.4 : 0.62); } // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
   foley: safe((n, wid, vol = 0.6, o = {}) => {
-    const P = wid === 'g19', S = wid === 'm870', A = wid === 'ak' || wid === 'uzi' || wid === 'mp7', X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
+    const P = wid === 'g19', S = wid === 'm870' || wid === 'm1014', A = wid === 'ak' || wid === 'uzi' || wid === 'mp7', X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
     if (n === 'magout') X([P ? 'p-magout' : 'r-magout'], 0.8); else if (n === 'magdrop') X([P ? 'p-magout' : 'r-magout'], 0.75, 1.05); else if (n === 'magin') { X([P ? 'p-magin' : 'r-magin'], 1); X(GEAR, 0.25); } else if (n === 'tap') X(['mag-click-2'], 0.5, 0.75);
     else if (n === 'bolt') X([P ? 'p-slide' : A ? 'ak-bolt' : 'r-bolt'], 1); else if (n === 'pump') X(['sg-pump'], 0.95, 1.15); else if (n === 'shell') X(['shell-in-1', 'shell-in-2'], 0.75); else if (n === 'grab') X(GEAR, 0.55); else if (n === 'stash') X(GEAR, 0.5, 0.85); else if (n === 'draw') { X(['mag-click-1'], 0.55, 1.2); X(GEAR, 0.5, 1.1); } else if (n === 'stow') { X(['mag-click-1'], 0.7, 0.85); X(GEAR, 0.4); }
-    else if (n === 'bangdrop') { X(['bullet-impact-metal-1', 'bullet-impact-metal-2'], 0.5, 0.62); X(['shell-casing-1', 'shell-casing-2', 'casing-floor-1'], 0.9, 0.5); } else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
+    else if (n === 'bangdrop') { X(['bullet-impact-metal-1', 'bullet-impact-metal-2'], 0.5, 0.62); X(['shell-casing-1', 'shell-casing-2'], 0.9, 0.5); } else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
   }),
   tink: safe((vol, kind, surf, second, pan = 0) => { // 탄피가 실제로 바닥에 닿는 순간의 소리: 종류·바닥·몇 번째 튐인지에 따라
     if (surf === 'carpet' || kind === 'hull') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * (kind === 'hull' ? 0.7 : 0.35), kind === 'hull' ? 1.0 : 1.5, { rev: 0.1, pan }); return; }
-    play(['shell-casing-1', 'shell-casing-2', 'shell-casing-3', 'casing-floor-1', 'casing-floor-2'], vol * (second ? 0.4 : 1), (surf === 'wood' ? 0.86 : 1) * (kind === 'pistol' ? 1.15 : 1) * (second ? 1.18 : 1), { rev: 0.3, pan });
+    play(['shell-casing-1', 'shell-casing-2', 'shell-casing-3'], vol * (second ? 0.4 : 1), (surf === 'wood' ? 0.86 : 1) * (kind === 'pistol' ? 1.15 : 1) * (second ? 1.18 : 1), { rev: 0.3, pan });
   }),
   casing: safe((vol = 0.2, surf = 'concrete') => { // 탄피: 바닥 재질에 따라 다르게, 한 번 더 튀는 소리
     if (surf === 'carpet') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * 0.35, 1.5, { rev: 0.05 }); return; }
-    const L = ['shell-casing-1', 'shell-casing-2', 'shell-casing-3', 'casing-floor-1', 'casing-floor-2'], r = surf === 'wood' ? 0.86 : 1, pan = Math.random() * 0.8 - 0.4;
+    const L = ['shell-casing-1', 'shell-casing-2', 'shell-casing-3'], r = surf === 'wood' ? 0.86 : 1, pan = Math.random() * 0.8 - 0.4;
     play(L, vol, r, { rev: 0.35, pan }); setTimeout(() => { try { play(L, vol * 0.4, r * 1.18, { rev: 0.35, pan }); } catch (e) { /* */ } }, 110 + Math.random() * 110);
   }),
   locked: safe(() => { play(['door-locked-1', 'door-locked-2'], 0.5, 1, { rev: 0.25 }); setTimeout(() => { try { play(['door-locked-1'], 0.35, 1.1, { rev: 0.25 }); } catch (e) { /* */ } }, 140); }), // 잠긴 문 손잡이(녹음)
@@ -118,13 +167,16 @@ export const sfx = {
     duck(near ? 0.12 : 0.45); if (near) { setTimeout(() => { try { deafen(380, 5); if (!play('ear-ring', 0.5, 1, { rev: 0 })) tone(3400, 2.6, 0.1); } catch (e) { /* */ } }, 130); } else if (los) deafen(3800, 0.9); later(['debris-rock-1', 'debris-rock-3'], [220, 480], 0.16 * v); }),
   // 폭약: 압력파 → 묵직한 몸통과 저역 → 문 조각·잔해가 떨어지는 소리
   boom: safe((o = {}) => { const d = o.d ?? 5, los = o.los !== false, v = Math.max(0.5, 1.25 - d / 34), lp = los ? 0 : 1500;
-    if (!play(['blast-1', 'blast-2'], v, 1, { rev: 0.45, lp, pan: o.pan, dest: gun, tail: 0.5 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['door-break-1', 'door-break-2', 'wood-break'], 0.75 * v, 0.9, { lp }); tone(74, 0.5, 0.55 * v, 'sine', 30, gun); play(['explosion-low'], 0.4 * v, 0.9, { rev: 0.5 });
+    if (!play(['blast-1', 'blast-2'], v, 1, { rev: 0.45, lp, pan: o.pan, dest: gun, tail: 0.5 })) noise(0.9, 500, 1.0, 'lowpass', 0.8); play(['door-break-1', 'door-break-2'], 0.75 * v, 0.9, { lp }); tone(74, 0.5, 0.55 * v, 'sine', 30, gun); play(['explosion-low'], 0.4 * v, 0.9, { rev: 0.5 });
+    if (o.out) play(['x:boom-far'], 0.7 * v, 1, { rev: 0.35, pan: o.pan });
     duck(0.15); setTimeout(() => { try { deafen(d < 5 ? 520 : 1300, d < 5 ? 3.6 : 2); if (d < 4) play('ear-ring', 0.28, 1, { rev: 0 }); } catch (e) { /* */ } }, 170);
     later(['debris-wood-1', 'debris-wood-2', 'debris-wood-3', 'debris-wood-4', 'debris-wood-5', 'debris-wood-6', 'debris-rock-1', 'debris-rock-3'], [190, 300, 420, 560, 760, 1050, 1500], 0.34 * v); }),
   // 문: 거리·방향·벽 차폐 반영. 철문은 낮고 묵직하게, 가끔 경첩 소리
   door: safe((close, o = {}, steel) => { const d = o.d ?? 2, far = o.los === false && d > 3, v = Math.max(0.05, 0.6 - d / 24) * (far ? 0.6 : 1), X = { rev: far ? 0.5 : 0.3, lp: far ? 700 : 0, pan: o.pan }, r = steel ? 0.82 : 1;
     if (!play(close ? ['door-close-1', 'door-close-2'] : ['door-open-1', 'door-open-2'], v, r, X)) noise(0.12, 400, 0.35); if (steel) play(['bullet-impact-metal-1', 'bullet-impact-metal-2'], v * 0.16, 0.5, X); if (!close && Math.random() < 0.4) setTimeout(() => { try { play(['door-creak-1', 'door-creak-2'], v * 0.35, r, X); } catch (e) { /* */ } }, 90); }),
   doorBreak: safe((o = {}) => { if (!play(['door-kick-1', 'door-kick-2'], Math.max(0.35, 1 - (o.d ?? 2) / 30), 1, { rev: 0.6, pan: o.pan })) noise(0.2, 300, 0.6, 'lowpass', 0.6); play(['debris-wood-2', 'debris-wood-4'], 0.3, 1, { rev: 0.4 }); }),
+  attach: safe((k) => { const X = { rev: 0.05 }; if (/color/.test(k)) { play(['kit-velcro-1'], 0.3, 1.5, X); return; } // 부품 끼우기: 밀어 넣는 소리 → 잠기는 소리
+    if (k === 'mag') { play(['r-magin'], 0.6, 1, X); return; } play(['kit-equip-1', 'kit-equip-2', 'kit-equip-3'], 0.35, 1.1, X); setTimeout(() => { try { play([k === 'muzzle' ? 'r-bolt' : 'mag-click-2'], k === 'muzzle' ? 0.35 : 0.5, k === 'optic' || k === 'laser' ? 1.25 : 0.95, X); } catch (e) { /* */ } }, 130); }),
   click: safe(() => { if (!play(['ui-click'], 0.4, 1, { rev: 0 })) noise(0.03, 3000, 0.2, 'highpass'); }),
   confirm: safe(() => { if (!play(['ui-confirm', 'ui-click'], 0.25, 1, { rev: 0 })) tone(880, 0.08, 0.12, 'triangle', 1320); }),
   radio: safe(() => { if (!play(['radio-in'], 0.14, 1, { rev: 0, dest: voG })) { tone(1250, 0.05, 0.05, 'square'); noise(0.06, 3200, 0.05, 'bandpass'); } }),
@@ -147,14 +199,10 @@ export const sfx = {
   kit: safe((n, vol = 0.15, o = {}) => { const P = (g, c, v, r = 1) => play(SS(g, c), vol * v, r, { rev: 0.08, lp: o.lp, pan: o.pan });
     if (n === 'turn') { P('kit-cloth', 10, 0.8, 1.05); if (Math.random() < 0.4) P('kit-clip', 10, 0.4); } else if (n === 'kneel') { P('kit-equip', 3, 0.8, 0.9); P('kit-clip', 10, 0.7, 0.85); } else if (n === 'stop') { P('kit-cloth', 10, 1); P('kit-clip', 10, 0.75, 0.9); } else if (n === 'pouch') { P('kit-velcro', 2, 0.8); P('kit-cloth', 10, 0.6); } else P('kit-cloth', 10, 0.6); }),
   fall: safe((vol = 0.5, o = {}, surf) => { const X = { rev: surf === 'carpet' ? 0.12 : 0.3, pan: o.pan, lp: o.los === false ? 700 : surf === 'carpet' ? 2600 : 0 }; play(surf === 'wood' ? ['body-fall-wood', 'body-fall'] : ['body-fall'], vol, surf === 'wood' ? 1 : 0.95, X); setTimeout(() => { try { play(SS('kit-equip', 3), vol * 0.5, 0.85, X); play(SS('kit-clip', 10), vol * 0.45, 0.85, X); } catch (e) { /* */ } }, 40); }), // 쓰러질 때 바닥 재질 + 장비가 부딪히는 소리
-  impact: safe((vol = 0.3, mat = 'wall', o = {}) => { // 실제 피탄 녹음(콘크리트·석고) + 재질 레이어 + 부스러기. 도비탄 '피융' 소리는 쓰지 않는다
-    const pan = o.pan ?? Math.random() * 1.2 - 0.6, r = 0.9 + Math.random() * 0.2, IMP = ['bimpact-1', 'bimpact-2', 'bimpact-3', 'bimpact-4', 'bimpact-5', 'bimpact-6', 'bimpact-7', 'bimpact-8'];
-    if (mat === 'wood') { play(['bullet-impact-wood-1', 'bullet-impact-wood-2'], vol, r, { rev: 0.35, pan }); play(IMP, vol * 0.35, r * 0.8, { rev: 0.2, pan }); }
-    else if (mat === 'metal') { play(['bullet-impact-metal-1', 'bullet-impact-metal-2'], vol * 0.8, r, { rev: 0.4, pan }); play(IMP, vol * 0.6, r, { rev: 0.3, pan }); }
-    else play(IMP, vol, r, { rev: 0.4, pan });
-    if (Math.random() < 0.55) setTimeout(() => { try { play(mat === 'wood' ? ['debris-wood-3', 'debris-wood-4'] : ['debris-rock-1', 'debris-rock-2', 'debris-rock-3', 'debris-rock-4', 'debris-rock-5'], vol * 0.3, 1.2, { rev: 0.3, pan }); } catch (e) { /* */ } }, 50 + Math.random() * 60);
+  impact: safe((vol = 0.3, mat = 'wall', o = {}) => { // 피탄: 충격이 0ms에 시작해 0.05초 안에 끝나는 짧은 '탁·퍽'(tools/imp_build.py). 음이 미끄러지는 소리(피슝)는 어디에도 쓰지 않는다
+    const pan = o.pan ?? Math.random() * 1.2 - 0.6, r = 0.93 + Math.random() * 0.14, K = mat === 'wood' ? ['imp-wood', 4] : mat === 'metal' ? ['imp-met', 4] : ['imp-con', 6]; play(SS(K[0], K[1]), vol * 1.1, r, { rev: 0.16, pan, tight: true });
   }),
-  whiz: safe((vol = 0.3) => { play(['bcrack-1', 'bcrack-2'], vol * 0.9, 0.92 + Math.random() * 0.16, { rev: 0.25, pan: Math.random() * 1.6 - 0.8 }); }), // 초음속 탄 스침 = 날카로운 '딱' 크랙(실녹음)
+  whiz: safe((vol = 0.3) => { play(SS('crack', 3), vol * 0.8, 0.95 + Math.random() * 0.1, { rev: 0.12, pan: Math.random() * 1.6 - 0.8, tight: true }); }), // 탄이 스칠 때: 휘파람 없이 채찍 같은 '딱' 한 번
   beep: safe((vol = 0.3) => { if (!play('radio-beep', vol * 0.5, 1.6, { rev: 0.2, exact: true })) tone(1900, 0.07, vol * 0.4, 'square'); }),
   heart: safe((on) => { // 체력 위험 시 심장 박동
     if (!on) { clearInterval(heartT); heartT = null; return; } if (heartT) return;
@@ -191,7 +239,7 @@ export const voice = safe((key, who, urgent) => {
 });
 
 // ── BGM / 환경음: 스트리밍 재생 + 크로스페이드. combat은 교전이 식으면 tension으로 복귀
-const tracks = {}, els = {}; let curM = null, wantM = null, heatT = 0, amb = false;
+const tracks = {}, els = {}; let ambN = 'room-tone'; let curM = null, wantM = null, heatT = 0, amb = false;
 export function registerMusic(name, url) { tracks[name] = url; }
 function mEl(name) {
   if (els[name] || !tracks[name]) return els[name];
@@ -210,7 +258,7 @@ export const music = {
   }),
   heat: safe(() => { heatT = performance.now(); if (curM === 'tension') music.set('combat'); }), // 교전 발생
   tick: safe(() => { if (curM === 'combat' && performance.now() - heatT > 9000) music.set('tension'); }),
-  ambience: safe((on) => { amb = on; const e = mEl('room-tone'); if (!e) return; if (on) { e.a.play().catch(() => {}); fade(e, 0.35, 2); } else { fade(e, 0, 1); setTimeout(() => { if (!amb) e.a.pause(); }, 1100); } }),
+  ambience: safe((on, name) => { if (on && typeof name === 'string') { if (name !== ambN && els[ambN]) { fade(els[ambN], 0, 1); const o = els[ambN]; setTimeout(() => o.a.pause(), 1100); } ambN = name; } amb = on; const e = mEl(ambN); if (!e) return; if (on) { e.a.play().catch(() => {}); fade(e, 0.35, 2); } else { fade(e, 0, 1); setTimeout(() => { if (!amb) e.a.pause(); }, 1100); } }),
 };
 // 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨우고 대기 중인 곡을 시작
 const wake = () => { try { ac(); const w = wantM; if (w) { curM = null; music.set(w); } if (amb) music.ambience(true); } catch (e) { /* 무시 */ } };
