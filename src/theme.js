@@ -5,15 +5,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A, loadProps, loadTex, loadEod } from './assets.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { loadYard } from './yard.js';
 const PI = Math.PI;
 // top 벽 단면 [심재 색, 겉판 색, 방식 0 석고 1 벽돌 2 철판 3 콘크리트] · base 걸레받이 · frame 문틀 · lamp 전등 색 둘 · dark 소등 방 비율
 export const STYLE = {
-  safehouse: { door: 'home', top: [0x5e3527, 0xb9ab92, 1], base: 0xa39a86, frame: 0x9f9680, sill: 0x6b4a2c, lamp: [0xffc98a, 0xffdcae], dark: 4, props: ['sofa_02', 'painted_wooden_cabinet', 'modern_wooden_cabinet', 'television_02', 'dining_table', 'side_table_01', 'modern_arm_chair_01'], tex: ['parquet'] },
-  terminal: { door: 'steel', lk: 1.1, top: [0x4c565c, 0xa8872c, 2], base: 0x33383b, frame: 0xc79a1a, sill: 0x4a4d50, lamp: [0xdfeaff, 0xfff0d0], dark: 9, lines: 'yard', props: ['wooden_crate_01', 'plastic_crate_01', 'hand_truck', 'industrial_pastic_container', 'concrete_road_barrier', 'covered_car', 'portable_generator', 'worn_metal_rack'], tex: [] },
-  ward: { door: 'hosp', lk: 0.72, top: [0x6f7a77, 0xd6d9d2, 0], base: 0x5f7f78, frame: 0x9fb3ae, sill: 0x9aa09c, lamp: [0xe4f4ff, 0xd8ffef], dark: 6, lines: 'guide', props: ['wheelchair_01', 'medical_box', 'industrial_storage_cart', 'metal_stool_01'], tex: [] },
-  bunker: { door: 'blast', top: [0x6d6c66, 0x7d7c75, 3], base: 0x2c2f2a, frame: 0x4b5340, sill: 0x3b3e3a, lamp: [0xffc070, 0xffd9a0], dark: 5, lines: 'chev', props: ['wooden_military_crate', 'ammo_box', 'old_military_compressor', 'vintage_radio_transceiver', 'worn_metal_rack', 'metal_jerrycan_green', 'portable_generator'], tex: ['plate'] },
-  blackout: { door: 'office', top: [0x39434b, 0x8d969c, 0], base: 0x23282c, frame: 0x6b747a, sill: 0x7d868b, lamp: [0xe6f0ff, 0xffe8c8], dark: 4, props: ['modern_arm_chair_01', 'modern_wooden_cabinet', 'side_table_01'], tex: ['slab', 'granite'] },
-  device: { door: 'lab', lk: 0.56, top: [0x6d777b, 0xc9d0d2, 2], base: 0x8c9598, frame: 0xc3cacc, sill: 0xb0a040, lamp: [0xf0f8ff, 0xdcecff], dark: 7, lines: 'lab', props: ['metal_stool_01', 'propane_tank', 'old_drill_press', 'worn_metal_rack', 'plastic_crate_01', 'industrial_storage_cart'], tex: [] },
+  safehouse: { out: 7, door: 'home', top: [0x5e3527, 0xb9ab92, 1], base: 0xa39a86, frame: 0x9f9680, sill: 0x6b4a2c, lamp: [0xffc98a, 0xffdcae], dark: 4, props: ['sofa_02', 'painted_wooden_cabinet', 'modern_wooden_cabinet', 'television_02', 'dining_table', 'side_table_01', 'modern_arm_chair_01'], tex: ['parquet'] },
+  terminal: { out: 11, door: 'steel', lk: 1.1, top: [0x4c565c, 0xa8872c, 2], base: 0x33383b, frame: 0xc79a1a, sill: 0x4a4d50, lamp: [0xdfeaff, 0xfff0d0], dark: 9, lines: 'yard', props: ['wooden_crate_01', 'plastic_crate_01', 'hand_truck', 'industrial_pastic_container', 'concrete_road_barrier', 'covered_car', 'portable_generator', 'worn_metal_rack'], tex: [] },
+  ward: { out: 4, door: 'hosp', lk: 0.72, top: [0x6f7a77, 0xd6d9d2, 0], base: 0x5f7f78, frame: 0x9fb3ae, sill: 0x9aa09c, lamp: [0xe4f4ff, 0xd8ffef], dark: 6, lines: 'guide', props: ['wheelchair_01', 'medical_box', 'industrial_storage_cart', 'metal_stool_01'], tex: [] },
+  bunker: { out: 14, door: 'blast', top: [0x6d6c66, 0x7d7c75, 3], base: 0x2c2f2a, frame: 0x4b5340, sill: 0x3b3e3a, lamp: [0xffc070, 0xffd9a0], dark: 5, lines: 'chev', props: ['wooden_military_crate', 'ammo_box', 'old_military_compressor', 'vintage_radio_transceiver', 'worn_metal_rack', 'metal_jerrycan_green', 'portable_generator'], tex: ['plate'] },
+  blackout: { out: 2, door: 'office', top: [0x39434b, 0x8d969c, 0], base: 0x23282c, frame: 0x6b747a, sill: 0x7d868b, lamp: [0xe6f0ff, 0xffe8c8], dark: 4, props: ['modern_arm_chair_01', 'modern_wooden_cabinet', 'side_table_01'], tex: ['slab', 'granite'] },
+  device: { out: 2, door: 'lab', lk: 0.56, top: [0x6d777b, 0xc9d0d2, 2], base: 0x8c9598, frame: 0xc3cacc, sill: 0xb0a040, lamp: [0xf0f8ff, 0xdcecff], dark: 7, lines: 'lab', props: ['metal_stool_01', 'propane_tank', 'old_drill_press', 'worn_metal_rack', 'plastic_crate_01', 'industrial_storage_cart'], tex: [] },
 };
 // 방마다 [바닥, 소품 묶음, 벽 도장]. cor 는 복도
 const big = (r) => r.cells.length;
@@ -84,7 +85,7 @@ let built = false; const got = new Set();
 export async function loadTheme(id) { // 배치 화면에서 그 작전에 쓰는 것만 받는다
   if (!built) { built = true; for (const n in BUILD) { const k = new Kit(); BUILD[n](k); A.props['+' + n] = { scene: k.done(), parser: 1 }; } }
   if (/^(bunker|device)/.test(id)) await loadEod(); // 폭발물이 나오는 작전
-  const st = STYLE[id.replace('_h', '')]; if (!st || got.has(st)) return; got.add(st); await Promise.all([loadProps(st.props), ...st.tex.map((t) => loadTex(t))]);
+  const st = STYLE[id.replace('_h', '')], yd = loadYard(id); if (!st || got.has(st)) return yd; got.add(st); await Promise.all([yd, loadProps(st.props), ...st.tex.map((t) => loadTex(t))]);
 }
 
 // ───────── 문 ─────────  경첩이 원점, 폭 0.92 · 높이 1.4

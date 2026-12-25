@@ -217,6 +217,7 @@ MISSIONS.push({ id: 'device', open: true, extra: ['bomb'], bombs: 3, bombTime: 4
 ] });
 
 const KEY = 'tier1cqb.save.v1';
+import { campResult } from './camp.js';
 export const defaultSave = () => ({
   ops: [
     { call: '알파-1', name: '강도현', role: '팀 리더', lvl: 1, xp: 0, sp: 1, aim: 1, react: 1, vit: 1, weapon: 'mk18', armor: 'light', kills: 0 },
@@ -253,5 +254,6 @@ export function applyResult(save, mission, res) {
     const order = 'CBAS', cur = save.best[mission.id];
     if (!cur || order.indexOf(res.grade) > order.indexOf(cur)) save.best[mission.id] = res.grade;
   }
+  rep.camp = campResult(save, mission, res);
   return rep;
 }

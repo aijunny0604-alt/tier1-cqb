@@ -7,7 +7,7 @@ export const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p 
 float n21(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }
 float fb(vec2 p){ return n21(p) * .5 + n21(p * 2.03 + 7.1) * .28 + n21(p * 4.1 + 3.3) * .15 + n21(p * 8.3) * .07; }`;
 // 방 도장: [윗벽, 아랫벽, 방식 0 단색 · 1 투톤 도장 · 2 나무 징두리]
-export const PAL = [[0xa9a69c, 0x5c6762, 1], [0xb9b2a0, 0x4b3626, 2], [0x9fabae, 0x9fabae, 0], [0xa8b09a, 0x55614c, 1], [0xbdb7aa, 0xbdb7aa, 0], [0xad9779, 0x43301f, 2], [0x98a2ac, 0x47545f, 1], [0x9a5f48, 0x9a5f48, 3], // 7 = 건물 바깥 벽돌
+export const PAL = [[0xa9a69c, 0x5c6762, 1], [0xb9b2a0, 0x4b3626, 2], [0x9fabae, 0x9fabae, 0], [0xa8b09a, 0x55614c, 1], [0xbdb7aa, 0xbdb7aa, 0], [0xad9779, 0x43301f, 2], [0x98a2ac, 0x47545f, 1], [0x7d5243, 0x7d5243, 3], // 7 = 건물 바깥 벽돌
   [0x7f907a, 0xa39a85, 4], [0xb0937a, 0xa39a85, 4], [0x8a9aa3, 0x6f7f88, 5], [0xb3aa8c, 0x8a8570, 5], [0xbcc8c1, 0x87b5a8, 6], [0xb9c3cb, 0x7f9fb5, 6], [0x9b9a93, 0x8b8a84, 7], [0xa3a297, 0x55634c, 8], [0xb9c0c4, 0x9aa3a8, 9], [0x9a7350, 0x7c5a3c, 9], [0xb9c1c3, 0x9ba6aa, 10], [0xafbbc4, 0x8ea2b0, 10]]; // 8~ 작전별 테마 벽(4 벽지 5 골강판 6 병원 타일 7 거푸집 콘크리트 8 도장 콘크리트 9 사무실 판벽 10 연구동 패널)
 export function wallSide(m) { // 면마다 접한 방의 색을 쓴다(정점 셰이더가 aP에서 고른다)
   const c = (h) => { const k = new THREE.Color(h); return new THREE.Vector3(k.r, k.g, k.b); }, U = { uPa: { value: PAL.map((p) => c(p[0]).multiplyScalar(0.62)) }, uPb: { value: PAL.map((p) => c(p[1]).multiplyScalar(0.7)) }, uPs: { value: PAL.map((p) => p[2]) } };
@@ -58,7 +58,7 @@ export function wallTop(m, T = [0x3c3d3f, 0x7b7974, 0]) { // 잘린 단면: 겉�
       else if (uTm > 2.5) core = uTc * .42 * (.55 + .7 * mn) * (.75 + .5 * fn) * mix(1., .72, smoothstep(.45, .3, cd));
       vec3 brd = uTb * (.75 + .4 * fn);
       vec3 k = core * mix(.35, 1., smoothstep(.07, .2, d)); k = mix(brd, k, smoothstep(.062 - w, .062 + w, d)); k = mix(k, vec3(.03), smoothstep(w * 1.2, 0., abs(d - .031)) * .8); k = mix(k, vec3(.012), smoothstep(w * 1.6, 0., abs(d - .066)));
-      diffuseColor.rgb = k;`); };
+      k = mix(vec3(dot(k, vec3(.33))), k, .62) * mix(.3, 1.15, smoothstep(.07, .02, d)); diffuseColor.rgb = k;`); }; // 윗면은 어둡게 눌러 방 안이 먼저 보이게, 테두리만 밝게
 }
 // 그림 파일 없이 식으로 그리는 바닥: 병원 비닐, 체커 타일, 전산실 이중바닥, 연구동 에폭시
 const GEN = { vinyl: `float gR = .62; { float sp = h21(floor(vFl * 90.)); vec3 v = vec3(.15, .195, .18) * (.94 + .12 * n21(vFl * 60.)); v = mix(v, vec3(.07, .095, .09), step(.93, sp)); v = mix(v, vec3(.23, .27, .255), step(sp, .06)); float s = abs(fract(vFl.x / 2. + .25) - .5) * 2.; v *= 1. - .3 * smoothstep(.994, .998, s); diffuseColor.rgb *= v; }`,

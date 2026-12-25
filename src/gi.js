@@ -2,7 +2,9 @@
 // 정적 전등(문이 움직일 때만 재계산) + 동적 광원(총구 화염·폭발·대원 라이트, 매 프레임) + 간접광(시간 누적)
 import * as THREE from 'three';
 const MAXS = 40, MAXD = 18, MAXB = 10;
-export const GIU = { tGD: { value: null }, tGI: { value: null }, uGS: { value: new THREE.Vector4(1, 1, 0, 0) } }; // xy=1/맵크기, z=켜짐
+export const GIU = { tGD: { value: null }, tGI: { value: null }, uGS: { value: new THREE.Vector4(1, 1, 0, 0) }, uYN: { value: 0 }, uYL: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uYD: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uYC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) } }; // xy=1/맵크기, z=켜짐
+// 건물 바깥 전등: 위치·반경(uYL), 방향·원뿔(uYD, w<-1.5 이면 사방), 색(uYC)
+export function yardLights(L) { GIU.uYN.value = Math.min(8, L.length); L.slice(0, 8).forEach((l, i) => { GIU.uYL.value[i].set(l.x, l.h, l.z, l.r); GIU.uYC.value[i].set(l.c.r, l.c.g, l.c.b); if (l.d) GIU.uYD.value[i].set(l.d[0], l.d[1], l.d[2], l.cos); else GIU.uYD.value[i].set(0, 0, 0, -2); }); }
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const TRACE = `precision highp float; varying vec2 vUv; uniform sampler2D tOcc; uniform vec2 uWH;
 float occ(ivec2 c){ if (c.x < 0 || c.y < 0 || c.x >= int(uWH.x) || c.y >= int(uWH.y)) return 1.; return texelFetch(tOcc, c, 0).r; }
@@ -40,7 +42,7 @@ export function injectGI(sh) {
     gw = instanceMatrix * gw;
     #endif
     vGiW = (modelMatrix * gw).xyz; }`);
-  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vGiW; uniform sampler2D tGD, tGI; uniform vec4 uGS;\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vGiW; uniform sampler2D tGD, tGI; uniform vec4 uGS; uniform int uYN; uniform vec4 uYL[8], uYD[8]; uniform vec3 uYC[8];\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (uGS.z > 0.0) {
     vec3 wn = inverseTransformDirection(normal, viewMatrix), gn = inverseTransformDirection(nonPerturbedNormal, viewMatrix); vec2 hv = gn.xz; float hl = length(hv); vec2 gp = vGiW.xz + (hl > 0.3 ? hv / hl * 0.16 : vec2(0.0));
     vec3 gd = texture2D(tGD, gp * uGS.xy).rgb, gi = texture2D(tGI, gp * uGS.xy).rgb; const vec3 lw = vec3(0.3, 0.6, 0.1);
@@ -48,6 +50,8 @@ export function injectGI(sh) {
     vec2 g = vec2(gx, gz) / (0.8 * dot(gd, lw) + 0.02) * 2.2; g *= min(1.0, 2.0 / max(length(g), 1e-3)); vec3 Lw = normalize(vec3(g.x, 1.0, g.y)), Lv = normalize((viewMatrix * vec4(Lw, 0.0)).xyz); // 밝기 기울기 → 빛이 오는 방향
     float nl = dot(wn, Lw), wrapD = max(0.0, (nl + 0.25) / 1.25) / max(Lw.y, 0.45); vec3 ir = gd * wrapD;
     reflectedLight.directDiffuse += ir * material.diffuseColor + gi * (0.72 + 0.28 * wn.y) * material.diffuseColor;
+    vec2 yq = gp * uGS.xy; if (uYN > 0 && (yq.x < 0. || yq.y < 0. || yq.x > 1. || yq.y > 1.)) for (int i = 0; i < 8; i++) { if (i >= uYN) break; vec3 yl = uYL[i].xyz - vGiW; float yd = length(yl), yr = uYL[i].w; if (yd > yr) continue; yl /= yd; float ya = 1. - yd / yr; ya *= ya * 1.6 / (1. + .03 * yd * yd); if (uYD[i].w > -1.5) ya *= smoothstep(uYD[i].w, mix(uYD[i].w, 1., .6), dot(-yl, uYD[i].xyz));
+      vec3 yc = uYC[i] * ya * max(dot(wn, yl), 0.); reflectedLight.directDiffuse += yc * material.diffuseColor; reflectedLight.directSpecular += min(yc * BRDF_GGX(normalize((viewMatrix * vec4(yl, 0.)).xyz), normalize(vViewPosition), normal, material) * .55, vec3(.6)); }
     reflectedLight.directSpecular += min(gd * max(nl, 0.0) * BRDF_GGX(Lv, normalize(vViewPosition), normal, material) * 1.6, vec3(1.5)); }`);
 }
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = injectGI;
@@ -68,7 +72,7 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   M.b = mk(FS_BOUNCE, { ...base, tD: { value: R.D.texture }, tP: { value: null }, tAlb: { value: R.albT }, uT: { value: 0 }, uK: { value: 0.1 } });
   GIU.tGD.value = R.D.texture; GIU.tGI.value = R.I[0].texture; GIU.uGS.value.set(1 / W, 1 / H, 1, 0);
 }
-export function giStop() { GIU.uGS.value.z = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
+export function giStop() { GIU.uGS.value.z = 0; GIU.uYN.value = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
 // dyn: [{x,z,h,r,c:[r,g,b], dx,dz,c0,c1}]  c0/c1 = 원뿔 바깥/안쪽 코사인 (없으면 점광원)
 export function giUpdate(renderer, dyn, bodies = [], fast = 0) { // l.body = 사람 그림자를 만드는 섬광, fast = 간접광이 바로 따라오게(0~1)
   if (!R) return; const run = (m, t) => { q.material = m; renderer.setRenderTarget(t); renderer.render(q, cam); }, old = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;

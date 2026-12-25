@@ -6,6 +6,8 @@ import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVo
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squadToggle, UNLOCK, xpNeed, resetSave } from './data.js';
 import { slotsFor, applyMods, modsOf, statBars } from './gunmods.js';
 import { ic } from './icons.js';
+import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, leadTo } from './camp.js';
+import { player } from './replay.js';
 import './ui.css';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img src="${UI}op_${i}.webp" alt="" draggable="false">`, himg = (i) => `<img src="${UI}hd_${i}.webp" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
@@ -80,6 +82,7 @@ export const hud = {
     for (const d of G.doors) { if (!G.town && !d.rooms.some((id) => id >= 0 && G.rooms[id].revealed)) continue; x.fillStyle = d.gone || d.open ? '#59625f' : d.locked ? '#e4594c' : '#e9e6dd'; x.fillRect(ox + d.x * s, oy + d.z * s, s + 0.4, s + 0.4); }
     const dot = (u, c, r) => { x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
     for (const u of S.units) { if (u.team === 'blue' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#e0554a', 2.4); }
+    if (S.recon) { x.strokeStyle = '#e0554a'; x.lineWidth = 1.3; for (const e of S.recon) { if (e.r && e.r.revealed) continue; const a = ox + e.x * s, b = oy + e.z * s, q = e.h ? 4 : 2.8; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.stroke(); } } // 적 배치도: 진입 전 위치
     if (S.z) S.z.mini(x, s, ox, oy);
     for (const bm of (S.obj && S.obj.bombs) || []) if (bm.hint && !bm.done) { x.strokeStyle = `rgba(255,90,60,${0.45 + 0.4 * Math.sin(S.time * 5)})`; x.lineWidth = 1.5; x.beginPath(); x.arc(ox + bm.hint.x * s, oy + bm.hint.z * s, 4 * s, 0, 7); x.stroke(); }
     for (const b of S.blues) dot(b, b.down ? '#7a4040' : b.isPlayer ? '#ffffff' : '#8cc09d', b.isPlayer ? 3.2 : 2.6);
@@ -122,7 +125,7 @@ const statName = { aim: '사격', react: '반응', vit: '체력' };
 const statDesc = { aim: '탄 퍼짐 감소', react: '반응·재장전 속도', vit: '최대 체력 +10' };
 const bar = (v) => `<i class="sb" style="display:block"><i style="width:${Math.round(Math.max(0.06, Math.min(1, v)) * 100)}%"></i></i>`;
 // 작전 평면도: 빗금 벽 · 문 여닫이 호 · 엄폐물 · 진입 지점 (적 위치는 표시하지 않음). small=목록용 약도
-function drawMap(cv, rows, small) {
+function drawMap(cv, rows, small, foes, bare) {
   const dpr = Math.min(2, devicePixelRatio || 1), bw = cv.clientWidth || 86, bh = cv.clientHeight || 56; cv.width = bw * dpr; cv.height = bh * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr); const at = (c, z) => (rows[z] && rows[z][c]) || '#', H = rows.length, W = Math.max(...rows.map((r) => r.length)); let x0 = W, x1 = 0, z0 = H, z1 = 0;
   for (let z = 0; z < H; z++) for (let c = 0; c < W; c++) if (at(c, z) !== '#') { x0 = Math.min(x0, c); x1 = Math.max(x1, c); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -137,6 +140,8 @@ function drawMap(cv, rows, small) {
     if (ch === 'c') { x.fillStyle = '#4b5457'; x.fillRect(X(c) + 1, Z(z) + 1, s - 2, s - 2); }
     if (ch === 'D' || ch === 'L') { const v = at(c, z - 1) === '#' && at(c, z + 1) === '#', col = ch === 'L' ? '#e4594c' : '#ec9a5e'; x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2; x.beginPath(); const hx = v ? X(c + 0.5) : X(c), hz = v ? Z(z) : Z(z + 0.5); x.moveTo(hx, hz); v ? x.lineTo(hx, Z(z + 1)) : x.lineTo(X(c + 1), hz); x.stroke(); x.globalAlpha = 0.45; x.lineWidth = 1; x.beginPath(); v ? x.arc(hx, hz, s, 0, Math.PI / 2) : x.arc(hx, hz, s, 0, Math.PI / 2); x.stroke(); x.globalAlpha = 1; }
   });
+  if (bare) return { X, Z, s };
+  if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
   let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); x.moveTo(a, b - 9); x.lineTo(a + 8, b + 7); x.lineTo(a, b + 3); x.lineTo(a - 8, b + 7); x.fill(); x.font = '600 12px "Pretendard Variable",sans-serif'; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12, b - 9, w + 10, 18); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 17, b + 4.5); }
 }
 let menuKey = null, booted = false;
@@ -188,19 +193,20 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="tfoot">Enter 키로 바로 시작</div></div>`;
   };
   const drawOps = () => {
-    const m = missions[mi], sq = squadOf(save, m), lim = squadLimit(m), th = Math.min(5, Math.round((m.diff || 1) * 3)), nm = (x) => x.name.replace(/^작전 \d+ — /, '');
+    const m = missions[mi], ld = leadTo(save, m), sup = picked(save, m), pt = pointsLeft(save, m), sq = squadOf(save, m), lim = squadLimit(m), th = Math.min(5, Math.round((m.diff || 1) * 3)), nm = (x) => x.name.replace(/^작전 \d+ — /, '');
     el.innerHTML = nav() + `<div class="board"><section class="opl"><div class="ph"><b>작전 목록</b><span>${done()}/${missions.length} 완료</span></div>
       ${missions.map((x, i) => { const lk = locked(i), g = save.best[x.id]; return `<button class="opc${i === mi ? ' on' : ''}${lk ? ' lk' : ''}" data-mi="${i}"><canvas></canvas><span><b>${nm(x)}</b><small>${lk ? '이전 작전 완료 필요' : g ? '완료' : '신규 작전'}</small></span><em>${lk ? ic('lock') : g || ''}</em></button>`; }).join('')}</section>
       <section class="opm"><div class="mapw"><canvas id="mmap"></canvas></div><div class="lg"><span><i style="background:#8cc09d"></i>진입 지점</span><span><i style="background:#ec9a5e"></i>문</span><span><i style="background:#e4594c"></i>잠긴 문</span><span><i style="background:#4b5457"></i>엄폐물</span></div>
-        <h2>${nm(m)}</h2><p>${m.brief}</p></section>
+        <h2>${nm(m)}</h2><p>${m.brief}</p>${ld ? `<p class="lead"><b>${ld[0]}</b>${ld[1]}</p>` : ''}</section>
       <section class="opr"><div class="scr"><div class="intel">${m.zombie ? '<div><b>200+</b>감염자</div><div><b>3</b>필수 물자</div>' : `<div><b>${count(m.rows, 'E') + count(m.rows, 'A')}</b>적대 추정</div><div><b>${count(m.rows, 'H')}</b>인질</div>`}<div><b>${count(m.rows, 'D') + count(m.rows, 'L')}</b>출입문</div><div><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < th ? 'x' : ''}"></i>`).join('')}</span>위협도</div></div>
-        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}</em></div><div class="sqd">${save.ops.map((p, i) => { const on = sq.includes(i); return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" title="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${p.role}</small></span></button>`; }).join('')}</div>
+        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}</em></div><div class="sqd">${save.ops.map((p, i) => { const on = sq.includes(i); return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" title="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${injured(save, i) ? '<u>부상</u>' : p.role}</small></span></button>`; }).join('')}</div>${save.ops.map((p, i) => (injured(save, i) ? `<div class="inj"><span><b>${p.name}</b>${i ? '쉬면 회복' : '작전 뒤 회복'} · 출동 시 능력 감소</span><button data-tr="${i}"${pt < 1 ? ' class="off"' : ''}>치료 · 정보 1</button></div>` : '')).join('')}
         <div class="sqn">${sq.length > 4 && !m.zombie ? '인원이 늘면 적 증원도 늘어난다' : m.zombie ? '인원이 늘면 무리도 커진다' : '얼굴을 눌러 투입·대기'}<button class="lk2" data-go="team">포지션·장비 ${ic('arrow')}</button></div>
+        <div class="sec">정보 지원<em>보유 정보 ${pt}</em></div><div class="sup">${supportOf(m).map((s) => { const on = sup.includes(s.k); return `<button class="${on ? 'on' : pt < s.c ? 'off' : ''}" data-sup="${s.k}"><span><b>${s.n}</b><small>${s.d}</small></span><em>${s.c}</em></button>`; }).join('')}</div>${camp(save).pts || sup.length ? '' : '<div class="sqn">증거물·체포·핵심 인물 생포로 정보를 얻습니다</div>'}
         <div class="sec">작전 목표</div>${obl(objectivesOf(m))}
         <div class="sec">교전 수칙</div>${(m.zombie ? ['자유 사격', '빨간 드럼통은 무리째 날린다', '부상 대원은 반드시 회수'] : ROE).map((r) => `<div class="lroe">${r}</div>`).join('')}
         <button class="hdb${save.hard ? ' on' : ''}${save.best[m.id] ? '' : ' off'}" data-hard="1"><span><b>하드 난이도</b><small>${save.best[m.id] ? '적 반응·명중·체력 증가, 경험치 1.5배' + (save.best[m.id + '_h'] ? ' (최고 ' + save.best[m.id + '_h'] + ')' : '') : '이 작전을 한 번 완료하면 열립니다'}</small></span><i></i></button></div>
         ${locked(mi) ? '<button class="cta deploy off">이전 작전을 먼저 완료하세요</button>' : `<button class="cta deploy" data-start="${mi}">작전 개시${ic('arrow')}</button>`}</section></div>`;
-    drawMap($('#mmap'), m.rows); el.querySelectorAll('.opc canvas').forEach((c, i) => drawMap(c, missions[i].rows, true));
+    drawMap($('#mmap'), m.rows, false, sup.includes('recon')); el.querySelectorAll('.opc canvas').forEach((c, i) => drawMap(c, missions[i].rows, true));
   };
   let tmt = 'gear'; // 분대 화면 오른쪽: 능력·장비 / 의상
   const lookHTML = (o) => { const L = lookOf(o, sel); return Object.entries(LOOK).map(([k, s]) => { const cur = s.o.find((x) => x[0] === L[k])[1], sw = !/cut|nv|patch|pack/.test(k);
@@ -281,6 +287,8 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.sk) { sfx.attach && sfx.attach(d.sk); o.mods = o.mods || {}; o.mods[o.weapon] = { ...modsOf(o, o.weapon), [d.sk]: d.sv }; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.greset) { if (o.mods) delete o.mods[o.weapon]; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.sq !== undefined) { if (!squadToggle(save, missions[mi], +d.sq)) return; sfx.click && sfx.click(); onChange(); return draw(); }
+    if (d.sup) { if (toggleSupport(save, missions[mi], d.sup)) { sfx.click && sfx.click(); onChange(); } else sfx.fx('err'); return draw(); }
+    if (d.tr !== undefined) { if (treat(save, missions[mi], +d.tr)) { sfx.kit && sfx.kit('pouch', 0.5); onChange(); } else sfx.fx('err'); return draw(); }
     if (d.tmt) { tmt = d.tmt; sfx.click && sfx.click(); hooks.look && hooks.look(tmt === 'look'); return draw(); }
     if (d.lk) { o.look = { ...lookOf(o, sel), [d.lk]: d.lv }; hooks.armor && hooks.armor(sel, o); sfx.kit && sfx.kit('pouch', 0.3); }
     if (d.lall) { const L = lookOf(o, sel); save.ops.forEach((p, i) => { p.look = { ...lookOf(p, i), uni: L.uni, gear: L.gear, helm: L.helm }; hooks.armor && hooks.armor(i, p); }); sfx.kit && sfx.kit('pouch', 0.4); }
@@ -310,12 +318,16 @@ export function debrief(res, rep, save, onBack) {
   const s = res.stats, mm = Math.floor(res.time / 60), ss = String(Math.floor(res.time % 60)).padStart(2, '0');
   const row = (k, v, cls = '') => `<div class="dr ${cls}"><span>${k}</span><b>${v}</b></div>`;
   const good = res.z ? [['제압', res.z.kills], ['최고 연속 제압', '×' + res.z.best], ['확보 물자', res.z.items + '/4'], ['얻은 강화', res.z.perks]] : [['사살', s.kills], ['체포', s.arrests], ['인질 구출', s.rescued], s.intel ? ['증거물 회수', s.intel] : null, s.hvt ? ['핵심 인물 생포', '완료'] : null, s.defused ? ['폭발물 해체', '완료'] : null].filter(Boolean);
+  const C = rep.camp, onm = (i) => save.ops[i].name;
   const bad = [s.civKilled ? ['인질 사망', s.civKilled] : null, s.badKills ? ['교전 수칙 위반', s.badKills] : null, s.downs ? ['아군 부상', s.downs] : null, s.hvtKilled ? ['핵심 인물 사살', '감점'] : null].filter(Boolean);
   el.innerHTML = `<div class="dbw"><div class="dbh"><div class="grade g${res.grade}">${res.grade}</div><div><h2>${res.win ? '임무 완료' : '임무 실패'}</h2><p>${res.z ? (res.win ? '밴이 도심을 빠져나왔습니다.' : '무리에 막혀 탈출하지 못했습니다.') : bad.length ? '감점 요인이 있습니다.' : '교전 수칙 위반과 아군 피해가 없습니다.'}</p></div><div class="dsc"><b>${mm}:${ss}</b>소요 시간</div><div class="dsc"><b>${res.score}</b>점수</div></div>
-    <div class="dbg"><div><h3>작전 성과</h3>${good.map(([k, v]) => row(k, v)).join('')}${bad.length ? '<h3>감점 요인</h3>' + bad.map(([k, v]) => row(k, v, 'bad')).join('') : ''}</div>
-    <div><h3>분대 보고</h3><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}사살 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div></div></div>
-    <div class="dbf"><button class="cta" id="back">기지 복귀${ic('arrow')}</button></div></div>`;
-  const back = () => { removeEventListener('keydown', k); el.style.display = 'none'; onBack(); };
+    <div class="dbg"><div><h3>작전 성과</h3>${good.map(([k, v]) => row(k, v)).join('')}${bad.length ? '<h3>감점 요인</h3>' + bad.map(([k, v]) => row(k, v, 'bad')).join('') : ''}${C.gain.length ? `<h3>얻은 정보</h3>${C.gain.map(([k, v]) => row(k, '+' + v)).join('')}<p class="dnt">보유 정보 ${C.pts} · 다음 작전 준비에 씁니다</p>` : ''}</div>
+    <div><h3>분대 보고</h3><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}사살 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div>${C.hurt.length ? `<p class="dnt w">${C.hurt.map(onm).join(', ')} 부상. 다음 작전을 쉬면 회복합니다.</p>` : ''}${C.healed.length ? `<p class="dnt">${C.healed.map(onm).join(', ')} 복귀 가능.</p>` : ''}${C.clue ? `<div class="clue"><h3>${C.clue[0]}</h3><p>${C.clue[1]}</p></div>` : ''}</div></div>
+    <div class="rpb" hidden></div>
+    <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">작전 복기</button>` : ''}<button class="cta" id="back">기지 복귀${ic('arrow')}</button></div></div>`;
+  let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows, false, false, true)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '작전 복기'; };
+  if (ro) ro.onclick = () => { sfx.click && sfx.click(); tgl(); };
+  const back = () => { if (rp) rp.stop(); removeEventListener('keydown', k); el.style.display = 'none'; onBack(); };
   const k = (e) => { if (e.code === 'Enter' || e.code === 'Escape') back(); }; addEventListener('keydown', k);
   $('#back').onclick = back;
 }
