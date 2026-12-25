@@ -50,7 +50,7 @@ export function skin(m, col) { // 도색(세라코트·위장 스프레이). bla
   skins.set(k, r); return r;
 }
 const glassM = new THREE.MeshStandardMaterial({ color: 0x1a2c30, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.42, envMapIntensity: 1.4, depthWrite: false }); glassM.name = 'lens';
-const redM = new THREE.MeshBasicMaterial({ color: 0xff3a22, toneMapped: false }), lampM = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.1, metalness: 0.4 });
+const redM = new THREE.MeshBasicMaterial({ color: 0xff3a22, toneMapped: false }), lampM = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.1, metalness: 0.4, emissive: 0xf2f6ff, emissiveIntensity: 0 }); export const lampOn = (k) => { lampM.emissiveIntensity = 1.6 * k; };
 // ───── 총별 기준점 ─────
 // f=파일, o=원점 이동, rail=상부 레일 윗면, bore=총열 중심, rx=[뒤,앞] 광학 장착 구간, hx=총열덮개 뒤·앞, hb=총열덮개 아랫면, hw=반폭, mz=총구, g=권총손잡이 [x,y], s=개머리판 관 [x,y], mg=탄창 삽입구 [x,y]
 export const HOST = {

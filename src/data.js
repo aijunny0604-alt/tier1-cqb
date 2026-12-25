@@ -231,7 +231,7 @@ export const defaultSave = () => ({
   best: {},
 });
 export function loadSave() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.ops && s.ops.length >= 4) { // 예비 대원이 없던 저장본: 현재 분대 평균 레벨로 합류
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.ops && s.ops.length >= 4) { if (!s.lz) { s.lz = 1; for (const o of s.ops) for (const m of Object.values(o.mods || {})) if (m.laser === 'none') delete m.laser; } /* 레이저가 기본 장착으로 바뀜 */ // 예비 대원이 없던 저장본: 현재 분대 평균 레벨로 합류
     const L = Math.max(1, Math.round(s.ops.reduce((a, o) => a + o.lvl, 0) / s.ops.length)); for (const o of defaultSave().ops.slice(s.ops.length)) s.ops.push({ ...o, lvl: L, sp: L }); return s; } } catch (e) { /* 새로 시작 */ }
   return defaultSave();
 }

@@ -186,3 +186,8 @@ Fonts:
 == 노리쇠·장전 소리 (2026-12-25) == CC0 음원을 당김·전진·펌프·삽탄으로 나눠 잘라 씀 (Freesound 번호)
 - FSD50K: deathnsorrow 149177 / DLTBGYD 325157 / klangfabrik 233044 / lensflare8642 145209
 - 소총 노리쇠 — SpringySpringo (CC0)
+
+== 작전별 공간 소품·바닥 재질 (2026-12-25) == Poly Haven (CC0, https://polyhaven.com). 용량을 줄여 다시 묶음
+- 소품 26종: public/assets/models/theme 의 파일 이름이 원래 이름
+- 바닥: public/assets/textures 의 parquet, plate, slab, granite (Poly Haven 재질을 웹용으로 변환)
+- 병상·커튼·서버랙·실험대·흄후드·가스통·2층 침대·사물함·팔레트·작전 책상, 문 6종, 벽·바닥 무늬: 자체 제작

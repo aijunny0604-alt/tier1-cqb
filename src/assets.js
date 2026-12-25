@@ -63,6 +63,10 @@ export async function loadAssets(onProg) {
   jobs.push(loadSounds(list).then(tick));
   jobs.push(lodReady, loadVol(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
+// 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다
+export const loadProps = (names) => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return Promise.all(names.filter((n) => !A.props[n]).map((n) => gl.loadAsync(`${B}models/theme/${n}.glb`).then((g) => { g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.transmission) { m.transmission = 0; m.thickness = 0; } }); A.props[n] = g; }).catch((e) => console.warn('소품 로드 실패', n, e)))); };
+const TSZ = { parquet: 2, plate: 1.4, slab: 2.4, granite: 2.4 };
+export const loadTex = (n) => { if (A.tex[n]) return 0; const t = { size: TSZ[n] || 2 }, tl = new THREE.TextureLoader(); return Promise.all(['color', 'normal', 'roughness', 'ao'].map((k) => tl.loadAsync(`${B}textures/${n}/${n}-${k}.webp`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch((e) => console.warn('바닥 재질 로드 실패', n, e)))).then(() => { A.tex[n] = t; }); };
 export function texMat(name, tint = 0xffffff) {
   const t = A.tex[name]; if (!t || !t.color) return new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9 });
   return new THREE.MeshStandardMaterial({ map: t.color, normalMap: t.normal || null, roughnessMap: t.roughness || null, aoMap: t.ao || null, aoMapIntensity: 1, color: tint, roughness: 1, envMapIntensity: 0.35 });

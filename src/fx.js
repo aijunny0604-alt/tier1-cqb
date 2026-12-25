@@ -61,17 +61,18 @@ const C = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 // 총구 화염 아틀라스 4종: 옆으로 새는 가스 제트 + 불규칙한 앞불꽃. 왼쪽 끝이 총구
 const flashTex = (() => { const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H * 4; const x = c.getContext('2d'); x.globalCompositeOperation = 'lighter'; let sd = 7; const R = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
   const blob = (px, py, r, col, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.45, `rgba(${col},${a * 0.45})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
-  for (let k = 0; k < 4; k++) { x.save(); x.beginPath(); x.rect(0, k * H, W, H); x.clip(); const cy = k * H + H / 2, L = R(150, 225);
-    for (let i = 0; i < 70; i++) { const t = Math.pow(R(0, 1), 0.8), w = 30 * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI) * R(0.3, 1); blob(18 + t * L, cy + R(-1, 1) * w * 0.8, R(5, 17) * (1 - t * 0.45), t < 0.35 ? '255,214,140' : t < 0.7 ? '255,150,60' : '214,84,24', 0.2); }
-    for (let j = 0; j < 3; j++) { const a = R(-0.5, 0.5), l = L * R(0.5, 0.95); for (let i = 0; i < 16; i++) { const t = i / 16; blob(18 + Math.cos(a) * l * t, cy + Math.sin(a) * l * t * 0.7, 8 * (1 - t) + 1.5, '255,190,105', 0.26); } } // 갈라지는 혀
-    for (const s of [-1, 1]) { const l = R(26, 52), a = R(0.9, 1.3); for (let i = 0; i < 12; i++) { const t = i / 12; blob(16 + Math.cos(a) * l * t, cy + s * Math.sin(a) * l * t, 7 * (1 - t) + 1, '255,196,120', 0.24); } } // 소염기 옆구멍
-    blob(22, cy, 20, '255,244,214', 0.95); blob(38, cy, 14, '255,238,196', 0.7); x.restore(); }
+  for (let k = 0; k < 4; k++) { x.save(); x.beginPath(); x.rect(0, k * H, W, H); x.clip(); const cy = k * H + H / 2, L = R(165, 220); x.globalCompositeOperation = 'source-over'; // 바깥(진한 주황) → 안쪽(노랑) → 심(흰빛) 순서로 덮어 그려 밝은 바닥에서도 색이 남는다
+    const body = (n, wd, l0, r0, col, a) => { for (let i = 0; i < n; i++) { const t = Math.pow(R(0, 1), 0.75), w = wd * Math.pow(Math.sin(Math.min(1, t * 0.95 + 0.1) * Math.PI), 0.8); blob(16 + t * l0, cy + R(-1, 1) * w, r0 * R(0.6, 1.15) * (1 - t * 0.5), col, a); } };
+    body(70, 34, L, 21, '226,72,8', 0.34); body(60, 27, L * 0.84, 18, '255,128,22', 0.42); body(46, 18, L * 0.62, 15, '255,190,70', 0.5);
+    for (let j = 0; j < 4; j++) { const a = R(-0.55, 0.55), l = L * R(0.6, 1); for (let i = 0; i < 22; i++) { const t = i / 22; blob(18 + Math.cos(a) * l * t, cy + Math.sin(a) * l * t * 0.62, 10 * (1 - t) + 2, t < 0.5 ? '255,196,84' : '255,120,24', 0.4); } } // 갈라지는 혀
+    for (const s of [-1, 1]) { const l = R(40, 60), a = R(0.85, 1.25); for (let i = 0; i < 16; i++) { const t = i / 16; blob(16 + Math.cos(a) * l * t, cy + s * Math.sin(a) * l * t, 10 * (1 - t) + 1.5, '255,172,64', 0.42); } } // 소염기 옆구멍
+    body(26, 8, L * 0.42, 13, '255,238,186', 0.6); blob(20, cy, 19, '255,250,232', 1); x.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 function gunFX(scene, smoke, glow, debris, STR) {
   // 화염: 총열 축을 따라 3장을 겹쳐 어느 각도에서도 부피가 보이게 한다. 재질을 공유하고 4벌을 미리 만들어 둔다
   const geos = [0, 1, 2, 3].map((k) => { const pos = [], uv = [], ix = []; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, cx = Math.cos(a) * 0.25, cy = Math.sin(a) * 0.25, b = pos.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const s = v * 2 - 1; pos.push(cx * s, cy * s, u - 0.07); uv.push(u, 1 - (k + 1 - v) / 4); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; });
-  const FM = [1, 0.5].map((o) => new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(3.2, 2.5, 1.9) })); // 일반 합성: 밝은 벽 앞에서도 불꽃 색이 묻히지 않는다
-  const F = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(geos[0], FM[0]); m.visible = false; m.renderOrder = 11; scene.add(m); return { m, n: 0 }; }); let fi = 0;
+  const FM = [1, 0.5].map((o) => new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(1.9, 1.6, 1.35) })); // 일반 합성: 밝은 벽 앞에서도 불꽃 색이 묻히지 않는다
+  const F = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(geos[0], FM[0]); m.visible = false; m.renderOrder = 11; scene.add(m); return { m, n: 0, t: 0 }; }); let fi = 0;
   // 탄피 3종: 소총(병목) · 권총 · 산탄 (탑뷰에서 보이도록 실물의 약 1.5배)
   const lat = (p) => new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 9), brass = new THREE.MeshStandardMaterial({ color: 0xb08f55, metalness: 0.82, roughness: 0.36 }), hullM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
   const hull = lat([[0, -0.045], [0.0165, -0.045], [0.0165, -0.028], [0.0155, -0.028], [0.0155, 0.045], [0, 0.045]]); { const p = hull.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.set(p.getY(i) < -0.027 ? [0.55, 0.38, 0.12] : [0.42, 0.03, 0.02], i * 3); hull.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
@@ -101,7 +102,7 @@ function gunFX(scene, smoke, glow, debris, STR) {
   const API = {
     // p 총구 위치, d 총구 방향(단위 벡터), k 크기, o {sup, big}
     muzzle(p, dx, dy, dz, k, o = {}) {
-      if (k > 0.12) { const f = F[fi++ % F.length], m = f.m; m.geometry = geos[(Math.random() * 4) | 0]; m.material = FM[0]; m.position.copy(p); m.rotation.set(0, 0, 0); m.lookAt(p.x + dx, p.y + dy, p.z + dz); m.rotateZ(rnd(0, 6.28)); f.k = k; const w = rnd(0.85, 1.25); m.scale.set(k * w, k * w, k * rnd(0.8, 1.3)); m.visible = true; f.n = 0; }
+      if (k > 0.12) { const f = F[fi++ % F.length], m = f.m; m.geometry = geos[(Math.random() * 4) | 0]; m.material = FM[0]; m.position.copy(p); m.rotation.set(0, 0, 0); m.lookAt(p.x + dx, p.y + dy, p.z + dz); m.rotateZ(rnd(0, 6.28)); f.k = k; const w = rnd(0.95, 1.35); m.scale.set(k * w, k * w, k * rnd(0.95, 1.4)); m.visible = true; f.n = 0; f.t = 0; }
       const ns = o.sup ? 0 : o.big ? 14 : k > 0.5 ? 5 : 3; for (let i = 0; i < ns; i++) { const s = rnd(5, 15), a = rnd(-0.28, 0.28) * (o.big ? 1.3 : 1); glow.add({ x: p.x, y: p.y, z: p.z, vx: (dx + dz * a) * s, vy: rnd(-0.6, 1.4), vz: (dz - dx * a) * s, g: 7, drag: 5, life: rnd(0.05, 0.16), s0: rnd(0.035, 0.07), s1: 0.02, a0: 0.9, c0: [1, 0.82, 0.45], c1: [0.9, 0.3, 0.05], pow: 0.9 }); } // 타다 남은 화약 알갱이
       const n = o.big ? 5 : o.sup ? 1 : 2; for (let i = 0; i < n; i++) { const s = rnd(1.2, 3.4) * (o.big ? 1.5 : 1), g = rnd(0.5, 0.62); smoke.add({ x: p.x + dx * 0.12 * i, y: p.y, z: p.z + dz * 0.12 * i, vx: dx * s + rnd(-0.2, 0.2), vy: rnd(0.05, 0.3), vz: dz * s + rnd(-0.2, 0.2), drag: 5, lift: 0.35, life: rnd(0.45, 1.0) * (o.big ? 1.5 : 1), s0: 0.1, s1: rnd(0.45, 0.8) * (o.big ? 1.6 : 1), a0: 0.2, c0: [g, g, g], pow: 1.6 }); }
     },
@@ -135,7 +136,7 @@ function gunFX(scene, smoke, glow, debris, STR) {
     blood(x, y, z, dx, dz) { for (let i = 0; i < 5; i++) { const a = rnd(-0.45, 0.45), s = rnd(1, 4.2), r = rnd(0.16, 0.27); smoke.add({ x: x + dx * 0.12, y: y + rnd(-0.06, 0.06), z: z + dz * 0.12, vx: (dx - dz * a) * s, vy: rnd(-0.2, 0.9), vz: (dz + dx * a) * s, drag: 5, g: 2.2, life: rnd(0.18, 0.42), s0: 0.06, s1: rnd(0.18, 0.4), a0: 0.6, c0: [r, 0.012, 0.01], pow: 1.2 }); }
       for (let i = 0; i < 5; i++) { const a = rnd(-0.5, 0.5), s = rnd(2, 5); smoke.add({ x, y, z, vx: (dx - dz * a) * s, vy: rnd(0, 1.6), vz: (dz + dx * a) * s, drag: 1.2, g: 9, life: rnd(0.25, 0.5), s0: 0.05, s1: 0.035, a0: 0.95, c0: [0.13, 0.006, 0.005], pow: 0.4 }); } },
     update(dt, solid) {
-      for (const f of F) if (f.m.visible) { if (++f.n === 2) { f.m.material = FM[1]; f.m.scale.multiplyScalar(0.72); f.m.scale.z *= 1.25; } else if (f.n > 2 + (dt < 0.012 ? 2 : 0)) f.m.visible = false; }
+      for (const f of F) if (f.m.visible) { f.n++; if (f.n > 1) f.t += dt; if (f.n < 9 && f.m.material === FM[0] && f.t > 0.026 && f.n > 2) { f.m.material = FM[1]; f.m.scale.multiplyScalar(0.8); f.m.scale.z *= 1.25; f.n = 9; } else if (f.n > 9 && f.t > 0.058) f.m.visible = false; else if (f.n === 8) f.n = 7; } // 프레임 수가 아니라 시간으로: 주사율이 높아도 똑같이 보인다
       fr++;
       for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; if (!o.g) { if (fall(o, dt, solid, o.K.r + Math.abs(Math.cos(o.rx)) * o.K.h)) { o.g = 1; o.vy = 0; o.soft = API.soft && API.soft(o.x, o.z); } show(o); } else if (roll(o, dt, solid)) { live.splice(i, 1); rest(o); } else show(o); }
       for (const K of KL) if (K.dirty.size) { const A = K.im.instanceMatrix; A.clearUpdateRanges(); for (const i of K.dirty) A.addUpdateRange(i * 16, 16); A.needsUpdate = true; }
@@ -146,7 +147,7 @@ function gunFX(scene, smoke, glow, debris, STR) {
         o.g.rotation.set(o.rx, o.ry, o.rz, 'YXZ'); o.g.position.set(o.x, o.y, o.z); if (!o.live) { o.g.updateMatrix(); o.g.matrixAutoUpdate = false; } }
       let k = 0; for (let i = tr.length - 1; i >= 0; i--) { const t = tr[i]; t.s += dt * 150; if (t.s - 2.4 > t.l) tr.splice(i, 1); } for (const t of tr) { const h = Math.min(t.s, t.l), l = h - Math.max(0, t.s - (t.hot ? 1.9 : 1.1)); if (l <= 0.01) continue; const w = t.hot ? 0.022 : 0.012; v.set(t.ax + t.dx * h, t.ay + t.dy * h, t.az + t.dz * h); q.setFromUnitVectors(ZP, V2.set(t.dx, t.dy, t.dz)); m4.compose(v, q, V3.set(w, w, l)); ti.setMatrixAt(k++, m4); } ti.count = k; if (k) ti.instanceMatrix.needsUpdate = true;
     },
-    warm() { m4.makeTranslation(0, -50, 0); for (const k in KD) { KD[k].im.setMatrixAt(0, m4); KD[k].dirty.add(0); KD[k].im.count = Math.max(1, KD[k].im.count); } ti.setMatrixAt(0, m4); ti.count = 1; for (const f of F) { f.m.visible = true; f.m.position.set(0, -50, 0); f.n = 9; } F[1].m.material = FM[1]; },
+    warm() { m4.makeTranslation(0, -50, 0); for (const k in KD) { KD[k].im.setMatrixAt(0, m4); KD[k].dirty.add(0); KD[k].im.count = Math.max(1, KD[k].im.count); } ti.setMatrixAt(0, m4); ti.count = 1; for (const f of F) { f.m.visible = true; f.m.position.set(0, -50, 0); f.n = 9; f.t = 1; } F[1].m.material = FM[1]; },
   };
   let fr = 0; return API;
 }

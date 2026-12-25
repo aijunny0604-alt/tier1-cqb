@@ -2,6 +2,7 @@ import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lo
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
 import { loadZ } from './town.js';
+import { loadTheme } from './theme.js';
 import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
 
 init(document.getElementById('c'));
@@ -11,7 +12,7 @@ function showMenu() {
   menu(save, MISSIONS, (i) => {
     const M0 = MISSIONS[i], M = save.hard && save.best[M0.id] ? { ...M0, id: M0.id + '_h', hard: true, diff: (M0.diff || 1) * 1.25, bombTime: M0.bombTime ? Math.round(M0.bombTime * 0.85) : undefined, name: M0.name + ' [하드]' } : M0;
     const bot = location.search.includes('bot');
-    const ld = bot ? null : loading(M, save); Promise.all([ld && ld.shown, M.zombie ? loadZ((f) => ld && ld.set(0.12 + 0.38 * f)) : 0]).then(() => { ld && ld.set(0.5); return new Promise((r) => (bot ? r() : setTimeout(r, 60))); }).then(() => { startMission(M, save, (res) => {
+    const ld = bot ? null : loading(M, save); Promise.all([ld && ld.shown, M.zombie ? loadZ((f) => ld && ld.set(0.12 + 0.38 * f)) : loadTheme(M.id)]).then(() => { ld && ld.set(0.5); return new Promise((r) => (bot ? r() : setTimeout(r, 60))); }).then(() => { startMission(M, save, (res) => {
       const rep = applyResult(save, M, res); saveGame(save);
       debrief(res, rep, save, showMenu);
     }, showMenu); if (ld) { ld.set(0.85); holdMission(missionReady().then(() => ld.done())); } }).catch((e) => { console.error(e); if (ld) ld.done(); alert('작전을 불러오지 못했습니다. 준비실로 돌아갑니다.'); showMenu(); });

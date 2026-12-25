@@ -104,6 +104,8 @@ export const sfx = {
       case 'throw': P(['x:throw'], 0.5); P(M('kit-cloth', 10), 0.4, 1.15); P(['x:spoon'], 0.35, 1.1, 170); break; // 휘두르는 소리 → 안전 손잡이가 튕겨 나감
       case 'snap': P(['x:snap'], 0.45, 1.1, 0, 0.05); P(M('kit-cloth', 10), 0.3); break;
       case 'plant': P(['x:tape'], 0.5, 0.95); P(M('kit-velcro', 2), 0.4, 0.9, 380); P(['mag-click-1'], 0.55, 1.1, 640); break;
+      case 'tacon': P(['mag-click-1'], 0.42, 1.75, 0, 0.03); break; // 라이트·레이저 고무 스위치
+      case 'tacoff': P(['mag-click-1'], 0.36, 1.5, 0, 0.03); break;
       case 'click': P(['ui-click'], 0.4, 1, 0, 0); break;
       case 'arming': [0, 190, 380].forEach((t) => P(['radio-beep'], 0.16, 1.9, t, 0.1)); break;
       case 'mirror': P(M('kit-velcro', 2), 0.35); P(['mag-click-1'], 0.35, 1.5, 200); P(M('kit-cloth', 10), 0.4, 0.9, 330); break;

@@ -45,16 +45,16 @@ export const SLOTS = [
     { id: 'pmag', name: '폴리머 탄창', d: '창 달린 경량 · 재장전 빠름', im: 'pmag', s: { reload: 0.95 } },
     { id: 'ext', name: '확장 탄창', d: '장탄↑ · 재장전 느림', im: 'pmag40', s: { mag: 0.34, reload: 1.13, mob: 0.98 } } ] },
   { k: 'laser', name: '레이저·라이트', opts: [
-    { id: 'none', name: '없음', d: '', im: '' },
-    { id: 'laser', name: 'IR 레이저 AN/PEQ', d: '이동 사격 정확도↑ · 야간 표적 지시', im: 'peq', s: { moveSp: 0.72 } },
-    { id: 'light', name: '전술 라이트 M952', d: '시야 조명 밝고 멀리', im: 'wlight', s: { light: 1.8 } },
-    { id: 'combo', name: '레이저+라이트', d: '둘 다 · 약간 무거움', im: 'peq', s: { moveSp: 0.78, light: 1.6, mob: 0.99 } } ] },
+    { id: 'none', name: '없음', d: '레이저 없음 · 기본 소형 라이트만', im: '' },
+    { id: 'laser', name: '레이저 AN/PEQ', d: 'B로 켜기 · 켜면 이동 사격 정확도↑ · 투시경에선 IR', im: 'peq', s: { moveSp: 0.72 } },
+    { id: 'light', name: '전술 라이트 M952', d: 'E로 켜기 · 밝고 멀리 비춤 · 눈부심', im: 'wlight', s: { light: 1.8 } },
+    { id: 'combo', name: '레이저+라이트', d: 'E 라이트 · B 레이저 · 약간 무거움', im: 'peq', s: { moveSp: 0.78, light: 1.6, mob: 0.99 } } ] },
   { k: 'color', name: '총몸 색', opts: [
     { id: 'black', name: '순정 흑색', d: '' }, { id: 'tan', name: '사막색', d: '' }, { id: 'od', name: '국방 녹색', d: '' }, { id: 'gray', name: '회색', d: '' }, { id: 'camo', name: '위장 스프레이', d: '' } ] },
   { k: 'pcolor', name: '부속 색', opts: [
     { id: 'orig', name: '원래 색', d: '' }, { id: 'black', name: '흑색', d: '' }, { id: 'tan', name: '사막색', d: '' }, { id: 'od', name: '국방 녹색', d: '' }, { id: 'camo', name: '위장 스프레이', d: '' } ] },
 ];
-export const DEF_MODS = { optic: 'iron', muzzle: 'std', hg: 'std', grip: 'none', pgrip: 'std', stock: 'std', mag: 'std', laser: 'none', color: 'black', pcolor: 'orig' };
+export const DEF_MODS = { optic: 'iron', muzzle: 'std', hg: 'std', grip: 'none', pgrip: 'std', stock: 'std', mag: 'std', laser: 'laser', color: 'black', pcolor: 'orig' };
 const NOT = { marsl: { hg: 1 }, mpx: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, mag: ['pmag', 'ext'] }, m1014: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: 1, muzzle: ['suppk', 'comp'] }, mp7: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, muzzle: 1, mag: ['pmag'] }, m870: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: ['pmag'], muzzle: ['suppk', 'comp'] } };
 const OWN = { mk18: { hg: 'ris', stock: 'dd', pgrip: 'dd' }, hk416: { hg: 'quad', stock: 'slim' }, marsl: { stock: 'sopmod' } }; // 순정과 같은 부품은 목록에서 뺀다
 export const slotsFor = (wid) => { const N = NOT[wid] || {}, W = OWN[wid] || {}; return SLOTS.filter((s) => N[s.k] !== 1).map((s) => ({ ...s, opts: s.opts.filter((o) => !(Array.isArray(N[s.k]) && N[s.k].includes(o.id)) && W[s.k] !== o.id) })); };
@@ -67,7 +67,7 @@ export function applyMods(w, mods) {
   let magK = 0;
   for (const sl of SLOTS) { const s = opt(sl.k, r.mods[sl.k]).s; if (!s) continue;
     if (s.spread) r.spread *= s.spread; if (s.aim) r.aim *= s.aim; if (s.mob) r.mob *= s.mob; if (s.range) r.range *= s.range; if (s.reload) r.reload *= s.reload;
-    if (s.noise) r.noise = Math.max(5, r.noise * s.noise); if (s.flash) r.flash *= s.flash; if (s.moveSp) r.moveSp *= s.moveSp; if (s.light) r.light *= s.light; if (s.mag) magK += s.mag; if (s.sup) r.sup = true; }
+    if (s.noise) r.noise = Math.max(5, r.noise * s.noise); if (s.flash) r.flash *= s.flash; if (s.moveSp) { r.moveSp *= s.moveSp; if (sl.k === 'laser') r.lzF = s.moveSp; } if (s.light) r.light *= s.light; if (s.mag) magK += s.mag; if (s.sup) r.sup = true; }
   if (magK) r.mag = w.mag + Math.max(2, Math.round(w.mag * magK));
   if (r.sup) r.dmg = Math.round(w.dmg * 0.96);
   return r;
