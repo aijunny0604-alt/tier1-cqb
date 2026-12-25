@@ -185,6 +185,6 @@ select{flex:1;min-width:0;padding:6px 9px;border:1px solid var(--ln);border-radi
 #eod .ewl div{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}#eod .ewl:not(:empty){margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
 #eod .ewl i{width:20px;height:5px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}#eod .ewl em{margin-left:auto;font-style:normal;color:#9aa19c}#eod .ewl .c{opacity:.4;text-decoration:line-through}
 #eod .etip{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);padding:7px 14px;background:rgba(10,12,13,.74);border-radius:3px;white-space:nowrap}#eod .etip.hot{color:#f0c176}
-#eod .ebar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#eod .ebar{position:absolute;right:34px;bottom:34px;display:flex;gap:6px;pointer-events:auto}
 #eod button{font:inherit;color:#d9dcd8;background:rgba(14,16,17,.86);border:1px solid rgba(255,255,255,.12);border-radius:3px;padding:9px 15px;cursor:pointer}#eod button.on{border-color:#e0a84a;color:#f3cd8c}#eod button.off{opacity:.4}
 #eod kbd{margin-right:8px;font-size:11px;color:#8d948f}
