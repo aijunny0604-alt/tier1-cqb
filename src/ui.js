@@ -1,6 +1,6 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
 import { LOOK, lookOf, lookCSS } from './looks.js';
-import { GFX, setGfx, setFlash } from './post.js';
+import { GFX, setGfx, setFlash, setView } from './post.js';
 import { NV, setPhos } from './nvg.js';
 import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squadToggle, UNLOCK, xpNeed, resetSave } from './data.js';
@@ -228,6 +228,9 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>화면 방식</span><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div></div>
       <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>총구 섬광</span><div class="pxt">${[[1, '실제'], [0.35, '약하게']].map(([v, n]) => `<button class="${GFX.flash === v ? 'on' : ''}" data-flash="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>교전 시야 자동 확대</span><div class="pxt">${[[1, '켜기'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.auto === v ? 'on' : ''}" data-view="auto" data-vv="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>화면 흔들림</span><div class="pxt">${[[1, '강하게'], [0.6, '보통'], [0.25, '약하게'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.shake === v ? 'on' : ''}" data-view="shake" data-vv="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>화면 밝기</span><div class="pxt">${[[0.85, '어둡게'], [1, '보통'], [1.25, '밝게'], [1.55, '아주 밝게']].map(([v, n]) => `<button class="${GFX.bri === v ? 'on' : ''}" data-view="bri" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -277,6 +280,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
     if (d.nvp !== undefined) { setPhos(+d.nvp); sfx.click && sfx.click(); return draw(); }
+    if (d.view) { setView(d.view, +d.vv); sfx.click && sfx.click(); return draw(); }
     if (d.flash !== undefined) { setFlash(+d.flash); sfx.click && sfx.click(); return draw(); }
     if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
     if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }

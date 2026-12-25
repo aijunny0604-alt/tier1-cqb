@@ -45,8 +45,8 @@ const rayc = new THREE.Raycaster(), ndc = new THREE.Vector2(), aimPlane = new TH
 const camT = new THREE.Vector3();
 let camDist = 1, L = null;
 // 카메라: 휠 버튼을 누른 채 끌면 회전·기울기, 휠은 줌. 고른 시점은 다음 작전에도 남는다
-const CAM0 = { yaw: 0, pit: 1.179, d: 0.7 }, cam = { ...CAM0, y: 0, p: 1.179, z: 0.7 }; try { Object.assign(cam, JSON.parse(localStorage.getItem('tier1cqb.cam') || '{}')); } catch (e) { /* 기본 시점 */ }
-const camSave = () => localStorage.setItem('tier1cqb.cam', JSON.stringify({ yaw: cam.yaw, pit: cam.pit, d: cam.d }));
+const CAM0 = { yaw: 0, pit: 1.179, d: 0.88, v: 2 }, cam = { ...CAM0, y: 0, p: 1.179, z: 0.88 }; try { const c = JSON.parse(localStorage.getItem('tier1cqb.cam') || 'null'); if (c) { Object.assign(cam, c); if (c.v !== 2) { cam.d = Math.max(cam.d, 0.88); cam.v = 2; } } } catch (e) { /* 기본 시점 */ } // v2: 예전 기본값(0.7)은 적이 화면 밖에서 쏘는 일이 잦아 넓혔다
+const camSave = () => localStorage.setItem('tier1cqb.cam', JSON.stringify({ yaw: cam.yaw, pit: cam.pit, d: cam.d, v: 2 }));
 
 // ── 2D 픽셀 모드: 3D 장면을 저해상도로 그린 뒤 색 단계·외곽선을 입혀 픽셀아트처럼 확대 (?px 또는 설정) ──
 export const PX = { on: /[?&]px\b/.test(location.search) || localStorage.getItem('tier1cqb.px') === '1', k: 5.2 * 0.72, rt: null, q: null, s: 3 };
@@ -75,7 +75,7 @@ function pxRender() {
   }
   if (PX.rt.width !== w || PX.rt.height !== h) PX.rt.setSize(w, h);
   const u = PX.q.material.uniforms; u.uTx.value.set(1 / w, 1 / h); u.uN.value = camera.near; u.uF.value = camera.far;
-  renderer.toneMappingExposure = 1.4; renderer.setRenderTarget(PX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(PX.qs, PX.qc); renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.4 * GFX.bri; renderer.setRenderTarget(PX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(PX.qs, PX.qc); renderer.toneMappingExposure = 1.15 * GFX.bri;
 }
 
 export function init(canvas) {
@@ -349,7 +349,7 @@ export function startMission(mission, save, onEnd, onAbort) {
     e.ang = rnd(0, PI * 2); e.mesh.visible = false; S.units.push(e); S.reds.push(e);
   });
   G.spawn.H.forEach((c) => { const h = mkUnit('civ', c.x, c.z, {}); if (!h.mesh.userData.ch) h.mesh.userData.body.scale.y = 0.62; h.mesh.visible = false; S.units.push(h); S.civs.push(h); });
-  setupObjectives(mission); beacons(mission); if (mission.zombie) { const S0 = S; S.bangCount = 4; S.z = makeZ({ S, G, scene, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, view: () => ({ x: camT.x, z: camT.z, k: camDist * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); S.z.setup(); }
+  setupObjectives(mission); beacons(mission); if (mission.zombie) { const S0 = S; S.bangCount = 4; S.z = makeZ({ S, G, scene, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, view: () => ({ x: camT.x, z: camT.z, k: camDist * ((S.fv && S.fv.s) || 1) * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); S.z.setup(); }
   if (sup.includes('kit')) { S.bangCount += 2; S.charges++; S.medkits++; } if (sup.includes('recon')) S.recon = S.reds.map((e) => ({ x: e.x, z: e.z, r: G.roomAt(e.x, e.z), h: e.heavy || e.hvt }));
   S.rec = recorder(S, G);
   const r0 = G.roomAt(p.x, p.z); r0.cleared = true; reveal(r0, true); S.squad.lastRoom = r0;
@@ -510,7 +510,7 @@ function shoot(u, ang) {
   if (u.ammo <= 0) { if (u.isPlayer && (u.dryT || 0) < S.time) { u.dryT = S.time + 0.22; sfx.fx('dry'); u.fireCd = 0.12; } startReload(u); return false; }
   u.ammo--; u.fireCd = 60 / w.rpm; u.fireT = S.time; S.fired = true; if (u.mesh.visible && (!w.pellets || w.semi)) ejectBrass(u, ang);
   const RR = u.mesh.userData.rig && u.mesh.userData.rig.rcl, rk = RR ? Math.min(0.055, 0.35 * Math.abs(RR.p) + 0.5 * Math.abs(RR.y)) : 0; if (RR) ang += Math.max(-0.05, Math.min(0.05, RR.y * 0.6)); // 앞 발의 반동이 다 가라앉지 않았으면 그만큼 빗나간다
-  const pd0 = dist(u, S.player), n = w.pellets || 1, sp0 = w.spread * 0.9 * u.spreadMul * (u.engT && S.time - u.engT < 1 ? 1.5 : 1) * (u.moving ? (w.moveSp || 1.5) / (w.lzF && !u.lzOn ? w.lzF : 1) : 1) * (dazzled(u) ? 1.4 : 1) * (u.stun > 0 ? 3 : 1), sp = Math.hypot(sp0, rk);
+  const pd0 = dist(u, S.player), n = w.pellets || 1, sp0 = w.spread * 0.9 * u.spreadMul * (u.engT && S.time - u.engT < 1 ? 1.5 : 1) * (u.moving ? (w.moveSp || 1.5) / (w.lzF && !u.lzOn ? w.lzF : 1) : 1) * (dazzled(u) ? 1.4 : 1) * (u.team === 'red' && u.off ? 1.8 : 1) * (u.stun > 0 ? 3 : 1), sp = Math.hypot(sp0, rk);
   for (let k = 0; k < n; k++) {
     const a = ang + (Math.random() + Math.random() - 1) * sp * 1.4, dx = Math.sin(a), dz = Math.cos(a);
     let dW = G.ray(u.x, u.z, dx, dz, w.range), best = null, bt = dW; if (S.z) { S.z.shoot(u, dx, dz, dW, w, k, n); if (w.breach && dW < 2.6) { const dr = G.doorAt(u.x + dx * (dW + 0.05), u.z + dz * (dW + 0.05)); if (dr && !dr.gone && !dr.open) destroyDoor(dr, false); } continue; }
@@ -1090,7 +1090,7 @@ function updateEnemy(e, dt) {
   }
   e.fireCd -= dt; if (e.reload > 0 && (e.reload -= dt) <= 0) e.ammo = e.w.mag;
   if ((e.senseT -= dt) <= 0) {
-    e.senseT = 0.12; let best = null, bd = Math.min(24, e.w.range || 24);
+    e.senseT = 0.12; let best = null, bd = Math.min(20, e.w.range || 20); e.off = offView(e);
     for (const b of S.blues) { if (b.down) continue; const d = dist(b, e); if (d >= bd || d > seenRange(b, e) || !G.los(e.x, e.z, b.x, b.z)) continue; if (Math.abs(angDiff(Math.atan2(b.x - e.x, b.z - e.z), e.ang)) < 1.25 || d < 2.5 || e.state !== 'idle') { bd = d; best = b; } }
     e.sees = !!best;
     if (best && e.fleeT > S.time) { e.lkx = best.x; e.lkz = best.z; } // 후퇴 중에는 엄폐까지 이동을 끝낸다
@@ -1100,6 +1100,7 @@ function updateEnemy(e, dt) {
     if (!e.sees && (e.lost += dt) > 1.6) e.state = 'alert';
     if (!e.fled && !e.heavy && e.hp < e.maxHp * 0.5) { e.fled = true; e.fleeT = S.time + 2.5; e.state = 'alert'; e.goal = null; e.coverDone = false; e.coverT = 5; } // 부상 시 엄폐로 후퇴
     const off = turnTo(e, Math.atan2(e.lkx - e.x, e.lkz - e.z), 5.5, dt); e.react -= dt; e.moving = false;
+    if (e.off && e.sees && !e.offW) { e.offW = 1; e.react = Math.max(e.react, 0.7); } // 화면 밖의 적은 카메라가 비출 틈을 준다
     if (e.sees && e.react <= 0 && off < 0.14) { if (e.burst > 0) { if (shoot(e, e.ang)) e.burst--; if (e.burst <= 0) e.pause = rnd(0.4, 1.0); } else if ((e.pause -= dt) <= 0) e.burst = 3 + ((Math.random() * 3) | 0); }
   } else if (e.state === 'alert') {
     if (e.kind === 'rusher' && Math.hypot(e.lkx - e.x, e.lkz - e.z) > 1.5) { navTo(e, e.lkx, e.lkz, dt, 3.4); if (e.moving) turnTo(e, e.mvA, 7, dt); } else {
@@ -1189,7 +1190,7 @@ function fxSolid(x, z) { // 연기·파편용 막힘 판정: 벽 + 닫힌 문
   const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= G.W || cz >= G.H) return true; const i = cx + cz * G.W;
   if (G.t[i] === 1) return true; const id = G.door[i]; if (id >= 0) { const d = G.doors[id]; return !d.gone && !d.open; } return false;
 }
-const _tv = new THREE.Vector3();
+const _tv = new THREE.Vector3(), offView = (e) => { _tv.set(e.x, 1, e.z).project(camera); return _tv.z >= 1 || Math.abs(_tv.x) > 0.97 || Math.abs(_tv.y) > 0.97; };
 function updateThreats(dt) { // 화면 밖에서 쏘는 적 → 화면 가장자리에 방향 화살표
   const out = [], W = innerWidth, H = innerHeight, m = 46, cx = W / 2, cy = H / 2, p = S.player;
   if (S.state === 'play') for (const e of S.reds) {
@@ -1215,7 +1216,7 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
     if (bl.m.down) { const m2 = nearest(liveMates(), p, 99); if (m2) { bl.m = m2; bl.t = Math.max(bl.t, 3); bl.far = 0; } else { S.bleed = null; end(false); } }
     else if (bl.t <= 0) { S.bleed = null; const had = S.medkits > 0; if (had) S.medkits--; p.down = false; p.hp = had ? 70 : 45; p.armor = Math.max(p.armor, p.maxArmor * 0.4); p.stun = 0; p.inv = S.time + 2.5; radio(bl.m.call, '리더 소생 완료. 전투 복귀.'); hud.banner('', S.z && S.revived < 2 ? '응급 소생 — 기회 1번 남음' : '응급 소생 — 이번 작전 마지막 기회'); } }
   ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1); rayc.setFromCamera(ndc, camera);
-  if (rayc.ray.intersectPlane(aimPlane, tmpV)) { S.aim.x = tmpV.x; S.aim.z = tmpV.z; }
+  if (rayc.ray.intersectPlane(aimPlane, tmpV)) { S.aim.x = tmpV.x - (S.shx || 0); S.aim.z = tmpV.z - (S.shz || 0); } // 화면이 흔들려도 조준점은 흔들리지 않는다
   if (window.__aimT) { S.aim.x = window.__aimT.x; S.aim.z = window.__aimT.z; } // 자동 플레이테스트용 조준 훅
   const p = S.player;
   if (S.state === 'play') {
@@ -1275,11 +1276,28 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
   }
   if (S.town) { const sx = Math.round(camT.x), sz = Math.round(camT.z); S.sun.position.set(sx - 22, 19, sz + 13); S.sun.target.position.set(sx, 0, sz); S.sun.target.updateMatrixWorld(); }
   S.lookK = (S.lookK || 0) + ((mouse.look ? 1 : 0) - (S.lookK || 0)) * Math.min(1, dt * 7); // 우클릭 홀드: 조준 방향으로 멀리 보기
-  const lead = 0.18 + 0.4 * S.lookK; camT.lerp(tmpV.set(p.x + (S.aim.x - p.x) * lead, 0, p.z + (S.aim.z - p.z) * lead), Math.min(1, dt * 6));
-  S.shake *= Math.pow(0.002, dt); S.kickT = (S.kickT || 0) * Math.exp(-dt * 14); const shx = (Math.random() - 0.5) * S.shake - (S.kickX || 0) * S.kickT, shz = (Math.random() - 0.5) * S.shake - (S.kickZ || 0) * S.kickT; // 사격 반대 방향으로 카메라가 튄다
+  frameView(dt, p); { const ax = S.aim.x - p.x, az = S.aim.z - p.z, al = Math.hypot(ax, az), lead = (0.16 * Math.max(0, 1 - 2.5 / (al || 1)) + 0.44 * S.lookK) * (1 - 0.6 * S.fv.k * (1 - S.lookK)); camT.lerp(tmpV.set(p.x + ax * lead + S.fv.x, 0, p.z + az * lead + S.fv.z), 1 - Math.exp(-dt * 5)); } // 가까운 곳을 겨눌 때는 화면이 따라 움직이지 않는다
+  S.shake *= Math.pow(0.002, dt); S.kickT = (S.kickT || 0) * Math.exp(-dt * 14); const sk = GFX.shake, shx = S.shx = sk * (Math.sin(S.time * 47) * 0.4 * S.shake - (S.kickX || 0) * S.kickT), shz = S.shz = sk * (Math.sin(S.time * 39 + 1.7) * 0.4 * S.shake - (S.kickZ || 0) * S.kickT); // 사격 반대 방향으로 카메라가 튄다
   { const k = 1 - Math.exp(-dt * 16); camDist += (cam.d - camDist) * k; cam.y += (cam.yaw - cam.y) * k; cam.p += (cam.pit - cam.p) * k; }
-  S.punch = (S.punch || 0) * Math.exp(-dt * 13); const cd = camDist * (1 - 0.0065 * S.punch) * (1 + 0.22 * (S.lookK || 0)) * (PX.on ? PX.k : 1); const fov = PX.on ? 8 : 40; if (camera.fov !== fov) { camera.fov = fov; camera.far = PX.on ? 600 : 200; camera.near = PX.on ? 20 : 0.5; camera.updateProjectionMatrix(); } { const D = 24.88 * cd, h = Math.cos(cam.p) * D; camera.position.set(camT.x + shx + Math.sin(cam.y) * h, Math.sin(cam.p) * D, camT.z + shz + Math.cos(cam.y) * h); } camera.lookAt(camT.x + shx, 0.8, camT.z + shz); if (S.cine) cineCam(dt, p);
-  if (S.quake > 0.004) { S.qT += dt; S.quake *= Math.exp(-dt * 4.2); const q = S.quake * S.quake, T = S.qT; camera.rotation.z += q * 0.028 * Math.sin(T * 41 + 0.6); camera.position.x += q * 0.16 * Math.sin(T * 53); camera.position.z += q * 0.16 * Math.sin(T * 47 + 1.3); } shockStep(dt, camera); // 폭발: 묵직하게 흔들렸다가 가라앉는다
+  S.punch = (S.punch || 0) * Math.exp(-dt * 13); const cd = camDist * ((S.fv && S.fv.s) || 1) * (1 - 0.0065 * S.punch * GFX.shake) * (1 + 0.22 * (S.lookK || 0)) * (PX.on ? PX.k : 1); const fov = PX.on ? 8 : 40; if (camera.fov !== fov) { camera.fov = fov; camera.far = PX.on ? 600 : 200; camera.near = PX.on ? 20 : 0.5; camera.updateProjectionMatrix(); } { const D = 24.88 * cd, h = Math.cos(cam.p) * D; camera.position.set(camT.x + shx + Math.sin(cam.y) * h, Math.sin(cam.p) * D, camT.z + shz + Math.cos(cam.y) * h); } camera.lookAt(camT.x + shx, 0.8, camT.z + shz); if (S.cine) cineCam(dt, p);
+  if (S.quake > 0.004) { S.qT += dt; S.quake *= Math.exp(-dt * 4.2); const q = S.quake * S.quake * GFX.shake, T = S.qT; camera.rotation.z += q * 0.028 * Math.sin(T * 41 + 0.6); camera.position.x += q * 0.16 * Math.sin(T * 53); camera.position.z += q * 0.16 * Math.sin(T * 47 + 1.3); } shockStep(dt, camera); // 폭발: 묵직하게 흔들렸다가 가라앉는다
+}
+// 교전 구도: 나를 볼 수 있는 적이 화면 안에 들어오도록 시야를 넓히고 중심을 옮긴다. 넓힐 때는 빠르게, 되돌릴 때는 천천히
+const FOVT = Math.tan(PI / 9);
+function frameView(dt, p) {
+  const f = S.fv || (S.fv = { x: 0, z: 0, s: 1, k: 0, t: 0, gs: 1, gx: 0, gz: 0, gk: 0, hold: 0 }), D = 24.88 * camDist, sy = Math.sin(cam.y), cy = Math.cos(cam.y), asp = innerWidth / innerHeight;
+  const hw = FOVT * asp * D * 0.86, up = (D * 0.342 / Math.sin(cam.p - 0.349)) * 0.84, dn = (D * 0.342 / Math.sin(Math.min(PI - 0.4, cam.p + 0.349))) * 0.68, base = (up - dn) / 2; // 아래쪽은 화면 정보에 가려지는 만큼 뺀다
+  if ((f.t -= dt) <= 0) {
+    f.t = 0.1; let r0 = 0, r1 = 0, f0 = 0, f1 = 0, n = 0;
+    if (GFX.auto && !S.z && !p.down) for (const e of S.reds) {
+      if (!e.alive || e.cuffed || e.state === 'surrender' || e.state === 'idle') continue; const d = dist(e, p), hot = S.time - (e.fireT ?? -9) < 1.5; if (d > 24 || !(hot || e.mesh.visible) || (!hot && !G.los(p.x, p.z, e.x, e.z))) continue;
+      const dx = e.x - p.x, dz = e.z - p.z, r = dx * cy - dz * sy, q = -(dx * sy + dz * cy); r0 = Math.min(r0, r); r1 = Math.max(r1, r); f0 = Math.min(f0, q); f1 = Math.max(f1, q); n++; }
+    const s = Math.max(1, Math.min(1.5, Math.max(1, 1.35 / camDist), Math.max((r1 - r0 + 2) / (2 * hw), (f1 - f0 + 2) / (up + dn), (r1 + 1) / (1.5 * hw), (1 - r0) / (1.5 * hw), (f1 + 1) / (0.75 * (up + dn)), (1 - f0) / (0.75 * (up + dn)))));
+    if (n) { const mr = hw * s * 0.5, mf = (up + dn) / 2 * s * 0.5, cr = Math.max(-mr, Math.min(mr, (r0 + r1) / 2)), cf = Math.max(-mf, Math.min(mf, (f0 + f1) / 2)), out = r1 > hw || -r0 > hw || f1 > up || -f0 > dn; if (out || f.gk) { f.gs = Math.max(s, f.gk && S.time < f.hold ? f.gs : 1); f.gx = cr; f.gz = cf; f.gk = 1; f.hold = S.time + 1.2; } }
+    else if (S.time > f.hold) { f.gs = 1; f.gx = f.gz = 0; f.gk = 0; }
+  }
+  const b = -base * f.s, R = f.gx, F = f.gk ? f.gz + b : b, wx = R * cy - F * sy, wz = -R * sy - F * cy, k1 = 1 - Math.exp(-dt * (f.gs > f.s ? 5 : 1.3)), k2 = 1 - Math.exp(-dt * (f.gk ? 4.5 : 1.6));
+  f.s += (f.gs - f.s) * k1; f.x += (wx - f.x) * k2; f.z += (wz - f.z) * k2; f.k += (f.gk - f.k) * k2;
 }
 // 유닛 상태 → 리그 입력 (보행·조준·재장전·피격·투항·결박·사망)
 const RO = {}, SW = { k: 0, pistol: false, prev: null };
@@ -1394,7 +1412,7 @@ function present(dt) {
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-  if (GFX.changed) { GFX.changed = false; setScale(); }
+  if (GFX.changed) { GFX.changed = false; setScale(); } renderer.toneMappingExposure = 1.15 * GFX.bri;
   if (L) { if (!window.__cqb.manual) updateLobby(dt); postRender(renderer, scene, camera); return; }
   if (!S) return;
   if (!S.warm) { S.warm = true; for (const b of S.blues) b.mesh.traverse((o) => { if (o.isSprite) o.visible = false; }); prewarm(); }
