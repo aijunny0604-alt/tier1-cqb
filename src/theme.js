@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { A, loadProps, loadTex } from './assets.js';
+import { A, loadProps, loadTex, loadEod } from './assets.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
 const PI = Math.PI;
@@ -83,6 +83,7 @@ const BUILD = {
 let built = false; const got = new Set();
 export async function loadTheme(id) { // 배치 화면에서 그 작전에 쓰는 것만 받는다
   if (!built) { built = true; for (const n in BUILD) { const k = new Kit(); BUILD[n](k); A.props['+' + n] = { scene: k.done(), parser: 1 }; } }
+  if (/^(bunker|device)/.test(id)) await loadEod(); // 폭발물이 나오는 작전
   const st = STYLE[id.replace('_h', '')]; if (!st || got.has(st)) return; got.add(st); await Promise.all([loadProps(st.props), ...st.tex.map((t) => loadTex(t))]);
 }
 

@@ -65,6 +65,8 @@ export async function loadAssets(onProg) {
 }
 // 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다
 export const loadProps = (names) => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return Promise.all(names.filter((n) => !A.props[n]).map((n) => gl.loadAsync(`${B}models/theme/${n}.glb`).then((g) => { g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.transmission) { m.transmission = 0; m.thickness = 0; } }); A.props[n] = g; }).catch((e) => console.warn('소품 로드 실패', n, e)))); };
+// 폭발물 해체 화면 전용 모델·질감(그 작전에 들어갈 때만)
+export const loadEod = async () => { if (A.eod) return; try { const tl = new THREE.TextureLoader(), t = {}, [g] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${B}eod/eod.glb`), ...['color', 'normal', 'roughness'].map((k) => tl.loadAsync(`${B}eod/case-${k}.webp`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }))]); const m = {}; for (const o of g.scene.children) m[o.name] = o; A.eod = { g: m, tex: t }; } catch (e) { console.warn('해체 화면 모델 로드 실패', e); } };
 const TSZ = { parquet: 2, plate: 1.4, slab: 2.4, granite: 2.4 };
 export const loadTex = (n) => { if (A.tex[n]) return 0; const t = { size: TSZ[n] || 2 }, tl = new THREE.TextureLoader(); return Promise.all(['color', 'normal', 'roughness', 'ao'].map((k) => tl.loadAsync(`${B}textures/${n}/${n}-${k}.webp`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch((e) => console.warn('바닥 재질 로드 실패', n, e)))).then(() => { A.tex[n] = t; }); };
 export function texMat(name, tint = 0xffffff) {
