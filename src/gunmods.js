@@ -63,7 +63,7 @@ export const modsOf = (op, wid) => { const r = { ...DEF_MODS, ...((op.mods && op
 
 // 기본 무기 + 부착물 → 실제 작전에 쓰는 무기 (원본은 건드리지 않음)
 export function applyMods(w, mods) {
-  const r = { ...w, mods: { ...DEF_MODS, ...(mods || {}) }, aim: 1, mob: 1, flash: w.noise < 10 ? 0.5 : 1, moveSp: 1.5, light: 1 };
+  const r = { ...w, mods: { ...DEF_MODS, ...(mods || {}) }, aim: 1, mob: 1, flash: w.noise < 10 ? 0.5 : 1, moveSp: 1.5, light: 1, rc: null };
   let magK = 0;
   for (const sl of SLOTS) { const s = opt(sl.k, r.mods[sl.k]).s; if (!s) continue;
     if (s.spread) r.spread *= s.spread; if (s.aim) r.aim *= s.aim; if (s.mob) r.mob *= s.mob; if (s.range) r.range *= s.range; if (s.reload) r.reload *= s.reload;

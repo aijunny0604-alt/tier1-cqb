@@ -59,11 +59,12 @@ export const SITES = { fuel: [[15, 48, '정비소'], [8, 54, '정비소'], [15, 
 // ───────── 에셋 (좀비 작전을 처음 열 때만 받는다) ─────────
 export const Z = { m: {}, ready: null };
 const MODELS = ['car_sedan', 'car_suv', 'car_wagon', 'car_pickup', 'car_minivan', 'car_hatch', 'covered_car', 'van', 'concrete_road_barrier_02', 'street_lamp_02', 'trashbag', 'utility_box_01', 'old_tyre', 'metal_jerrycan_green', 'portable_generator', 'medical_box', 'vintage_radio_transceiver'];
-export function loadZ() {
+export function loadZ(onProg) {
   if (Z.ready) return Z.ready; const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), B = 'assets/', jobs = [];
   for (const n of MODELS) jobs.push(gl.loadAsync(`${B}models/z/${n}.glb`).then((g) => { Z.m[n] = norm(g.scene, n); }).catch((e) => console.warn('좀비 에셋', n, e)));
   for (const [n, size] of Object.entries({ asphalt: 4, pavement: 2.6, grass: 3.2, brick: 2 })) { const t = A.tex[n] = { size }; for (const k of ['color', 'normal', 'roughness', 'ao']) jobs.push(tl.loadAsync(`${B}textures/${n}/${n}-${k}.jpg`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch(() => {})); }
   jobs.push(loadSounds([...Array.from({ length: 11 }, (_, i) => `groan-${i + 1}`), 'wind-loop', 'fire-loop', 'siren-far', 'crow', 'car-start', 'car-alarm'].map((n) => ({ name: 'z:' + n, url: `${B}audio/z/${n}.ogg` }))));
+  let n = 0; for (const j of jobs) j.then(() => onProg && onProg(++n / jobs.length));
   return (Z.ready = Promise.all(jobs));
 }
 // 모델 정렬: 긴 축을 Z로 돌리고 바닥 중심을 원점으로 옮긴다

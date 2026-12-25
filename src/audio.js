@@ -23,6 +23,7 @@ function impulse(c, dur, decay, cut) { // 콘크리트 실내 잔향: 감쇠 노
   }
   return b;
 }
+let held = false; // 일시정지 중에는 새 소리가 문맥을 되살리지 못한다
 const ac = () => {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -40,7 +41,7 @@ const ac = () => {
     nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state === 'suspended' && !held) ctx.resume().catch(() => {});
   return ctx;
 };
 export async function loadSounds(list) {
@@ -49,7 +50,7 @@ export async function loadSounds(list) {
 }
 // o: { rev 잔향 비율, lp 저역 통과(Hz, 벽 너머·원거리), pan, dest }
 function play(names, vol = 1, rate = 1, o = {}) {
-  const list = (Array.isArray(names) ? names : [names]).filter(has); if (!list.length) return null;
+  const list = (Array.isArray(names) ? names : [names]).filter(has); if (!list.length || held) return null;
   const c = ac(), s = c.createBufferSource(), g = c.createGain(); const lk = list.join(); let pi = (Math.random() * list.length) | 0; if (list.length > 1 && lastPick[lk] === pi) pi = (pi + 1) % list.length; lastPick[lk] = pi; s.buffer = buf[list[pi]]; /* 같은 샘플 연속 재생 방지 */
   s.playbackRate.value = rate * (o.exact ? 1 : o.tight ? 0.975 + Math.random() * 0.05 : 0.95 + Math.random() * 0.1); g.gain.value = vol; let node = s;
   if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.4; node.connect(f); node = f; }
@@ -60,17 +61,17 @@ function play(names, vol = 1, rate = 1, o = {}) {
   s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
 function noise(dur, freq, vol, type = 'lowpass', wet = 0) {
-  const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  if (held) return; const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   s.buffer = nbuf; f.type = type; f.frequency.value = freq;
   g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
   s.connect(f).connect(g).connect(master); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(rev); } s.start(c.currentTime, Math.random() * 0.5, dur);
 }
 function noiseTo(dest, dur, freq, vol, type) {
-  const c = ac(), s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s2.buffer = nbuf; f.type = type; f.frequency.value = freq; f.Q.value = type === 'bandpass' ? 0.8 : 0.5;
+  if (held) return; const c = ac(), s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s2.buffer = nbuf; f.type = type; f.frequency.value = freq; f.Q.value = type === 'bandpass' ? 0.8 : 0.5;
   g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur); s2.connect(f).connect(g).connect(dest); s2.start(c.currentTime, Math.random() * 0.5, dur + 0.02);
 }
 function tone(freq, dur, vol, type = 'sine', to = freq, dest) {
-  const c = ac(), o = c.createOscillator(), g = c.createGain();
+  if (held) return; const c = ac(), o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, c.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), c.currentTime + dur);
   g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
   o.connect(g).connect(dest || master); o.start(); o.stop(c.currentTime + dur);
@@ -136,24 +137,32 @@ export const sfx = {
       case 'zbig': P(GRN, 0.7, 0.6, 0, 0.4); break;
       default: P([n], 0.4);
     } }),
-  suspend: safe((on) => { const c = ac(); if (on) c.suspend(); else c.resume(); }), // 일시정지 동안 이어지는 소리까지 멈춘다
+  suspend: safe((on) => { const c = ac(); held = !!on; if (on) c.suspend(); else c.resume(); }), // 일시정지 동안 이어지는 소리까지 멈춘다
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
     const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
     if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass'); if (Math.random() < 0.5) play(['mag-click-2'], sup ? 0.12 : 0.07, 1.5, { rev: 0, dest: gun }); if (!sup) duck(w.pellets ? 0.4 : 0.62); } // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, w.id === 'ak' || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: gun, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
   foley: safe((n, wid, vol = 0.6, o = {}) => {
-    const P = wid === 'g19', S = wid === 'm870' || wid === 'm1014', A = wid === 'ak' || wid === 'uzi' || wid === 'mp7', X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
+    const P = wid === 'g19', S = wid === 'm870' || wid === 'm1014', K = wid === 'ak' || wid === 'm1014' ? 0.88 : wid === 'mp7' || wid === 'mpx' ? 1.1 : wid === 'uzi' ? 0.95 : 1, X = (l, v = 1, r = 1) => play(l, vol * v, r, { rev: 0.12, pan: o.pan, lp: o.lp });
     if (n === 'magout') X([P ? 'p-magout' : 'r-magout'], 0.8); else if (n === 'magdrop') X([P ? 'p-magout' : 'r-magout'], 0.75, 1.05); else if (n === 'magin') { X([P ? 'p-magin' : 'r-magin'], 1); X(GEAR, 0.25); } else if (n === 'tap') X(['mag-click-2'], 0.5, 0.75);
-    else if (n === 'bolt') X([P ? 'p-slide' : A ? 'ak-bolt' : 'r-bolt'], 1); else if (n === 'pump') X(['sg-pump'], 0.95, 1.15); else if (n === 'shell') X(['shell-in-1', 'shell-in-2'], 0.75); else if (n === 'grab') X(GEAR, 0.55); else if (n === 'stash') X(GEAR, 0.5, 0.85); else if (n === 'draw') { X(['mag-click-1'], 0.55, 1.2); X(GEAR, 0.5, 1.1); } else if (n === 'stow') { X(['mag-click-1'], 0.7, 0.85); X(GEAR, 0.4); }
+    else if (n === 'bback') X(P ? ['act-p-back-1'] : ['act-r-back-1', 'act-r-back-2'], 0.95, K); else if (n === 'bfwd') X(P ? ['act-p-fwd-1'] : ['act-r-fwd-1', 'act-r-fwd-2'], 1, K); else if (n === 'sback') X(['act-s-back-1'], 1); else if (n === 'sfwd') X(['act-s-fwd-1'], 1); else if (n === 'pump') return; else if (n === 'shell') X(['act-shell-1', 'act-shell-2', 'act-shell-3', 'act-shell-4', 'act-shell-5'], 0.85); else if (n === 'grab') X(GEAR, 0.55); else if (n === 'stash') X(GEAR, 0.5, 0.85); else if (n === 'draw') { X(['mag-click-1'], 0.55, 1.2); X(GEAR, 0.5, 1.1); } else if (n === 'stow') { X(['mag-click-1'], 0.7, 0.85); X(GEAR, 0.4); }
     else if (n === 'bangdrop') { X(['bullet-impact-metal-1', 'bullet-impact-metal-2'], 0.5, 0.62); X(['shell-casing-1', 'shell-casing-2'], 0.9, 0.5); } else if (n === 'pin') X(['p-magout', 'mag-click-1'], 0.5, 1.5); else if (n === 'floor') { X(['mag-click-1', 'mag-click-2'], 0.8, 0.62); X(['casing-soft-1', 'casing-soft-2'], 0.6, 0.7); } else if (S) X(GEAR, 0.3);
   }),
-  tink: safe((vol, kind, surf, second, pan = 0) => { // 탄피가 실제로 바닥에 닿는 순간의 소리: 종류·바닥·몇 번째 튐인지에 따라
-    if (surf === 'carpet' || kind === 'hull') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * (kind === 'hull' ? 0.7 : 0.35), kind === 'hull' ? 1.0 : 1.5, { rev: 0.1, pan }); return; }
-    play(['shell-casing-1', 'shell-casing-2', 'shell-casing-3'], vol * (second ? 0.4 : 1), (surf === 'wood' ? 0.86 : 1) * (kind === 'pistol' ? 1.15 : 1) * (second ? 1.18 : 1), { rev: 0.3, pan });
+  tink: safe((vol, kind, surf, n, pan = 0) => { // 탄피가 실제로 바닥에 닿는 순간: n 0 첫 충돌(튀고 구르는 소리까지 실제 녹음), 1 두 번째 튐, 2 발에 차이거나 벽에 부딪힘
+    const soft = surf === 'carpet', wood = surf === 'wood', r = (wood ? 0.88 : 1) * (kind === 'pistol' ? 1.12 : 1), lp = wood ? 6500 : 0;
+    if (kind === 'hull') { if (n !== 1) play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * (n ? 0.45 : 0.7), n ? 1.15 : 1, { rev: 0.1, pan }); return; }
+    if (soft) { if (n !== 1) play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * 0.35, 1.5, { rev: 0.1, pan }); return; }
+    if (!has('br-drop-1')) { play(['shell-casing-1', 'shell-casing-2', 'shell-casing-3'], vol * (n ? 0.4 : 1), r * (n ? 1.18 : 1), { rev: 0.3, pan }); return; }
+    if (n === 0) play(SS('br-drop', 8), vol, r, { rev: 0.25, pan, lp }); else if (n === 2) play(SS('br-tick', 10), vol * 0.8, r, { rev: 0.2, pan, lp }); // 두 번째 튐은 첫 녹음에 들어 있다
+  }),
+  brass: safe((n, vol, surf, o = {}) => { // 바닥에 깔린 탄피를 밟는 소리. n 밟힌 개수
+    const soft = surf === 'carpet', lp = o.lp || (soft ? 1500 : surf === 'wood' ? 6000 : 0), X = { pan: o.pan, lp, rev: soft ? 0.04 : 0.18 };
+    if (n > 1) play(SS('br-step', 8), vol * (soft ? 0.45 : Math.min(1.25, 0.75 + n * 0.08)), 0.92, X); else play(SS('br-tick', 10), vol * (soft ? 0.4 : 0.75), 0.86, X);
+    if (!soft) play(SS('st-grit', 8), vol * Math.min(1, 0.35 + n * 0.1), 1.1, { ...X, rev: 0.08 });
   }),
   casing: safe((vol = 0.2, surf = 'concrete') => { // 탄피: 바닥 재질에 따라 다르게, 한 번 더 튀는 소리
     if (surf === 'carpet') { play(['casing-soft-1', 'casing-soft-2', 'casing-soft-3'], vol * 0.35, 1.5, { rev: 0.05 }); return; }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { injectGI } from './gi.js';
+import { splitGeo, addPiece } from './action.js';
 
 export const PARTS = {}; // 이름 → { BODY|HG|STOCK|GRIP|MAG: { o: 형상, g: 유리, bb } }
 export const PART_FILES = ['mk18', 'hk416a5', 'marsl', 'mpx', 'm1014', 'holo', 'mag3', 'acog', 'rds', 'lpvo', 'peq', 'wlight', 'supk', 'supp', 'comp', 'mbusf', 'mbusr', 'pmag', 'vgrip', 'mlok', 'prs', 'ga2', 'gmoe', 'gergo', 'gskel'];
@@ -14,6 +15,7 @@ export async function loadParts(gl, base) {
       const S = P[k] || (P[k] = { bb: new THREE.Box3() }); geo.computeBoundingBox(); geo.computeBoundingSphere(); S.bb.union(geo.boundingBox);
       if (/glass/.test(o.material.name)) S.g = geo; else { S.o = geo; S.m = /gunv/.test(o.material.name) ? gunv : o.material; if (S.m !== gunv && !S.m.userData.ok) { S.m.userData.ok = 1; S.m.envMapIntensity = 0.7; S.m.side = THREE.FrontSide; for (const t of [S.m.map, S.m.normalMap, S.m.roughnessMap]) if (t) t.anisotropy = 8; } } });
   }).catch((e) => console.warn('부품 로드 실패', n, e))));
+  for (const wid in HOST) { const H = HOST[wid], S = H.f && PARTS[H.f] && PARTS[H.f].BODY; if (!S || S.act) continue; const r = splitGeo(S.o, wid, new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(new THREE.Matrix4().makeTranslation(H.o[0], H.o[1], 0))); S.act = r || {}; if (r) S.o = r.rest; } // 노리쇠·장전손잡이를 떼어 따로 움직인다
 }
 // ───── 재질 ─────
 const NOISE = 'float gh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat gn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
@@ -24,16 +26,17 @@ function hookV(m, col) {
   const cm = col === 'camo', on = col && col !== 'black' && col !== 'orig';
   m.onBeforeCompile = (sh) => { injectGI(sh); sh.uniforms.uTint = { value: new THREE.Color(COLORS[col] || 0) };
     sh.vertexShader = 'attribute vec4 aV; varying vec4 vV; varying vec3 vOP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vV=aV; vOP=position;');
-    sh.fragmentShader = 'varying vec4 vV; varying vec3 vOP; uniform vec3 uTint; float gR, gM;\n' + NOISE + CAMO + sh.fragmentShader.replace('#include <map_fragment>', `
+    sh.fragmentShader = 'varying vec4 vV; varying vec3 vOP; uniform vec3 uTint; float gR, gM, gS;\n' + NOISE + CAMO + sh.fragmentShader.replace('#include <map_fragment>', `
       float gi=floor(vV.a*3.+.5), gf=clamp(1.6-fwidth(vOP.x)*1800.,0.,1.), n1=gn(vOP*vec3(60.,90.,90.)), n2=mix(.5,gn(vOP*900.),gf);
       vec3 gb= gi<.5?vec3(.026,.027,.030):gi<1.5?vec3(.017,.017,.018):gi<2.5?vec3(.010):vec3(.036,.036,.039);
-      gR= gi<.5?.44:gi<1.5?.72:gi<2.5?.86:.36; gM= gi<.5?.35:gi<2.5?0.:.6;
+      gR= gi<.5?.56:gi<1.5?.84:gi<2.5?.92:.42; gM= gi<.5?.35:gi<2.5?0.:.6;
       ${on ? `if(gi<2.5){ vec3 tc=${cm ? 'camoC(vOP)' : 'uTint'}; gb=tc*(gi>1.5?.62:gi>.5?.82:.95)*(.86+.22*n1); gM*=.15; gR=max(gR,.6); }` : ''}
       float ew=smoothstep(.10,.55,vV.g+(n1-.5)*.34); vec3 wc=${on ? 'mix(gb*.45,vec3(.10,.10,.105),.5)' : '(gi<.5?vec3(.105,.105,.11):gb*1.7)'}; gb=mix(gb,wc,ew*(gi<.5?.62:gi<2.5?.1:.3)); gR=mix(gR,gR*.72,ew);
-      gb*=mix(.38,1.,vV.r)*(1.-.35*vV.b); gR=clamp(gR+(n2-.5)*.16+(n1-.5)*.14,.12,1.); diffuseColor.rgb=gb;`)
+      gb*=mix(.38,1.,vV.r)*(1.-.35*vV.b); gR=clamp(gR+(n2-.5)*.16+(n1-.5)*.14,.12,1.); { vec3 dn=fwidth(normalize(vNormal)); gR=mix(gR,1.,clamp(dot(dn,dn)*1.6,0.,.85)); } gS=mix(.18,1.,vV.r*vV.r)*(gi<.5?.85:gi<2.5?.5:1.); diffuseColor.rgb=gb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=gS; material.specularF90*=gS;') // 틈새·폴리머는 덜 번쩍인다
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 e=vec3(.0006,0.,0.); vec3 q=vOP*vec3(1.); float c0=gn(q*1100.); normal=normalize(normal+(vec3(gn((q+e.xyy)*1100.),gn((q+e.yxy)*1100.),gn((q+e.yyx)*1100.))-c0)*(gi>.5&&gi<2.5?.13:.05)*gf); }'); };
-  m.customProgramCacheKey = () => 'gunv' + (on ? (cm ? 'c' : 't') : '');
+  m.customProgramCacheKey = () => 'gunv2' + (on ? (cm ? 'c' : 't') : '');
 }
 hookV(gunv, 'black');
 const skins = new Map();
@@ -78,13 +81,14 @@ const cableM = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.75
 function cable(pts, r = 0.0013) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 22, r, 6); }
 export function buildParts(gun, wid, md) { // 총 전체를 부품으로 조립. gun: 바깥 그룹(+Z 총구)
   const H = HOST[wid], ud = gun.userData; let C = ud.C; if (!C) { C = ud.C = new THREE.Group(); C.rotation.y = -Math.PI / 2; gun.add(C); } for (const c of [...C.children]) C.remove(c);
-  const bc = md.color, pc = md.pcolor, slots = ud.slots = {};
+  const bc = md.color, pc = md.pcolor, slots = ud.slots = {}; ud.act = []; C.updateMatrix();
   const put = (file, part, x, y, z, o = {}) => { const S = PARTS[file] && PARTS[file][part]; if (!S) return null; const G = new THREE.Group(); G.position.set(x, y, z || 0); if (o.rx) G.rotation.x = o.rx; if (o.rz) G.rotation.z = o.rz; if (o.s) G.scale.set(...o.s); const m = new THREE.Mesh(S.o, skin(S.m, o.col)); m.castShadow = m.receiveShadow = true; G.add(m); if (S.g) { const q = new THREE.Mesh(S.g, glassM); q.userData.noLod = true; q.renderOrder = 2; G.add(q); } if (o.slot) { (slots[o.slot] || (slots[o.slot] = [])).push(G); } C.add(G); G.userData.bb = S.bb; return G; };
   const prop = (geo, mat, x, y, z, slot) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.noLod = true; C.add(m); return m; };
   let hb = H.hb, hf = H.hx[1], hw = H.hw; const std = H.std || {}, own = !!H.f, pick = (k, v) => (!v || v === 'std' ? std[k] : v);
   if (own) {
-    put(H.f, 'BODY', H.o[0], H.o[1], 0, { col: bc, slot: 'color' });
-    const hg = pick('hg', md.hg); if (hg) { const [f, p] = HGS[hg], b = PARTS[f][p].bb, len = b.max.x - b.min.x, mx = H.mz - 0.045 - H.hx[0], s = Math.min(1, mx / len); put(f, p, H.hx[0] - (hg === 'ris' && wid !== 'mk18' ? 0.01 : 0) - b.min.x * s, H.rail - b.max.y, 0, { col: bc, slot: 'hg', s: [s, 1, 1] }); hb = H.rail - (b.max.y - b.min.y) + (hg === 'mlok' ? 0.011 : 0); hf = H.hx[0] + len * s; hw = (b.max.z - b.min.z) / 2; }
+    const BG = put(H.f, 'BODY', H.o[0], H.o[1], 0, { col: bc, slot: 'color' }), BS = PARTS[H.f] && PARTS[H.f].BODY; if (BG) { BG.updateMatrix(); const pm = C.matrix.clone().multiply(BG.matrix); for (const k of ['bolt', 'ch', 'cover']) if (BS.act && BS.act[k]) { const m = new THREE.Mesh(BS.act[k], skin(BS.m, k === 'bolt' ? 'orig' : bc)); m.castShadow = m.receiveShadow = true; m.userData.noLod = true; BG.add(m); addPiece(ud, m, k, pm); } }
+    if (wid === 'mk18') { const m = prop(carrier(), carM, 0.133, H.bore - 0.004, 0.003); addPiece(ud, m, 'bolt', C.matrix); prop(liner(), cableM, 0.132, 0.1, -0.0105); } // 이 모델에는 노리쇠가 없어 배출구 안쪽에 만들어 넣는다
+    const hg = pick('hg', md.hg); if (hg) { const [f, p] = HGS[hg], b = PARTS[f]?.[p]?.bb; if (b) { const len = b.max.x - b.min.x, mx = H.mz - 0.045 - H.hx[0], s = Math.min(1, mx / len); put(f, p, H.hx[0] - (hg === 'ris' && wid !== 'mk18' ? 0.01 : 0) - b.min.x * s, H.rail - b.max.y, 0, { col: bc, slot: 'hg', s: [s, 1, 1] }); hb = H.rail - (b.max.y - b.min.y) + (hg === 'mlok' ? 0.011 : 0); hf = H.hx[0] + len * s; hw = (b.max.z - b.min.z) / 2; } }
     const gr = pick('pgrip', md.pgrip); if (gr) { const [f, p, x, y] = GRS[gr]; put(f, p, H.g[0] - x, H.g[1] - y, 0, { col: pc, slot: 'pgrip' }); }
     const st = pick('stock', md.stock); if (st) { const [f, p, x, y] = STS[st]; put(f, p, H.s[0] - x, H.s[1] - y, 0, { col: pc, slot: 'stock' }); }
     const mg = md.mag === 'ext' ? 'ext' : pick('mag', md.mag); if (mg) { const G = mg === 'own' ? put(H.f, 'MAG', H.o[0], H.o[1], 0, { col: pc, slot: 'mag' }) : put('pmag', 'BODY', H.mg[0], H.mg[1], 0, { col: pc, slot: 'mag', s: mg === 'ext' ? [1.02, 1.26, 1.05] : null }); if (G) G.children[0].name = 'MAG'; }
@@ -108,6 +112,9 @@ export function buildParts(gun, wid, md) { // 총 전체를 부품으로 조립.
     const q = prop(cable([[x0, y0, z0], [x0 - 0.018, y0 + 0.006, z0 * 1.12], [x0 - 0.04, ry + 0.004, (z0 + sz) / 2 - 0.004], [sx + 0.03, ry + 0.001, sz - 0.001], [sx + 0.02, ry - 0.0015, sz]]), cableM, 0, 0, 0); q.castShadow = true; const pd = prop(PADG, cableM, sx, ry - 0.0005, sz); pd.castShadow = true; }
   ud.mz = mz; ud.boreY = H.bore; ud.hold = hold; ud.hgb = hb; ud.host = H;
 }
+const carM = new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.4, metalness: 0.6 });
+let _lin = null; function liner() { return _lin || (_lin = new THREE.PlaneGeometry(0.1, 0.056)); }
+let _car = null; function carrier() { return _car || (_car = new THREE.CylinderGeometry(0.0112, 0.0112, 0.096, 20).rotateZ(Math.PI / 2)); }
 const gunBox = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6, metalness: 0.3 }), dotG = new THREE.SphereGeometry(0.0007, 8, 6), ringG = new THREE.TorusGeometry(0.0052, 0.00022, 5, 32), lampG = new THREE.CircleGeometry(0.0125, 24);
 let _ang = null; function angG() { if (_ang) return _ang; const s = new THREE.Shape(); s.moveTo(-0.05, 0); s.lineTo(0.045, 0); s.quadraticCurveTo(0.05, -0.006, 0.036, -0.012); s.quadraticCurveTo(0, -0.017, -0.02, -0.036); s.quadraticCurveTo(-0.032, -0.044, -0.042, -0.036); s.quadraticCurveTo(-0.048, -0.02, -0.05, 0); _ang = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.004, bevelSegments: 4, curveSegments: 16 }).translate(0, -0.003, -0.009); return _ang; }
 

@@ -33,7 +33,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     const K = KIND[kind], sc = rnd(...K.sc), e = { zed: true, team: 'red', alive: true, shouted: true, state: idle ? 'idle' : 'engage', kind, x, z, ang: rnd(0, 6.28), r: 0.3, hp: K.hp * (1 + 0.04 * Math.min(10, Zm.wave)), maxHp: K.hp, sp: rnd(...K.sp) * (1 + 0.03 * Zm.wave), dmg: K.dmg, sc, fat: kind === 'big' ? 1.16 : rnd(0.95, 1.06), lx: 0, lz: 0, stag: 0, stun: 0, at: -1, cd: rnd(0, 0.6), sen: rnd(0, 0.4), mesh: { visible: true, userData: {} }, clip: kind === 'run' ? 'run' + ((Math.random() * 4) | 0) : kind === 'big' ? pick(['walk1', 'walk3', 'walk4']) : 'walk' + ((Math.random() * 8) | 0), idc: pick(['idle', 'idle', 'idle1', 'idle2']), wv: rnd(0, 6.28), wf: rnd(0.7, 1.5), lu: rnd(0.15, 0.42), wt: rnd(1, 6), rate: 1, armor: 0, resolve: 9 };
     e.va = e.ang; HD.look(e); S.reds.push(e); return e;
   }
-  const offscreen = (x, z) => { const p = S.player; return Math.abs(x - p.x) > 15 || z - p.z > 10.5 || p.z - z > 12; };
+  const offscreen = (x, z) => { const p = S.player, v = X.view(), k = Math.max(1, v.k / 0.7); return hyp(x - p.x, z - p.z) > 10 && (Math.abs(x - v.x) > 15 * k || z - v.z > 10.5 * k || v.z - z > 12 * k); };
   function spot(a, b) { for (let k = 0; k < 60; k++) { const i = pick(free), f = Zm.flow[i]; if (f < a * 5 || f > b * 5) continue; const x = (i % W) + 0.5, z = ((i / W) | 0) + 0.5; if (!offscreen(x, z)) continue; const r = G.roomAt(x, z); if (!r || (!r.outdoor && r.revealed)) continue; return { x, z }; } return null; }
   const mixK = (q) => { const r = Math.random(); return r < q ? 'run' : r > 0.965 - Math.min(0.03, Zm.wave * 0.008) ? 'big' : 'walk'; };
   const F0 = Math.max(0.7, 1 + 0.12 * (S.blues.length - 4)); // 투입 인원에 맞춘 무리 크기
@@ -44,7 +44,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
     Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); sfx.fx('combo'); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
     if ((e.kind === 'big' || Math.random() < 0.075) && S.sup.filter((s) => !s.got).length < 14) X.supDrop(e.kind === 'big' ? pick(['nade', 'plate', 'med']) : pick(['ammo', 'ammo', 'ammo', 'nade', 'pill', 'plate', 'med']), e.x, e.z);
-    if (Zm.kills >= [18, 45, 80, 125, 180, 245, 320, 400][Zm.next]) { Zm.next++; offer(); }
+    tryOffer();
   }
   function hurt(e, dmg, src, dx, dz, hard) {
     if (!e.alive) return; const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
@@ -60,7 +60,8 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   function barrel(q, src) { if (!q.on) return; q.on = false; q.mesh.visible = false; G.t[q.i] = 0; boom(q.x, q.z, 4.6, 330, src); }
   const carIdx = (x, z) => { const i = Math.floor(x) + Math.floor(z) * W; return i >= 0 && i < N ? TOWN.car[i] : -1; };
-  function alarm(ci) { const c = S.town.cars[ci]; if (!c || c.al || c.k === 'covered_car' || c.k === 'van') return; c.al = 1; Zm.lure = { x: c.x, z: c.z, t: 9, flow: null }; const h = X.hear(c.x, c.z); sfx.any(['z:car-alarm'], Math.max(0.12, 0.6 - h.d / 40), 1, { rev: 0.3, pan: h.pan }); hud.banner('', '차량 경보 — 무리가 소리를 쫓는다'); for (const e of S.reds) if (e.alive && hyp(e.x - c.x, e.z - c.z) < 26) wake(e); }
+  const lureCells = (l) => { const o = []; for (let i = 0; i < N; i++) if (TOWN.car[i] === l.ci) for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && G.t[j] === 0) o.push({ x: j % W + 0.5, z: ((j / W) | 0) + 0.5 }); return o.length ? o : [l]; }; // 차는 막힌 칸이라 둘레 칸에서 길을 푼다
+  function alarm(ci) { const c = S.town.cars[ci]; if (!c || c.al || c.k === 'covered_car' || c.k === 'van') return; c.al = 1; Zm.lure = { x: c.x, z: c.z, t: 9, flow: null, ci }; const h = X.hear(c.x, c.z); sfx.any(['z:car-alarm'], Math.max(0.12, 0.6 - h.d / 40), 1, { rev: 0.3, pan: h.pan }); hud.banner('', '차량 경보 — 무리가 소리를 쫓는다'); for (const e of S.reds) if (e.alive && hyp(e.x - c.x, e.z - c.z) < 26) wake(e); }
   // 사격 판정: 관통, 드럼통, 자동차
   function shoot(u, dx, dz, dW, w, k, n) {
     const hits = []; for (const e of S.reds) { if (!e.alive) continue; const px = e.x - u.x, pz = e.z - u.z, t = px * dx + pz * dz; if (t < 0 || t > dW) continue; if (Math.abs(px * dz - pz * dx) < 0.33 * e.sc + 0.06) hits.push({ e, t }); }
@@ -73,10 +74,11 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   // ── 강화 ──
   function offer() { const L = PERKS.slice(), o = []; while (o.length < 3) o.push(L.splice((Math.random() * L.length) | 0, 1)[0]); Zm.offer = o; Zm.ot = 14; sfx.confirm(); }
+  const tryOffer = () => { if (!Zm.offer && Zm.kills >= [18, 45, 80, 125, 180, 245, 320, 400][Zm.next]) { Zm.next++; offer(); } }; // 고르는 중에 다음 기준을 넘으면 차례로 이어진다
   function choose(i) {
     const p = Zm.offer && Zm.offer[i]; if (!p) return false; Zm.offer = null; Zm.perks[p.id] = (Zm.perks[p.id] || 0) + 1; sfx.fx('perk'); sfx.kit('pouch', 0.35); hud.banner('', `${p.n} · ${p.d}`);
     if (p.id === 'dmg') Zm.dmg *= 1.25; else if (p.id === 'pen') Zm.pen++; else if (p.id === 'boom') Zm.boom *= 1.35; else if (p.id === 'nade') S.bangCount += 3; else if (p.id === 'med') { S.medkits += 2; for (const b of S.blues) if (!b.down) b.hp = b.maxHp; }
-    for (const b of S.blues) { if (p.id === 'rl') b.reloadMul *= 0.7; if (p.id === 'rpm') b.spreadMul *= 0.75; if (p.id === 'sp') b.speedMul *= 1.1; if (p.id === 'arm') b.armor = b.maxArmor; } if (p.id === 'arm') Zm.guard *= 0.85; return true;
+    for (const b of S.blues) { if (p.id === 'rl') b.reloadMul *= 0.7; if (p.id === 'rpm') b.spreadMul *= 0.75; if (p.id === 'sp') b.speedMul *= 1.1; if (p.id === 'arm') b.armor = b.maxArmor; } if (p.id === 'arm') Zm.guard *= 0.85; tryOffer(); return true;
   }
   // ── 물건·밴 ──
   function setup() {
@@ -98,13 +100,14 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     return false;
   }
   function win() { Zm.phase = 'done'; sfx.loop('x:engine-idle', 0); sfx.fx('drive'); X.end(true); }
-  const vo = (n, e, gap) => { if ((Zm.vt || 0) > S.time) return; const h = X.hear(e.x, e.z); if (h.d > 17) return; Zm.vt = S.time + gap; sfx.fx(n, { h, r: e.kind === 'big' ? 0.72 : undefined }); }; // 감염자 목소리: 동시에 몰리지 않게
+  const vo = (n, e, gap) => { if (S.state !== 'play' || (Zm.vt || 0) > S.time) return; const h = X.hear(e.x, e.z); if (h.d > 17) return; Zm.vt = S.time + gap; sfx.fx(n, { h, r: e.kind === 'big' ? 0.72 : undefined }); }; // 감염자 목소리: 동시에 몰리지 않게
   // ── 매 프레임 ──
   const cell = new Map(), key = (x, z) => (x / 0.8 | 0) + (z / 0.8 | 0) * 256;
+  const drawH = (dt) => { const v = X.view(); HD.update(dt, S.reds, v.x, v.z, Math.max(22, 31 * v.k)); }; // 화면 중심 기준으로 그린다
   function update(dt) {
-    const p = S.player, bl = alive(), play = S.state === 'play'; if (!bl.length) { HD.update(dt, S.reds, p.x, p.z, 22); return; }
+    const p = S.player, bl = alive(), play = S.state === 'play'; if (!bl.length) { drawH(dt); return; }
     if ((Zm.ft -= dt) <= 0) { Zm.ft = 0.3; flood(bl, Zm.flow); }
-    if (Zm.lure) { if (!Zm.lure.flow) Zm.lure.flow = flood([Zm.lure], new Int32Array(N)); if ((Zm.lure.t -= dt) <= 0) Zm.lure = null; }
+    if (Zm.lure) { if (!Zm.lure.flow) Zm.lure.flow = flood(lureCells(Zm.lure), new Int32Array(N)); if ((Zm.lure.t -= dt) <= 0) Zm.lure = null; }
     cell.clear(); for (const e of S.reds) if (e.alive) { const k = key(e.x, e.z), a = cell.get(k); if (a) a.push(e); else cell.set(k, [e]); }
     for (let i = S.reds.length - 1; i >= 0; i--) { const e = S.reds[i];
       if (!e.alive) { e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) S.reds.splice(i, 1); } continue; }
@@ -112,7 +115,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
       if (e.stun > 0) { e.stun -= dt; HD.play(e, 'idle', rnd(0, 2)); e.rate = 1.6; e.lz = Math.sin(S.time * 5 + i) * 0.08; continue; } e.lz *= 0.9;
       if ((e.sen -= dt) <= 0) { e.sen = rnd(0.25, 0.4); let b = null, bd = 1e9; for (const q of bl) { const d = hyp(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; b = q; } } e.tg = b; e.td = bd; e.see = bd < 13 && G.los(e.x, e.z, b.x, b.z); if (e.state === 'idle' && ((e.see && bd < (Math.abs(wrap(Math.atan2(b.x - e.x, b.z - e.z) - e.va)) < 1.4 ? 10 : 5)) || bd < 2.5)) wake(e); else if (e.state === 'alert') e.state = 'engage'; }
       if (e.state === 'idle') { if ((e.wt -= dt) <= 0) { e.wt = rnd(3, 9); e.wa = Math.random() < 0.45 ? rnd(-PI, PI) : null; } if (e.wa != null) { step(e, Math.sin(e.wa), Math.cos(e.wa), 0.42, dt); if (e.blk) e.wa = null; } else { HD.play(e, e.idc, rnd(0, 3)); e.rate = 1; } continue; }
-      if (e.wk > 0) { e.wk -= dt; if (e.tg) turn(e, Math.atan2(e.tg.x - e.x, e.tg.z - e.z), 3, dt); HD.play(e, 'wake', 0, 8); e.rate = 1.15; continue; }
+      if (e.wk > 0) { e.wk -= dt; if (e.tg) turn(e, Math.atan2(e.tg.x - e.x, e.tg.z - e.z), 3, dt); if (e.an.n !== 'wake') HD.play(e, 'wake', 0, 8); e.rate = 1.15; continue; }
       // 공격
       const b = e.tg, d = b ? hyp(b.x - e.x, b.z - e.z) : 99, reach = 1.02 * e.sc + 0.12;
       if (e.at >= 0) { e.at += dt; if (b) turn(e, Math.atan2(b.x - e.x, b.z - e.z), 5, dt); if (!e.hit && e.at > 0.5) { e.hit = 1; if (b && !b.down && d < reach + 0.4 && e.stag <= 0 && play) { Zm.hits = (Zm.hits | 0) + 1; X.damage(b, rnd(...e.dmg) * Zm.guard, e); } } if (e.at > 0.98) { e.at = -1; e.cd = rnd(0.35, 0.8); } continue; }
@@ -123,15 +126,16 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
       else { const cx = Math.floor(e.x), cz = Math.floor(e.z), c0 = F[cx + cz * W]; let bi = -1, bv = c0; for (let k = 0; k < 8; k++) { const nx = cx + DX[k], nz = cz + DZ[k]; if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue; const j = nx + nz * W, v = F[j]; if (v < bv && (k < 4 || (G.t[nx + cz * W] === 0 && G.t[cx + nz * W] === 0))) { bv = v; bi = j; } }
         if (bi < 0) { HD.play(e, 'idle'); e.rate = 1; continue; } const tx = (bi % W) + 0.5, tz = ((bi / W) | 0) + 0.5, l = hyp(tx - e.x, tz - e.z) || 1; dx = (tx - e.x) / l; dz = (tz - e.z) / l;
         const D = G.door[bi] >= 0 && G.doors[G.door[bi]]; if (D && !D.open && !D.gone && l < 1.05) { // 문을 두드려 부순다
-          turn(e, Math.atan2(dx, dz), 6, dt); D.hp = (D.hp ?? (D.locked ? 170 : 90)) - dt * 11; if (e.at < 0 && e.cd <= 0) { e.at = 0; e.hit = 1; HD.play(e, 'atk0', 0, 7); e.rate = 1; const h = X.hear(e.x, e.z); if (h.d < 18) sfx.any(['door-kick-1', 'door-kick-2'], Math.max(0.04, 0.3 - h.d / 60), 0.8, { lp: h.los ? 0 : 800, pan: h.pan, rev: 0.3 }); } if (D.hp <= 0) X.destroyDoor(D, false); continue; } }
+          turn(e, Math.atan2(dx, dz), 6, dt); D.hp = (D.hp ?? (D.locked ? 170 : 90)) - dt * 11; if (e.at < 0 && e.cd <= 0) { e.at = 0; e.hit = 1; HD.play(e, 'atk0', 0, 7); e.rate = 1; const h = X.hear(e.x, e.z); if (h.d < 18 && S.state === 'play') sfx.any(['door-kick-1', 'door-kick-2'], Math.max(0.04, 0.3 - h.d / 60), 0.8, { lp: h.los ? 0 : 800, pan: h.pan, rev: 0.3 }); } if (D.hp <= 0) X.destroyDoor(D, false); continue; } }
       step(e, dx, dz, e.sp * (e.stag > 0 ? 0.12 : 1), dt);
     }
     // 겹치지 않게 밀어내기
     for (const e of S.reds) { if (!e.alive) continue; const cx = e.x / 0.8 | 0, cz = e.z / 0.8 | 0; for (let a = -1; a <= 1; a++) for (let q = -1; q <= 1; q++) { const L = cell.get(cx + a + (cz + q) * 256); if (L) for (const o of L) { if (o === e || !o.alive) continue; const x = e.x - o.x, z = e.z - o.z, d = hyp(x, z), m = 0.58; if (d < m && d > 1e-3) { const k = (m - d) / d * 0.28; X.move(e, x * k, z * k); } } }
       for (const b of bl) { const x = e.x - b.x, z = e.z - b.z, d = hyp(x, z); if (d < 0.68 && d > 1e-3) X.move(e, x / d * (0.68 - d), z / d * (0.68 - d)); } }
-    if (play) direct(dt); ambience(dt); Zm.fm.uniforms.t.value = S.time; for (const f of Zm.fires) f.quaternion.copy(X.camera().quaternion);
+    if (play) { direct(dt); ambience(dt); } Zm.fm.uniforms.t.value = S.time; for (const f of Zm.fires) f.quaternion.copy(X.camera().quaternion);
     if (Zm.comboT > 0 && (Zm.comboT -= dt) <= 0) Zm.combo = 0; if (Zm.offer && (Zm.ot -= dt) <= 0) choose(0);
-    HD.update(dt, S.reds, p.x, p.z, 22);
+    for (const e of S.reds) { const vx = (e.x - (e.bx ?? e.x)) / (dt || 1), vz = (e.z - (e.bz ?? e.z)) / (dt || 1); e.bx = e.x; e.bz = e.z; if (e.alive && Math.abs(e.x - p.x) < 9 && Math.abs(e.z - p.z) < 9 && Math.random() < 0.4) { const a = Math.atan2(vx, vz), s = Math.random() < 0.5 ? 0.11 : -0.11; S.FX.gun.foot(e.x + Math.cos(a) * s, e.z - Math.sin(a) * s, a, vx * 1.3, vz * 1.3); } } // 감염자 무리의 발에도 탄피가 차인다
+    drawH(dt);
   }
   function turn(e, a, r, dt) { const d = wrap(a - e.va), m = r * dt; e.va += Math.abs(d) < m ? d : Math.sign(d) * m; e.ang = e.va; }
   // 걸음: 발을 끄는 박자에 맞춰 울컥울컥 나아가고, 멀리 있을 때는 좌우로 비틀거린다

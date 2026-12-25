@@ -21,7 +21,7 @@ export function newPuzzle(level = 0) { // 장치 상태(근접 화면을 닫아�
 let env = null;
 export function openEod(R, bomb, api) { // api: { time(), penalty(sec, why), explode(), success(), close(), fast }
   const P = bomb.pz || (bomb.pz = newPuzzle(bomb.lv || 0)), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.02, 12);
-  if (!env) env = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = env; scene.environmentIntensity = 0.22; scene.background = new THREE.Color(0x030405); scene.fog = new THREE.Fog(0x030405, 1.1, 2.6);
+  if (!env) env = api.env || new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = env; scene.environmentIntensity = 0.22; scene.background = new THREE.Color(0x030405); scene.fog = new THREE.Fog(0x030405, 1.1, 2.6);
   const add = (g, m, p = scene, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
   // 바닥 · 조명(헬멧 라이트)
   const fm = texMat('concrete-floor', 0x8a8a88); for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) if (fm[k]) { fm[k] = fm[k].clone(); fm[k].repeat.set(1.6, 1.6); fm[k].needsUpdate = true; } const fl = add(new THREE.PlaneGeometry(5, 5).rotateX(-PI / 2), fm, scene, false); fl.position.y = 0;
@@ -70,7 +70,7 @@ export function openEod(R, bomb, api) { // api: { time(), penalty(sec, why), exp
   const spark = (p) => { const a = sp.geometry.attributes.position; for (let i = 0; i < 24; i++) { a.setXYZ(i, p.x, p.y, p.z); sv[i].set(rnd(-0.25, 0.25), rnd(0.05, 0.5), rnd(-0.25, 0.25)); } a.needsUpdate = true; sp.visible = true; st = 0.35; };
   P.wires.forEach((q, i) => { if (q.cut) halves(W3[i], q.u || 0.5, false); });
   // 화면 글자
-  const ui = document.createElement('div'); ui.id = 'eod'; ui.innerHTML = `<div class="ecard"><h4>해체 절차</h4><ol><li>덮개 나사 4개 풀기</li><li>테스터로 전선 종류 확인</li><li><b>전원선</b>을 모두 절단</li><li><b>기폭선</b>을 절단</li></ol><p><b>감시선</b>을 자르면 시간이 줄고, 두 번이면 기폭된다.</p><div class="ewl"></div></div><div class="etip"></div><div class="ebar"><button data-t="prb"><kbd>1</kbd>테스터</button><button data-t="cut"><kbd>2</kbd>절단기</button><button data-t="x"><kbd>F</kbd>물러나기</button></div>`; document.getElementById('hud').appendChild(ui);
+  const ui = document.createElement('div'); ui.id = 'eod'; ui.innerHTML = `<div class="ecard"><h4>해체 절차</h4><ol><li>덮개 나사 4개 풀기</li><li>테스터로 전선 종류 확인</li><li><b>전원선</b>을 모두 절단</li><li><b>기폭선</b>을 절단</li></ol><p><b>감시선</b>을 자르면 시간이 줄고, 전원이 살아 있을 때 기폭선을 자르는 것까지 합쳐 두 번이면 기폭된다.</p><div class="ewl"></div></div><div class="etip"></div><div class="ebar"><button data-t="prb"><kbd>1</kbd>테스터</button><button data-t="cut"><kbd>2</kbd>절단기</button><button data-t="x"><kbd>F</kbd>물러나기</button></div>`; document.getElementById('hud').appendChild(ui);
   const tip = ui.querySelector('.etip'), wl = ui.querySelector('.ewl'), lis = [...ui.querySelectorAll('li')];
   let tool = 'drv', down = false, hov = null, prog = 0, tP = V(0, 0.3, 0.1), cutA = 0, k0 = 0, closed = false, beepT = 0, msg = '', msgT = 0; const mouse = new THREE.Vector2(), rc = new THREE.Raycaster();
   const list = () => { wl.innerHTML = P.wires.some((q) => q.seen) ? P.wires.map((q) => `<div class="${q.cut ? 'c' : ''}"><i style="background:#${q.col[1].toString(16).padStart(6, '0')}"></i>${q.col[0]}<em>${q.seen ? KIND[q.k][0] : '미확인'}</em></div>`).join('') : ''; const open = P.screws.every((s) => s >= 1), pw = P.wires.filter((q) => q.k === 'pwr'); [open, P.wires.every((q) => q.seen || q.cut), pw.every((q) => q.cut), P.done].forEach((v, i) => { lis[i].className = v ? 'ok' : ''; }); ui.querySelectorAll('.ebar button').forEach((b) => { b.classList.toggle('on', b.dataset.t === tool); b.classList.toggle('off', b.dataset.t !== 'x' && !open); }); };
@@ -86,16 +86,16 @@ export function openEod(R, bomb, api) { // api: { time(), penalty(sec, why), exp
     else if (q.k === 'gnd') { api.penalty(15, '접지선'); say('접지선이었다 — 15초 감소', 3); }
     else if (q.k === 'det') { if (pw) { P.miss++; if (P.miss >= 2) { api.explode(); return; } api.penalty(45, '순서 오류'); say('전원이 살아 있다 — 45초 감소', 3.5); sfx.fx('err'); } }
     else say(pw ? '전원선 절단. 하나 더 있다.' : '전원 차단. 기폭선을 자르세요.', 2.6);
-    if (!P.wires.some((a) => (a.k === 'pwr' || a.k === 'det') && !a.cut)) { P.done = true; say('해체 완료', 9); sfx.fx('power-down', { v: 0.5 }); api.success(); setTimeout(close, 1500); } list();
+    if (!P.wires.some((a) => (a.k === 'pwr' || a.k === 'det') && !a.cut)) { P.done = true; say('해체 완료', 9); sfx.any(['x:power-down'], 0.35); api.success(); setTimeout(close, 1500); } list();
   }
   drawTime(api.time());
-  return { scene, cam, P, close, setTool, W3, SC, cutWire, get closed() { return closed; }, get tool() { return tool; }, sim(m, d) { mouse.copy(m); down = d; }, // 검수용
+  return { scene, cam, P, close, setTool, W3, SC, cutWire, get closed() { return closed; }, warm() { for (const k in T) if (T[k].isObject3D) T[k].visible = true; sp.visible = true; }, get tool() { return tool; }, sim(m, d) { mouse.copy(m); down = d; }, // 검수용
     key(c) { if (c === 'Digit1') setTool('prb'); else if (c === 'Digit2') setTool('cut'); else if (c === 'KeyF' || c === 'Escape') close(); },
     step(dt) {
       if (closed) return; k0 = Math.min(1, k0 + dt * 1.5); const t = performance.now() / 1000, e = sm(k0), open = P.screws.every((s) => s >= 1); if (cam.aspect !== innerWidth / innerHeight) { cam.aspect = innerWidth / innerHeight; } cam.updateProjectionMatrix();
       const zoom = open ? 0.62 : 0.8; cam.position.lerp(V(mouse.x * 0.045 + Math.sin(t * 0.7) * 0.002, zoom + (1 - e) * 0.35 + Math.sin(t * 1.3) * 0.0015, (open ? 0.4 : 0.42) - mouse.y * 0.03), k0 < 0.05 ? 1 : Math.min(1, dt * 6)); cam.lookAt(mouse.x * 0.02 + 0.03, 0.05, 0.012); cam.updateMatrixWorld();
       lamp.target.position.lerp(V(mouse.x * 0.24, 0.06, -mouse.y * 0.15), Math.min(1, dt * 7)); lamp.target.updateMatrixWorld();
-      const tl = api.time(); drawTime(tl); beepT -= dt; if (!P.done && beepT <= 0) { beepT = tl < 30 ? 0.5 : 1; sfx.beep(0.16); led.intensity = 0.55; } led.intensity *= Math.exp(-dt * 7);
+      const tl = api.time(); drawTime(tl); beepT -= dt; if (!P.done && beepT <= 0) { beepT = tl < 30 ? 0.5 : 1; sfx.beep(0.16); led.intensity = cov.visible ? 0.06 : 0.4; } led.intensity *= Math.exp(-dt * 7);
       if (st > 0) { st -= dt; const a = sp.geometry.attributes.position; for (let i = 0; i < 24; i++) { sv[i].y -= 2.2 * dt; a.setXYZ(i, a.getX(i) + sv[i].x * dt, a.getY(i) + sv[i].y * dt, a.getZ(i) + sv[i].z * dt); } a.needsUpdate = true; sp.material.opacity = Math.max(0, st / 0.35); if (st <= 0) sp.visible = false; }
       if (open && cov.visible) { P.cover += dt * 1.1; const c = sm(P.cover); cov.position.set(-c * 0.55, 0.118 + Math.sin(c * PI * 0.8) * 0.2, c * 0.12); cov.rotation.z = c * 0.7; if (P.cover >= 1) cov.visible = false; if (tool === 'drv') { tool = 'prb'; list(); say('노출된 전선을 테스터로 눌러 확인하세요', 3); sfx.fx('steel', { v: 0.35, r: 1.5 }); } }
       // 가리키는 대상

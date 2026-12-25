@@ -56,6 +56,7 @@ B.rep = () => {
   const pl = S.player, sl = pl.slots[pl.slot]; base.ammo = pl.ammo + '/' + sl.mags + ' alt ' + pl.slots[pl.slot ^ 1].ammo + '/' + pl.slots[pl.slot ^ 1].mags; base.aim = window.__aimT && (window.__aimT.hvt ? 'HVT ' : '') + (window.__aimT.state || window.__aimT.team || 'item') + '@' + (window.__aimT.x | 0) + ',' + (window.__aimT.z | 0);
   return { ...base, state: S.state, time: S.time | 0, mode: S.squad.mode, hp: S.player.hp | 0, ar: S.player.armor | 0, p: [+S.player.x.toFixed(1), +S.player.z.toFixed(1)], mates: S.mates.map((m) => m.status + ':' + (m.hp | 0)).join(' '), st: S.stats, reds: S.reds.filter((e) => e.alive && !e.cuffed).map((e) => e.state + '@' + (e.x | 0) + ',' + (e.z | 0)).join(' '), civ: S.civs.filter((x) => x.alive && !x.cuffed).length, ...(S.z ? { reds: S.z.nAlive(), z: S.z.phase + ' items ' + S.z.items.filter((i) => i.got).length + ' kills ' + S.z.kills + ' hold ' + (S.z.hold | 0) + ' perks ' + JSON.stringify(S.z.perks) } : {}) };
 };
+B.tick = step; // 촬영 도구가 한 박자씩 직접 진행할 때
 B.wait = async (sec) => { for (let i = 0; i < sec * 2; i++) { await new Promise((r) => setTimeout(r, 500)); const S = c().S; if (!S || S.state !== 'play') break; } await new Promise((r) => setTimeout(r, 2300)); return B.rep(); };
 B.frail = () => { const p = c().S.player; p.hp = 1; p.armor = 0; };
 // 연속 플레이: 같은 작전을 n번 돌려 승률·소요 시간·피해를 요약한다

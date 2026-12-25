@@ -235,6 +235,7 @@ export function loadSave() {
     const L = Math.max(1, Math.round(s.ops.reduce((a, o) => a + o.lvl, 0) / s.ops.length)); for (const o of defaultSave().ops.slice(s.ops.length)) s.ops.push({ ...o, lvl: L, sp: L }); return s; } } catch (e) { /* 새로 시작 */ }
   return defaultSave();
 }
+export const resetSave = () => localStorage.removeItem(KEY);
 export const saveGame = (s) => localStorage.setItem(KEY, JSON.stringify(s));
 export const xpNeed = (lvl) => 150 + lvl * 100;
 
