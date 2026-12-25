@@ -2709,16 +2709,6 @@
    "notes": "glTF 1k (separate .gltf + .bin + textures/*.jpg in the same folder; bytes = whole folder). tris/size measured from the bin with node transforms applied, metres, origin at floor."
   },
   {
-   "path": "assets/models/characters/soldier.glb",
-   "kind": "character",
-   "role": "ally + enemy (tinted)",
-   "bytes": 2160468,
-   "source": "three.js examples models/gltf/Soldier.glb (Mixamo \"Vanguard\" character + Idle/Walk/Run clips) https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf",
-   "license": "NOT CC0 - Adobe Mixamo character: free to use in games incl. commercial when embedded in the product; standalone redistribution of the asset not allowed",
-   "author": "Adobe Mixamo (via three.js examples)",
-   "forward": "-Z (rotated 180deg in makeChar)"
-  },
-  {
    "path": "assets/audio/music/menu.ogg",
    "kind": "music",
    "name": "menu",

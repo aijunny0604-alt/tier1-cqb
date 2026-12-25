@@ -12,14 +12,18 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - Military Character Kit: carriers, pouches, packs, belt, holster (recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
 - Balaclava militant body (recoloured, new clothing added on top) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
 - Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
-  * S.W.A.T. Operator / FSB Operator (SpatialNeglect)는 ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin, Mayess가 공유한 의상·장비 파츠를 조합한 작품입니다.
 
 == 캐릭터 애니메이션 == Quaternius (CC0)
 == 소품 == Poly Haven (CC0) https://polyhaven.com
 == 바닥·벽 텍스처 == Poly Haven (CC0)
-== 예비 캐릭터 == three.js examples Soldier.glb (Mixamo, 단독 재배포 불가) / Quaternius, Kenney (CC0)
+== 예비 캐릭터·총 (새 모델을 못 받았을 때만 사용) == Quaternius, Kenney (CC0)
 
 == 음악·효과음 (CC0) ==
+- audio/doors (door-open, door-close) — Kenney "RPG Audio" — https://kenney.nl/assets/rpg-audio
+- audio/doors (door-kick, door-break, door-metal-slam) — rubberduck "100 CC0 metal and wood SFX" — https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- audio/impacts, audio/footsteps — Kenney "Impact Sounds" — https://kenney.nl/assets/impact-sounds
+- explosions/flashbang-bang-1·2, bang-heavy — rubberduck "25 CC0 bang / firework SFX" — https://opengameart.org/content/25-cc0-bang-firework-sfx
+- explosions/explosion-low, explosion-crunch — Kenney "Sci-Fi Sounds" — https://kenney.nl/assets/sci-fi-sounds
 - music/menu — Tsorthan Grove — https://opengameart.org/content/tension-0
 - music/tension — Tsorthan Grove — https://opengameart.org/content/eyes-in-the-shadows
 - music/tension-drone — Tsorthan Grove — https://opengameart.org/content/dark-ambient-drone
@@ -176,3 +180,9 @@ Fonts:
 - 감염자 추가 걸음 동작 — 100STYLE Dataset (CC BY 4.0) 위와 같음, 변형 사용
 
 == 폭발물 해체 화면 · 로딩 그림 (2026-12-25) == 자체 제작. 로딩 그림은 게임 화면을 직접 찍은 것
+
+== 탄피 소리 (2026-12-25) == FSD50K 중 CC0 음원을 한 번씩 잘라 씀: 탄피가 콘크리트에 떨어지고 부딪히는 소리 — Anthousai 337233, 337234, 337235, 337236
+
+== 노리쇠·장전 소리 (2026-12-25) == CC0 음원을 당김·전진·펌프·삽탄으로 나눠 잘라 씀 (Freesound 번호)
+- FSD50K: deathnsorrow 149177 / DLTBGYD 325157 / klangfabrik 233044 / lensflare8642 145209
+- 소총 노리쇠 — SpringySpringo (CC0)
