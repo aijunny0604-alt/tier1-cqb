@@ -191,3 +191,7 @@ Fonts:
 - 소품 26종: public/assets/models/theme 의 파일 이름이 원래 이름
 - 바닥: public/assets/textures 의 parquet, plate, slab, granite (Poly Haven 재질을 웹용으로 변환)
 - 병상·커튼·서버랙·실험대·흄후드·가스통·2층 침대·사물함·팔레트·작전 책상, 문 6종, 벽·바닥 무늬: 자체 제작
+
+== 폭발물 해체 화면 모델·재질 (2026-12-25) == Poly Haven (CC0, https://polyhaven.com). public/assets/eod
+- 회로 기판 circuit_board, 니퍼 pliers(턱을 절단날로 다시 다듬음), 드라이버 screwdriver, 측정기·탐침 retro_multimeter, 상자 도장 green_metal_rust
+- 전선·단자대·전지·표시창·포장: 자체 제작
