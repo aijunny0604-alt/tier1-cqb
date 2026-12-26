@@ -198,3 +198,29 @@ Fonts:
 
 == 항구 소리 (2026-12-26) == FSD50K 중 CC0 음원을 자르고 이어 붙임 (이름 뒤 숫자는 Freesound 번호)
 - 부두 벽 물결 — Ittaisha 399652 / 배 삐걱임 — jakobhandersen 73257 / 먼 뱃고동 — Kinoton 352374
+
+== 아이템 모델 (2026-12-26) == Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). public/assets/models/items
+면 수와 텍스처를 줄이고 재질을 바꿔 묶음. 일부는 자르거나 색을 다시 입힘. i_*.webp 아이콘도 이 모델로 찍음
+- med.glb — "Pick up Medkits" by inven2000 — https://sketchfab.com/3d-models/pick-up-medkits-c0b1f223b55145dfb374af2c9f6a78cd
+- pill.glb — "Simple Pill Bottle" by Blender3D — https://sketchfab.com/3d-models/simple-pill-bottle-21f392ee64fb4297a578a1ae210dcb33
+- plate.glb — "Armor Plate" by Geri3D — https://sketchfab.com/3d-models/armor-plate-6ee454ca13ae462fa5b09863a0771ad1
+- fl.glb — "Flashbang grenade" by knik211 — https://sketchfab.com/3d-models/flashbang-grenade-2799b0b859c74db6ae8752fdc6bb4c04
+- fr.glb — "M69 Frag Grenade" by rileylewandowski — https://sketchfab.com/3d-models/m69-frag-grenade-e94d90f68bdb4fd68d7a0aac6d9c5dd0
+- ch.glb — "C4 Explosive" by Maha_Knox — https://sketchfab.com/3d-models/c4-explosive-617d754683114b6a8244ececbd03365e
+- cash.glb — "Cash bundle" by Vincent.Corleone — https://sketchfab.com/3d-models/cash-bundle-19c1558f1bbb403b943f338a9a70da89
+- watch.glb — "Wrist Watch" by samanthahaddock — https://sketchfab.com/3d-models/wrist-watch-64314e5c91c241efbcc47a7d95f4ba5d
+- chip.glb — "Circuit Board TI" by vanart — https://sketchfab.com/3d-models/circuit-board-ti-1f42057bfd3a4a7da383f935576268bb
+- tool.glb — "Old Tool Box" by Mark-kon — https://sketchfab.com/3d-models/old-tool-box-31b3d48ddc8f4b40a4099647fa016305
+- data.glb — "Hard Drive-SF" by johnrock — https://sketchfab.com/3d-models/hard-drive-sf-e03abb1edf7a42d69f99ae5aa7a852c0
+- gold.glb — "Golden Bar" by idmental.id — https://sketchfab.com/3d-models/golden-bar-cbc1d31bca344579908a4b2505498ccc
+- note.glb — "Clipboard" by cookiepop — https://sketchfab.com/3d-models/clipboard-a37158f20ccf436483029e8295629738
+- vest.glb — "Combat Vest" by csheffield — https://sketchfab.com/3d-models/combat-vest-ce92c014efd140deb6e918b3c59bf539
+- rig.glb — "Kirys 2.0 Balistic Vest [OUTDATED]" by pnuky — https://sketchfab.com/3d-models/kirys-20-balistic-vest-outdated-e562556aec944d8e8c57b7715e3c1a0b
+- helm.glb — "PBR Tactical Helmet" by simoncoenen — https://sketchfab.com/3d-models/pbr-tactical-helmet-ad5de2de22af429cbcaf2a96e3520b80
+- cap.glb — "Tactical Helmet" by erhanmatur — https://sketchfab.com/3d-models/tactical-helmet-d8a31c16ee4847d9ac3719ec8a8767e4
+- glove.glb — "Gloves for fps game" by bobeer — https://sketchfab.com/3d-models/gloves-for-fps-game-3b321da343714e9597e3e86af8a0a7a6
+- boot.glb — "Women Combat Boots" by Batuhan13 — https://sketchfab.com/3d-models/women-combat-boots-f1e9d6761743404e936ecbecc75ca17c
+- knee.glb — "knee pad" by RivierKlee — https://sketchfab.com/3d-models/knee-pad-2fa6ad0bcc434593a0e9b176823813b2
+- shell.glb — "Shotgun Shells" by creationwasteland — https://sketchfab.com/3d-models/shotgun-shells-1807bebe90c64dbaaf60d6de50eb0a3d
+- akmag.glb — "AK-47 AK-74 Magazine" by Socksthecat — https://sketchfab.com/3d-models/ak-47-ak-74-magazine-5a424090cdee4ccb88a2f015e155f7e4
+- smgmag.glb — "UMP-45 Magazine" by ferrarif340 — https://sketchfab.com/3d-models/ump-45-magazine-b67e9376cef249ed9c4d4644157f7f9d

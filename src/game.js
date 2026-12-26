@@ -300,13 +300,13 @@ function mkUnit(team, cx, cz, o, tag) {
 // 대원 한 명: 장비·능력치·라이트까지 갖춰 만든다
 const infl = (o) => ({ maxHp: 100 + o.vit * 10, reloadMul: 1 - o.react * 0.04 });
 function blueStat(oi, i) {
-  const { save, mission } = S, fo = mission.field && fieldOp(save, oi), o = fo || save.ops[oi], w = roleGun(fo ? Object.assign(weaponOf(fo.eq.gun, i ? 'std' : fo.eq.am), { id: o.weapon }) : applyMods(WEAPONS[o.weapon], modsOf(o, o.weapon)), i ? o.role : ''), ar = fo ? AR[fo.eq.ar] : ARMORS[o.armor], I = infl(o); // 무기 커스텀 부착물 반영
+  const { save, mission } = S, fo = mission.field && fieldOp(save, oi), o = fo || save.ops[oi], w = roleGun(fo ? Object.assign(armed(fo.eq, i ? 'std' : fo.eq.am), { id: o.weapon }) : applyMods(WEAPONS[o.weapon], modsOf(o, o.weapon)), i ? o.role : ''), ar = fo ? arOf(fo.eq) : ARMORS[o.armor], I = infl(o); // 무기 커스텀 부착물 반영
   const q = { w, op: o, maxHp: I.maxHp, hp: I.maxHp, armor: ar.armor, maxArmor: ar.armor, speedMul: ar.speed * w.mob, spreadMul: (i === 0 ? 1.05 : 1.3) - o.aim * 0.07, reloadMul: I.reloadMul, reactBase: (0.48 - o.react * 0.04) * (o.role === '포인트맨' ? 0.8 : 1) / w.aim };
-  if (fo) { const t = fo.tier; q.maxHp += t.hp; q.hp = q.maxHp; q.spreadMul *= t.sp; q.speedMul *= t.mv; q.reloadMul *= t.rl; q.bite = ar.zed || 1; }
+  if (fo) { const t = fo.tier; q.maxHp += t.hp; q.hp = q.maxHp; q.spreadMul *= t.sp; q.speedMul *= t.mv; q.reloadMul *= t.rl * ar.reload; q.spreadMul *= ar.spread; q.bite = ar.zed; q.cut = ar.cut; }
   if (!fo && injured(save, oi)) { q.maxHp -= 30; q.hp = q.maxHp; q.spreadMul *= 1.2; q.speedMul *= 0.94; } // 부상을 안고 출동
   return q;
 }
-const blueSig = (oi, i) => { const e = rpg(S.save).eq[oi], o = S.save.ops[oi]; return JSON.stringify([i, e.gun.w, e.gun.q, e.gun.m, e.ar, o.look, o.lvl, o.vit, o.aim, o.react]); };
+const blueSig = (oi, i) => { const e = rpg(S.save).eq[oi], o = S.save.ops[oi]; return JSON.stringify([i, e.gun.w, e.gun.q, e.gun.m, e.gun.u, e.gun.pu, ...GSLOT.map((s) => e[s]), o.look, o.lvl, o.vit, o.aim, o.react]); };
 function makeBlue(oi, i, c) {
   const q = blueStat(oi, i), o = q.op, w = q.w, u = mkUnit('blue', c.x, c.z, { ...q, isPlayer: i === 0, idx: oi, call: o.call, role: o.role, faceAng: PI }, String(i + 1));
   attachMods(u.mesh.userData.gun, o.weapon, w.mods); u.ang = PI; if (S.mission.world) u.sig = blueSig(oi, i); if (o.role === '지원사수') u.mags = 8;
@@ -369,7 +369,7 @@ function freeCellsNear(cx, cz, n, skipFirst) {
 
 let hudWarm = false;
 import { makeField, fieldOp } from './field.js';
-import { rpg, weaponOf, AR, DEFM } from './rpg.js';
+import { rpg, armed, arOf, GSLOT, DEFM } from './rpg.js';
 import { lootMesh, ring as lootRing } from './loot.js';
 import { updateMarks } from './marks.js';
 import { DOLL, drawDoll } from './doll.js';
@@ -643,7 +643,7 @@ function hurtVoice(e, blue, plate) { // 맞은 사람의 목소리: 겹치지 �
 function damage(e, dmg, src) {
   if (e.inv > S.time) return; // 소생 직후 잠깐 무적
   const blue = e.team === 'blue'; if (blue) { dmg *= (e.isPlayer ? 0.85 : 0.65) * (e.pillT > S.time ? 0.7 : 1); e.hurtT = S.time; }
-  if (src && src.zed && e.bite) dmg *= e.bite; const pl0 = e.armor > 0, sw = !blue && src && src.w; if (sw && !pl0) dmg *= sw.flesh || 1; if (e.armor > 0) { e.armor = Math.max(0, e.armor - dmg * (src && src.zed ? 0.8 : 0.5)); dmg *= src && src.zed ? 0.6 : blue ? 0.25 : Math.max(0.12, 0.4 + 0.6 * ((sw && sw.ap) || 0)); // 방탄판: 아군 장비는 관통 피해의 3/4을 막는다
+  if (src && src.zed && e.bite) dmg *= e.bite; if (e.cut) dmg *= e.cut; const pl0 = e.armor > 0, sw = !blue && src && src.w; if (sw && !pl0) dmg *= sw.flesh || 1; if (e.armor > 0) { e.armor = Math.max(0, e.armor - dmg * (src && src.zed ? 0.8 : 0.5)); dmg *= src && src.zed ? 0.6 : blue ? 0.25 : Math.max(0.12, 0.4 + 0.6 * ((sw && sw.ap) || 0)); // 방탄판: 아군 장비는 관통 피해의 3/4을 막는다
     if (blue && e.armor <= 0) { if (e.isPlayer) { hud.banner('방탄판 파손', '보급품에서 새 방탄판을 찾으세요'); sfx.foley('floor', null, 0.7); } else radio(e.call, '방탄판 깨졌다!'); } }
   e.hp -= dmg; if (e.boss) { if (!src || !src.isPlayer) e.hp = Math.max(e.hp, e.maxHp * 0.3); if (!e.low && e.hp > 0 && e.hp < e.maxHp * 0.5) { e.low = true; radio('본부', '류건이 다쳤다. 생포할지 여기서 끝낼지는 알파가 정하라.'); hud.hint('V 투항 요구 — 살려서 체포 · 계속 쏘면 사살'); } } if (!S.z || S.mission.world) decal(e.x, e.z, 0x2a0606, rnd(0.1, 0.22)); sfx.hit(e.isPlayer ? 0.7 : Math.max(0.08, 0.4 - dist(e, S.player) / 40), e.isPlayer ? {} : hear(e.x, e.z)); hurtVoice(e, blue, pl0); if (e.isPlayer) { hud.hurt(); if (src && src !== e) { const a = scr(e.x, e.z), b2 = scr(src.x, src.z); hud.dmgDir(a.x, a.y, Math.atan2(b2.y - a.y, b2.x - a.x) * 180 / PI + 90); } }
   else if (src && src.isPlayer && e.team === 'red') hud.hitmark(mouse.x, mouse.y, e.hp <= 0);

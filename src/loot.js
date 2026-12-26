@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { AMMO, RCOL, info } from './rpg.js';
+import { itemMesh } from './items.js';
 const PI = Math.PI, C = {}, mats = {}, geo = {};
 const mt = (c, r = 0.7, m = 0, o = {}) => { const k = c + '|' + r + '|' + m + (o.k || ''); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(o.p || {}) })); };
 const rb = (w, h, d, r = 0.01) => { const k = [w, h, d, r].join(); return geo[k] || (geo[k] = new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))); }, cy = (a, b, h, n = 20) => { const k = 'c' + [a, b, h, n].join(); return geo[k] || (geo[k] = new THREE.CylinderGeometry(a, b, h, n)); };
@@ -46,7 +47,7 @@ const MK = {
 // e: 물건, X: { gun(e) 총 모델, sup(kind) 보급품 모델 }
 export function lootMesh(e, X) {
   const [t, a, b] = e.k.split(':'); if (t === 'gun') { const g = new THREE.Group(), m = X.gun(e); if (m) { m.position.set(0, 0.05, -0.12); m.rotation.set(0, 0, PI / 2); g.add(m); } return g; }
-  if (['med', 'pill', 'plate'].includes(t)) return X.sup(t); const src = C[e.k] || (C[e.k] = (MK[t] || MK.p)(a, b)); return src.clone(true);
+  const real = itemMesh(e.k); if (real) return real; if (['med', 'pill', 'plate'].includes(t)) return X.sup(t); const src = C[e.k] || (C[e.k] = (MK[t] || MK.p)(a, b)); return src.clone(true);
 }
 const RG = new THREE.RingGeometry(0.3, 0.322, 40), RM = RCOL.map((c, i) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: [0.28, 0.5, 0.62, 0.75][i], depthWrite: false }));
 export function ring(e) { const r = new THREE.Mesh(RG, RM[info(e).q || 0]); r.rotation.x = -PI / 2; r.position.y = 0.02; return r; }
