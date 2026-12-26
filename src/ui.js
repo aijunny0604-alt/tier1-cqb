@@ -12,6 +12,8 @@ import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, lea
 import { player } from './replay.js';
 import './ui.css';
 import { miniMarks } from './marks.js';
+import { miniTown, miniPlan, arrow } from './opmap.js';
+import { retHit } from './reticle.js';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 let bannerT = 0;
@@ -83,19 +85,18 @@ export const hud = {
   mini(G, S) {
     const cv = $('#mini'), x = cv.getContext('2d', { willReadFrequently: true }), fd = !!S.fd, p0 = S.player, s = fd ? 7 : Math.min(cv.width / G.W, cv.height / G.H), ox = fd ? Math.round(Math.min(0, Math.max(cv.width - G.W * s, cv.width / 2 - p0.x * s))) : (cv.width - G.W * s) / 2, oy = fd ? Math.round(Math.min(0, Math.max(cv.height - G.H * s, cv.height / 2 - p0.z * s))) : (cv.height - G.H * s) / 2;
     x.clearRect(0, 0, cv.width, cv.height);
-    { const key = G.rooms.map((r) => (r.revealed ? (r.cleared ? 2 : 1) : 0)).join('') + cv.width; let b = G._mb; const bx = fd ? 0 : ox, by = fd ? 0 : oy; if (!b || G._mk !== key) { G._mk = key; b = G._mb || (G._mb = document.createElement('canvas')); b.width = fd ? G.W * s : cv.width; b.height = fd ? G.H * s : cv.height; const y = b.getContext('2d', { willReadFrequently: true }); // 바닥은 바뀔 때만 다시 그린다
-      for (const r of G.rooms) { if (!r.revealed) { if (G.town) { y.fillStyle = '#3a4245'; for (const c of r.cells) y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } continue; } for (const c of r.cells) { y.fillStyle = r.outdoor ? (G.town.g[c.x + c.z * G.W] === 5 ? '#12222b' : G.t[c.x + c.z * G.W] ? '#4a5355' : ['#22282b', '#2a3133', '#26332b', '#262c2e', '#12222b', '#2c3a3a'][G.town.g[c.x + c.z * G.W] - 1]) : r.cleared ? '#2b3733' : '#22282b'; y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } } } x.drawImage(b, fd ? ox : 0, fd ? oy : 0); }
+    if (!miniTown(x, G, s, ox, oy, cv.width, cv.height)) { { const key = G.rooms.map((r) => (r.revealed ? (r.cleared ? 2 : 1) : 0)).join('') + cv.width; let b = G._mb; if (!b || G._mk !== key) { G._mk = key; b = G._mb || (G._mb = document.createElement('canvas')); b.width = fd ? G.W * s : cv.width; b.height = fd ? G.H * s : cv.height; miniPlan(b.getContext('2d'), G, s, fd ? 0 : ox, fd ? 0 : oy); } x.drawImage(b, fd ? ox : 0, fd ? oy : 0); } }
     for (const d of G.doors) { if (!G.town && !d.rooms.some((id) => id >= 0 && G.rooms[id].revealed)) continue; x.fillStyle = d.gone || d.open ? '#59625f' : d.locked ? '#e4594c' : '#e9e6dd'; x.fillRect(ox + d.x * s, oy + d.z * s, s + 0.4, s + 0.4); }
-    const dot = (u, c, r) => { x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
-    for (const u of S.units) { if (u.team === 'blue' || u.team === 'npc' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#e0554a', 2.4); }
+    const dot = (u, c, r) => { x.fillStyle = 'rgba(5,8,10,.8)'; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r + 1.6, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
+    for (const u of S.units) { if (u.team === 'blue' || u.team === 'npc' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#f0604f', 4); }
     if (S.recon) { x.strokeStyle = '#e0554a'; x.lineWidth = 1.3; for (const e of S.recon) { if (e.r && e.r.revealed) continue; const a = ox + e.x * s, b = oy + e.z * s, q = e.h ? 4 : 2.8; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.stroke(); } } // 적 배치도: 진입 전 위치
     if (S.z) S.z.mini(x, s, ox, oy); if (S.fd) S.fd.mini(x, s, ox, oy); miniMarks(x, s, ox, oy, S);
     for (const bm of (S.obj && S.obj.bombs) || []) if (bm.hint && !bm.done) { x.strokeStyle = `rgba(255,90,60,${0.45 + 0.4 * Math.sin(S.time * 5)})`; x.lineWidth = 1.5; x.beginPath(); x.arc(ox + bm.hint.x * s, oy + bm.hint.z * s, 4 * s, 0, 7); x.stroke(); }
-    for (const b of S.blues) dot(b, b.down ? '#7a4040' : b.isPlayer ? '#ffffff' : '#8cc09d', b.isPlayer ? 3.2 : 2.6);
+    for (const b of S.blues) if (!b.isPlayer) dot(b, b.down ? '#a0483f' : '#8cc09d', 4); if (S.fd) S.fd.miniPin(x, s, ox, oy); arrow(x, ox + p0.x * s, oy + p0.z * s, p0.ang, 1.35, p0.down ? '#a0483f' : '#fff');
   },
   flash(a) { const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = Math.max(0, Math.min(1, a)); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${a > 0.9 ? 2.4 : 1.4}s cubic-bezier(.25,.5,.35,1)`; f.style.opacity = 0; })); },
   hurt() { const f = $('#hurt'); f.style.transition = 'none'; f.style.opacity = 0.55; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; })); },
-  hitmark(x, y, k, ar) { const f = $('#hm'); f.classList.toggle('k', !!k); f.classList.toggle('a', !!ar && !k); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${k ? 0.45 : 0.22}s`; f.style.opacity = 0; })); },
+  hitmark(x, y, k, ar) { retHit(k, ar); },
   dmgDir(x, y, deg) { const f = $('#dmg'); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transform = `rotate(${deg}deg)`; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .9s'; f.style.opacity = 0; })); },
   prog(fr, label, x, y) { const f = $('#pg'); if (fr == null) { if (f.style.display !== 'none') f.style.display = 'none'; return; } f.style.display = 'block'; f.style.left = x + 'px'; f.style.top = y + 'px'; f.firstChild.textContent = label; f.lastChild.style.width = Math.max(0, Math.min(1, fr)) * 100 + '%'; },
   // 브라우저는 HUD 효과를 처음 그리는 순간 전용 셰이더를 만들며 0.1~0.2초 멈춘다 → 시작 가림막 뒤에서 모든 상태를 한 번씩 그려 둔다
@@ -112,7 +113,7 @@ export const hud = {
       hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
       await nap(230);
     }
-    for (const d of R) d.remove(); for (const q of ['#flash', '#hurt', '#hm', '#dmg']) { $(q).style.transition = 'none'; $(q).style.opacity = 0; }
+    for (const d of R) d.remove(); for (const q of ['#flash', '#hurt', '#dmg']) { $(q).style.transition = 'none'; $(q).style.opacity = 0; }
     $('#hint').classList.remove('on'); $('#banner').classList.remove('on'); hud.prog(null); hud.door(null, '추종'); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
@@ -236,6 +237,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>글자 크기</span><div class="pxt">${[[0.9, '작게'], [1, '보통'], [1.15, '크게']].map(([v, n]) => `<button class="${GFX.txt === v ? 'on' : ''}" data-view="txt" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>피 표현</span><div class="pxt">${[[1, '켬'], [0, '끔']].map(([v, n]) => `<button class="${GFX.gore === v ? 'on' : ''}" data-gore="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>총구 섬광</span><div class="pxt">${[[1, '실제'], [0.35, '약하게']].map(([v, n]) => `<button class="${GFX.flash === v ? 'on' : ''}" data-flash="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>적 이름과 체력</span><div class="pxt">${[[2, '보이는 적 모두'], [1, '겨누거나 맞힌 적'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.foe === v ? 'on' : ''}" data-view="foe" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>교전 시야 자동 확대</span><div class="pxt">${[[1, '켜기'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.auto === v ? 'on' : ''}" data-view="auto" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>화면 흔들림</span><div class="pxt">${[[1, '강하게'], [0.6, '보통'], [0.25, '약하게'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.shake === v ? 'on' : ''}" data-view="shake" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>화면 밝기</span><div class="pxt">${[[0.85, '어둡게'], [1, '보통'], [1.25, '밝게'], [1.55, '아주 밝게']].map(([v, n]) => `<button class="${GFX.bri === v ? 'on' : ''}" data-view="bri" data-vv="${v}">${n}</button>`).join('')}</div></div>

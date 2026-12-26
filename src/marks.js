@@ -4,9 +4,11 @@ import { TOWN } from './town.js';
 import { info, RCOL, BLD } from './rpg.js';
 import { STATIONS, BASES } from './hq.js';
 import { UI } from './scale.js';
+import { PIN } from './guide.js';
 const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
 const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
 const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
+const nearBase = (p) => BASES.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0];
 export const intelName = '증거물 가방';
 // 지금 알려 줄 것 모음. o: 목표(항상), 아니면 가까울 때만. r: F 로 집는 거리
 export function listMarks(S) {
@@ -17,9 +19,9 @@ export function listMarks(S) {
   const F = S.fd; if (F) {
     const B = Object.values(BLD).filter((b) => !b.out), of = (o) => B.find((b) => inR(b.r, o)), mine = of(p); // 지붕 덮인 건물 안 물건은 그 건물에 들어갔을 때만
     for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.e.k.startsWith('note:')) { L.push({ x: i.x, z: i.z, n: '기록 · ' + f.n, c: GOLD, r: 1.6, y: 0.4, q: 4 }); continue; } if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
-    for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, s.main ? GOLD : GREY, 0, 1.6);
+    for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, F.pin && F.pin.k === 'ev' && F.pin.b === s.b ? PIN : s.main ? GOLD : GREY, 0, 1.6); if (F.pin && F.pin.k !== 'ev' && !(F.pin.k === 'base' && nearBase(p) === BASES[F.pin.i])) goal(F.pin.x, F.pin.z, F.pin.n, PIN, 0, 1.6);
     if (F.talkers) for (const t of F.talkers()) L.push({ x: t.u.x, z: t.u.z, n: F.stOf(t.q) === 'on' ? t.q.who : `${t.q.who} · 부탁`, c: F.stOf(t.q) === 'on' ? GREY : GOLD, r: 1.8, y: 2.05, q: 6 });
-    if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = BASES.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; goal(b.x, b.z, b.n, GREEN, 0, 1.6); }
+    if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = nearBase(p); goal(b.x, b.z, b.n, F.pin && F.pin.k === 'base' && F.pin.i === b.i ? PIN : GREEN, 0, 1.6); }
   } else if (S.z && S.z.items) { const left = S.z.items.filter((i) => i.k !== 'med' && !i.got).length; for (const i of S.z.items) if (!i.got) goal(i.x, i.z, ZI[i.k], i.k === 'med' ? GREEN : GOLD, 1.8, 1); if (!left) goal(TOWN.van.x, TOWN.van.z, '장갑 밴', GOLD, 0, 1.6); }
   return L;
 }
@@ -43,5 +45,5 @@ export function updateMarks(S, cam) {
   for (let i = n; i < POOL.length; i++) if (POOL[i].e.style.display !== 'none') { POOL[i].e.style.display = 'none'; }
 }
 export function miniMarks(x, s, ox, oy, S) { // 미니맵: 목표는 마름모, 보급은 점
-  for (const m of listMarks(S)) { if (m.o ? S.fd || S.z : S.fd && !m.q) continue; const px = ox + m.x * s, py = oy + m.z * s; x.fillStyle = m.c; if (!m.o) { x.fillRect(px - 1.3, py - 1.3, 2.6, 2.6); continue; } x.save(); x.translate(px, py); x.rotate(Math.PI / 4); x.fillRect(-2.6, -2.6, 5.2, 5.2); x.restore(); }
+  for (const m of listMarks(S)) { if (m.o ? S.fd || S.z : S.fd && !m.q) continue; const px = ox + m.x * s, py = oy + m.z * s; x.fillStyle = m.c; if (!m.o) { x.fillRect(px - 2.2, py - 2.2, 4.4, 4.4); continue; } x.save(); x.translate(px, py); x.rotate(Math.PI / 4); x.fillRect(-4.6, -4.6, 9.2, 9.2); x.restore(); }
 }
