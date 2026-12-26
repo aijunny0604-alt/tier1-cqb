@@ -166,7 +166,6 @@ function baseClick(save, d, ev) {
   else if (d.b === 'sellv') { for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } sfx.confirm(); }
   return true;
 }
-function drawQMap(cv) { if (!cv) return; loadMap(() => { if (cv.isConnected) drawOp(cv, { q: QUESTS[+cv.dataset.q] }); }); drawOp(cv, { q: QUESTS[+cv.dataset.q] }); } // 의뢰 화면의 작은 지도
 // ───────── 지도 · 사건 파일 (M) ─────────
 const box0 = () => (hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })));
 export const mapUI = {
@@ -179,8 +178,8 @@ export const mapUI = {
       const s = evs().filter((q) => on(q.r)).sort((q, w) => (q.r[2] - q.r[0]) * (q.r[3] - q.r[1]) - (w.r[2] - w.r[0]) * (w.r[3] - w.r[1]))[0]; if (s) return ofEv(s); const h = BASES.find((q) => on(q.r)); if (h) return ofBase(h); const k = Object.keys(BLD).find((q) => !BLD[q].out && on(BLD[q].r)); if (k) { const q = BLD[k].r; return { k: 'bld', b: k, n: BLD[k].n, at: gridRef((q[0] + q[2]) / 2, (q[1] + q[3]) / 2), x: (q[0] + q[2] + 1) / 2, z: (q[1] + q[3] + 1) / 2 }; } const c = placeAt(x, z); return { k: 'pt', n: c ? BLD[c].n : '지정한 곳', at: gridRef(x, z), x, z }; };
     const tip = () => { const el = $('#mtip'); if (!el) return; const P = F.pin; el.className = 'mtip' + (P ? ' on' : ''); el.innerHTML = P ? `<i></i><span><b>${P.n}</b>${P.at ? ` ${P.at}` : ''}</span><em>${F.guide.len ? Math.round(F.guide.len) + 'm' : '도착'}</em><button class="lk2" data-m="off">안내 끄기</button>` : `<span>${hov ? `<b>${hov.n}</b> ${hov.at || ''}` : '갈 곳을 누르면 그곳까지 길을 안내합니다'}</span><small>휠 확대 · 끌어서 이동</small>`; };
     const list = () => { const el = $('#mgo'); if (!el) return; const d = (t) => Math.round(Math.hypot(t.x - o.p.x, t.z - o.p.z)), L = evs().sort((a, b) => !!b.main - !!a.main || !!b.req - !!a.req || d(a) - d(b)).slice(0, 5).map((s) => [ofEv(s), s.main ? 'm' : '', s.main ? '의뢰' : s.req ? '부탁' : '사건']).concat(BASES.map((b) => [ofBase(b), 'b', '거점'])); this.go = L.map((q) => q[0]);
-      el.innerHTML = L.map(([t, c, l], i) => `<button class="${c}${key(F.pin) === key(t) ? ' on' : ''}" data-m="go" data-v="${i}"><small>${l}</small><b>${t.n}</b><span>${t.at} · ${d(t)}m</span></button>`).join(''); };
-    const pin = (t) => { const same = t && t.k !== 'pt' && key(F.pin) === key(t); F.setPin(same ? null : t); if (same || !t) sfx.click(); else sfx.confirm(); hov = null; map(); tip(); list(); };
+      el.innerHTML = L.map(([t, c, l], i) => `<button class="${c}${key(F.pin) === key(t) ? ' on' : ''}" data-m="go" data-v="${i}"><small>${l}</small><b>${t.n}</b><span>${t.at} · 직선 ${d(t)}m</span></button>`).join(''); };
+    const pin = (t) => { const P = F.pin, same = t && P && key(P) === key(t) && (t.k !== 'pt' || Math.hypot(P.x - t.x, P.z - t.z) < 2.5); F.setPin(same ? null : t); if (same || !t) sfx.click(); else sfx.confirm(); hov = null; map(); tip(); list(); };
     const draw = () => {
       const ch = chapOf(R), c = CHAP[ch], n = note && NOTES.find((x) => x.id === note), st = e.querySelector('.ls') ? e.querySelector('.ls').scrollTop : 0, qs = c ? c.q.map((id) => QUESTS.find((q) => q.id === id)) : []; e.className = 'lobby h-map';
       e.innerHTML = `<div class="base"><div class="btabs"><h1>작전 지도</h1><button class="lk2" data-m="x">닫기 <kbd>M</kbd></button></div><div class="bgm"><section class="bp mp">${n ? `<article class="paper"><small>${n.w}</small><h2>${n.n}</h2>${n.x.map((t) => `<p>${t}</p>`).join('')}<button class="lk2" data-m="map">지도 보기</button></article>` : '<canvas id="wmap"></canvas><div id="mtip"></div><div id="mgo"></div>'}</section>

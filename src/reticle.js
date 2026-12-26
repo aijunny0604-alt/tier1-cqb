@@ -1,7 +1,7 @@
 // 조준점: 마우스 커서 대신 게임이 직접 그린다. 실제 탄 퍼짐만큼 벌어지고, 쏠 때마다 총에 맞게 튀었다 돌아온다
 import { UI } from './scale.js';
 import { GFX } from './post.js';
-const SZ = 220; let cv = null, x = null, dpr = 0, mx = -999, my = -999, ox = 0, oy = 0, vis = false, over = true, u0 = 0;
+const SZ = 220; let cv = null, x = null, dpr = 0, mx = -999, my = -999, ox = 0, oy = 0, vis = false, over = true, u0 = 0, chk = 0;
 const K = { a: 0, va: 0, b: 0, vb: 0, w: 34, bloom: 0, pop: 0, gap: 14, hot: 0, hit: 0, hk: 0, ar: 0, killT: 0, dry: 0 };
 function mount() {
   cv = document.createElement('canvas'); cv.id = 'ret'; document.body.appendChild(cv); x = cv.getContext('2d');
@@ -13,10 +13,11 @@ export function retShot(J, pellets) { const k = 0.45 + 0.55 * GFX.shake, A = Mat
 export function retDry() { K.dry = 1; }
 export function retHit(kill, armor) { K.hit = 1; K.hk = kill ? 1 : 0; K.ar = armor && !kill ? 1 : 0; if (kill) K.killT = 1; }
 const line = (a, b, c, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
-const two = (f, w, c, al = 1) => { x.globalAlpha = 0.72 * al; x.strokeStyle = '#05080a'; x.lineWidth = w + 2.8; f(); x.globalAlpha = al; x.strokeStyle = c; x.lineWidth = w; f(); };
+const two = (f, w, c, al = 1) => { x.globalAlpha = 0.88 * al; x.strokeStyle = '#05080a'; x.lineWidth = w + 3.3; f(); x.globalAlpha = al; x.strokeStyle = c; x.lineWidth = w; f(); };
 // o: { on, gap 퍼짐(px), hot 적을 겨눔, rl 재장전 0~1|null, kind 'shot'|'pistol'|'smg'|'rifle', ax, ay 총구가 향한 화면 방향, side 반동으로 옆으로 밀린 거리(px), low 탄 부족, x, y }
 export function retFrame(dt, o) {
-  if (!cv) mount(); if (vis !== o.on) { vis = o.on; const c = document.getElementById('c'); if (c) c.classList.toggle('aim', vis); if (vis && mx < -900) { mx = o.x; my = o.y; } if (!vis) K.a = K.b = K.va = K.bloom = K.hit = K.killT = 0; place(); } if (!vis) return;
+  if (!cv) mount(); if (o.on && !over && mx > -900 && --chk <= 0) { chk = 6; const e = document.elementFromPoint(mx, my); if (e && e.id === 'c' && document.hasFocus()) { over = true; place(); } } // 창을 키로 닫으면 마우스가 안 움직여도 다시 나타난다
+  if (vis !== o.on) { vis = o.on; const c = document.getElementById('c'); if (c) c.classList.toggle('aim', vis); if (vis && mx < -900) { mx = o.x; my = o.y; } if (!vis) K.a = K.b = K.va = K.bloom = K.hit = K.killT = 0; place(); } if (!vis) return;
   const u = UI.u, q = Math.min(2, devicePixelRatio || 1); if (dpr !== q || u0 !== u) { dpr = q; u0 = u; cv.width = cv.height = Math.round(SZ * u * q); cv.style.width = cv.style.height = SZ * u + 'px'; }
   const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; for (let i = 0; i < n; i++) { K.va += (-K.w * K.w * K.a - 1.25 * K.w * K.va) * h; K.a += K.va * h; } if (K.a > 44) { K.a = 44; if (K.va > 0) K.va *= 0.4; }
   K.b += (o.side - K.b) * (1 - Math.exp(-dt * 40)); K.bloom *= Math.exp(-dt * 9); K.pop *= Math.exp(-dt * 20); K.hit *= Math.exp(-dt * (K.hk ? 6 : 11)); K.killT = Math.max(0, K.killT - dt * 3.2); K.dry = Math.max(0, K.dry - dt * 5); K.hot += ((o.hot ? 1 : 0) - K.hot) * (1 - Math.exp(-dt * 22)); K.gap += (Math.min(58, Math.max(6, o.gap / u)) - K.gap) * (1 - Math.exp(-dt * 13));
