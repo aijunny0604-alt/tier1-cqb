@@ -98,7 +98,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function use() { // F
     if (X.fd()) return false;
     const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8);
-    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.confirm(); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
+    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
       if (it.k === 'med') { S.medkits += 3; S.pills += 2; for (const b of S.blues) if (!b.down) b.hp = Math.min(b.maxHp, b.hp + 50); hud.banner('의료 상자 확보', '구급 키트 3 · 진통제 2'); return true; }
       const n = need().length; p.slots[0].mags = Math.min(14, p.slots[0].mags + 3); S.bangCount++; X.radio(p.call, `${ITEMN[it.k]} 확보.`); if (n) horde(34 + (3 - n) * 14, 0.42, `${ITEMN[it.k]} 확보 · 남은 물자 ${n}개`); else { horde(66, 0.5, '물자 확보 완료 · 장갑 밴으로 이동'); } return true; }
     const v = TOWN.van; if (Math.abs(p.x - v.x) < 3.2 && Math.abs(p.z - v.z) < 5.7) {

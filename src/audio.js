@@ -61,7 +61,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   node.connect(g); g.connect(o.dest || master);
   if (o.rev !== 0 && (!o.dest || o.dest === gun || o.wet)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
-  s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
+  s.start(0, o.at || 0); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
 function noise(dur, freq, vol, type = 'lowpass', wet = 0) {
   if (held) return; const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();

@@ -146,24 +146,26 @@ function team(save, R) {
     <section class="bp">${tmT(o)}<div class="ls">${skillRows(o).map((r, i) => `<div class="skr${r.open ? '' : ' lk'}"><div class="sec">레벨 ${r.lv}${!r.open ? `<em>${ic('lock')}</em>` : r.cur ? '' : '<em>하나를 고르세요</em>'}</div>${r.opts.map((s) => `<button class="${r.cur === s.id ? 'on' : ''}" ${r.open ? `data-b="sk" data-v="${i}:${s.id}"` : 'disabled'}><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>`).join('')}</div></section></div>`}`;
 }
 const tmT = (o) => `<div class="tabs tmt"><button class="${tm === 'sk' ? 'on' : ''}" data-b="tm" data-v="sk">${o.role} 기술</button><button class="${tm === 'lk' ? 'on' : ''}" data-b="tm" data-v="lk">모습</button></div>`;
+// 물건마다 다른 손 소리(옮기기·끼우기·떼기·사고팔기·강화)
+const hand = (e, how) => sfx.hand(e, how, e.k === 'crate' ? 0 : info(e).q || 0);
 // 버튼 처리. 다시 그려야 하면 true, 출동이면 의뢰를 돌려준다
 function baseClick(save, d, ev) {
   const R = rpg(save), v = d.v, e = R.eq[who], err = () => { sfx.fx('err'); return true; }, all = ev.shiftKey; const plain = { k: '', std: 1, none: 1, iron: 1 };
   if (d.b === 'tab') { tab = v; sfx.click(); } else if (d.b === 'q') { qi = +v; qr = null; sfx.click(); } else if (d.b === 'rq') { qr = v; sfx.click(); } else if (d.b === 'who') { who = +v; sfx.click(); } else if (d.b === 'sq') { if (!squadToggle(save, SQM, +v)) return err(); sfx.click(); }
   else if (d.b === 'tm') { tm = v; sfx.click(); } else if (d.b === 'lk') { const o = save.ops[who]; o.look = { ...lookOf(o, who), [d.k]: v }; sfx.kit('pouch', 0.3); } else if (d.b === 'lk0') { delete save.ops[who].look; sfx.click(); }
-  else if (d.b === 'go') return openQ(save, QUESTS[+v]) ? QUESTS[+v] : err(); else if (d.b === 'up') { const o = save.ops[who]; if (o.sp > 0 && o[v] < 8) { o[v]++; o.sp--; sfx.fx('level'); } } else if (d.b === 'am') { if (!cnt(R.bag, ammoKey(e.gun.w, v))) return err(); e.am = v; sfx.foley('draw', e.gun.w, 0.5); }
+  else if (d.b === 'go') return openQ(save, QUESTS[+v]) ? QUESTS[+v] : err(); else if (d.b === 'up') { const o = save.ops[who]; if (o.sp > 0 && o[v] < 8) { o[v]++; o.sp--; sfx.fx('level'); } } else if (d.b === 'am') { if (!cnt(R.bag, ammoKey(e.gun.w, v))) return err(); e.am = v; hand({ k: ammoKey(e.gun.w, v) }, 'on'); }
   else if (d.b === 'st') { const x = R.stash[+v]; if (!x) return true; const [t, a, b, c0] = x.k.split(':');
-    if (t === 'gun') { R.stash.splice(+v, 1); R.stash.push(e.gun); e.gun = x; delete x.a; const have = AMMOS[CLS[x.w]].find((q) => cnt(R.bag, ammoKey(x.w, q))); e.am = who ? 'std' : have || 'std'; sfx.foley('draw', x.w, 0.7); } else if (isGear(x.k)) { take(R.stash, x); if (e[t]) add(R.stash, { k: `${t}:${e[t]}`, n: 1 }); e[t] = x.k.slice(t.length + 1); sfx.kit('kneel', 0.4); }
-    else if (t === 'p') { if (!fits(e.gun.w, x.k)) return err(); take(R.stash, x); const c = e.gun.m[a]; if (c && !plain[c]) add(R.stash, { k: partKey(e.gun, a), n: 1 }); setPart(e.gun, a, b, c0); sfx.fx('perk'); }
-    else { const n = all ? x.n : 1; add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); } }
+    if (t === 'gun') { R.stash.splice(+v, 1); R.stash.push(e.gun); e.gun = x; delete x.a; const have = AMMOS[CLS[x.w]].find((q) => cnt(R.bag, ammoKey(x.w, q))); e.am = who ? 'std' : have || 'std'; hand(x, 'on'); } else if (isGear(x.k)) { take(R.stash, x); if (e[t]) add(R.stash, { k: `${t}:${e[t]}`, n: 1 }); e[t] = x.k.slice(t.length + 1); hand(x, 'on'); }
+    else if (t === 'p') { if (!fits(e.gun.w, x.k)) return err(); take(R.stash, x); const c = e.gun.m[a]; if (c && !plain[c]) add(R.stash, { k: partKey(e.gun, a), n: 1 }); setPart(e.gun, a, b, c0); hand(x, 'on'); }
+    else { const n = all ? x.n : 1; add(R.bag, { ...take(R.stash, x, n), f: 0 }); hand(x, 'move'); } }
   else if (d.b === 'sk') { const [i, id] = v.split(':'); if (!pickSkill(save.ops[who], +i, id)) return err(); sfx.fx('perk'); } else if (d.b === 'auto') { R.man = R.man || {}; R.man[who] = !R.man[who]; if (!R.man[who]) growAll(save, sq0(save)); sfx.click(); } else if (d.b === 'qf') { qf = v; sfx.click(); }
-  else if (d.b === 'fs') { fs = v; sfx.click(); } else if (d.b === 'no') return err(); else if (d.b === 'forge') { if (!upgrade(R)) return err(); sfx.foley('draw', 'mk18', 0.6); sfx.fx('level'); }
-  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const n = all ? x.n : 1; if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
-  else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: partKey(e.gun, v), n: 1 }); setPart(e.gun, v); sfx.kit('pouch', 0.3); } }
-  else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); sfx.kit('pouch', 0.3); } }
-  else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); }
-  else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; sfx.confirm(); }
-  else if (d.b === 'sellv') { for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } sfx.confirm(); }
+  else if (d.b === 'fs') { fs = v; sfx.click(); } else if (d.b === 'no') return err(); else if (d.b === 'forge') { const x = upItem(R, fs), y = x && { ...x }; if (!upgrade(R)) return err(); hand(y, 'up'); }
+  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const n = all ? x.n : 1; if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); hand(x, 'move'); }
+  else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { const x = { k: partKey(e.gun, v), n: 1 }; add(R.stash, x); setPart(e.gun, v); hand(x, 'off'); } }
+  else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); hand(x, 'move'); } }
+  else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); hand(it, 'buy'); }
+  else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; hand(o, 'sell'); }
+  else if (d.b === 'sellv') { const o = R.stash.find((x) => info(x).cat === 'val'); if (o) hand(o, 'sell'); for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } }
   return true;
 }
 // ───────── 지도 · 사건 파일 (M) ─────────

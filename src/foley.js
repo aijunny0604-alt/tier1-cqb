@@ -1,7 +1,8 @@
 // 손끝의 소리: 내 총(타격·노리쇠·공간 꼬리), 장비와 발소리(머리 둘레의 제자리에서), 맞힌 소리, 고요할 때 살아나는 음량.
 // audio.js 가 끝에서 installFoley 로 넘겨주는 재생기를 그대로 쓴다. 새 녹음이 아직 안 왔으면 원래 소리가 난다
+import { PUN, installPick } from './pickup.js';
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const FO = { 'fs-puddle': 6, 'fs-wet': 8, 'fs-grass': 8, 'fs-leaf': 7, 'fs-deck': 8, 'br-wood': 5, 'br-deck': 5, 'br-wet': 5, 'mg-out-r': 2, 'mg-in-r': 2, 'mg-out-k': 2, 'mg-in-k': 2, 'mg-out-p': 2, 'mg-in-p': 2, 'mg-out-s': 2, 'mg-in-s': 2, 'mg-tap': 3, sel: 3, 'bl-back': 2, 'bl-fwd': 2, 'bl-fwd-p': 1, grip: 4, cloth: 6, vel: 4, zip: 3, buck: 5, rum: 4, 'pk-mag': 2, 'pk-shell': 2, 'pk-cash': 2, 'pk-metal': 2, 'pk-elec': 2, 'pk-tool': 2, 'pk-paper': 2, 'pk-armor': 2, 'pk-helm': 1, 'pk-med': 2, 'pk-pill': 2, 'pk-gun': 2, 'pk-nade': 1, 'pill-open': 1, band: 3, 'hit-flesh': 5, 'hit-plate': 4, 'hit-helm': 4, 'hit-zed': 5, 'hit-kill': 4 };
+const FO = { 'fs-puddle': 6, 'fs-wet': 8, 'fs-grass': 8, 'fs-leaf': 7, 'fs-deck': 8, 'br-wood': 5, 'br-deck': 5, 'br-wet': 5, 'mg-out-r': 2, 'mg-in-r': 2, 'mg-out-k': 2, 'mg-in-k': 2, 'mg-out-p': 2, 'mg-in-p': 2, 'mg-out-s': 2, 'mg-in-s': 2, 'mg-tap': 3, sel: 3, 'bl-back': 2, 'bl-fwd': 2, 'bl-fwd-p': 1, grip: 4, cloth: 6, vel: 4, zip: 3, buck: 5, rum: 4, 'pk-mag': 2, 'pk-shell': 2, 'pk-cash': 2, 'pk-metal': 2, 'pk-elec': 2, 'pk-tool': 2, 'pk-paper': 2, 'pk-armor': 2, 'pk-helm': 1, 'pk-med': 2, 'pk-pill': 2, 'pk-gun': 2, 'pk-nade': 1, 'pill-open': 1, band: 3, 'hit-flesh': 5, 'hit-plate': 4, 'hit-helm': 4, 'hit-zed': 5, 'hit-kill': 4, ...PUN };
 const OWN = { ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014', 'supr', 'supm'].map((g) => ['own-' + g, 5])), ...Object.fromEntries(['r', 'hk', 'ak', 's', 'p', 'sg'].map((g) => ['cyc-' + g, 4])), ...Object.fromEntries(['in', 'out', 'hb'].flatMap((e) => ['r', 'p', 's'].map((c) => [`tail-${e}-${c}`, { in: 2, out: 4, hb: 3 }[e]]))), 'sub-r': 2, 'sub-p': 2, 'sub-s': 2, ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014'].map((g) => ['bod-' + g, 3])) };
 const list = (g, n) => Array.from({ length: n }, (_, i) => `${g}-${i + 1}`), F = {}; for (const g in FO) F[g] = list('f:' + g, FO[g]); for (const g in OWN) F[g] = list('f:' + g, OWN[g]);
 export const foleyList = (B) => [...Object.keys(OWN).flatMap((g) => list(g, OWN[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/own/${n}.ogg` }))), ...Object.keys(FO).flatMap((g) => list(g, FO[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/fo/${n}.ogg` })))];
@@ -90,6 +91,9 @@ export function installFoley(A) {
     if (!ready()) { O.kit('pouch', 0.35); O.foley('grab', null, 0.35); return; } const [a, b] = key.split(':'), g = a === 'am' && b === 'shot' ? 'pk-shell' : PK[a] || 'rum'; P(F.grip, vol * 0.55, 1, 'hand'); at(35, () => P(F[g], vol * 1.15, a === 'fr' ? 0.9 : 1, 'hand')); at(330, () => P(a === 'gun' ? F.buck : any([F.rum, F.cloth, F.zip]), vol * 0.7, 1, 'bag'));
   });
   sfx.stow = safe((vol = 0.35) => { if (!ready()) return O.kit('pouch', vol); P(F.rum, vol, 1, 'bag'); at(180, () => P(F.cloth, vol * 0.7, 1, 'bag')); });
+
+  installPick({ sfx, old: { pick: sfx.pick, kit: sfx.kit }, safe, play, has, net, voiceOn: A.voiceOn, F, R }); // 물건마다 다른 습득 소리(pickup.js). 새 녹음이 오기 전에는 위의 소리가 난다
+  sfx.attach = safe((k) => (/color/.test(k) || !has('f:pu-fit-1') ? O.attach(k) : sfx.hand('p:' + k + ':', 'on')));
 
   // ── 발소리 ── 새로 녹음한 바닥은 묶음 하나, 원래 바닥은 걷기·뛰기 묶음
   const FL = { puddle: ['fs-puddle', 1.5], wet: ['fs-wet', 1.35], grass: ['fs-grass', 1.05], leaf: ['fs-leaf', 1.2], metal: ['fs-deck', 1.5] }, BK = { concrete: ['con', 1], wood: ['wood', 0.85], tile: ['tile', 1.2], carpet: ['carpet', 1] };
