@@ -375,5 +375,194 @@
   "sourceTitle": "Business Man - Low Polygon game character",
   "downloadedFrom": "Objaverse 1.0 mirror on Hugging Face (allenai/objaverse), licence re-checked via Sketchfab API on 2026-12-18",
   "modified": "held weapon removed; meshes joined; scaled/oriented; bones renamed (numeric suffix stripped); textures resized to <=512 WebP; original animation removed, CC0 clips retargeted"
+ },
+ {
+  "path": "assets/models/v2/civ/taxi.glb",
+  "kind": "person",
+  "name": "Male_Adult_13",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/teacher.glb",
+  "kind": "person",
+  "name": "Female_Adult_05",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/electric.glb",
+  "kind": "person",
+  "name": "Construction_Male_06",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/fire.glb",
+  "kind": "person",
+  "name": "Fire_Male_03",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/docker.glb",
+  "kind": "person",
+  "name": "Delivery_Male_01",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/sailor.glb",
+  "kind": "person",
+  "name": "Male_Adult_20",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/youth.glb",
+  "kind": "person",
+  "name": "Male_Adult_06",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/doctor.glb",
+  "kind": "person",
+  "name": "Medical_Female_02",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/radio.glb",
+  "kind": "person",
+  "name": "Male_Adult_14",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/chef.glb",
+  "kind": "person",
+  "name": "Chef_Female_01",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/police.glb",
+  "kind": "person",
+  "name": "Police_Male_03",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/office.glb",
+  "kind": "person",
+  "name": "Business_Male_01",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/keeper.glb",
+  "kind": "person",
+  "name": "Male_Adult_07",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/trader.glb",
+  "kind": "person",
+  "name": "Wood_Male_01",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/elder.glb",
+  "kind": "person",
+  "name": "Male_Adult_03",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/student.glb",
+  "kind": "person",
+  "name": "Male_Adult_11",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/clerk.glb",
+  "kind": "person",
+  "name": "Male_Adult_08",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/woman.glb",
+  "kind": "person",
+  "name": "Female_Adult_09",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/lady.glb",
+  "kind": "person",
+  "name": "Female_Adult_11",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/manager.glb",
+  "kind": "person",
+  "name": "Business_Female_01",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
+ },
+ {
+  "path": "assets/models/v2/civ/heads.glb",
+  "kind": "heads",
+  "name": "Business_Male_02, Male_Adult_09, Police_Male_07, Police_Male_06, Business_Male_06, Business_Male_04, Male_Adult_10, Male_Adult_05",
+  "license": "MIT",
+  "author": "Microsoft (Microsoft-Rocketbox)",
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modified": "heads only, fitted to the operator model"
  }
 ]

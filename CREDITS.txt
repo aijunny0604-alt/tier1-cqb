@@ -224,3 +224,7 @@ Fonts:
 - shell.glb — "Shotgun Shells" by creationwasteland — https://sketchfab.com/3d-models/shotgun-shells-1807bebe90c64dbaaf60d6de50eb0a3d
 - akmag.glb — "AK-47 AK-74 Magazine" by Socksthecat — https://sketchfab.com/3d-models/ak-47-ak-74-magazine-5a424090cdee4ccb88a2f015e155f7e4
 - smgmag.glb — "UMP-45 Magazine" by ferrarif340 — https://sketchfab.com/3d-models/ump-45-magazine-b67e9376cef249ed9c4d4644157f7f9d
+
+== 시민과 대원 얼굴 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
+https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명 + 대원 얼굴 8개)
+뼈 이름을 바꾸고 표정 뼈를 머리로 합쳤으며, 걷기 동작을 옮기고 텍스처를 줄임. MIT 전문: public/assets/models/v2/civ/LICENSE.txt
