@@ -27,6 +27,15 @@ export const ROLE_PERK = {
   '지정사수': '사거리 +35% · 위력 +15% · 분산 -25%',
   '지원사수': '장탄수 +60% · 예비 탄창 +3 · 재장전 15% 느림',
 };
+// 첨단 장비: 이름·값·수치는 여기 한 곳에서만 정한다. s 고르기 칸 설명, sp 최고 속도, slow 실내 속도, bat 배터리(초), see 알아보는 거리, noise 들리는 거리, hp 몇 발에 떨어지나, cap 가지고 다닐 수 있는 수
+export const TECH = {
+  scout: { n: '정찰 드론 솔새', s: '띄워서 살피기', d: '지붕 위와 창 너머를 살핀다 · 본 적을 잠시 표시 · 소리가 나서 총에 맞을 수 있다 · 최대 1대', v: 650, w: 1.1, cap: 1, bat: 45, range: 46, sp: 8, slow: 2.6, top: 11, see: 24, noise: 13, hp: 3, fov: 66, pit: [-1.45, 0.35] },
+  rover: { n: '정찰 로봇 굴렁쇠', s: '방 안에 던지기', d: '문틈으로 던져 넣는 바퀴 달린 카메라 · 조용하다 · F 로 회수 · 최대 2대', v: 380, w: 0.8, cap: 2, bat: 90, range: 30, sp: 2.6, slow: 2.6, see: 13, noise: 3, hp: 3, fov: 74, pit: [-0.25, 0.6] },
+  fpv: { n: '자폭 드론 땅벌', s: '날려서 부딪히기', d: '직접 몰아 부딪힌다 · 차량 · 진지 · 잠긴 문을 부순다 · 한 번 쓰면 사라진다 · 최대 2대', v: 420, w: 1.2, cap: 2, bat: 32, range: 62, sp: 14, slow: 5, top: 14, see: 22, noise: 19, hp: 2, fov: 88, pit: [-1.3, 1.1], blast: 4.4, dmg: 280, arm: 4 },
+};
+TECH.mark = 6; // 찾아낸 것이 화면과 지도에 남는 시간(초)
+export const TECHK = ['scout', 'rover', 'fpv'];
+export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1 }, zombie: { scout: 1, rover: 1, fpv: 2 }, world: {} }; // 도시 밖 작전은 작전마다 지급
 export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수']; // 팀 리더는 1번 대원 고정
 export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMods 가 돌려준 사본을 고친다)
   if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;

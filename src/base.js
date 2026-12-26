@@ -1,7 +1,7 @@
 // 도시 임무 화면: 가방(Tab)과 은신처에서 여는 화면(의뢰·장비·상점·대원)
 import { ic } from './icons.js';
 import { sfx } from './audio.js';
-import { ROLE_PERK, xpNeed, squadOf, squadToggle } from './data.js';
+import { ROLE_PERK, xpNeed, squadOf, squadToggle, TECH } from './data.js';
 import { U, iconOf, CATN, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL, pic } from './doll.js';
 import { lookOf, lookRows } from './looks.js';
@@ -158,7 +158,7 @@ function baseClick(save, d, ev) {
     else { const n = all ? x.n : 1; add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'sk') { const [i, id] = v.split(':'); if (!pickSkill(save.ops[who], +i, id)) return err(); sfx.fx('perk'); } else if (d.b === 'auto') { R.man = R.man || {}; R.man[who] = !R.man[who]; if (!R.man[who]) growAll(save, sq0(save)); sfx.click(); } else if (d.b === 'qf') { qf = v; sfx.click(); }
   else if (d.b === 'fs') { fs = v; sfx.click(); } else if (d.b === 'no') return err(); else if (d.b === 'forge') { if (!upgrade(R)) return err(); sfx.foley('draw', 'mk18', 0.6); sfx.fx('level'); }
-  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const n = all ? x.n : 1; if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
+  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k) : 99; if (m <= 0) return err(); const n = Math.min(m, all ? x.n : 1); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: partKey(e.gun, v), n: 1 }); setPart(e.gun, v); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); }
@@ -171,7 +171,7 @@ const box0 = () => (hq = $('#hq') || document.body.appendChild(Object.assign(doc
 export const mapUI = {
   show(save, o) {
     const R = rpg(save), e = box0(), F = o.F, view = { k: 1, x: TOWN.W / 2, z: TOWN.H / 2 }; let note = o.note || null, M = null, hov = null, drag = null, raf = 0; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit();
-    const evs = () => F.ev.filter((s) => s.know && s.state === 'open'), key = (t) => (t ? t.k + (t.k === 'pt' ? '' : t.b ?? t.i) : ''), map = () => { const cv = $('#wmap'); if (cv) M = drawOp(cv, { G: o.G, p: o.p, blues: o.blues, ev: evs(), pin: F.pin, path: F.pin ? F.guide.path : null, t: performance.now() / 1000, hov: key(hov), view }); };
+    const evs = () => F.ev.filter((s) => s.know && s.state === 'open'), key = (t) => (t ? t.k + (t.k === 'pt' ? '' : t.b ?? t.i) : ''), map = () => { const cv = $('#wmap'); if (cv) M = drawOp(cv, { G: o.G, p: o.p, blues: o.blues, spots: o.spots, ev: evs(), pin: F.pin, path: F.pin ? F.guide.path : null, t: performance.now() / 1000, hov: key(hov), view }); };
     const spin = (t = 0) => { if (!e.isConnected || this.cur !== o) return; raf = requestAnimationFrame(spin); if (F.pin && t - (spin.t || 0) > 33) { spin.t = t; map(); } };
     const ofEv = (s) => ({ k: 'ev', b: s.b, n: s.n, at: BLD[s.b].n, x: s.x, z: s.z }), ofBase = (b) => ({ k: 'base', i: b.i, n: b.n, at: '거점', x: b.x, z: b.z });
     const hit = (v) => { const cv = $('#wmap'); if (!cv || !M) return null; const r = cv.getBoundingClientRect(), a = (v.clientX - r.left) / r.width * cv.width, b = (v.clientY - r.top) / r.height * cv.height; if (a < M.L || b < M.T || a > M.L + M.vw || b > M.T + M.vh) return null; const x = (a - M.ox) / M.s, z = (b - M.oy) / M.s, g = 1.2, on = (q) => x >= q[0] - g && x < q[2] + 1 + g && z >= q[1] - g && z < q[3] + 1 + g;

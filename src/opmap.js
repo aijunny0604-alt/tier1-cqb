@@ -60,6 +60,7 @@ export function drawOp(cv, o = {}) {
   if (big) { F(0.95, 700); halo(x, '도심', X(35), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); halo(x, '항구 구역', X(113), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); put('봉쇄선', X(89), Y(32.4), '#ff9d86', 0.9, 600); }
   if (big && V.k >= 2.2 && o.G) for (const r of o.G.rooms) if (r.sub && !r.outdoor) put(r.sub, X(r.cx), Y(r.cz), 'rgba(214,226,224,.9)', 0.86, 500); // 확대하면 방 이름
   for (const u of o.blues || []) if (!u.isPlayer) { x.beginPath(); x.arc(X(u.x), Y(u.z), 3.4 * ds, 0, 7); x.strokeStyle = 'rgba(5,8,10,.9)'; x.lineWidth = 2.4 * ds; x.stroke(); x.fillStyle = u.down ? '#9a5048' : GREEN; x.fill(); }
+  for (const e of o.spots || []) { x.beginPath(); x.arc(X(e.x), Y(e.z), (e.z0 ? 2.2 : 3.6) * ds, 0, 7); x.strokeStyle = 'rgba(5,8,10,.9)'; x.lineWidth = 2.2 * ds; x.stroke(); x.fillStyle = '#f0604f'; x.fill(); } // 드론·로봇이 찾아낸 적
   if (o.pin) drawPin(x, X(o.pin.x), Y(o.pin.z), 1.15 * ds); if (o.p) arrow(x, X(o.p.x), Y(o.p.z), o.p.ang ?? 0, 1.15 * ds); x.restore();
   if (big) { // 바깥 테두리: 좌표 띠, 축척, 방위
     x.strokeStyle = 'rgba(228,234,232,.42)'; x.lineWidth = Math.max(1, ds); x.strokeRect(L, T, vw, vh); F(0.84, 600); x.fillStyle = 'rgba(214,224,222,.7)';

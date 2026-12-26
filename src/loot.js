@@ -1,4 +1,6 @@
 // 바닥에 놓이는 물건 모델 (그림 아이콘도 이 모델을 찍어 만든다)
+import { TECH } from './data.js';
+import { techMesh } from './drone.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { AMMO, RCOL, info } from './rpg.js';
@@ -47,7 +49,7 @@ const MK = {
 // e: 물건, X: { gun(e) 총 모델, sup(kind) 보급품 모델 }
 export function lootMesh(e, X) {
   const [t, a, b] = e.k.split(':'); if (t === 'gun') { const g = new THREE.Group(), m = X.gun(e); if (m) { m.position.set(0, 0.05, -0.12); m.rotation.set(0, 0, PI / 2); g.add(m); } return g; }
-  const real = itemMesh(e.k); if (real) return real; if (['med', 'pill', 'plate'].includes(t)) return X.sup(t); const src = C[e.k] || (C[e.k] = (MK[t] || MK.p)(a, b)); return src.clone(true);
+  if (TECH[t]) { const g = new THREE.Group(); g.add(techMesh(t)); return g; } const real = itemMesh(e.k); if (real) return real; if (['med', 'pill', 'plate'].includes(t)) return X.sup(t); const src = C[e.k] || (C[e.k] = (MK[t] || MK.p)(a, b)); return src.clone(true);
 }
 const RG = new THREE.RingGeometry(0.3, 0.322, 40), RM = RCOL.map((c, i) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: [0.28, 0.5, 0.62, 0.75][i], depthWrite: false }));
 export function ring(e) { const r = new THREE.Mesh(RG, RM[info(e).q || 0]); r.rotation.x = -PI / 2; r.position.y = 0.02; return r; }

@@ -18,7 +18,7 @@ const flameMat = () => new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } },
 
 export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast, radio, gest, end, supDrop, shotFx, move, decal, camera }
   const S = X.S, G = X.G, ZR = [], world = !!S.mission.world, safe = new Set(), W = G.W, H = G.H, N = W * H, HD = getHorde(X.scene), free = [], bucket = Array.from({ length: 64 }, () => []);
-  const Zm = { phase: 'collect', kills: 0, combo: 0, best: 0, comboT: 0, wave: 0, queue: 0, qk: 0.3, qt: 0, trickle: 7, hold: 0, items: [], perks: {}, offer: null, next: 0, pen: 0, dmg: 1, boom: 1, guard: 1, flow: new Int32Array(N), ft: 0, lure: null, fires: [], amb: rnd(8, 16), groan: 2, drops: 0, seed: null };
+  const Zm = { phase: 'collect', kills: 0, combo: 0, best: 0, comboT: 0, wave: 0, queue: 0, qk: 0.3, qt: 0, trickle: 7, hold: 0, items: [], perks: {}, offer: null, next: 0, pen: 0, dmg: 1, bk: 1, guard: 1, flow: new Int32Array(N), ft: 0, lure: null, fires: [], amb: rnd(8, 16), groan: 2, drops: 0, seed: null };
   for (let i = 0; i < N; i++) if (G.t[i] === 0) free.push(i);
   // ── 길찾기: 살아 있는 대원으로부터의 거리장(모두가 함께 쓴다) ──
   function flood(src, out) {
@@ -57,7 +57,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   function wake(e, hit) { if (e.state !== 'idle') return; e.state = 'engage'; vo(e.kind === 'big' ? 'zbig' : 'zwake', e, 0.8); e.wk = hit ? 0 : rnd(0.55, 0.75); for (const o of ZR) if (o.alive && o.state === 'idle' && hyp(o.x - e.x, o.z - e.z) < 4.5 + 4 * (Zm.hard || 0)) { o.state = 'engage'; o.wk = rnd(0.6, 1.1); } }
   function boom(x, z, R, D, src) { // 수류탄·드럼통
-    R *= Math.sqrt(Zm.boom); D *= Zm.boom; X.blast(x, z, 0xffc27a, 2); sfx.boom({ ...X.hear(x, z), out: true }); X.decal(x, z, 0x0c0b0a, 1.5);
+    R *= Math.sqrt(Zm.bk); D *= Zm.bk; X.blast(x, z, 0xffc27a, 2); sfx.boom({ ...X.hear(x, z), out: true }); X.decal(x, z, 0x0c0b0a, 1.5);
     for (const e of ZR.slice()) { if (!e.alive) continue; const d = hyp(e.x - x, e.z - z); if (d < R && G.los(x, z, e.x, e.z)) { const l = d || 1; hurt(e, D * (1 - 0.65 * d / R), src, (e.x - x) / l, (e.z - z) / l, true); } else if (d < 24) wake(e); }
     for (const u of S.units.slice()) if (u.team !== 'blue' && u.alive) { const d = hyp(u.x - x, u.z - z); if (d < R && G.los(x, z, u.x, u.z)) { u.imp = 6; u.hitA = Math.atan2(u.x - x, u.z - z); u.stun = Math.max(u.stun, 1.2); X.damage(u, Math.min(150, D * 0.6) * (1 - 0.6 * d / R), src || S.player); } } // 사람도 폭발에 다친다
     for (const b of S.blues) { const d = hyp(b.x - x, b.z - z); if (!b.down && d < R * 0.75 && G.los(x, z, b.x, b.z)) X.damage(b, 42 * (1 - d / (R * 0.75)), src || b); }
@@ -84,7 +84,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   const tryOffer = () => { if (!Zm.offer && Zm.kills >= [18, 45, 80, 125, 180, 245, 320, 400][Zm.next]) { Zm.next++; offer(); } }; // 고르는 중에 다음 기준을 넘으면 차례로 이어진다
   function choose(i) {
     const p = Zm.offer && Zm.offer[i]; if (!p) return false; Zm.offer = null; Zm.perks[p.id] = (Zm.perks[p.id] || 0) + 1; sfx.fx('perk'); sfx.kit('pouch', 0.35); hud.banner('', `${p.n} · ${p.d}`);
-    if (p.id === 'dmg') Zm.dmg *= 1.25; else if (p.id === 'pen') Zm.pen++; else if (p.id === 'boom') Zm.boom *= 1.35; else if (p.id === 'nade') S.bangCount += 3; else if (p.id === 'med') { S.medkits += 2; for (const b of S.blues) if (!b.down) b.hp = b.maxHp; }
+    if (p.id === 'dmg') Zm.dmg *= 1.25; else if (p.id === 'pen') Zm.pen++; else if (p.id === 'boom') Zm.bk *= 1.35; else if (p.id === 'nade') S.bangCount += 3; else if (p.id === 'med') { S.medkits += 2; for (const b of S.blues) if (!b.down) b.hp = b.maxHp; }
     for (const b of S.blues) { if (p.id === 'rl') b.reloadMul *= 0.7; if (p.id === 'rpm') b.spreadMul *= 0.75; if (p.id === 'sp') b.speedMul *= 1.1; if (p.id === 'arm') b.armor = b.maxArmor; } if (p.id === 'arm') Zm.guard *= 0.85; tryOffer(); return true;
   }
   // ── 물건·밴 ──
@@ -119,7 +119,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     cell.clear(); for (const e of ZR) if (e.alive) { const k = key(e.x, e.z), a = cell.get(k); if (a) a.push(e); else cell.set(k, [e]); }
     for (let i = ZR.length - 1; i >= 0; i--) { const e = ZR[i];
       if (!e.alive) { e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) remove(e); } continue; }
-      const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed; e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
+      const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed && !(r.peek > S.time); e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
       if (e.brT > 0) { e.brT -= dt; e.hp -= dt * 26; if (Math.random() < dt * 14) S.FX.puff(e.x + rnd(-0.15, 0.15), rnd(0.7, 1.5), e.z + rnd(-0.15, 0.15), Math.random() < 0.6 ? 0xd9782e : 0x3a3632, 0.2, 0.35); if (e.hp <= 0) { die(e, e.brS, 0, 1, false); continue; } }
       if (e.stun > 0) { e.stun -= dt; HD.play(e, 'idle', rnd(0, 2)); e.rate = 1.6; e.lz = Math.sin(S.time * 5 + i) * 0.08; continue; } e.lz *= 0.9;
       if ((e.sen -= dt) <= 0) { e.sen = rnd(0.25, 0.4); let b = null, bd = 1e9; for (const q of bl) { const d = hyp(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; b = q; } } e.tg = b; e.td = bd; e.see = bd < 13 && G.los(e.x, e.z, b.x, b.z); if (e.state === 'idle' && ((e.see && bd < (Math.abs(wrap(Math.atan2(b.x - e.x, b.z - e.z) - e.va)) < 1.4 ? 10 : 5) * (b.pr ? 0.45 : b.cr ? 0.7 : 1)) || bd < (b.pr ? 1.6 : 2.5))) wake(e); else if (e.state === 'alert') e.state = 'engage'; }
