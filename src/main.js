@@ -1,5 +1,5 @@
 import { loadItems } from './items.js';
-import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyGunAnchors, lobbyView, holdMission, missionReady, PX, setPixelMode } from './game.js';
+import { init, startMission, stopMission, startLobby, snapAll, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyGunAnchors, lobbyView, holdMission, missionReady, PX, setPixelMode } from './game.js';
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
 import { loadZ } from './town.js';
@@ -10,7 +10,7 @@ import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
 init(document.getElementById('c'));
 const save = loadSave();
 function showMenu() {
-  stopMission(); startLobby(save);
+  stopMission(); startLobby(save); snapAll(save);
   menu(save, MISSIONS, (i) => {
     const world = i === 'world', M0 = world ? worldMission(save) : MISSIONS[i], M = world ? M0 : save.hard && save.best[M0.id] ? { ...M0, id: M0.id + '_h', hard: true, diff: (M0.diff || 1) * 1.25, bombTime: M0.bombTime ? Math.round(M0.bombTime * 0.85) : undefined, name: M0.name + ' [하드]' } : M0;
     const bot = location.search.includes('bot');

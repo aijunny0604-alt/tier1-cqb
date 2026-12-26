@@ -1,5 +1,6 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
-import { LOOK, lookOf, lookCSS } from './looks.js';
+import { lookOf, lookRows } from './looks.js';
+import { pic } from './doll.js';
 import { GFX, setGfx, setFlash, setView } from './post.js';
 import { NV, setPhos } from './nvg.js';
 import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
@@ -10,7 +11,7 @@ import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, lea
 import { player } from './replay.js';
 import './ui.css';
 import { miniMarks } from './marks.js';
-const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img src="${UI}op_${i}.webp" alt="" draggable="false">`, himg = (i) => `<img src="${UI}hd_${i}.webp" alt="" draggable="false">`;
+const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 let bannerT = 0;
 
@@ -211,8 +212,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     drawMap($('#mmap'), m.rows, false, sup.includes('recon')); el.querySelectorAll('.opc canvas').forEach((c, i) => drawMap(c, missions[i].rows, true));
   };
   let tmt = 'gear'; // 분대 화면 오른쪽: 능력·장비 / 의상
-  const lookHTML = (o) => { const L = lookOf(o, sel); return Object.entries(LOOK).map(([k, s]) => { const cur = s.o.find((x) => x[0] === L[k])[1], sw = !/cut|nv|patch|pack/.test(k);
-    return `<div class="lkr"><div class="lkh"><span>${s.n}</span><em>${sw ? cur : ''}</em></div><div class="${sw ? 'lks' : 'rls'}">${s.o.map(([id, n]) => { const c = sw ? (id === 'same' ? lookCSS('uni', L.uni) : lookCSS(k, id)) : null; return `<button class="${L[k] === id ? 'on' : ''}" data-lk="${k}" data-lv="${id}" title="${n}" aria-label="${s.n} ${n}"${sw ? ` style="--c:${c}"` : ''}>${sw ? (id === 'same' ? '=' : '') : n}</button>`; }).join('')}</div></div>`; }).join('') + `<div class="lkb"><button class="sbtn" data-lall="1">분대 전체에 같은 전투복 · 장비</button><button class="sbtn" data-lrst="1">기본으로</button></div>`; };
+  const lookHTML = (o) => lookRows(o, sel, (k, v) => `data-lk="${k}" data-lv="${v}"`) + `<div class="lkb"><button class="sbtn" data-lall="1">분대 전체에 같은 전투복 · 장비</button><button class="sbtn" data-lrst="1">기본으로</button></div>`;
   const drawTeam = () => {
     const o = save.ops[sel];
     el.innerHTML = nav() + `<section class="pn left ros"><div class="ph"><b>분대 명단</b><span>숫자 1~8로 선택</span></div>
