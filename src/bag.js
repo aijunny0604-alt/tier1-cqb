@@ -2,7 +2,7 @@
 import { ic } from './icons.js';
 import { WEAPONS } from './data.js';
 import { slotsFor, statBars } from './gunmods.js';
-import { info, sell, RAR, RCOL, AMMO, AMMOS, CLS, CLSN, AR, PACK, weaponOf, fits, ammoKey, cnt, tierOf } from './rpg.js';
+import { info, sell, RAR, RCOL, AMMO, AMMOS, CLS, CLSN, AR, weaponOf, fits, ammoKey, cnt, tierOf } from './rpg.js';
 import { DOLL } from './doll.js';
 export const U = 'assets/ui/';
 export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'note') return `${U}i_note.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${e.k.replace(/:/g, '_')}.webp`; };
@@ -13,13 +13,12 @@ const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 �
 const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
 export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${o.on ? '<em>사용 중</em>' : ''}</button>`; }
 export const grid = (L, src, o = () => ({})) => sorted(L).map(([e, i]) => tile(e, src, i, o(e))).join('');
-export const wbar = (w, m) => `<div class="wbr${w > m ? ' ov' : ''}"><i style="width:${Math.min(100, w / m * 100)}%"></i><span>${w.toFixed(1)} / ${m}kg</span></div>`;
 // ───────── 대원 칸 ─────────
 const vit = (n, v, m, c) => `<div class="vt ${c}"><span>${n}</span><i><i style="width:${m ? Math.max(0, Math.min(100, v / m * 100)) : 0}%"></i></i><b>${Math.max(0, v | 0)}<small>/${m | 0}</small></b></div>`;
-export function dollPanel(o, eq, pack, bag, v, head = '') {
+export function dollPanel(o, eq, bag, v, head = '') {
   const slot = (e, n, s, sub) => `<div class="ds q${e ? info(e).q || 0 : 0}${e ? ' f' : ''}" data-slot="${s}" style="--q:${e ? RCOL[info(e).q || 0] : 'transparent'}" ${e ? `data-r="${hold(e, { eq: 1 })}"` : ''}><small>${n}</small>${e ? `<img src="${iconOf(e)}" alt="" draggable="false">` : `<u>${ic('plus')}</u>`}<span>${sub}</span></div>`;
-  const quick = pack == null ? '' : [['med', 'H'], ['pill', 'Z'], ['plate', ''], ['fl', 'G'], ['fr', 'G'], ['ch', '']].map(([k, key]) => { const n = cnt(bag, k), i = bag.findIndex((x) => x.k === k); return `<button class="qk${n ? '' : ' no'}" ${n ? `data-s="bag" data-i="${i}" data-r="${hold(bag[i], {})}"` : 'tabindex="-1"'}><img src="${U}i_${k}.webp" alt="" draggable="false"><b>${n}</b>${key ? `<kbd>${key}</kbd>` : ''}</button>`; }).join('');
-  return `<section class="dl"><div class="dh"><b>${o.name}</b><span>${o.role}</span><em class="t${tierOf(o)}">티어 ${tierOf(o)}<small>레벨 ${o.lvl}</small></em></div>${head}<div class="dm"><div id="doll" data-z="eq"></div><div class="dsl">${slot({ k: 'ar:' + eq.ar, n: 1 }, '방호구', 'ar', AR[eq.ar].short)}${pack == null ? '' : slot(pack ? { k: 'pk:' + pack, n: 1 } : null, '배낭', 'pk', pack ? PACK[pack].n : '없음')}</div><div class="dsr">${quick}</div></div>${v ? `<div class="vts">${vit('체력', v.hp, v.maxHp, 'h')}${vit('방호', v.ar, v.maxAr, 'a')}</div>` : `<div class="vts">${vit('방호', AR[eq.ar].armor, 170, 'a')}</div>`}</section>`;
+  const quick = !bag ? '' : [['med', 'H'], ['pill', 'Z'], ['plate', ''], ['fl', 'G'], ['fr', 'G'], ['ch', '']].map(([k, key]) => { const n = cnt(bag, k), i = bag.findIndex((x) => x.k === k); return `<button class="qk${n ? '' : ' no'}" ${n ? `data-s="bag" data-i="${i}" data-r="${hold(bag[i], {})}"` : 'tabindex="-1"'}><img src="${U}i_${k}.webp" alt="" draggable="false"><b>${n}</b>${key ? `<kbd>${key}</kbd>` : ''}</button>`; }).join('');
+  return `<section class="dl"><div class="dh"><b>${o.name}</b><span>${o.role}</span><em class="t${tierOf(o)}">티어 ${tierOf(o)}<small>레벨 ${o.lvl}</small></em></div>${head}<div class="dm"><div id="doll" data-z="eq"></div><div class="dsl">${slot({ k: 'ar:' + eq.ar, n: 1 }, '방호구', 'ar', AR[eq.ar].short)}</div><div class="dsr">${quick}</div></div>${v ? `<div class="vts">${vit('체력', v.hp, v.maxHp, 'h')}${vit('방호', v.ar, v.maxAr, 'a')}</div>` : `<div class="vts">${vit('방호', AR[eq.ar].armor, 170, 'a')}</div>`}</section>`;
 }
 // ───────── 무기 칸 ─────────
 export function gunPanel(eq, bag, mate) {
@@ -39,7 +38,7 @@ function tipHTML(e, o, eq) {
   if (eq && t === 'gun') { const x = weaponOf(e), y = weaponOf(eq.gun); s = WS.map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l)).join(''); if (!o.eq) note = '숫자 옆은 지금 총과의 차이'; const P = Object.entries(e.m || {}).filter(([, v]) => real(v)).map(([k, v]) => info({ k: `p:${k}:${v}`, n: 1 }).n); if (P.length) s += `<p>부품 · ${P.join(', ')}</p>`; if (e.a != null) s += `<p>남은 탄 ${e.a}발 · ${CLSN[CLS[e.w]]} 탄창 사용</p>`; }
   else if (eq && t === 'p') { if (!fits(eq.gun.w, e.k)) note = '지금 총에는 달 수 없음'; else { const x = weaponOf({ ...eq.gun, m: { ...eq.gun.m, [a]: b } }), y = weaponOf({ ...eq.gun, m: { ...eq.gun.m, [a]: o.off ? undefined : eq.gun.m[a] } }); s = WS.filter(([, g]) => Math.abs(g(x) - g(y)) > 0.04).map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l)).join(''); } }
   else if (eq && t === 'ar') { const x = AR[a], y = AR[eq.ar]; s = cmp('방호', x.armor, y.armor) + cmp('기동', x.speed * 100, y.speed * 100, '%'); if (x.zed) s += `<p>감염자에게 받는 피해 ${Math.round((1 - x.zed) * 100)}% 감소</p>`; } else if (t === 'am' && eq && a !== CLS[eq.gun.w]) note = '지금 총에는 맞지 않음';
-  return `<header style="--q:${RCOL[q]}"><b>${f.n}</b><small>${RAR[q]} · ${CATN[f.cat]}${f.slot ? ` · ${f.slot}` : ''}</small></header>${f.d ? `<p class="d">${f.d}</p>` : ''}${s ? `<div class="st">${s}</div>` : ''}${note ? `<p class="n">${note}</p>` : ''}<footer><span>${(f.w * (e.n || 1)).toFixed(1)}kg</span><span>판매 $${(sell(e) * (e.n || 1)).toLocaleString('en-US')}</span></footer>${o.eq && !o.off ? '' : `<small class="k">${o.off ? '끌어내면 뗀다' : '클릭 사용 · 끌어서 옮기기 · 오른쪽 클릭 빼기'}</small>`}`;
+  return `<header style="--q:${RCOL[q]}"><b>${f.n}</b><small>${RAR[q]} · ${CATN[f.cat]}${f.slot ? ` · ${f.slot}` : ''}</small></header>${f.d ? `<p class="d">${f.d}</p>` : ''}${s ? `<div class="st">${s}</div>` : ''}${note ? `<p class="n">${note}</p>` : ''}<footer><span></span><span>판매 $${(sell(e) * (e.n || 1)).toLocaleString('en-US')}</span></footer>${o.eq && !o.off ? '' : `<small class="k">${o.off ? '끌어내면 뗀다' : '클릭 사용 · 끌어서 옮기기 · 오른쪽 클릭 빼기'}</small>`}`;
 }
 export const hideTip = () => { if (tip) tip.style.display = 'none'; };
 // ───────── 누르기 · 끌어 놓기 · 대원 돌려 보기 ─────────
