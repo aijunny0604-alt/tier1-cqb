@@ -1,8 +1,10 @@
 // 작전 들어가기를 잘게 나눠 하기: 한 화면에 조금씩만 일하고 화면을 돌려주어, 불러오기 화면이 멈추지 않게 한다
 import * as THREE from 'three';
 
+// 잠깐 쉰다. 다른 탭에 가 있으면 브라우저가 시계를 1초 단위로 늦추므로, 늦춰지지 않는 쪽지 주고받기로 넘긴다
+const nap = (ms) => new Promise((r) => { if (!document.hidden) { setTimeout(r, ms); return; } const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 // 다음 화면까지 기다린다. 다른 탭에 가 있어 화면이 안 그려져도 멈추지 않는다
-export const frame = () => new Promise((r) => { let on = true; const f = () => { if (!on) return; on = false; clearTimeout(t); r(); }, t = setTimeout(f, 250); requestAnimationFrame(f); });
+export const frame = () => (document.hidden ? nap(0) : new Promise((r) => { let on = true; const f = () => { if (!on) return; on = false; clearTimeout(t); r(); }, t = setTimeout(f, 250); requestAnimationFrame(f); }));
 // 단계 묶음을 한 화면에 ms 만큼씩 나눠 돌린다. 단계가 약속(Promise)을 내면 기다리고, 0~1 숫자를 내면 진행 막대에 쓴다
 export async function runSteps(gen, onProg, ms = 24) {
   await frame(); let used = 0;
@@ -15,7 +17,7 @@ export async function runSteps(gen, onProg, ms = 24) {
 // 그래픽 카드가 밀린 일을 끝낼 때까지 화면을 막지 않고 기다린다. 안 기다리면 다음 명령에서 통째로 멈춘다
 export function* gpuDone(R) {
   const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush();
-  for (const t0 = performance.now(); gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t0 < 3000;) yield new Promise((r) => setTimeout(r, 4));
+  for (const t0 = performance.now(); gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t0 < 3000;) yield nap(4);
   gl.deleteSync(f);
 }
 export function runNow(gen) { let r = gen.next(); while (!r.done) r = gen.next(); return r.value; }
@@ -40,10 +42,15 @@ export function* textureSteps(R, root, a = 0, b = 0) { // a~b: 진행 막대 구
 export function* compileSteps(R, scene, camera, target, a = 0, b = 0) {
   const seen = new Set(), L = [], wait = []; let ok = 0; scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; const g = o.geometry, k = [].concat(o.material).map((m) => m.uuid).join() + [o.isInstancedMesh, o.instanceColor, o.isSkinnedMesh, o.receiveShadow].map(Boolean) + (g ? Object.keys(g.attributes).join() + Object.keys(g.morphAttributes).join() : ''); if (!seen.has(k)) { seen.add(k); L.push(o); } });
   for (let i = 0; i < L.length; i += 6) { const c = L.slice(i, i + 6), part = { traverse: (f) => c.forEach(f), traverseVisible() {} }; R.setRenderTarget(target()); try { wait.push(R.compileAsync(part, camera, scene).then(() => { ok++; })); } finally { R.setRenderTarget(null); } yield; }
-  for (const t0 = performance.now(); ok < wait.length && performance.now() - t0 < 6000;) { yield a + (b - a) * ok / wait.length; yield new Promise((r) => setTimeout(r, 12)); }
+  for (const t0 = performance.now(); ok < wait.length && performance.now() - t0 < 6000;) { yield a + (b - a) * ok / wait.length; yield nap(12); }
 }
 // 맡겨 둔 셰이더가 다 될 때까지 화면을 막지 않고 기다린다
-export function* programsReady(wait) { for (const t0 = performance.now(); wait.some((p) => p && !p.isReady()) && performance.now() - t0 < 6000;) yield new Promise((r) => setTimeout(r, 12)); }
+export function* programsReady(wait) { for (const t0 = performance.now(); wait.some((p) => p && !p.isReady()) && performance.now() - t0 < 6000;) yield nap(12); }
+// 화면 밖인지 가리는 데 쓰는 둘레 공을 미리 하나씩 잰다. 첫 그리기 때 한꺼번에 재면 멈춘다
+export function* boundSteps(scene) {
+  const L = []; scene.updateMatrixWorld(); scene.traverse((o) => { if (o.isMesh) L.push(o); });
+  for (const o of L) { const g = o.geometry; if (o.boundingSphere === null) { o.computeBoundingSphere(); yield; } else if (o.boundingSphere === undefined && g.boundingSphere === null) { g.computeBoundingSphere(); yield; } }
+}
 // 그림자용 셰이더: 실제로 그리지 않고 어떤 재질이 쓰이는지만 받아 적어 미리 만들게 하고, 다 될 때까지 화면을 막지 않고 기다린다
 export function* shadowSteps(R, scene, draw) {
   const fn = R.renderBufferDirect, L = new Map(), wait = [];

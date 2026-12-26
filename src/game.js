@@ -15,7 +15,7 @@ import { createFX } from './fx.js';
 import { applyMods, attachMods, modsOf, DEF_MODS } from './gunmods.js';
 import { lampOn, slotAnchor, PARTS, kitReady } from './gunparts.js';
 import { LZ } from './gunkit.js';
-import { attachGear, warmWorn } from './gear.js';
+import { attachGear, thugSteps, warmWorn } from './gear.js';
 import { FITS, HEAVY, LEAD, VET } from './outfit.js';
 import { NV, FLIP, nvStep, makeLasers } from './nvg.js';
 import { giStart, giUpdate, giCompile, giStop, injectGI } from './gi.js';
@@ -23,7 +23,7 @@ import { canSee, sightStart, sightStop, sightStep, ghostMark } from './sight.js'
 import { ragKick } from './ragdoll.js';
 import { setGrade, shock, shockStep, GFX, postRender, postTarget, autoRes, gpuBegin, gpuEnd, gpuStat } from './post.js';
 import { makeZ } from './zmode.js';
-import { getHorde, CLIP } from './horde.js';
+import { getHorde, hordeSteps, CLIP } from './horde.js';
 import { TOWN, outWall, townRooms, buildTown } from './town.js';
 import { wallTop, capData, coping, topStart, roofMat, roofKind, roomRoofKit } from './rooftop.js';
 import { furnish } from './decor.js';
@@ -33,7 +33,7 @@ import { picked, injured } from './camp.js';
 import { recorder } from './replay.js';
 import { dress, wallSide, floorFx, PAL as WPAL } from './dress.js';
 import { lodify, lodPre, lodReady, LOD } from './lod.js';
-import { runNow, textureSteps, compileSteps, shadowSteps, drawSteps, programsReady, gpuDone } from './entry.js';
+import { runNow, boundSteps, textureSteps, compileSteps, shadowSteps, drawSteps, programsReady, gpuDone } from './entry.js';
 import { buildHangar, titleShot, SPOTS } from './hangar.js';
 import { recoilOf } from './action.js';
 import { warmGrip, createRig, updateRig, rigHit, rigKick, rigReady, gesture, bangModel, shellModel, bonePos } from './rig.js';
@@ -413,9 +413,10 @@ export function* missionSteps(mission, save, onEnd, onAbort, st = false) {
   const sp = G.spawn.P, spots = freeCellsNear(sp.x, sp.z, team.length, false);
   for (const [i, oi] of team.entries()) { yield; const u = makeBlue(oi, i, spots[i] || sp); S.units.push(u); S.blues.push(u); if (i === 0) S.player = u; else S.mates.push(u); const r = save.ops[oi].role; if (!mission.world) { if (r === '브리처') S.charges++; if (r === '메딕') S.medkits++; } } if (S.player.sk.bangs) S.teamBangs += 2;
   const p = S.player; const po = save.ops[team[0]], pm = po && po.mods && po.mods.g19 ? modsOf(po, 'g19') : null, pw = pm ? applyMods(WEAPONS.g19, pm) : WEAPONS.g19; p.mesh.userData.gmods = pm; p.slots = [{ w: p.w, ammo: p.w.mag, mags: mission.zombie ? 10 : 5 }, { w: pw, ammo: pw.mag, mags: mission.zombie ? 6 : 3 }]; p.slot = 0; p.still = 0;
+  if (st) { yield; const E = G.spawn.E, n = E.filter((c) => !c.heavy).length, V = mission.world ? [0, 1, 2, 3, 4, 5, HEAVY, ...VET] : Array.from({ length: Math.min(n, HEAVY) }, (_, i) => (fitN + 1 + i) % HEAVY); if (E.some((c) => c.heavy)) V.push(HEAVY); if ((mission.extra || []).includes('hvt')) V.push(LEAD); const h = V.length && makeChar('enemy_thug'); if (h) yield* thugSteps(h, createRig(h, h.name), V); } // 적의 옷·장비 형상을 나눠 만들어 둔다
   for (const [i, c] of G.spawn.E.entries()) { yield; makeRed(c, i); }
   for (const c of G.spawn.H) { yield; makeCiv(c); } yield 0.45;
-  setupObjectives(mission); beacons(mission); if (mission.zombie || mission.world) { const S0 = S; S.bangCount = 4; if (mission.field) S.fd = {}; S.z = makeZ({ S, G, scene, feel, blood: () => S0.blood, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, fd: () => S0.fd || null, view: () => ({ x: camT.x, z: camT.z, k: camDist * ((S.fv && S.fv.s) || 1) * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) * (S.tech ? S.tech.reach() : 1) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); yield; S.z.setup(); yield; }
+  setupObjectives(mission); beacons(mission); if (mission.zombie || mission.world) { const S0 = S; S.bangCount = 4; if (mission.field) S.fd = {}; if (st) yield* hordeSteps(); S.z = makeZ({ S, G, scene, feel, blood: () => S0.blood, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, fd: () => S0.fd || null, view: () => ({ x: camT.x, z: camT.z, k: camDist * ((S.fv && S.fv.s) || 1) * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) * (S.tech ? S.tech.reach() : 1) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); yield; S.z.setup(); yield; }
   if (mission.field) { const S0 = S; S.fd = makeField({ S, G, scene, save, mission, label, makeRed, makeCiv, dropUnit, veilRoom, mendDoor, syncSquad, wear: wearNow, warmWorn: (n) => warmWorn(S0.player.mesh.userData.rig, n), reveal, opMesh: (i) => opMesh(save, i, null), look: (i) => snapQ(save, i), npc: (x, z, a, pal) => { const m = makeModel('civ', '', null, pal); const u = { team: 'npc', x, z, ang: a, alive: true, cuffed: true, state: 'npc', mesh: m, spot: 1e9, stun: 0, flinch: 0, r: 0.3, hp: 1, maxHp: 1, inv: 1e9, spreadMul: 1, wander: 1e9 }; m.position.set(x, 0, z); m.rotation.y = a; scene.add(m); S0.units.push(u); return u; },
     jump: (x, z) => { const c = freeCellsNear(x, z, S0.blues.length, false); S0.blues.forEach((b, i) => { const q = c[i] || c[0]; b.x = q.x + 0.5; b.z = q.z + 0.5; b.ang = b.faceAng = PI; b.path = b.goal = b.way = b.pod = b.job = null; b.target = null; if (b.act) endAct(b.act); }); S0.bleed = null; S0.squad = { mode: 'follow', lastRoom: G.roomAt(x + 0.5, z + 0.5) }; camT.set(S0.player.x, 0, S0.player.z); S0.fv = null; for (const k in keys) keys[k] = false; mouse.down = false; }, freeze: () => { for (const k in keys) keys[k] = false; mouse.down = mouse.look = false; },
     ring: lootRing, ties: (u) => wristTies(u, true), hear, radio, gest, end, useKit, usePill, live: () => S === S0, mesh: (e) => lootMesh(e, { sup: supMesh, gun: (g) => { const m = newGun(g.w); if (m && g.m) attachMods(m, g.w, { ...DEFM, ...g.m }); return m; } }), setGun: (p, g) => { setGun(p.mesh, g.w); attachMods(p.mesh.userData.gun, g.w, { ...DEFM, ...g.m }); p.mesh.userData.gun.traverse((q) => { if (q.isMesh) q.castShadow = true; }); } }); yield* S.fd.setup(); } yield 0.5;
@@ -485,14 +486,14 @@ function warmEod() { // 첫 해체 화면에서 멈칫하지 않도록 한 번 �
 const warmTags = () => { for (const b of S.blues) b.mesh.traverse((o) => { if (o.isSprite) o.visible = false; }); };
 function* prewarm(st) {
   { let g9 = null; const E = ['ak', 'uzi', ...Object.keys(EGUN)], w = {}, gs = {}, Q = S.gq = [], G9 = () => g9 || (g9 = newGun('g19')); for (const u of S.units) { const ud = u.mesh.userData, b = u.team === 'blue'; if (!ud.rig || !ud.gun) continue; yield; warmGrip(ud, ud.gun, b || u.vet); if (b) warmGrip(ud, G9(), true); if (w[ud.ch.name]) continue; w[ud.ch.name] = 1; for (const k of E) for (const p of b ? [true] : [true, false]) Q.push(() => { const g = gs[k] || (gs[k] = newGun(k)); if (g) warmGrip(ud, g, p); }); } } // 지금 든 총은 바로, 나중에 나올 총을 쥐는 자세는 들어간 뒤 한 화면에 하나씩 푼다
-  if (st) { const L = []; scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) { lodPre(o); yield; } } lodify(scene); yield 0.62; if (S.obj.bombs && S.obj.bombs.length) warmEod(); yield;
+  if (st) { const L = []; scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) { yield* lodPre(o); yield; } } lodify(scene); yield 0.62; if (S.obj.bombs && S.obj.bombs.length) warmEod(); yield;
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
   hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); for (const b of [bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
  
   if (st) yield* programsReady(S.giW); giUpdate(renderer, giDyn()); if (st) { yield* gpuDone(renderer); yield* textureSteps(renderer, scene, 0.62, 0.75); yield 0.75; yield* compileSteps(renderer, scene, camera, () => !PX.on && GFX.q ? postTarget(renderer) : null, 0.75, 0.92); yield* textureSteps(renderer, scene, 0.92, 0.94); yield 0.94; } else try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
   if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)
-    const rs = []; for (const u of S.units) { rs.push([u.mesh, u.mesh.visible]); u.mesh.visible = true; } if (st) { const D = () => postRender(renderer, scene, camera); yield* shadowSteps(renderer, scene, D); yield* drawSteps(renderer, scene, D); } const fc = []; scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });
+    const rs = []; for (const u of S.units) { rs.push([u.mesh, u.mesh.visible]); u.mesh.visible = true; } if (st) { const D = () => postRender(renderer, scene, camera); yield* boundSteps(scene); yield* shadowSteps(renderer, scene, D); yield* drawSteps(renderer, scene, D); } const fc = []; scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });
     try { postRender(renderer, scene, camera); } catch (e) { console.warn('prewarm2', e); } for (const o of fc) o.frustumCulled = true; for (const [m, v] of rs) m.visible = v; }
   for (const x of tmp) scene.remove(x); for (const o of hid) o.visible = false;
 }
