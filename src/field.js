@@ -50,12 +50,12 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     if (e.k === 'crate') { const s = it.ev; if (s) { s.got = (s.got || 0) + 1; X.radio(p.call, e.nm ? `${e.nm} 확보.` : '의약품 상자 확보.'); if (s.z0 && s.got === s.crate - 1) S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); } gone(it); return true; }
     add(F.bag, { ...e, f: e.f0 ? e.f || 0 : e.n }); gone(it); hud.banner('', nm(e)); F.dirty = 1; return true;
   }
-  function gone(it) { purge(it); X.gest(p, 'grab'); sfx.kit('pouch', 0.35); sfx.foley('grab', null, 0.35); F.dirty = 1; }
+  function gone(it) { purge(it); X.gest(p, 'grab'); sfx.pick(it.e.k); F.dirty = 1; }
   // ── 가방 화면에서 부르는 동작 ──
   const toBag = (e) => { const x = { ...e, n: 1 }; if (x.k === 'gun') F.bag.push(x); else add(F.bag, x); };
   const act = {
     take(i, wear) { const it = F.items[i]; return !!it && near(2.6).includes(it) && pick(it, wear); }, off(s, out) { const g = F.eq.gun, c = g.m[s]; if (!c || p.down) return; const e = { k: partKey(g, s), n: 1, f: (g.pf || {})[s] || 0 }; setPart(g, s); g.pf = { ...(g.pf || {}), [s]: 0 }; if (out) drop({ ...e, f0: 1 }, p.x, p.z, true); else toBag(e); rearm(loaded()); X.setGun(p, g); p.fireCd = Math.max(p.fireCd, 0.6); sfx.kit('pouch', 0.35); F.dirty = 1; }, all() { for (const it of near(2.6)) if (!pick(it)) break; },
-    drop(i) { const e = F.bag[i]; if (!e || info(e).cat === 'quest') return; const n = e.n > 5 ? Math.ceil(e.n / 2) : e.n, o = take(F.bag, e, n); if (o) { drop({ ...o, f0: 1 }, p.x, p.z, true); sfx.kit('pouch', 0.3); F.dirty = 1; } },
+    drop(i) { const e = F.bag[i]; if (!e || info(e).cat === 'quest') return; const n = e.n > 5 ? Math.ceil(e.n / 2) : e.n, o = take(F.bag, e, n); if (o) { drop({ ...o, f0: 1 }, p.x, p.z, true); sfx.stow(0.35); F.dirty = 1; } },
     use(i) {
       const e = F.bag[i]; if (!e || p.down || p.act) return; const [t, a, b, c] = e.k.split(':');
       if (t === 'med') X.useKit(); else if (t === 'pill') X.usePill(); else if (t === 'fl' || t === 'fr') { if (F.thr !== t) swapThrow(); }

@@ -4,6 +4,7 @@ import { nvgMat } from './nvg.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadSounds, registerMusic } from './audio.js';
+import { foleyList } from './foley.js';
 import { VO } from './vo.js';
 import { lodReady } from './lod.js';
 import { loadVol } from './volfx.js';
@@ -60,7 +61,7 @@ export async function loadAssets(onProg) {
   for (const k of new Set(Object.values(VO))) list.push({ name: 'vo:' + k, url: `${B}audio/voice/ko/${k}.ogg` }); // 무전 음성
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
-  jobs.push(loadSounds(list).then(tick));
+  jobs.push(loadSounds(list).then(tick).then(() => { loadSounds(foleyList(B)); })); /* 가까운 소리 묶음은 뒤에서 받는다(그동안은 원래 소리) */
   jobs.push(lodReady, loadVol(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
 // 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다

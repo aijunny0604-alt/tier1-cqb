@@ -75,7 +75,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     for (const q of S.town.barrels) if (q.on) { const px = q.x - u.x, pz = q.z - u.z, t = px * dx + pz * dz; if (t > 1.2 && t < dW && Math.abs(px * dz - pz * dx) < 0.34 && (u.isPlayer || hits.some((h) => h.e && hyp(h.e.x - q.x, h.e.z - q.z) < 3))) hits.push({ q, t }); }
     hits.sort((a, b) => a.t - b.t); let pen = (w.pellets || w.noise < 10 || w.id === 'g19' ? 1 : 2) + Zm.pen, dk = Zm.dmg * (u.isPlayer ? 1.45 : 0.46), bt = dW, stop = null;
     for (const h of hits) { if (h.q) { bt = h.t; stop = h.q; const hd = X.hear(h.q.x, h.q.z); sfx.impact(Math.max(0.05, 0.4 - hd.d / 40), 'metal', hd); if (u.isPlayer || hyp(u.x - h.q.x, u.z - h.q.z) > 6) barrel(h.q, u); break; }
-      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), X.hear(h.e.x, h.e.z)); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
+      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), { ...X.hear(h.e.x, h.e.z), zed: 1 }); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
     if (!hits.length && !k) for (let t = 1; t < bt; t += 0.5) { const c = carIdx(u.x + dx * t, u.z + dz * t); if (c < 0) continue; if (Math.random() < 0.45) { bt = t; stop = S.town.cars[c]; const x = u.x + dx * t, z = u.z + dz * t, h = X.hear(x, z); sfx.impact(Math.max(0.05, 0.4 - h.d / 40), 'metal', h); S.FX.gun.wall(x, rnd(0.6, 1.1), z, -dx, -dz, true); if (u.isPlayer && Math.random() < 0.1) alarm(c); } break; }
     X.shotFx(u, dx, dz, bt, stop, k, n);
   }

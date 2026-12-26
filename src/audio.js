@@ -1,4 +1,5 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
+import { installFoley } from './foley.js';
 let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null;
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
 export const getVolume = () => vol0;
@@ -275,4 +276,6 @@ export const music = {
 // 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨우고 대기 중인 곡을 시작
 const wake = () => { try { ac(); const w = wantM; if (w) { curM = null; music.set(w); } if (amb) music.ambience(true); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
+installFoley({ sfx, play, has, SS, ac, safe, voiceOn: () => vBusy, nodes: () => ({ out, deaf, duckG, voG, gun, rev }) }); // 내 총·장비·발·맞힌 소리는 foley.js 가 이어받는다
+if (/[?&]bot/.test(location.search)) { window.__sfx = sfx; window.__voice = voice; }
 export const audioDebug = () => ({ tracks: Object.keys(tracks), els: Object.keys(els).map((k) => k + ':' + els[k].a.readyState + (els[k].a.paused ? 'p' : 'r') + (els[k].a.error ? 'E' + els[k].a.error.code : '')), curM, wantM, ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
