@@ -6,6 +6,7 @@ import { A, texMat, fitProp } from './assets.js';
 import { loadSounds } from './audio.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { roof, roofMat, roofUnit, blockUnits } from './rooftop.js';
 import { harborLayout, buildHarbor, harborLamps, HROOMS, HCARS, HBAR, HBOOM, HPOLE, EAST, outWall } from './harbor.js';
 const PI = Math.PI, W = 158, H = 64, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -119,18 +120,11 @@ export function facade(m) { // 벽돌 외벽 + 창문·셔터 + 옥상 띠
         float dr = smoothstep(.55, .85, n21(vec2(u * 5., 1.))) * smoothstep(3.2, 1.6, y) ; k *= 1. - .28 * dr; k = mix(k, k * vec3(.45, .42, .38), smoothstep(.7, 0., y + fb(vec2(u, y) * 2.) * .4 - .2)); if (y > 3.1) k = vec3(.2, .185, .165) * (.8 + .4 * n21(vec2(u * 8., y))); diffuseColor.rgb = k; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gR >= 0.) roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'if (gR < 0.) {\n#include <normal_fragment_maps>\n}'); }; m.customProgramCacheKey = () => 'facade'; return m;
 }
-export function roof(m) { // 옥상: 자갈 방수층 + 난간 테두리
-  m.onBeforeCompile = (sh) => { injectGI(sh); wuv(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vN; varying vec3 vWp, vWn; varying vec2 vF;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 p = vWp.xz; float n = floor(vN + .5), a = fb(p * .5), g = n21(p * 34.), b0 = mod(n, 2.), b1 = mod(floor(n / 2.), 2.), b2 = mod(floor(n / 4.), 2.), b3 = mod(floor(n / 8.), 2.); float d = min(min(mix(9., vF.x, b0), mix(9., 1. - vF.x, b1)), min(mix(9., vF.y, b2), mix(9., 1. - vF.y, b3)));
-        vec3 k = mix(vec3(.06, .061, .064), vec3(.112, .111, .11), a) * (.65 + .7 * g); k *= 1. - .35 * smoothstep(.62, .74, fb(p * .9 + 9.)); vec2 s = abs(fract(p / 3.) - .5) * 3.; k *= 1. - .3 * smoothstep(.03, .01, 1.5 - max(s.x, s.y)); k = mix(k, k * .35, smoothstep(.36, .2, d)); k = mix(vec3(.25, .245, .235) * (.8 + .4 * a), k, smoothstep(.2, .215, d)); k *= mix(.55, 1., smoothstep(.0, .02, d)); diffuseColor.rgb = k; }`); }; m.customProgramCacheKey = () => 'roofTop'; return m;
-}
 function paint(m) { // 닳은 도로 도색
   m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp = position.xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPp;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= smoothstep(.62, .4, fb(vPp * 2.6) * .75 + n21(vPp * 26.) * .3) * .82; diffuseColor.rgb *= .75 + .35 * n21(vPp * 9.);'); }; m.customProgramCacheKey = () => 'roadPaint'; return m;
 }
-export function roofMat() { const m = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, envMapIntensity: 0.2 }); m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp = position.xz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPp;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n { vec2 p = vPp; float a = fb(p * .5), g = n21(p * 30.); vec3 k = mix(vec3(.055, .056, .06), vec3(.098, .097, .097), a) * (.7 + .6 * g); vec2 s = abs(fract(p / 3.) - .5) * 3.; k *= 1. - .3 * smoothstep(.035, .01, 1.5 - max(s.x, s.y)); k *= 1. - .3 * smoothstep(.6, .72, fb(p * .8 + 4.)); diffuseColor.rgb = k; }'); }; m.customProgramCacheKey = () => 'roomRoof'; return m; }
+export { roof, roofMat, roofUnit };
 
 export function buildTown(scene, G) {
   const T = TOWN, o = new THREE.Object3D(), out = { lamps: [], cars: [], barrels: [], fires: [], van: null }, add = (m) => { m.matrixAutoUpdate = false; m.updateMatrix(); m.traverse((q) => { q.matrixAutoUpdate = false; q.updateMatrix(); }); scene.add(m); return m; }, at = (m, x, z, a = 0, y = 0) => { m.position.set(x, y, z); m.rotation.y = a; return add(m); };
@@ -179,17 +173,8 @@ export function trees(add, G, LS) { const TR = LS || TREE;
   // 보도 위 나무 밑 철판
   if (!LS) { const L = TREE.filter(([x, z]) => TOWN.g[Math.floor(x) + Math.floor(z) * W] === 2), m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.02, 0.94), new THREE.MeshStandardMaterial({ color: 0x25211d, roughness: 0.9, metalness: 0.2 }), L.length); L.forEach(([x, z], i) => { o.position.set(x, 0.008, z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.receiveShadow = true; m.frustumCulled = false; add(m); }
 }
-// 옥상 설비: 실외기·환기구·배관을 한 덩이로
 // 잔부품을 재질별로 한 덩어리로 합친다 (그리는 횟수 절감)
 export function squash(g) { g.updateMatrixWorld(true); const M = new Map(); g.traverse((q) => { if (q.isMesh) { const e = M.get(q.material) || M.set(q.material, []).get(q.material); e.push(q.geometry.clone().applyMatrix4(q.matrixWorld)); } }); const o = new THREE.Group(); for (const [m, L] of M) { const q = new THREE.Mesh(mergeGeometries(L), m); q.castShadow = !m.isMeshBasicMaterial; q.receiveShadow = true; o.add(q); L.forEach((x) => x.dispose()); } return o; }
-const RU = {}, RP = []; export function roofUnit(k = 0) { const p = RP[k % 3] || (RP[k % 3] = squash(roofParts(k))); return p.clone(); }
-function roofParts(k) {
-  if (!RU.m) { RU.m = new THREE.MeshStandardMaterial({ color: 0x8d9190, roughness: 0.6, metalness: 0.45 }); RU.d = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.8 }); RU.g = new THREE.MeshStandardMaterial({ color: 0x5d625f, roughness: 0.5, metalness: 0.6 }); }
-  const g = new THREE.Group(), P = (geo, m, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); q.castShadow = q.receiveShadow = true; g.add(q); return q; }, B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n);
-  if (k % 3 === 2) { P(B(1.5, 0.24, 1.0), RU.g, 0, 0.12, 0); for (const x of [-0.37, 0.37]) P(B(0.66, 0.05, 0.86), RU.d, x, 0.255, 0); } // 채광창
-  else for (const x of k % 3 ? [-0.55, 0.55] : [0]) { P(B(0.95, 0.5, 0.85), RU.m, x, 0.33, 0); P(B(0.85, 0.08, 0.75), RU.d, x, 0.05, 0); P(C(0.34, 0.34, 0.03), RU.d, x, 0.59, 0); P(C(0.07, 0.07, 0.04), RU.m, x, 0.61, 0); for (let i = 0; i < 4; i++) { const b = P(B(0.6, 0.012, 0.07), RU.g, x, 0.61, 0); b.rotation.y = i * PI / 4; } for (let i = 0; i < 4; i++) P(B(0.8, 0.03, 0.01), RU.d, x, 0.2 + i * 0.09, 0.428); }
-  P(C(0.09, 0.09, 0.4), RU.g, 1.35, 0.2, 0.5); P(C(0.15, 0.12, 0.1), RU.g, 1.35, 0.44, 0.5); P(C(0.035, 0.035, 1.6, 8), RU.g, 0.4, 0.05, 0.62, 0, PI / 2); return g;
-}
 function street(add, at, G, isB) {
   // 신호등: 정전된 교차로라 황색만 켜져 있다
   { const pole = new THREE.MeshStandardMaterial({ color: 0x2b2f30, roughness: 0.5, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x101213, roughness: 0.7 }), lens = [0x3a0d0a, 0xffa62e, 0x0a2a16].map((c, i) => (i === 1 ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 })));
@@ -198,9 +183,7 @@ function street(add, at, G, isB) {
   // 대형 쓰레기통
   { const m = [0x2f4a3a, 0x33475a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.35 })), lid = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.75 });
     [[38.4, 15, 0], [69.4, 17, 0], [38.4, 45, 0], [3.7, 40, 0]].forEach(([x, z, a], i) => { const g = new THREE.Group(), P = (w, h, d, q, X, Y, Q, r = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), q); b.position.set(X, Y, Q); b.rotation.z = r; b.castShadow = b.receiveShadow = true; g.add(b); }; P(1.0, 0.95, 1.8, m[i % 2], 0, 0.6, 0); for (const s of [-0.62, 0, 0.62]) P(1.06, 0.9, 0.06, m[i % 2], 0, 0.6, s); P(1.08, 0.05, 0.9, lid, 0, 1.1, -0.46, i % 2 ? 0.05 : 0); P(1.08, 0.05, 0.9, lid, i % 2 ? 0 : -0.1, i % 2 ? 1.1 : 1.2, 0.46, i % 2 ? 0 : -0.35); for (const X of [-0.42, 0.42]) for (const Q of [-0.75, 0.75]) P(0.08, 0.14, 0.14, lid, X, 0.07, Q); at(squash(g), x, z, a); for (const d of [-0.5, 0.4]) block(G, x, z + d); }); }
-  // 옥상 설비
-  let n = 0; const U = [[], [], []]; for (let z = -9; z < H + 6; z += 5) for (let x = -12; x < W + 12; x += 6) { const X = x + rnd(-1, 1), Q = z + rnd(-0.8, 0.8); let ok = true; for (const [a, b] of [[-2, -1], [2, -1], [-2, 1], [2, 1], [0, 0]]) if (!isB(Math.floor(X + a), Math.floor(Q + b))) ok = false; if (ok) U[n % 3].push([X, Q, (n % 4) * PI / 2]); n++; }
-  const o = new THREE.Object3D(); U.forEach((L, k) => { if (L.length) for (const q of roofUnit(k).children) { const m = new THREE.InstancedMesh(q.geometry, q.material, L.length); L.forEach(([x, z, a], i) => { o.position.set(x, 3.31, z); o.rotation.set(0, a, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.noLod = true; add(m); } });
+  blockUnits(add, isB, W, H); // 옥상 설비 (rooftop.js)
 }
 // 생울타리·풀: 잎 조각을 모아 만든 한 덩이를 인스턴스로 반복
 export function hedges(add, HS = HEDGE, GS = null) {

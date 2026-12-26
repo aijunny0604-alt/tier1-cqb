@@ -22,12 +22,13 @@ import { ragKick } from './ragdoll.js';
 import { setGrade, shock, shockStep, GFX, postRender, postTarget, autoRes, gpuBegin, gpuEnd, gpuStat } from './post.js';
 import { makeZ } from './zmode.js';
 import { getHorde, CLIP } from './horde.js';
-import { TOWN, outWall, townRooms, buildTown, roofMat, roofUnit } from './town.js';
+import { TOWN, outWall, townRooms, buildTown } from './town.js';
+import { wallTop, capData, coping, topStart, roofMat, roofKind, roomRoofKit } from './rooftop.js';
 import { STYLE, PLACE, PH2, METAL, doorMesh, floorLines } from './theme.js';
 import { buildYard } from './yard.js';
 import { picked, injured } from './camp.js';
 import { recorder } from './replay.js';
-import { dress, wallSide, wallTop, floorFx, PAL as WPAL } from './dress.js';
+import { dress, wallSide, floorFx, PAL as WPAL } from './dress.js';
 import { lodify, lodReady, LOD } from './lod.js';
 import { buildHangar, titleShot, SPOTS } from './hangar.js';
 import { recoilOf } from './action.js';
@@ -198,15 +199,14 @@ function buildWorld() {
   for (let i = 0; i < W * H; i++) if (G.t[i] === 1 && !(TW && G.big[i])) nW++;
   const wSide = texMat('plaster-wall', 0xffffff); wSide.map = null; wSide.normalScale.set(0.8, 0.8); // 무늬 대신 칠한 석고: 색은 방별 페인트, 질감은 노멀맵으로
   // 벽: 칸마다 텍스처가 반복되지 않도록 월드 좌표로 이어 붙이고, 바닥 쪽은 때·그늘로 어둡게
-  wallSide(wSide); const wTop = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }); wallTop(wTop, ST && ST.top); // 벽면 도장·단면 (dress.js)
-  const wgeo = new THREE.BoxGeometry(1, WALLH, 1), aN = new Float32Array(nW); const aP = new Float32Array(nW * 4); wgeo.setAttribute('aN', new THREE.InstancedBufferAttribute(aN, 1)); wgeo.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4));
+  wallSide(wSide); const wTop = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }); wallTop(wTop, ST && ST.top, TW); // 벽면 도장(dress.js)·단면(rooftop.js)
+  const wgeo = new THREE.BoxGeometry(1, WALLH, 1), CD = capData(G); const aP = new Float32Array(nW * 4); wgeo.setAttribute('aN', new THREE.InstancedBufferAttribute(CD.N, 1)); wgeo.setAttribute('aO', new THREE.InstancedBufferAttribute(CD.O, 1)); wgeo.setAttribute('aK', new THREE.InstancedBufferAttribute(CD.K, 2)); wgeo.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4));
   const wl = new THREE.InstancedMesh(wgeo, [wSide, wSide, wTop, wSide, wSide, wSide], nW); wl.castShadow = wl.receiveShadow = true;
   const open = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[x + z * W] !== 1;
   let wi = 0; const wallCol = {}, lamps = [];
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const i = x + z * W;
     if (G.t[i] === 1) { if (TW && G.big[i]) { wallCol[i] = [120, 96, 80]; continue; } dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix);
-      aN[wi] = (open(x - 1, z) ? 1 : 0) + (open(x + 1, z) ? 2 : 0) + (open(x, z - 1) ? 4 : 0) + (open(x, z + 1) ? 8 : 0);
       let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && G.rooms[rr].outdoor ? outWall(x, z) : rr >= 0 ? G.rooms[rr].pal ?? (G.rooms[rr].corridor ? 0 : 1 + rr % 6) : 0, ox0 = nx < 0 || nz < 0 || nx >= W || nz >= H; aP[wi * 4 + k++] = ox0 && ST ? ST.out || 0 : q; if (q) paint = q; }
       const pc = WPAL[paint][0]; wallCol[i] = [(pc >> 16) & 255, (pc >> 8) & 255, pc & 255]; wi++; continue; }
     const rid = G.room[i], r = rid >= 0 ? G.rooms[rid] : null, k = r && r.outdoor ? ['asphalt', 'pavement', 'grass', 'concrete-floor'][TOWN.g[i] - 1] || 'pavement' : r && r.floor ? r.floor : !r || r.corridor ? 'concrete-floor' : KIND[rid % 3];
@@ -214,7 +214,7 @@ function buildWorld() {
     (kinds[k] = kinds[k] || []).push({ x, z });
     if (G.t[i] === 2 && !(r && (r.outdoor || (r.hq && S.mission.world)))) crates.push({ x, z });
   }
-  scene.add(wl);
+  scene.add(wl); { const c = coping(G, CD, WALLH); if (c) scene.add(c); }
   for (const k in kinds) { // 방 종류별 바닥: 월드 좌표 UV로 타일링
     const sz = (A.tex[k] && A.tex[k].size) || 2, pos = [], uv = [], nor = [], idx = [], fc = [];
     kinds[k].forEach((c, n) => { for (const [dx, dz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push(c.x + dx, 0, c.z + dz); uv.push((c.x + dx) / sz, (c.z + dz) / sz); nor.push(0, 1, 0); const vx = c.x + dx, vz = c.z + dz; let wn = 0; for (const [ox, oz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const tx = vx + ox, tz = vz + oz; if (tx < 0 || tz < 0 || tx >= W || tz >= H || G.t[tx + tz * W] === 1) wn++; } const ao = 1 - 0.2 * wn; fc.push(ao, ao, ao); /* 벽과 맞닿는 바닥 모서리를 어둡게(접지 그늘) */ } idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2); });
@@ -250,7 +250,7 @@ function buildWorld() {
     if (r.outdoor) { r.fog = { material: {}, visible: false }; continue; } const pos = [], idx = [];
     r.cells.forEach((c, k) => { pos.push(c.x, 0, c.z, c.x + 1, 0, c.z, c.x + 1, 0, c.z + 1, c.x, 0, c.z + 1); idx.push(k * 4, k * 4 + 2, k * 4 + 1, k * 4, k * 4 + 3, k * 4 + 2); });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
-    r.fog = new THREE.Mesh(geo, veilMat()); r.fog.position.y = 0.06; { const E = new Float32Array(pos.length / 3), wl0 = (x, z) => x < 0 || z < 0 || x >= W || z >= H || G.t[x + z * W] === 1; for (let i = 0; i < E.length; i++) { const x = pos[i * 3], z = pos[i * 3 + 2]; let d = 3; for (let a = -3; a < 3; a++) for (let b = -3; b < 3; b++) if (wl0(x + a, z + b)) d = Math.min(d, Math.hypot(a < 0 ? -a - 1 : a, b < 0 ? -b - 1 : b)); E[i] = d; } geo.setAttribute('aE', new THREE.BufferAttribute(E, 1)); } r.fog.renderOrder = 10; scene.add(r.fog); if (TW) { geo.computeVertexNormals(); r.fog.material = RF.clone(); r.fog.material.onBeforeCompile = RF.onBeforeCompile; r.fog.material.customProgramCacheKey = RF.customProgramCacheKey; r.fog.position.y = WALLH + 0.015; r.fog.castShadow = false; r.fog.receiveShadow = true; if (r.cells.length >= 12) { r.top = roofUnit(r.id); r.top.position.set(r.cx + rnd(-0.7, 0.7), WALLH + 0.02, r.cz + rnd(-0.5, 0.5)); r.top.rotation.y = (r.id % 4) * PI / 2; scene.add(r.top); } } // 도심: 들어가기 전에는 지붕이 덮여 있다
+    r.fog = new THREE.Mesh(geo, veilMat()); r.fog.position.y = 0.06; { const E = new Float32Array(pos.length / 3), wl0 = (x, z) => x < 0 || z < 0 || x >= W || z >= H || G.t[x + z * W] === 1; for (let i = 0; i < E.length; i++) { const x = pos[i * 3], z = pos[i * 3 + 2]; let d = 3; for (let a = -3; a < 3; a++) for (let b = -3; b < 3; b++) if (wl0(x + a, z + b)) d = Math.min(d, Math.hypot(a < 0 ? -a - 1 : a, b < 0 ? -b - 1 : b)); E[i] = d; } geo.setAttribute('aE', new THREE.BufferAttribute(E, 1)); } r.fog.renderOrder = 10; scene.add(r.fog); if (TW) { geo.computeVertexNormals(); r.fog.material = RF.clone(); r.fog.material.onBeforeCompile = RF.onBeforeCompile; r.fog.material.customProgramCacheKey = RF.customProgramCacheKey; r.fog.position.y = WALLH + 0.002; r.fog.castShadow = false; r.fog.receiveShadow = true; roofKind(geo, r); r.top = roomRoofKit(G, r, WALLH); if (r.top) scene.add(r.top); } // 도심: 들어가기 전에는 지붕이 덮여 있다
   }
   // 방 조명: 일부 방은 소등 상태 → 웨폰 라이트가 중요
   for (const r of G.rooms) {
@@ -263,7 +263,7 @@ function buildWorld() {
     }
   }
   if (TW) { S.town = buildTown(scene, G); { const w = (x, z, h, r, k, c = 0xffd9ae) => ({ x, z, h, r, c: new THREE.Color(c).multiplyScalar(k) }); lamps.unshift(...S.town.lamps); lamps.unshift(w(28.4, 52.6, 2.4, 12, 1.5), w(31.3, 56.2, 1.9, 5, 0.9), w(35.6, 51.2, 2.4, 9, 1.35, 0xe4ecff), w(35.6, 56.2, 2.2, 7, 0.8, 0xffd9ae)); } if (lamps.length > 88) lamps.splice(88); }
-  S.yard = ST && !TW ? 1 : null; if (S.yard) scene.background.setHex(0x0a0d12); dress(scene, G, WALLH, ST); if (ST && ST.lines) floorLines(scene, G, ST.lines); giStart(G, lamps, wallCol); if (TW) sightStop(); else sightStart(G); if (S.yard) S.yard = buildYard(scene, G, S.mission.id, ST); // 벽에 막히는 실시간 조명
+  S.yard = ST && !TW ? 1 : null; if (S.yard) scene.background.setHex(0x0a0d12); dress(scene, G, WALLH, ST); if (ST && ST.lines) floorLines(scene, G, ST.lines); giStart(G, lamps, wallCol); { const t = topStart(G, lamps); if (t.mesh) scene.add(t.mesh); wl.onBeforeRender = t.scan; } if (TW) sightStop(); else sightStart(G); if (S.yard) S.yard = buildYard(scene, G, S.mission.id, ST); // 벽에 막히는 실시간 조명
   // 문 선택 표시
   S.doorMark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, WALLH + 0.1, 1.04)), new THREE.LineBasicMaterial({ color: 0xe0a84a })); S.doorMark.visible = false; scene.add(S.doorMark);
   { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(20 * 3), 3));

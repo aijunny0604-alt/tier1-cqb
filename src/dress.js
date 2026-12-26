@@ -44,22 +44,6 @@ export function wallSide(m) { // 면마다 접한 방의 색을 쓴다(정점 �
         k *= mix(.72, 1., smoothstep(0., .22, 1.5 - y)); diffuseColor.rgb *= k; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= wR;');
   };
 }
-export function wallTop(m, T = [0x3c3d3f, 0x7b7974, 0]) { // 잘린 단면: 겉판 두 겹 + 심재(테마마다 벽돌·철골·콘크리트)
-  const U = { uTc: { value: new THREE.Color(T[0]) }, uTb: { value: new THREE.Color(T[1]) }, uTm: { value: T[2] } }; m.onBeforeCompile = (sh) => { injectGI(sh); Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aN; varying float vN; varying vec2 vXZ, vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vN = aN; vF = position.xz + 0.5; vXZ = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vN; varying vec2 vXZ, vF; uniform vec3 uTc, uTb; uniform float uTm;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 f = vF; float n = floor(vN + .5); float b0 = mod(n, 2.), b1 = mod(floor(n / 2.), 2.), b2 = mod(floor(n / 4.), 2.), b3 = mod(floor(n / 8.), 2.);
-      float d = min(min(mix(9., f.x, b0), mix(9., 1. - f.x, b1)), min(mix(9., f.y, b2), mix(9., 1. - f.y, b3))), w = fwidth(d) + .002;
-      vec2 q = vXZ * 15., ic = floor(q); float cd = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = ic + vec2(x, y), o = g + .5 + (vec2(h21(g), h21(g + 9.7)) - .5) * .8; float l = length(q - o) * (1.2 + h21(g + 3.)); if (l < cd) { cd = l; id = h21(g + 5.); } } // 골재
-      float mn = fb(vXZ * 1.3), fn = fb(vXZ * 22.); vec3 core = vec3(.05, .051, .053) * (.55 + .75 * mn) * (.75 + .5 * fn); core = mix(core, vec3(.06, .059, .056) * (.55 + .7 * id), smoothstep(.5, .3, cd) * .45);
-      core *= uTc / vec3(.045);
-      if (uTm > .5 && uTm < 1.5) { bool al = mod(floor(vXZ.x) + floor(vXZ.y), 2.) > 5.; vec2 bq = vXZ / vec2(.25, .125); bq.x += mod(floor(bq.y), 2.) * .5; vec2 bf = abs(fract(bq) - .5); float mo = max(smoothstep(.43, .47, bf.x), smoothstep(.38, .44, bf.y)); core = uTc * (.45 + .55 * h21(floor(bq))) * (.7 + .5 * fn); core = mix(core, vec3(.16, .15, .135) * (.7 + .4 * fn), mo); }
-      else if (uTm > 1.5 && uTm < 2.5) { float hs = step(.5, fract((vXZ.x + vXZ.y) / .5)); core = mix(uTc * .5, uTc * .56, hs) * (.75 + .4 * mn); core *= mix(.45, 1., smoothstep(.0, .03, abs(fract(vXZ.x) - .5) * 1. + abs(fract(vXZ.y) - .5) - .06)); }
-      else if (uTm > 2.5) core = uTc * .42 * (.55 + .7 * mn) * (.75 + .5 * fn) * mix(1., .72, smoothstep(.45, .3, cd));
-      vec3 brd = uTb * (.75 + .4 * fn);
-      vec3 k = core * mix(.35, 1., smoothstep(.07, .2, d)); k = mix(brd, k, smoothstep(.062 - w, .062 + w, d)); k = mix(k, vec3(.03), smoothstep(w * 1.2, 0., abs(d - .031)) * .8); k = mix(k, vec3(.012), smoothstep(w * 1.6, 0., abs(d - .066)));
-      k = mix(vec3(dot(k, vec3(.33))), k, .62) * mix(.3, 1.15, smoothstep(.07, .02, d)); diffuseColor.rgb = k;`); }; // 윗면은 어둡게 눌러 방 안이 먼저 보이게, 테두리만 밝게
-}
 // 그림 파일 없이 식으로 그리는 바닥: 병원 비닐, 체커 타일, 전산실 이중바닥, 연구동 에폭시
 const GEN = { vinyl: `float gR = .62; { float sp = h21(floor(vFl * 90.)); vec3 v = vec3(.15, .195, .18) * (.94 + .12 * n21(vFl * 60.)); v = mix(v, vec3(.07, .095, .09), step(.93, sp)); v = mix(v, vec3(.23, .27, .255), step(sp, .06)); float s = abs(fract(vFl.x / 2. + .25) - .5) * 2.; v *= 1. - .3 * smoothstep(.994, .998, s); diffuseColor.rgb *= v; }`,
   vinyl2: `float gR = .55; { vec2 q = vFl / .5; float ch = mod(floor(q.x) + floor(q.y), 2.); vec2 f = abs(fract(q) - .5); vec3 v = mix(vec3(.19, .215, .215), vec3(.09, .14, .165), ch) * (.92 + .16 * h21(floor(q))) * (.94 + .12 * n21(vFl * 50.)); v *= 1. - .45 * max(smoothstep(.488, .495, f.x), smoothstep(.488, .495, f.y)); diffuseColor.rgb *= v; }`,
