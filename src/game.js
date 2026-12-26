@@ -554,7 +554,7 @@ function separate() {
   for (let i = 0; i < us.length; i++) { const a = us[i]; if (!a.alive || a.down) continue;
     for (let j = i + 1; j < us.length; j++) { const b = us[j]; if (!b.alive || b.down) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = 0.62; if (d >= min || d < 0.001) continue;
-      if (a.team === b.team && (atDoor(a) || atDoor(b))) continue; // 문턱에서는 같은 팀끼리 끼지 않게 통과 허용
+      if (a.team === b.team && (atDoor(a) || atDoor(b) || a.slT > S.time || b.slT > S.time)) continue; // 문턱에서는 같은 팀끼리 끼지 않게 통과 허용
       const fixA = a.team === 'civ' || a.team === 'npc' || a.state === 'surrender', fixB = b.team === 'civ' || b.team === 'npc' || b.state === 'surrender';
       if (fixA || fixB) continue; // 결박·투항자·인질은 길을 막지 않는다
       let wa = a.isPlayer ? 0.15 : 0.5, wb = b.isPlayer ? 0.15 : 0.5; if (fixA) { wa = 0; wb = 1; } if (fixB) { wb = 0; wa = fixA ? 0 : 1; }
@@ -1160,7 +1160,7 @@ function friendlyInLine(m, a, td, wd = 0.45) {
 function updateMate(m, dt) {
   if (m.down) { m.status = '부상'; return; }
   if (S.bleed && S.bleed.m === m) { m.status = '응급 처치'; const p = S.player; if (dist(m, p) > 1.5) { navTo(m, p.x, p.z, dt, 3.4); if (m.moving) turnTo(m, m.mvA, 8, dt); } else m.moving = false; return; }
-  if (m.fly && S.tech.pilot(m, dt)) return; if (m.gdk && S.tech) S.tech.escort(m, dt);
+  if (m.fly && S.tech.pilot(m, dt)) return; if (S.tech && (m.gdk || S.tech.hot())) S.tech.escort(m, dt);
   m.fireCd -= dt; if (m.reload > 0 && (m.reload -= dt) <= 0) m.ammo = m.w.mag;
   if ((m.senseT -= dt) <= 0) {
     m.senseT = 0.1; let best = null, bd = 99; const zR = m.role === '지정사수' ? (m.sk.eye ? 22 : 16) : 10.5, hR = Math.min(26, m.w.range || 26); // 좀비 모드: 먼 무리는 플레이어 몫
@@ -1310,7 +1310,7 @@ function updateHud() {
   const mode = { follow: '추종 대형', hold: '대기', stack: '도어 스택', entry: '룸 클리어' }[S.squad.mode] + (S.hf ? ' · 사격 중지' : '');
   let d = null, bd = 2.7; for (const o of G.doors) { if (o.gone && !(o.brT > S.time)) continue; const dd = Math.hypot(o.x + 0.5 - p.x, o.z + 0.5 - p.z); if (dd < bd) { bd = dd; d = o; } }
   if (!d && S.squad.mode === 'stack' && !S.squad.door.gone && dist(p, { x: S.squad.door.x + 0.5, z: S.squad.door.z + 0.5 }) < 5.5) d = S.squad.door; // 스택 맨 뒤에서도 그 문에 명령할 수 있다
-  if (!d) { let ba = 0.32; for (const o of G.doors) { if ((o.gone && !(o.brT > S.time)) || (o.open && !o.gone && !o.rooms.some((id) => id >= 0 && !G.rooms[id].cleared && !G.rooms[id].corridor))) continue; const x = o.x + 0.5, z = o.z + 0.5, l = dist(p, { x, z }); if (l > 5) continue; const a = Math.abs(angDiff(Math.atan2(x - p.x, z - p.z), p.ang)); if (a < ba && G.los(p.x, p.z, o.ns ? x : x + Math.sign(p.x - x) * 0.75, o.ns ? z + Math.sign(p.z - z) * 0.75 : z)) { ba = a; d = o; } } } // 조금 떨어져도 겨눈 문에는 명령할 수 있다
+  if (!d) { let ba = 0.32; for (const o of G.doors) { if ((o.gone && !(o.brT > S.time)) || (o.open && !o.gone && !o.rooms.some((id) => id >= 0 && !G.rooms[id].cleared && !G.rooms[id].corridor))) continue; const x = o.x + 0.5, z = o.z + 0.5, l = dist(p, { x, z }); if (l > (o.brT > S.time ? 10 : 5)) continue; const a = Math.abs(angDiff(Math.atan2(x - p.x, z - p.z), p.ang)); if (a < ba && G.los(p.x, p.z, o.ns ? x : x + Math.sign(p.x - x) * 0.75, o.ns ? z + Math.sign(p.z - z) * 0.75 : z)) { ba = a; d = o; } } } // 조금 떨어져도 겨눈 문에는 명령할 수 있다
   S.ctxDoor = d;
   { const o = orderHud(), sq = S.squad, act = sq.mode === 'stack' && !sq.auto && sq.door === d ? { stack: 1, open: 2, bang: 3, breach: 4 }[sq.plan] : 0; hud.door(d ? { home: d.home, locked: d.locked, open: d.open, bangs: S.teamBangs, charges: S.charges, act } : null, mode); hud.order(o, mode); S.doorAct = act; goalMarks(); }
   hud.mini(G, S); { const n = placeName(G, p.x, p.z); if (n) hud.place(n); }

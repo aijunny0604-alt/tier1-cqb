@@ -73,10 +73,11 @@ export function makeTactics(X) { // X: { S(), G(), live(), trail(d), gest(u,n), 
   const D16 = Array.from({ length: 16 }, (_, i) => i / 16 * PI * 2), clampA = (v, a, b) => Math.max(a, Math.min(b, v));
   const relN = (p, q) => { const a = wrap(Math.atan2(q.x - p.x, q.z - p.z) - (p.va ?? p.ang)); return Math.abs(a) < 0.8 ? '전방' : Math.abs(a) > 2.35 ? '후방' : a < 0 ? '우측' : '좌측'; };
   // 조종자가 붙을 자리: 벽이나 엄폐물에 등을 대고, 문·창 정면과 긴 통로에서 보이지 않는 칸. 확보하지 않은 방으로는 가지 않는다
-  function nook(u, R) {
+  function nook(u, R, av) {
     const S = X.S(), G = X.G(), A = axes(u.x, u.z, null).slice(0, 7), x0 = Math.floor(u.x), z0 = Math.floor(u.z), rm = G.roomAt(u.x, u.z), N = Math.ceil(R), O = S.blues.filter((b) => b !== u && !b.down).map((b) => (b.fly && b.fly.post) || b); let best = null, bs = -1e9;
-    for (let dz = -N; dz <= N; dz++) for (let dx = -N; dx <= N; dx++) { const cx = x0 + dx, cz = z0 + dz; if (!G.free(cx, cz) || G.doorAt(cx, cz)) continue; const x = cx + 0.5, z = cz + 0.5, d = hyp(x - u.x, z - u.z); if (d > R || (d > 0.7 && !G.walkLine(u.x, u.z, x, z))) continue; const r = G.roomAt(x, z); if (r && !r.cleared && !r.corridor && r !== rm) continue;
-      let s = -0.5 * d, wx = 0, wz = 0, n = 0; for (const [a, b] of D4) if (wall(cx + a, cz + b) || prop(cx + a, cz + b)) { const k = wall(cx + a, cz + b) ? 1 : 0.8; wx += a * k; wz += b * k; n++; } if (n) s += 1.8 + Math.min(1, n - 1) * 0.8;
+    for (let dz = -N; dz <= N; dz++) for (let dx = -N; dx <= N; dx++) { const cx = x0 + dx, cz = z0 + dz; if (!G.free(cx, cz) || G.doorAt(cx, cz)) continue; const x = cx + 0.5, z = cz + 0.5, d = hyp(x - u.x, z - u.z); if (d > R) continue; const r = G.roomAt(x, z); if (d > 0.7 && !(av && r === rm) && !G.walkLine(u.x, u.z, x, z)) continue; if (r && !r.cleared && !r.corridor && r !== rm) continue;
+      let s = -0.5 * d, wx = 0, wz = 0, n = 0; if (av) { const q = hyp(x - av.x, z - av.z); if (q < av.r) s -= 12 + (av.r - q) * 4; } // 폭발할 자리에서는 떨어진다
+      for (const [a, b] of D4) if (wall(cx + a, cz + b) || prop(cx + a, cz + b)) { const k = wall(cx + a, cz + b) ? 1 : 0.8; wx += a * k; wz += b * k; n++; } if (n) s += 1.8 + Math.min(1, n - 1) * 0.8;
       for (const q of A) { const l = hyp(q.x - x, q.z - z) || 1; if (G.los(x, z, q.x - (q.x - x) / l * 0.75, q.z - (q.z - z) / l * 0.75)) s -= 0.3 + 0.16 * Math.max(0, q.w); }
       for (const q of G.doors) { const ex = q.x + 0.5 - x, ez = q.z + 0.5 - z, lat = q.ns ? Math.abs(ex) : Math.abs(ez), dep = q.ns ? Math.abs(ez) : Math.abs(ex); if (lat < 0.9 && dep < 5) s -= 2.6; } for (const o of O) if (hyp(o.x - x, o.z - z) < 0.95) s -= 6;
       if (s > bs) { bs = s; best = { x: x + (n && wx ? Math.sign(wx) * 0.1 : 0), z: z + (n && wz ? Math.sign(wz) * 0.1 : 0), a: hyp(wx, wz) > 0.1 ? Math.atan2(-wx, -wz) : null }; } }
@@ -89,7 +90,7 @@ export function makeTactics(X) { // X: { S(), G(), live(), trail(d), gest(u,n), 
   function gspot(m, p, ax, taken, near) {
     const G = X.G(), rm = G.roomAt(p.x, p.z), R = near ? 2 : 4, x0 = Math.floor(p.x), z0 = Math.floor(p.z), ux0 = Math.sin(ax.a), uz0 = Math.cos(ax.a); let best = null, bs = -1e9;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const cx = x0 + dx, cz = z0 + dz; if (!G.free(cx, cz) || G.doorAt(cx, cz)) continue; const x = cx + 0.5, z = cz + 0.5, px = x - p.x, pz = z - p.z, dp = hyp(px, pz); if (dp < 0.85 || dp > R + 0.2 || !G.los(x, z, p.x, p.z)) continue; const r = G.roomAt(x, z); if (r && !r.cleared && !r.corridor && r !== rm) continue;
-      const ex = ax.x - x, ez = ax.z - z, l = hyp(ex, ez) || 1, ux = ex / l, uz = ez / l; if (l < 1.2) continue; let s = -0.22 * hyp(x - m.x, z - m.z); const al = px * ux0 + pz * uz0, la = Math.abs(px * uz0 - pz * ux0);
+      const ex = ax.x - x, ez = ax.z - z, l = hyp(ex, ez) || 1, ux = ex / l, uz = ez / l; if (l < 1.2) continue; let s = -0.22 * hyp(x - m.x, z - m.z); const av = p.fly && p.fly.av; if (av && hyp(x - av.x, z - av.z) < av.r) s -= 12; const al = px * ux0 + pz * uz0, la = Math.abs(px * uz0 - pz * ux0);
       if (near) s += (al > -0.2 ? 0.8 : -1.5) - Math.abs(dp - 1.1) * 1.6; else s += Math.min(2.6, al) * 0.9 - (al < 0.3 ? 3 : 0) - Math.max(0, la - 1.1) * 0.7 - Math.max(0, dp - 3.4) * 0.8;
       if (!G.los(x, z, ax.x - ux * 0.75, ax.z - uz * 0.75)) s -= near ? 3 : 9; if (lane({ x, z }, ax, p, 0.6)) s -= 9;
       for (const t of taken) { const d = hyp(t.x - x, t.z - z); if (d < 1.15) s -= 8; else if (d < 1.8) s -= 1.2; if (lane({ x, z }, ax, t, 0.55)) s -= 5; if (lane(t, t.ax, { x, z }, 0.55)) s -= 5; }
