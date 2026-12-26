@@ -6,12 +6,13 @@ import { A, texMat, fitProp } from './assets.js';
 import { loadSounds } from './audio.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { streetFloor, streetLife, lampPosts, signals, drum, carPaint, Lot } from './streetlife.js';
 import { harborLayout, buildHarbor, harborLamps, HROOMS, HCARS, HBAR, HBOOM, HPOLE, EAST, outWall } from './harbor.js';
 const PI = Math.PI, W = 158, H = 64, rnd = (a, b) => a + Math.random() * (b - a);
 
 // ───────── 배치 ─────────
 // 자동차·장애물: [모델, x, z, 각도, 색] — 차지하는 칸은 실제 회전한 바닥 모양으로 계산한다
-const PAINT = [0x7d1f1a, 0x2c3f55, 0xb9b6ad, 0x1c1e21, 0x59665a, 0x8c8f92, 0x8a6a3a, 0x3f5a63];
+const PAINT = [0x3c1613, 0x1c2836, 0x77756e, 0x15171a, 0x3a423c, 0x676b6e, 0x6a6254, 0x2c3b45];
 const CARS = [['car_sedan', 13, 30.4, PI / 2 + 0.06, 0], ['car_suv', 20.6, 34.2, PI / 2 - 0.12, 1], ['car_hatch', 28.4, 31.2, 0.95, 2], ['car_wagon', 54.5, 30.6, PI / 2 - 0.08, 4], ['car_minivan', 61.6, 34.2, PI / 2 + 0.05, 5], ['car_pickup', 71.6, 31.4, 1.15, 6], ['car_sedan', 79, 34.2, PI / 2, 3],
   ['car_sedan', 42.4, 8.5, 0.03, 7], ['car_hatch', 46.2, 17.6, 0.2, 0], ['car_pickup', 42.7, 47.5, -0.08, 1], ['car_suv', 46.2, 55.6, 0.02, 3], ['car_minivan', 45.6, 41.8, 0.7, 2],
   ['car_hatch', 22.2, 41.6, 0.02, 5], ['covered_car', 25.4, 41.6, 0, null], ['car_wagon', 31.8, 41.7, -0.03, 0], ['car_pickup', 22.4, 57.2, 0.04, 2], ['car_sedan', 31.5, 23.4, PI / 2, 3], ['car_suv', 36.2, 6.6, 0.05, 2], ['car_sedan', 67.6, 24.6, 0.4, 4], ['van', 33.4, 13, 0, null]];
@@ -90,7 +91,7 @@ function norm(s, n) {
 const tint = {};
 export function prop(n, color) { // 복제 + 차체 색
   const s = Z.m[n]; if (!s) return new THREE.Group(); const m = s.clone(true);
-  if (color != null) m.traverse((o) => { if (!o.isMesh || !/^body/i.test(o.material.name || o.name)) return; const k = o.material.uuid + color; o.material = tint[k] || (tint[k] = Object.assign(o.material.clone(), { color: new THREE.Color(color), roughness: 0.42, metalness: 0.25 })); });
+  if (color != null) m.traverse((o) => { if (!o.isMesh || !/^body/i.test(o.material.name || o.name)) return; const k = o.material.uuid + color; o.material = tint[k] || (tint[k] = carPaint(o.material, color)); });
   return m;
 }
 
@@ -154,14 +155,14 @@ export function buildTown(scene, G) {
   // 자동차·바리케이드
   CARS.forEach(([k, x, z, a, c], i) => { const m = at(prop(k, c == null ? null : PAINT[c]), x, z, a + (i % 3 === 0 ? PI : 0)); const q = { k, x, z, a, mesh: m }; out.cars.push(q); if (k === 'van') out.van = q; });
   for (const [x, z, a] of BAR) at(prop('concrete_road_barrier_02'), x, z, a);
-  for (const [x, z] of BOOM) { const m = fitProp(['Barrel_01', 'barrel-explosive'], 0.64, 0.64, 0.98); if (!m) continue; m.traverse((q) => { if (!q.isMesh) return; q.castShadow = q.receiveShadow = true; const k = q.material.uuid + 'boom'; q.material = tint[k] || (tint[k] = Object.assign(q.material.clone(), { color: new THREE.Color(1.05, 0.13, 0.07), roughness: 0.55, metalness: 0.1 })); }); at(m, x, z, rnd(0, 6)); out.barrels.push({ x, z, i: Math.floor(x) + Math.floor(z) * W, mesh: m, on: true }); }
+  for (const [x, z] of BOOM) { const m = at(drum(), x, z, rnd(0, 6)); out.barrels.push({ x, z, i: Math.floor(x) + Math.floor(z) * W, mesh: m, on: true }); }
   // 가로등: 기둥은 코드로, 등기구는 모델
-  { const pole = new THREE.MeshStandardMaterial({ color: 0x24282a, roughness: 0.55, metalness: 0.6 }), glow = new THREE.MeshBasicMaterial({ color: 0xffd9a0 }); let nd = 0; for (const d of G.doors) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = d.x + a * 1.2 + 0.5, Q = d.z + b * 1.2 + 0.5, r = G.roomAt(X, Q); if (r && r.outdoor && nd < 24) { out.lamps.push({ x: X, z: Q, h: 1.9, r: 5.5, c: new THREE.Color([0xffd2a0, 0x9fd8c8, 0xffb070, 0xbcd2ff][nd++ % 4]).multiplyScalar(0.8) }); break; } } // 현관등·간판 불빛
-    for (const [x, z, a] of [[10.5, 28.4, 0], [24.5, 36.6, PI], [38.6, 28.4, 0], [50.6, 36.6, PI], [64.5, 28.4, 0], [78.5, 36.6, PI], [40.4, 12.5, PI / 2], [48.6, 52.5, -PI / 2], ...HPOLE]) { const g = new THREE.Group(), P = (geo, X, Y, Q, r) => { const m = new THREE.Mesh(geo, pole); m.position.set(X, Y, Q); if (r) m.rotation.x = r; m.castShadow = true; g.add(m); }; P(new THREE.CylinderGeometry(0.045, 0.075, 4, 10), 0, 2, 0); P(new THREE.CylinderGeometry(0.13, 0.15, 0.35, 10), 0, 0.17, 0); P(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 8), 0, 3.95, 0.6, PI / 2); const h = prop('street_lamp_02'); h.scale.setScalar(0.55); h.position.set(0, 3.45, 1.15); g.add(h); const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), glow); e.position.set(0, 3.52, 1.15); g.add(e); at(g, x, z, a); out.lamps.push({ x: x + Math.sin(a) * 1.15, z: z + Math.cos(a) * 1.15, h: 3.4, r: 11, c: new THREE.Color(0xffb46a).multiplyScalar(2.3) }); } }
+  { let nd = 0; for (const d of G.doors) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = d.x + a * 1.2 + 0.5, Q = d.z + b * 1.2 + 0.5, r = G.roomAt(X, Q); if (r && r.outdoor && nd < 24) { out.lamps.push({ x: X, z: Q, h: 1.9, r: 5.5, c: new THREE.Color([0xffd2a0, 0x9fd8c8, 0xffb070, 0xbcd2ff][nd++ % 4]).multiplyScalar(0.8) }); break; } } // 현관등·간판 불빛
+    const L = [[10.5, 28.62, 0], [24.5, 36.38, PI], [35.9, 28.62, 0], [52.4, 36.38, PI], [64.5, 28.62, 0], [78.5, 36.38, PI], [40.62, 12.5, PI / 2], [48.38, 52.5, -PI / 2], ...HPOLE]; lampPosts(add, L); for (const [x, z, a] of L) out.lamps.push({ x: x + Math.sin(a) * 1.15, z: z + Math.cos(a) * 1.15, h: 3.4, r: 11, c: new THREE.Color(0xffb46a).multiplyScalar(2.3) }); }
   // 자잘한 소품 (길을 막지 않는다)
   for (const [n, list] of Object.entries({ trashbag: [[51.4, 21.4], [51.2, 20.7], [69.2, 9.6], [66.6, 20.5], [66.4, 21.2], [28.6, 20.6], [19.3, 43.2], [19.5, 43.9], [68.4, 50.6], [48.7, 28.2], [4.6, 27.4]], utility_box_01: [[28.4, 6.5], [66.4, 14.4], [19.4, 55.6], [38.7, 26.5], [49.6, 38.4]], old_tyre: [[19.6, 46.4], [20.2, 46.9], [19.5, 57.3], [7.3, 47.6], [16.4, 55.3]] })) list.forEach(([x, z], i) => { const m = prop(n); m.scale.setScalar(n === 'trashbag' ? 1.25 : 1); at(m, x, z, i * 2.1); });
   for (const [x, z, a] of [[55, 46, 0.2], [62.5, 53.5, 1.4]]) { const m = fitProp(['WoodenTable_01', 'table'], 1.7, 0.95, 0.85); if (m) { at(m, x, z, a); } }
-  hedges(add); trees(add, G); street(add, at, G, isB); buildHarbor(scene, G, { add, at, prop, H }); out.lamps.unshift(...harborLamps()); return out;
+  hedges(add); trees(add, G); street(add, at, G, isB); buildHarbor(scene, G, { add, at, prop, H }); out.lamps.unshift(...harborLamps()); streetFloor(scene, G, T); out.street = streetLife(G, add, { T, CARS, TREE }); return out;
 }
 const block = (G, x, z) => { const i = Math.floor(x) + Math.floor(z) * W; if (G.t[i] === 0) G.t[i] = 2; };
 // 가로수: 가지를 갈라 가며 만든 나무 세 그루를 돌려 쓴다. 잎은 듬성듬성해서 아래 대원이 보인다
@@ -192,9 +193,7 @@ function roofParts(k) {
 }
 function street(add, at, G, isB) {
   // 신호등: 정전된 교차로라 황색만 켜져 있다
-  { const pole = new THREE.MeshStandardMaterial({ color: 0x2b2f30, roughness: 0.5, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x101213, roughness: 0.7 }), lens = [0x3a0d0a, 0xffa62e, 0x0a2a16].map((c, i) => (i === 1 ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 })));
-    for (const [x, z, a] of [[40.4, 28.4, 0], [48.6, 28.4, -PI / 2], [48.6, 36.6, PI], [40.4, 36.6, PI / 2]]) { const g = new THREE.Group(), P = (geo, m, X, Y, Q, r = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(X, Y, Q); q.rotation.x = r; q.castShadow = true; g.add(q); }; P(new THREE.CylinderGeometry(0.06, 0.09, 3.9, 10), pole, 0, 1.95, 0); P(new THREE.CylinderGeometry(0.035, 0.05, 3.1, 8), pole, 0, 3.75, 1.5, PI / 2); P(new THREE.CylinderGeometry(0.16, 0.18, 0.3, 10), pole, 0, 0.15, 0);
-      for (const d of [1.5, 2.8]) { P(new THREE.BoxGeometry(0.3, 0.86, 0.24), dark, 0, 3.42, d); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), lens[i]); q.rotation.z = PI / 2; q.position.set(0.155 * s, 3.7 - i * 0.27, d); g.add(q); } } at(squash(g), x, z, a); block(G, x, z); } }
+  { const l = new Lot(); for (const [x, z, a] of [[40.62, 28.62, 0], [48.38, 28.62, -PI / 2], [48.38, 36.38, PI], [40.62, 36.38, PI / 2]]) { signals(l, x, z, a); block(G, x, z); } add(l.done()); }
   // 대형 쓰레기통
   { const m = [0x2f4a3a, 0x33475a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.35 })), lid = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.75 });
     [[38.4, 15, 0], [69.4, 17, 0], [38.4, 45, 0], [3.7, 40, 0]].forEach(([x, z, a], i) => { const g = new THREE.Group(), P = (w, h, d, q, X, Y, Q, r = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), q); b.position.set(X, Y, Q); b.rotation.z = r; b.castShadow = b.receiveShadow = true; g.add(b); }; P(1.0, 0.95, 1.8, m[i % 2], 0, 0.6, 0); for (const s of [-0.62, 0, 0.62]) P(1.06, 0.9, 0.06, m[i % 2], 0, 0.6, s); P(1.08, 0.05, 0.9, lid, 0, 1.1, -0.46, i % 2 ? 0.05 : 0); P(1.08, 0.05, 0.9, lid, i % 2 ? 0 : -0.1, i % 2 ? 1.1 : 1.2, 0.46, i % 2 ? 0 : -0.35); for (const X of [-0.42, 0.42]) for (const Q of [-0.75, 0.75]) P(0.08, 0.14, 0.14, lid, X, 0.07, Q); at(squash(g), x, z, a); for (const d of [-0.5, 0.4]) block(G, x, z + d); }); }
