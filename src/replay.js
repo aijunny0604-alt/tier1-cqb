@@ -1,4 +1,5 @@
 // 작전 복기: 작전 내내 위치와 사건을 가볍게 적어 두었다가, 끝난 뒤 지도 위에서 되감아 본다
+import { UI } from './scale.js';
 const STEP = 0.2, MAXF = 6000; // 5Hz, 최대 20분
 export function recorder(S, G) {
   const units = S.units.slice(0, 80), R = { step: STEP, team: units.map((u) => (u.team === 'blue' ? 0 : u.team === 'civ' ? 2 : 1)), name: units.map((u) => (u.op && u.op.name) || ''), hvt: units.map((u) => !!u.hvt), f: [], ev: [], shots: [], doors: G.doors.map((d) => [d.x, d.z]) };
@@ -35,7 +36,7 @@ export function player(host, R, draw) {
     const sh = R.shots; if (si > sh.length || (si && sh[si - 6] > t)) si = 0; while (si < sh.length && sh[si] < t - 0.18 * sp) si += 6;
     for (let j = si; j < sh.length && sh[j] <= t; j += 6) { x.globalAlpha = 0.75; x.strokeStyle = sh[j + 5] ? '#ffe2a8' : '#ff7a66'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(X(sh[j + 1]), Z(sh[j + 2])); x.lineTo(X(sh[j + 1] + Math.sin(sh[j + 3]) * sh[j + 4]), Z(sh[j + 2] + Math.cos(sh[j + 3]) * sh[j + 4])); x.stroke(); }
     for (const e of R.ev) { const d = t - e.t; if (d < 0 || d > 1.6 * sp) continue; const p = d / (1.6 * sp), r = e.k === 'bang' || e.k === 'breach' ? s * 3 : s * 1.5; x.globalAlpha = 1 - p; x.strokeStyle = COL[e.k]; x.lineWidth = 2; x.beginPath(); x.arc(X(e.x), Z(e.z), 4 + r * Math.sqrt(p), 0, 7); x.stroke(); }
-    x.globalAlpha = 1; const u = Math.max(3.4, Math.min(7, s * 0.34));
+    x.globalAlpha = 1; const u = Math.max(5, Math.min(9.5, s * 0.42)) * UI.u;
     for (const pass of [1, 0]) for (let i = 0; i < n; i++) { const tm = R.team[i], stt = A[i * 4 + 3], a = X(px(i)), b = Z(pz(i)); if ((stt === 4) !== !!pass) continue;
       if (stt === 4) { x.strokeStyle = tm ? (tm === 2 ? '#6fb7ff' : '#a3443b') : '#ff9d3c'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(a - u * 0.7, b - u * 0.7); x.lineTo(a + u * 0.7, b + u * 0.7); x.moveTo(a + u * 0.7, b - u * 0.7); x.lineTo(a - u * 0.7, b + u * 0.7); x.stroke(); continue; }
       const c = tm === 0 ? (i ? '#8cc09d' : '#ffffff') : tm === 2 ? '#6fb7ff' : stt >= 2 ? '#d9c15a' : '#e4594c', g = A[i * 4 + 2] / 1000;

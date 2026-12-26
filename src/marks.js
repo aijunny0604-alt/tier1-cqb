@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TOWN } from './town.js';
 import { info, RCOL, BLD } from './rpg.js';
 import { STATIONS, BASES } from './hq.js';
+import { UI } from './scale.js';
 const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
 const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
 const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
@@ -24,19 +25,19 @@ export function listMarks(S) {
 }
 function node(i) { if (POOL[i]) return POOL[i]; const e = document.createElement('div'); e.className = 'mk'; e.innerHTML = '<u></u><kbd>F</kbd><b></b><em></em><i></i>'; document.getElementById('marks').appendChild(e); const [u, k, b, m, a] = e.children; return (POOL[i] = { e, u, k, b, m, a, s: '' }); }
 export function updateMarks(S, cam) {
-  const W = innerWidth, H = innerHeight, p = S.player, out = []; let n = 0;
+  const W = innerWidth, H = innerHeight, u = UI.u, ft = UI.t[2], lh = ft * 1.72, p = S.player, out = []; let n = 0;
   if (S.state === 'play' && !S.cine && p) {
     const hot = S.time - (p.fireT ?? -9) < 1.2, far = hot ? 4 : 9; let F = null, A = [];
     for (const m of listMarks(S)) { m.d = hyp(m.x - p.x, m.z - p.z); if (m.o || m.d < far + (m.q || 0) * 1.5) A.push(m); }
     A.sort((a, b) => a.d - b.d); F = A.find((m) => m.r && m.d < m.r); let k = 0; A = A.filter((m) => m.o || k++ < 7).sort((a, b) => (b === F) - (a === F) || (b.o || 0) - (a.o || 0) || a.d - b.d);
     for (const m of A) {
-      _v.set(m.x, m.y, m.z).project(cam); let x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H, edge = false; const bk = _v.z >= 1, X0 = 90, Y0 = 84, Y1 = 120;
+      _v.set(m.x, m.y, m.z).project(cam); let x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H, edge = false; const bk = _v.z >= 1, X0 = 90 * u, Y0 = 84 * u, Y1 = 120 * u;
       if (bk || x < X0 || x > W - X0 || y < Y0 || y > H - Y1) { if (!m.o) continue; edge = true; const cx = W / 2, cy = H / 2; let dx = x - cx, dy = y - cy; if (bk) { dx = -dx; dy = -dy; } const s = Math.min((cx - X0) / Math.max(1e-3, Math.abs(dx)), ((dy < 0 ? cy - Y0 : H - Y1 - cy)) / Math.max(1e-3, Math.abs(dy))); x = cx + dx * s; y = cy + dy * s; m.a = Math.atan2(dy, dx); }
-      if (edge) { if (x > W - 420 && y < 190) y = 190; if (x < 330 && y < 370) { if (x < y) y = 370; else x = 330; } if (x < 360 && y > H - 230) y = H - 230; if (x > W - 330 && y > H - 210) y = H - 210; } // 무전·지도·대원·총 정보와 겹치지 않게
-      const w = 26 + m.n.length * 13 + (m.o ? 30 : 0), y0 = y; let ok = false; for (let t = 0; t < 5 && !ok; t++) { ok = !out.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < 25); if (!ok) y -= 25; } if (!ok && !m.o) continue; out.push({ x, y, w });
+      if (edge) { if (x > W - 470 * u && y < 275 * u) y = 275 * u; if (Math.abs(x - W / 2) < 300 * u && y < 140 * u) y = 140 * u; if (x < 370 * u && y < 430 * u) { if (x < y) y = 430 * u; else x = 370 * u; } if (x < 400 * u && y > H - 270 * u) y = H - 270 * u; if (x > W - 380 * u && y > H - 290 * u) y = H - 290 * u; } // 무전·지도·대원·총 정보와 겹치지 않게
+      const w = 26 * u + m.n.length * ft * 0.93 + (m.o ? 30 * u : 0), y0 = y; let ok = false; for (let t = 0; t < 5 && !ok; t++) { ok = !out.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < lh + 3); if (!ok) y -= lh + 3; } if (!ok && !m.o) continue; out.push({ x, y, w });
       const N = node(n++), near = m === F, s = [m.n, m.c, near, edge, m.o ? Math.round(m.d) : ''].join('|');
       if (N.s !== s) { N.s = s; N.e.className = 'mk' + (m.o ? ' o' : '') + (near ? ' on' : '') + (edge ? ' ed' : ''); N.e.style.setProperty('--c', m.c); N.b.textContent = m.n; N.m.textContent = m.o && !near ? Math.round(m.d) + 'm' : ''; }
-      N.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; N.e.style.opacity = m.o ? (hot && !near ? 0.55 : 1) : Math.min(1, Math.max(0.55, (far + 1 - m.d) / 3)); N.u.style.height = edge ? 0 : 12 + (y0 - y) + 'px'; if (edge) N.a.style.transform = `rotate(${m.a}rad) translateX(${(w / 2 + 14) * Math.abs(Math.cos(m.a)) + 18}px)`; N.e.style.display = '';
+      N.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; N.e.style.opacity = m.o ? (hot && !near ? 0.55 : 1) : Math.min(1, Math.max(0.55, (far + 1 - m.d) / 3)); N.u.style.height = edge ? 0 : 12 * u + (y0 - y) + 'px'; if (edge) N.a.style.transform = `rotate(${m.a}rad) translateX(${(w / 2 + 14 * u) * Math.abs(Math.cos(m.a)) + 18 * u}px)`; N.e.style.display = '';
     }
   }
   for (let i = n; i < POOL.length; i++) if (POOL[i].e.style.display !== 'none') { POOL[i].e.style.display = 'none'; }

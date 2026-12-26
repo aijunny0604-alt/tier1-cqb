@@ -1,4 +1,5 @@
 // 팀 명령판: C를 누르고 있으면 뜨는 원형 메뉴. 방향으로 고르고 손을 떼면 명령이 나간다
+import { UI } from './scale.js';
 const R0 = 62, R1 = 148, RM = 105, N = 8;
 const P = { // 24x24 선 그림
   rally: 'M12 3v6m-3-3l3 3 3-3M12 21v-6m-3 3l3-3 3 3M3 12h6m-3-3l3 3-3 3M21 12h-6m3-3l-3 3 3 3',
@@ -15,13 +16,13 @@ const seg = (i) => { const h = Math.PI / N - 0.018, a = (i / N) * Math.PI * 2, b
 export const wheel = {
   on: false, x: 0, y: 0, mx: 0, my: 0, i: -1, L: [], el: null,
   open(L, x, y) { // L: [{ id, n, s(보조 설명), no(못 쓰는 까닭), on }] 위쪽부터 시계 방향
-    const e = this.el || (this.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'wheel' }))), m = R1 * 1.16 + 14;
+    const e = this.el || (this.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'wheel' }))), m = R1 * 1.16 * UI.u + 14;
     this.x = Math.min(innerWidth - m, Math.max(m, x)); this.y = Math.min(innerHeight - m, Math.max(m, y)); this.mx = this.x; this.my = this.y; this.rx = x; this.ry = y; this.L = L; this.i = -1; this.on = true;
     e.style.cssText = `left:${this.x}px;top:${this.y}px;display:block`;
     e.innerHTML = `<svg viewBox="-150 -150 300 300"><circle class="o" r="61"/>${L.map((o, i) => { const [cx, cy] = pt(RM, (i / N) * Math.PI * 2).split(' ').map(Number); return `<g class="${o.no ? 'no' : ''}${o.on ? ' ac' : ''}"><path class="s" d="${seg(i)}"/><path class="i" transform="translate(${cx - 10} ${cy - 17}) scale(.84)" d="${P[o.id]}"/><text x="${cx}" y="${cy + 18}">${o.t}</text></g>`; }).join('')}</svg><div class="c"></div>`;
     this.draw();
   },
-  move(x, y) { this.rx = x; this.ry = y; const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy), i = d < 30 ? -1 : Math.round(((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / N)) % N; if (i !== this.i) { this.i = i; this.draw(); return true; } return false; },
+  move(x, y) { this.rx = x; this.ry = y; const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy), i = d < 30 * UI.u ? -1 : Math.round(((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / N)) % N; if (i !== this.i) { this.i = i; this.draw(); return true; } return false; },
   draw() { const o = this.L[this.i]; this.el.querySelectorAll('g').forEach((g, k) => g.classList.toggle('h', k === this.i)); this.el.querySelector('.c').innerHTML = o ? `<b>${o.n}</b><small class="${o.no ? 'r' : ''}">${o.no || o.s || ''}</small>` : '<b>팀 명령</b><small>방향으로 고르고 떼기</small>'; },
   close() { const o = this.L[this.i]; this.on = false; this.i = -1; if (this.el) this.el.style.display = 'none'; return o; },
 };

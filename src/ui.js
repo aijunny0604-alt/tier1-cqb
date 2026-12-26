@@ -2,6 +2,7 @@
 import { lookOf, lookRows } from './looks.js';
 import { pic } from './doll.js';
 import { GFX, setGfx, setFlash, setView } from './post.js';
+import { UI as SC, applyScale, cvDpr, cvFont } from './scale.js';
 import { NV, setPhos } from './nvg.js';
 import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squadToggle, UNLOCK, xpNeed, resetSave } from './data.js';
@@ -20,7 +21,7 @@ const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 1
 export const hud = {
   onCmd: null,
   show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; if (v) { $('#radio').innerHTML = ''; } },
-  objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html; } },
+  objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html.replace(/<em>(?=[가-힣])/g, '<em class="k">'); } },
   radio(who, msg) {
     const d = document.createElement('div'); d.innerHTML = `<b>${who}</b> ${msg}`;
     const r = $('#radio'); r.appendChild(d); while (r.children.length > 6) r.firstChild.remove();
@@ -28,7 +29,7 @@ export const hud = {
   },
   tags(list) {
     const box = $('#tags'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = '<span><b></b><em></em></span><div class="h"><i></i></div><div class="a"><i></i></div>'; box.appendChild(d); }
-    const put = []; [...list.keys()].sort((p, q) => list[q].y - list[p].y).forEach((i) => { const o = list[i], d = box.children[i], c = d._c || (d._c = {}); let y = o.y; for (let k = 0; k < put.length; k++) for (const q of put) if (Math.abs(q.x - o.x) < 66 && Math.abs(q.y - y) < 25) y = q.y - 25; put.push({ x: o.x, y }); c.off = (c.off || 0) + (y - o.y - (c.off || 0)) * 0.18; }); // 겹치면 위로 비켜선다
+    const put = []; [...list.keys()].sort((p, q) => list[q].y - list[p].y).forEach((i) => { const o = list[i], d = box.children[i], c = d._c || (d._c = {}); let y = o.y; for (let k = 0; k < put.length; k++) for (const q of put) if (Math.abs(q.x - o.x) < 78 * SC.u && Math.abs(q.y - y) < 31 * SC.u) y = q.y - 31 * SC.u; put.push({ x: o.x, y }); c.off = (c.off || 0) + (y - o.y - (c.off || 0)) * 0.18; }); // 겹치면 위로 비켜선다
     list.forEach((o, i) => { const d = box.children[i], c = d._c; d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y + c.off)}px) translate(-50%,-100%)`;
       const key = o.name + '|' + o.n + '|' + (o.hp * 50 | 0) + '|' + (o.ar * 25 | 0) + '|' + o.down + '|' + o.me; if (c.key === key) return; c.key = key;
       d.className = 'tag' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); d.querySelector('b').textContent = o.n; d.querySelector('em').textContent = o.name; d.querySelector('.h i').style.width = o.hp * 100 + '%'; d.querySelector('.a i').style.width = o.ar * 100 + '%'; });
@@ -37,8 +38,8 @@ export const hud = {
   compass(deg) { // 상단 나침반: 3px/도, 15도 눈금
     const c = $('#cmp .cs'); if (!c) return;
     if (!c._b) { c._b = 1; const N = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }; let h = '';
-      for (let d = -360; d <= 720; d += 15) { const x = d * 3, a = ((d % 360) + 360) % 360; h += N[a] ? `<span class="${a % 90 ? '' : 'c'}${a === 0 ? ' n' : ''}" style="left:${x}px">${N[a]}</span><s class="l" style="left:${x}px"></s>` : `<s style="left:${x}px"></s>`; } c.innerHTML = h; }
-    c.style.transform = `translateX(${210 - (((deg % 360) + 360) % 360) * 3}px)`;
+      for (let d = -360; d <= 720; d += 15) { const x = d * 0.1875, a = ((d % 360) + 360) % 360; h += N[a] ? `<span class="${a % 90 ? '' : 'c'}${a === 0 ? ' n' : ''}" style="left:${x}rem">${N[a]}</span><s class="l" style="left:${x}rem"></s>` : `<s style="left:${x}rem"></s>`; } c.innerHTML = h; }
+    c.style.transform = `translateX(${13.125 - (((deg % 360) + 360) % 360) * 0.1875}rem)`;
   },
   threats(list) { // 화면 밖 적 방향 화살표 (풀링)
     const box = $('#thr'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'thr'; d.innerHTML = '<i></i><b></b>'; box.appendChild(d); }
@@ -131,23 +132,23 @@ const statDesc = { aim: '탄 퍼짐 감소', react: '반응·재장전 속도', 
 const bar = (v) => `<i class="sb" style="display:block"><i style="width:${Math.round(Math.max(0.06, Math.min(1, v)) * 100)}%"></i></i>`;
 // 작전 평면도: 빗금 벽 · 문 여닫이 호 · 엄폐물 · 진입 지점 (적 위치는 표시하지 않음). small=목록용 약도
 function drawMap(cv, rows, small, foes, bare) {
-  const dpr = Math.min(2, devicePixelRatio || 1), bw = cv.clientWidth || 86, bh = cv.clientHeight || 56; cv.width = bw * dpr; cv.height = bh * dpr;
+  const dpr = cvDpr(cv), bw = cv.clientWidth || 86, bh = cv.clientHeight || 56; cv.width = bw * dpr; cv.height = bh * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr); const at = (c, z) => (rows[z] && rows[z][c]) || '#', H = rows.length, W = Math.max(...rows.map((r) => r.length)); let x0 = W, x1 = 0, z0 = H, z1 = 0;
   for (let z = 0; z < H; z++) for (let c = 0; c < W; c++) if (at(c, z) !== '#') { x0 = Math.min(x0, c); x1 = Math.max(x1, c); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  const pad = small ? 5 : 34; if (bw <= pad * 2 || bh <= pad * 2) return; const s = Math.min((bw - pad * 2) / (x1 - x0 + 1), (bh - pad * 2) / (z1 - z0 + 1)), ox = (bw - (x1 - x0 + 1) * s) / 2 - x0 * s, oy = (bh - (z1 - z0 + 1) * s) / 2 - z0 * s, X = (c) => ox + c * s, Z = (z) => oy + z * s;
+  const pad = (small ? 5 : 34) * SC.u; if (bw <= pad * 2 || bh <= pad * 2) return; const s = Math.min((bw - pad * 2) / (x1 - x0 + 1), (bh - pad * 2) / (z1 - z0 + 1)), ox = (bw - (x1 - x0 + 1) * s) / 2 - x0 * s, oy = (bh - (z1 - z0 + 1) * s) / 2 - z0 * s, X = (c) => ox + c * s, Z = (z) => oy + z * s;
   const each = (f) => { for (let z = -1; z <= H; z++) for (let c = -1; c <= W; c++) f(c, z, at(c, z)); };
   if (small) { each((c, z, ch) => { if (ch === '#') return; x.fillStyle = 'DL'.includes(ch) ? '#6f7876' : '#b9beb9'; x.fillRect(X(c), Z(z), s + 0.4, s + 0.4); }); return; }
   each((c, z, ch) => { if (ch === '#') return; x.fillStyle = (c + z) % 2 ? '#1d2325' : '#1f2528'; x.fillRect(X(c), Z(z), s + 0.5, s + 0.5); });
   const near = (c, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (at(c + a, z + b) !== '#') return true; return false; };
-  x.save(); x.beginPath(); each((c, z, ch) => { if (ch === '#' && near(c, z)) x.rect(X(c), Z(z), s + 0.4, s + 0.4); }); x.fillStyle = '#3a4245'; x.fill(); x.clip(); x.strokeStyle = 'rgba(236,234,228,.17)'; x.lineWidth = 1; x.beginPath(); for (let k = -bh; k < bw + bh; k += 5) { x.moveTo(k, bh); x.lineTo(k + bh, 0); } x.stroke(); x.restore();
-  x.strokeStyle = 'rgba(236,234,228,.8)'; x.lineWidth = 1.2; x.beginPath(); each((c, z, ch) => { if (ch === '#') return; if (at(c - 1, z) === '#') { x.moveTo(X(c), Z(z)); x.lineTo(X(c), Z(z + 1)); } if (at(c + 1, z) === '#') { x.moveTo(X(c + 1), Z(z)); x.lineTo(X(c + 1), Z(z + 1)); } if (at(c, z - 1) === '#') { x.moveTo(X(c), Z(z)); x.lineTo(X(c + 1), Z(z)); } if (at(c, z + 1) === '#') { x.moveTo(X(c), Z(z + 1)); x.lineTo(X(c + 1), Z(z + 1)); } }); x.stroke();
+  x.save(); x.beginPath(); each((c, z, ch) => { if (ch === '#' && near(c, z)) x.rect(X(c), Z(z), s + 0.4, s + 0.4); }); x.fillStyle = '#3a4245'; x.fill(); x.clip(); x.strokeStyle = 'rgba(236,234,228,.17)'; x.lineWidth = SC.u; x.beginPath(); for (let k = -bh; k < bw + bh; k += 5 * SC.u) { x.moveTo(k, bh); x.lineTo(k + bh, 0); } x.stroke(); x.restore();
+  x.strokeStyle = 'rgba(236,234,228,.8)'; x.lineWidth = 1.2 * SC.u; x.beginPath(); each((c, z, ch) => { if (ch === '#') return; if (at(c - 1, z) === '#') { x.moveTo(X(c), Z(z)); x.lineTo(X(c), Z(z + 1)); } if (at(c + 1, z) === '#') { x.moveTo(X(c + 1), Z(z)); x.lineTo(X(c + 1), Z(z + 1)); } if (at(c, z - 1) === '#') { x.moveTo(X(c), Z(z)); x.lineTo(X(c + 1), Z(z)); } if (at(c, z + 1) === '#') { x.moveTo(X(c), Z(z + 1)); x.lineTo(X(c + 1), Z(z + 1)); } }); x.stroke();
   each((c, z, ch) => {
     if (ch === 'c') { x.fillStyle = '#4b5457'; x.fillRect(X(c) + 1, Z(z) + 1, s - 2, s - 2); }
-    if (ch === 'D' || ch === 'L') { const v = at(c, z - 1) === '#' && at(c, z + 1) === '#', col = ch === 'L' ? '#e4594c' : '#ec9a5e'; x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2; x.beginPath(); const hx = v ? X(c + 0.5) : X(c), hz = v ? Z(z) : Z(z + 0.5); x.moveTo(hx, hz); v ? x.lineTo(hx, Z(z + 1)) : x.lineTo(X(c + 1), hz); x.stroke(); x.globalAlpha = 0.45; x.lineWidth = 1; x.beginPath(); v ? x.arc(hx, hz, s, 0, Math.PI / 2) : x.arc(hx, hz, s, 0, Math.PI / 2); x.stroke(); x.globalAlpha = 1; }
+    if (ch === 'D' || ch === 'L') { const v = at(c, z - 1) === '#' && at(c, z + 1) === '#', col = ch === 'L' ? '#e4594c' : '#ec9a5e'; x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2 * SC.u; x.beginPath(); const hx = v ? X(c + 0.5) : X(c), hz = v ? Z(z) : Z(z + 0.5); x.moveTo(hx, hz); v ? x.lineTo(hx, Z(z + 1)) : x.lineTo(X(c + 1), hz); x.stroke(); x.globalAlpha = 0.45; x.lineWidth = SC.u; x.beginPath(); v ? x.arc(hx, hz, s, 0, Math.PI / 2) : x.arc(hx, hz, s, 0, Math.PI / 2); x.stroke(); x.globalAlpha = 1; }
   });
   if (bare) return { X, Z, s };
-  if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
-  let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); x.moveTo(a, b - 9); x.lineTo(a + 8, b + 7); x.lineTo(a, b + 3); x.lineTo(a - 8, b + 7); x.fill(); x.font = '600 12px "Pretendard Variable",sans-serif'; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12, b - 9, w + 10, 18); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 17, b + 4.5); }
+  if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4 * SC.u, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5 * SC.u; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
+  let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); const e = SC.u; x.moveTo(a, b - 9 * e); x.lineTo(a + 8 * e, b + 7 * e); x.lineTo(a, b + 3 * e); x.lineTo(a - 8 * e, b + 7 * e); x.fill(); const f = cvFont(cv, 1); x.font = `600 ${f}px "Pretendard Variable",sans-serif`; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12 * e, b - f * 0.75, w + 12, f * 1.5); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 12 * e + 6, b + f * 0.36); }
 }
 let menuKey = null, booted = false;
 // 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
@@ -232,6 +233,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b></div>
       <div class="srow"><span>화면 방식</span><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div></div>
       <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>글자 크기</span><div class="pxt">${[[0.9, '작게'], [1, '보통'], [1.15, '크게']].map(([v, n]) => `<button class="${GFX.txt === v ? 'on' : ''}" data-view="txt" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>피 표현</span><div class="pxt">${[[1, '켬'], [0, '끔']].map(([v, n]) => `<button class="${GFX.gore === v ? 'on' : ''}" data-gore="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>총구 섬광</span><div class="pxt">${[[1, '실제'], [0.35, '약하게']].map(([v, n]) => `<button class="${GFX.flash === v ? 'on' : ''}" data-flash="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>교전 시야 자동 확대</span><div class="pxt">${[[1, '켜기'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.auto === v ? 'on' : ''}" data-view="auto" data-vv="${v}">${n}</button>`).join('')}</div></div>
@@ -287,7 +289,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
     if (d.nvp !== undefined) { setPhos(+d.nvp); sfx.click && sfx.click(); return draw(); }
-    if (d.view) { setView(d.view, +d.vv); sfx.click && sfx.click(); return draw(); }
+    if (d.view) { setView(d.view, +d.vv); if (d.view === 'txt') applyScale(); sfx.click && sfx.click(); return draw(); }
     if (d.gore !== undefined) { setView('gore', +d.gore); sfx.click && sfx.click(); return draw(); } if (d.flash !== undefined) { setFlash(+d.flash); sfx.click && sfx.click(); return draw(); }
     if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
     if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
