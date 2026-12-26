@@ -51,16 +51,16 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     tryOffer();
   }
   function hurt(e, dmg, src, dx, dz, hard) {
-    if (!e.alive) return; if (src && src.sk) dmg *= skillHit(src, e); const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); if (X.blood()) { X.blood().hit(e.x, (crit ? rnd(1.4, 1.55) : rnd(0.9, 1.35)) * e.sc, e.z, dx, dz, crit || hard ? 1.5 : 0.8, true); if (e.hp <= 0) X.blood().pool(() => e, true); } if (src && src.w && src.w.burn && !e.brT) { e.brT = 3; e.brS = src; } const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
+    if (!e.alive) return; if (src && src.sk) dmg *= skillHit(src, e); const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); if (X.blood()) { X.blood().hit(e.x, (crit ? rnd(1.4, 1.55) : rnd(0.9, 1.35)) * e.sc, e.z, dx, dz, crit || hard ? 1.5 : 0.8, true); if (e.hp <= 0) X.blood().pool(() => e, true); } if (hard !== 2 && src && src.w && src.w.burn && !e.brT) { e.brT = 3; e.brS = src; } const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
     e.lx = -Math.cos(wrap(Math.atan2(dx, dz) - e.va + PI)) * 0.22 * m; if (e.state === 'idle') wake(e, true); e.wk = 0; if (e.stag > 0.1 && e.at < 0 && !(e.hT > S.time)) { const q = wrap(Math.atan2(dx, dz) - e.va); e.hT = S.time + 0.5; e.hc = Math.abs(q) < PI / 2 ? 'hit2' : q > 0 ? 'hit0' : 'hit1'; HD.play(e, e.hc, 0, 14); e.rate = 1.1; } X.move(e, dx * 0.09 * m, dz * 0.09 * m);
     if (src && src.isPlayer) { e.fhT = S.time; hud.hitmark(X.mouse.x, X.mouse.y, e.hp <= 0); X.feel(e.hp <= 0, crit || hard); } S.FX.puff(e.x - dx * 0.15, rnd(1.05, 1.4) * e.sc, e.z - dz * 0.15, 0x8f8474, 0.22, 0.22); if (e.hp <= 0) { X.move(e, dx * 0.2, dz * 0.2); die(e, src, dx, dz, hard); }
   }
   function wake(e, hit) { if (e.state !== 'idle') return; e.state = 'engage'; vo(e.kind === 'big' ? 'zbig' : 'zwake', e, 0.8); e.wk = hit ? 0 : rnd(0.55, 0.75); for (const o of ZR) if (o.alive && o.state === 'idle' && hyp(o.x - e.x, o.z - e.z) < 4.5 + 4 * (Zm.hard || 0)) { o.state = 'engage'; o.wk = rnd(0.6, 1.1); } }
   function boom(x, z, R, D, src) { // 수류탄·드럼통
     R *= Math.sqrt(Zm.bk); D *= Zm.bk; X.blast(x, z, 0xffc27a, 2); sfx.boom({ ...X.hear(x, z), out: true }); X.decal(x, z, 0x0c0b0a, 1.5);
-    for (const e of ZR.slice()) { if (!e.alive) continue; const d = hyp(e.x - x, e.z - z); if (d < R && G.los(x, z, e.x, e.z)) { const l = d || 1; hurt(e, D * (1 - 0.65 * d / R), src, (e.x - x) / l, (e.z - z) / l, true); } else if (d < 24) wake(e); }
-    for (const u of S.units.slice()) if (u.team !== 'blue' && u.alive) { const d = hyp(u.x - x, u.z - z); if (d < R && G.los(x, z, u.x, u.z)) { u.imp = 6; u.hitA = Math.atan2(u.x - x, u.z - z); u.stun = Math.max(u.stun, 1.2); X.damage(u, Math.min(150, D * 0.6) * (1 - 0.6 * d / R), src || S.player); } } // 사람도 폭발에 다친다
-    for (const b of S.blues) { const d = hyp(b.x - x, b.z - z); if (!b.down && d < R * 0.75 && G.los(x, z, b.x, b.z)) X.damage(b, 42 * (1 - d / (R * 0.75)), src || b); }
+    for (const e of ZR.slice()) { if (!e.alive) continue; const d = hyp(e.x - x, e.z - z); if (d < R && G.los(x, z, e.x, e.z)) { const l = d || 1; hurt(e, D * (1 - 0.65 * d / R), src, (e.x - x) / l, (e.z - z) / l, 2); } else if (d < 24) wake(e); }
+    for (const u of S.units.slice()) if (u.team !== 'blue' && u.alive) { const d = hyp(u.x - x, u.z - z); if (d < R && G.los(x, z, u.x, u.z)) { u.imp = 6; u.hitA = Math.atan2(u.x - x, u.z - z); u.stun = Math.max(u.stun, 1.2); X.damage(u, Math.min(150, D * 0.6) * (1 - 0.6 * d / R), src || S.player, 1); } } // 사람도 폭발에 다친다
+    for (const b of S.blues) { const d = hyp(b.x - x, b.z - z); if (!b.down && d < R * 0.75 && G.los(x, z, b.x, b.z)) X.damage(b, 42 * (1 - d / (R * 0.75)), src || b, 1); }
     for (const q of S.town.barrels) if (q.on && hyp(q.x - x, q.z - z) < R) setTimeout(() => { if (X.live()) barrel(q, src); }, 90 + 120 * Math.random());
   }
   function barrel(q, src) { if (!q.on) return; q.on = false; q.mesh.visible = false; G.t[q.i] = 0; boom(q.x, q.z, 4.6, 330, src); }
@@ -75,7 +75,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     for (const q of S.town.barrels) if (q.on) { const px = q.x - u.x, pz = q.z - u.z, t = px * dx + pz * dz; if (t > 1.2 && t < dW && Math.abs(px * dz - pz * dx) < 0.34 && (u.isPlayer || hits.some((h) => h.e && hyp(h.e.x - q.x, h.e.z - q.z) < 3))) hits.push({ q, t }); }
     hits.sort((a, b) => a.t - b.t); let pen = (w.pellets || w.noise < 10 || w.id === 'g19' ? 1 : 2) + Zm.pen, dk = Zm.dmg * (u.isPlayer ? 1.45 : 0.46), bt = dW, stop = null;
     for (const h of hits) { if (h.q) { bt = h.t; stop = h.q; const hd = X.hear(h.q.x, h.q.z); sfx.impact(Math.max(0.05, 0.4 - hd.d / 40), 'metal', hd); if (u.isPlayer || hyp(u.x - h.q.x, u.z - h.q.z) > 6) barrel(h.q, u); break; }
-      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), X.hear(h.e.x, h.e.z)); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
+      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), { ...X.hear(h.e.x, h.e.z), zed: 1 }); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
     if (!hits.length && !k) for (let t = 1; t < bt; t += 0.5) { const c = carIdx(u.x + dx * t, u.z + dz * t); if (c < 0) continue; if (Math.random() < 0.45) { bt = t; stop = S.town.cars[c]; const x = u.x + dx * t, z = u.z + dz * t, h = X.hear(x, z); sfx.impact(Math.max(0.05, 0.4 - h.d / 40), 'metal', h); S.FX.gun.wall(x, rnd(0.6, 1.1), z, -dx, -dz, true); if (u.isPlayer && Math.random() < 0.1) alarm(c); } break; }
     X.shotFx(u, dx, dz, bt, stop, k, n);
   }
@@ -98,7 +98,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function use() { // F
     if (X.fd()) return false;
     const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8);
-    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.confirm(); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
+    if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
       if (it.k === 'med') { S.medkits += 3; S.pills += 2; for (const b of S.blues) if (!b.down) b.hp = Math.min(b.maxHp, b.hp + 50); hud.banner('의료 상자 확보', '구급 키트 3 · 진통제 2'); return true; }
       const n = need().length; p.slots[0].mags = Math.min(14, p.slots[0].mags + 3); S.bangCount++; X.radio(p.call, `${ITEMN[it.k]} 확보.`); if (n) horde(34 + (3 - n) * 14, 0.42, `${ITEMN[it.k]} 확보 · 남은 물자 ${n}개`); else { horde(66, 0.5, '물자 확보 완료 · 장갑 밴으로 이동'); } return true; }
     const v = TOWN.van; if (Math.abs(p.x - v.x) < 3.2 && Math.abs(p.z - v.z) < 5.7) {

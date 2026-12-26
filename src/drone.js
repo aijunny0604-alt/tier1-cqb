@@ -95,7 +95,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   }
   function add(k, x, y, z, yaw) { const b = body(k), D = TECH[k], u = { k, D, x, y, z, yaw, pitch: k === 'scout' ? -0.35 : 0, vx: 0, vy: 0, vz: 0, roll: 0, bat: T.bat[k] ?? 1, hp: D.hp, mode: 'air', b, wantY: k === 'scout' ? (covered(x, z) || !town ? 1.12 : 5) : 1.3, t0: S.time, ns: 0, ev: {} }; b.g.position.set(x, y, z); b.g.rotation.y = yaw; scene.add(b.g); T.list.push(u); return u; }
   function drop(u) { scene.remove(u.b.g); if (u.kit) { scene.remove(u.kit); u.kit.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); u.kit = null; } const i = T.list.indexOf(u); if (i >= 0) T.list.splice(i, 1); techLoop('t:' + u.k + '-loop', 0); }
-  function stow(u) { T.bat[u.k] = u.bat; drop(u); set(u.k, n(u.k) + 1); sfx.kit('pouch', 0.4); }
+  function stow(u) { T.bat[u.k] = u.bat; drop(u); set(u.k, n(u.k) + 1); sfx.pick({ k: u.k }, 0.4); }
   const snd = (nm, u, v = 0.6) => { const h = X.hear(u.x, u.z), own = T.ctl === u; sfx.any(['t:' + nm], own ? v : v * Math.max(0.04, 1 - h.d / 26), 1, own ? { rev: 0.05 } : { pan: h.pan, rev: 0.2, lp: h.los ? 0 : 1100 }); };
 
   // ───────── 던지기 (정찰 로봇) ─────────
@@ -206,7 +206,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     for (const d of G.doors) if (!d.gone && !d.free && !d.home && hyp(d.x + 0.5 - x, d.z + 0.5 - z) < 2.5 && !(S.z && S.z.safe && S.z.safe.has(d.id))) { X.destroyDoor(d, false); d.brT = S.time + 25; }
     if (S.z) S.z.boom(x, z, R2, u.D.dmg, p); else {
       X.blast(x, z, 0xffc27a, 2); sfx.boom(X.hear(x, z)); X.decal(x, z, 0x0c0b0a, 1.5); X.noise(x, z, 26, null);
-      for (const e of S.units.slice()) { if (!e.alive || e.down) continue; const d = hyp(e.x - x, e.z - z); if (d > R2 || !G.los(x, z, e.x, e.z)) continue; e.imp = 6; e.hitA = Math.atan2(e.x - x, e.z - z); if (e.team === 'blue') { if (d < R2 * 0.75) X.damage(e, 42 * (1 - d / (R2 * 0.75)), p); } else { e.stun = Math.max(e.stun, 1.6); X.damage(e, Math.min(150, u.D.dmg * 0.6) * (1 - 0.6 * d / R2), p); } }
+      for (const e of S.units.slice()) { if (!e.alive || e.down) continue; const d = hyp(e.x - x, e.z - z); if (d > R2 || !G.los(x, z, e.x, e.z)) continue; e.imp = 6; e.hitA = Math.atan2(e.x - x, e.z - z); if (e.team === 'blue') { if (d < R2 * 0.75) X.damage(e, 42 * (1 - d / (R2 * 0.75)), p, 1); } else { e.stun = Math.max(e.stun, 1.6); X.damage(e, Math.min(150, u.D.dmg * 0.6) * (1 - 0.6 * d / R2), p, 1); } }
     }
     if (town) { const C = new Set(); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const [a, b] of [[x, z], [hx, hz]]) { const px = a + i * 0.5, pz = b + j * 0.5; if (inB(px, pz) && S.town.carAt(cell(px, pz)) >= 0) C.add(S.town.carAt(cell(px, pz))); } for (const c of C) wreck(c); bags(hx, hz); }
   }

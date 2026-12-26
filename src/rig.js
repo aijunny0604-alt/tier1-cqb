@@ -87,9 +87,10 @@ const GR = {
   mp7: { R: RH, L: { at: v3(0, 0.0, 0.205), z0: 0.205, f: v3(-0.2, -0.05, 0.97), p: v3(-1, 0, 0) }, mag: v3(0, -0.13, 0.015) },
   g19: { R: RH, L: { at: v3(0.022, -0.004, 0.026), z0: 0.026, f: v3(-0.22, -0.42, 0.88), p: v3(-1, 0, 0) }, mag: v3(0, -0.06, -0.01) },
 };
+const BH = [0, 0, 0]; // AK 장전손잡이 끝에서 손을 두는 자리까지
 function KD(gun, wid) { // 앞 손잡이를 달면 왼손이 그것을 쥔다
-  const k = GR[wid || gun.userData.wid] || GR.mk18, h = gun && gun.userData.hold, b = gun && gun.userData.hgb; if (!h && b == null) return k; const ud = gun.userData; if (ud.kd && ud.kdh === h && ud.kdb === b && ud.kd0 === k) return ud.kd; ud.kdh = h; ud.kdb = b; ud.kd0 = k;
-  return (ud.kd = { ...k, L: h ? { at: v3(0, h[1], h[0]), z0: h[0], f: v3(-0.2, -0.05, 0.97), p: v3(-1, 0, 0) } : { ...k.L, at: v3(k.L.at.x, k.shell ? k.L.at.y : b - 0.004, k.L.at.z) } }); }
+  const k = GR[wid || gun.userData.wid] || GR.mk18, h = gun && gun.userData.hold, b = gun && gun.userData.hgb; if (!h && b == null) return k; const ud = gun.userData; if (ud.kd && ud.kdh === h && ud.kdb === b && ud.kd0 === k) return ud.kd; ud.kdh = h; ud.kdb = b; ud.kd0 = k; const bh = ud.bh;
+  return (ud.kd = { ...k, bolt: bh ? { ...BOLT.ak, at: v3(bh[0] + BH[0], bh[1] + BH[1], bh[2] + BH[2]) } : k.bolt, L: h ? { at: v3(0, h[1], h[0]), z0: h[0], f: v3(-0.2, -0.05, 0.97), p: v3(-1, 0, 0) } : { ...k.L, at: v3(k.L.at.x, k.shell ? k.L.at.y : b - 0.004, k.L.at.z) } }); }
 const _hq = qt(), _hp = v3(), _hf = v3(), _hn = v3();
 function handPose(H, gp, gq, at, f, p, outP, outQ, restQ) { // 총 기준 → 모델 공간 손목 위치·방향
   _hf.copy(f).normalize().applyQuaternion(gq); _hn.copy(p).normalize().applyQuaternion(gq); outP.copy(at).applyQuaternion(gq).add(gp).addScaledVector(_hf, -H.len * 0.85).addScaledVector(_hn, -0.03);

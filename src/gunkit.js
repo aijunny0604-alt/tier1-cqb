@@ -55,7 +55,7 @@ export const NEW = {
     O('ins', '무늬 소음기', '통이 굵어 더 조용 · 앞이 무겁다', 'ins', ['mpx', 'pi'], 440, { noise: 0.35, flash: 0.15, range: 0.94, aim: 0.91, mob: 0.98, sup: 1 }, { r: [0.93, 0.36, 0.92, 1.35] }),
     O('brch', '톱니 총구', '문에 바로 대고 쏘는 가스 구멍 · 탄이 넓게 퍼짐', 'brch', SG, 170, { spread: 1.06, aim: 1.02, noise: 1.05 }, { r: [0.9, 0.12, 0.85, 1.05] })],
   hg: [
-    O('slimr', '긴 슬림 엠록', '얇고 길다 · 총을 멀리 잡음', 'hgslim', AR, 290, { aim: 1.05, spread: 0.98, mob: 0.995 }, { m: -0.05 }),
+    O('slimr', '긴 슬림 덮개', '얇고 길다 · 총을 멀리 잡음', 'hgslim', AR, 290, { aim: 1.05, spread: 0.98, mob: 0.995 }, { m: -0.05 }),
     O('vent', '구멍 경량관', '벌집 구멍으로 가장 가볍다 · 흔들림↑', 'hgvent', AR, 230, { mob: 1.015, aim: 1.03, spread: 1.03 }, { m: -0.16 }),
     O('poly', '폴리머 덮개', '뜨겁지 않고 가볍다 · 부착물이 덜 단단함', 'hgpoly', AR, 90, { mob: 1.01, spread: 1.02, reload: 0.95 }, { m: -0.18 }),
     O('kpol', '검은 폴리머 덮개', '가볍고 손이 편하다 · 레일은 짧은 것 하나', 'kpol', AK, 80, { mob: 1.01, spread: 1.02 }, { w: ['ak105'], m: -0.15 }),
@@ -119,9 +119,10 @@ export const NEW = {
   gas: [
     O('std', '순정 가스', '어떤 탄에도 확실히 움직인다', 'gs0', null, 0),
     O('low', '줄인 가스', '노리쇠가 부드러움 · 반동↓ 연사↓', 'gslow', ['ar', 'ak'], 200, { rpm: 0.9, spread: 0.92, noise: 0.95 }, { rj: 0.92 }),
-    O('high', '늘린 가스', '연사↑ · 반동·소음↑', 'gshigh', ['ar', 'ak'], 200, { rpm: 1.1, spread: 1.07, noise: 1.04 }, { rj: 1.08 }),
+    O('high', '늘린 가스', '연사↑ · 반동·소음↑', 'gshigh', ['ar', 'ak'], 200, { rpm: 1.1, spread: 1.13, noise: 1.04 }, { rj: 1.08 }),
     O('sup', '소음기용 조절', '소음기와 함께 쓸 때 조용하고 안정', 'gssup', ['ar', 'ak'], 260, { rpm: 0.95, noise: 0.9, spread: 0.98, dmg: 0.98 }, { rj: 0.95 })],
 };
+export const LZ = new Set(['laser', 'combo', 'mini', 'dual', 'pcom']); // 레이저가 나오는 부품. 새 레이저를 더하면 여기에도 적는다
 export const ORDER = [['cover', '윗덮개', 'optic'], ['brl', '총열 길이', 'muzzle'], ['trig', '방아쇠', 'laser'], ['gas', '가스 조절', 'trig']]; // 새 부위 [열쇠, 이름, 이 부위 뒤에]
 // 옛 부품이 맞는 계열(적지 않으면 어디에나 맞는다)
 const L4 = LONG, OLDF = { optic: { reddot: L4, holo: L4, holo3: L4, x25: L4, lpvo: L4 }, muzzle: { comp: ['ar', 'mpx'], suppk: ['ar', 'mpx'], supp: ['ar', 'mpx', 'sg'] }, hg: { ris: AR, quad: AR, mlok: AR }, pgrip: { dd: AR, a2: AR, moe: AR, ergo: AR, skel: AR }, stock: { dd: AR, slim: AR, sopmod: AR, prs: AR }, mag: { pmag: AR, ext: ['ar', 'mp7', 'sg'] }, grip: { vert: L4, angle: L4 }, laser: { laser: L4, light: L4, combo: L4 } };

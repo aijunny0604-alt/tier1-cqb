@@ -273,7 +273,7 @@
   "notes": "\"Door - Creak.wav\". Source file is the Freesound HQ preview mp3 (licence CC0 verified on the sound page). re-encoded to OGG Vorbis q4 with ffmpeg, mono. Original: fs_219499_JarredGibb.mp3. Not auditioned by ear - chosen by title/description/measurements."
  },
  {
-  "path": "assets/audio/sfx/door-creak-2.ogg",
+  "path": "assets/audio/sfx/door-creak-3.ogg",
   "kind": "sfx",
   "name": "door-creak-2",
   "seconds": 3.68,
