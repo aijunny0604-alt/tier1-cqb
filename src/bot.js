@@ -47,7 +47,8 @@ function step() {
     if (lk) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { path = G.path(p.x, p.z, lk.x + dx + 0.5, lk.z + dz + 0.5, true); if (path) { if (path.length <= 1 && now - B.cmdT > 6000) { B.cmdT = now; key('Digit4'); B.log.push('breach'); } break; } }
   }
   if (!path || !path.length) return;
-  const wp = path[0], d = G.doorAt(wp.x, wp.z);
+  const wp = path[0], own = G.doorAt(p.x, p.z), d = G.doorAt(wp.x, wp.z);
+  if (own && !own.open && !own.gone && now - B.cmdT > 700) { B.cmdT = now; key('KeyF'); return; }
   if (d && !d.open && !d.gone && Math.hypot(wp.x - p.x, wp.z - p.z) < 1.6) { if (now - B.cmdT > (d.home ? 700 : fd ? 16000 / (B.opts.speed || 2) : 8000)) { B.cmdT = now; key(d.home ? 'KeyF' : !S.mates.some((m) => !m.down) ? (d.locked ? 'Digit4' : 'KeyF') : B.opts.cmd || 'Digit3'); } return; }
   if (Math.hypot(goal.x - p.x, goal.z - p.z) < 1.4 && (goal.item || goal.team === 'civ' || goal.state === 'surrender')) { key('KeyF'); return; }
   const dx = wp.x - p.x, dz = wp.z - p.z; if (dx > 0.15) K.KeyD = true; if (dx < -0.15) K.KeyA = true; if (dz > 0.15) K.KeyS = true; if (dz < -0.15) K.KeyW = true;

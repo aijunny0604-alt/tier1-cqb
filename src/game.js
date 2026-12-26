@@ -340,7 +340,7 @@ function dropUnit(u) {
 }
 // 도시: 들어가 본 방을 다시 덮고 부서진 문을 고친다 (사람이 멀리 있을 때만 부른다)
 function veilRoom(r) { const i = S.fades.indexOf(r); if (i >= 0) S.fades.splice(i, 1); r.revealed = r.cleared = false; r.peek = 0; r.fog.visible = true; r.fog.material.opacity = 1; if (r.top) r.top.visible = true; if (r.props) for (const m of r.props) m.visible = false; }
-function mendDoor(d) { if (d.free) return; if (d.gone) scene.add(d.mesh); d.gone = d.open = false; d.hp = undefined; }
+function mendDoor(d) { if (d.free) return; if (d.gone) scene.add(d.mesh); d.gone = false; d.hp = undefined; d.open = !!S && S.units.some((u) => u.alive && Math.floor(u.x) === d.x && Math.floor(u.z) === d.z); } // 문 자리에 사람이 서 있으면 열어 둔다
 // 도시: 바뀐 편성·장비를 지금 서 있는 분대에 반영한다
 function syncSquad(ids) {
   const p = S.player, keep = S.mates.slice(); S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; const spots = freeCellsNear(Math.floor(p.x), Math.floor(p.z), 9, true), out = [];

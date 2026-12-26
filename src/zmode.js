@@ -2,6 +2,7 @@
 import { skillHit } from './skills.js';
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
+import { fireDrum } from './streetlife.js';
 import { getHorde, CLIP } from './horde.js';
 import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
@@ -71,7 +72,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   // 사격 판정: 관통, 드럼통, 자동차
   function shoot(u, dx, dz, dW, w, k, n) {
     const hits = []; for (const e of ZR) { if (!e.alive) continue; const px = e.x - u.x, pz = e.z - u.z, t = px * dx + pz * dz; if (t < 0 || t > dW) continue; if (Math.abs(px * dz - pz * dx) < 0.33 * e.sc + 0.06) hits.push({ e, t }); }
-    for (const q of S.town.barrels) if (q.on) { const px = q.x - u.x, pz = q.z - u.z, t = px * dx + pz * dz; if (t > 1.2 && t < dW && Math.abs(px * dz - pz * dx) < 0.34 && (u.isPlayer || hits.some((h) => hyp(h.e.x - q.x, h.e.z - q.z) < 3))) hits.push({ q, t }); }
+    for (const q of S.town.barrels) if (q.on) { const px = q.x - u.x, pz = q.z - u.z, t = px * dx + pz * dz; if (t > 1.2 && t < dW && Math.abs(px * dz - pz * dx) < 0.34 && (u.isPlayer || hits.some((h) => h.e && hyp(h.e.x - q.x, h.e.z - q.z) < 3))) hits.push({ q, t }); }
     hits.sort((a, b) => a.t - b.t); let pen = (w.pellets || w.noise < 10 || w.id === 'g19' ? 1 : 2) + Zm.pen, dk = Zm.dmg * (u.isPlayer ? 1.45 : 0.46), bt = dW, stop = null;
     for (const h of hits) { if (h.q) { bt = h.t; stop = h.q; const hd = X.hear(h.q.x, h.q.z); sfx.impact(Math.max(0.05, 0.4 - hd.d / 40), 'metal', hd); if (u.isPlayer || hyp(u.x - h.q.x, u.z - h.q.z) > 6) barrel(h.q, u); break; }
       if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), X.hear(h.e.x, h.e.z)); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
@@ -90,7 +91,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function setup() {
     for (const k of X.fd() ? [] : ['fuel', 'gen', 'radio', 'med']) { const [x, z, name] = pick(SITES[k]), m = prop(MODEL[k]), g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.53, 40), new THREE.MeshBasicMaterial({ color: 0xe0a84a, transparent: true, opacity: 0.6, depthWrite: false })), tag = X.label('F', '#e9e6dd'); m.scale.setScalar(k === 'med' ? 1.6 : 1.25); ring.rotation.x = -PI / 2; ring.position.y = 0.03; tag.position.y = 1.15; tag.scale.set(0.24, 0.24, 1); m.rotation.y = rnd(0, 6); g.add(m, ring, tag); g.position.set(x + 0.5, 0, z + 0.5); X.scene.add(g); const r = G.roomAt(x + 0.5, z + 0.5); g.visible = !r || r.revealed; if (r && !r.outdoor) (r.props = r.props || []).push(g); Zm.items.push({ k, x: x + 0.5, z: z + 0.5, name, mesh: g, tag, got: false }); G.t[x + z * W] = 0; }
     flood(alive(), Zm.flow); let n = 0; for (let k = 0; k < 900 && n < (world ? 9 : 46); k++) { const i = pick(free), x = i % W + 0.5, z = ((i / W) | 0) + 0.5, r = G.roomAt(x, z); if ((world ? hyp(x - S.player.x, z - S.player.z) < 24 : Zm.flow[i] < 65) || !r || (X.fd() && !r.outdoor) || (r.outdoor ? 0 : (r.zn = r.zn || 0) >= Math.min(4, r.cells.length / 9))) continue; if (!r.outdoor) r.zn++; const c = r.outdoor && Math.random() < 0.35 ? (world ? 2 : 3) : 1; for (let q = 0; q < c; q++) { const px = x + (q ? rnd(-1.4, 1.4) : 0), pz = z + (q ? rnd(-1.4, 1.4) : 0); if (!G.circleBlocked(px, pz, 0.3)) { spawn(px, pz, Math.random() < 0.2 ? 'run' : 'walk', true); n++; } } }
-    { const fm = flameMat(); Zm.fm = fm; for (const [x, z] of [[37.4, 24.3], [51.7, 25.2], [20.4, 26.2]]) { const d = X.fit(['barrel_03', 'oil-drum'], 0.62, 0.62, 0.9); if (d) { d.position.set(x, 0, z); X.scene.add(d); } const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.0).translate(0, 0.5, 0), fm); f.position.set(x, 0.78, z); f.renderOrder = 6; X.scene.add(f); Zm.fires.push(f); } }
+    { const fm = flameMat(); Zm.fm = fm; for (const [x, z] of [[37.4, 24.3], [51.7, 25.2], [20.4, 26.2]]) { const d = fireDrum(); d.position.set(x, 0, z); d.rotation.y = x; X.scene.add(d); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.0).translate(0, 0.5, 0), fm); f.position.set(x, 0.78, z); f.renderOrder = 6; X.scene.add(f); Zm.fires.push(f); } }
     sfx.loop('z:wind-loop', 0.16); sfx.loop('z:fire-loop', 0);
   }
   const need = () => Zm.items.filter((i) => i.k !== 'med' && !i.got);
