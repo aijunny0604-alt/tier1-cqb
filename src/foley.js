@@ -2,18 +2,18 @@
 // audio.js 가 끝에서 installFoley 로 넘겨주는 재생기를 그대로 쓴다. 새 녹음이 아직 안 왔으면 원래 소리가 난다
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FO = { 'fs-puddle': 6, 'fs-wet': 8, 'fs-grass': 8, 'fs-leaf': 7, 'fs-deck': 8, 'br-wood': 5, 'br-deck': 5, 'br-wet': 5, 'mg-out-r': 2, 'mg-in-r': 2, 'mg-out-k': 2, 'mg-in-k': 2, 'mg-out-p': 2, 'mg-in-p': 2, 'mg-out-s': 2, 'mg-in-s': 2, 'mg-tap': 3, sel: 3, 'bl-back': 2, 'bl-fwd': 2, 'bl-fwd-p': 1, grip: 4, cloth: 6, vel: 4, zip: 3, buck: 5, rum: 4, 'pk-mag': 2, 'pk-shell': 2, 'pk-cash': 2, 'pk-metal': 2, 'pk-elec': 2, 'pk-tool': 2, 'pk-paper': 2, 'pk-armor': 2, 'pk-helm': 1, 'pk-med': 2, 'pk-pill': 2, 'pk-gun': 2, 'pk-nade': 1, 'pill-open': 1, band: 3, 'hit-flesh': 5, 'hit-plate': 4, 'hit-helm': 4, 'hit-zed': 5, 'hit-kill': 4 };
-const OWN = { ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014', 'supr', 'supm'].map((g) => ['own-' + g, 5])), ...Object.fromEntries(['r', 'hk', 'ak', 's', 'p', 'sg'].map((g) => ['cyc-' + g, 4])), ...Object.fromEntries(['in', 'out', 'hb'].flatMap((e) => ['r', 'p', 's'].map((c) => [`tail-${e}-${c}`, 2]))), ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014'].map((g) => ['bod-' + g, 3])) };
+const OWN = { ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014', 'supr', 'supm'].map((g) => ['own-' + g, 5])), ...Object.fromEntries(['r', 'hk', 'ak', 's', 'p', 'sg'].map((g) => ['cyc-' + g, 4])), ...Object.fromEntries(['in', 'out', 'hb'].flatMap((e) => ['r', 'p', 's'].map((c) => [`tail-${e}-${c}`, { in: 2, out: 4, hb: 3 }[e]]))), 'sub-r': 2, 'sub-p': 2, 'sub-s': 2, ...Object.fromEntries(['mk18', 'hk416', 'marsl', 'ak', 'mpx', 'uzi', 'g19', 'm870', 'm1014'].map((g) => ['bod-' + g, 3])) };
 const list = (g, n) => Array.from({ length: n }, (_, i) => `${g}-${i + 1}`), F = {}; for (const g in FO) F[g] = list('f:' + g, FO[g]); for (const g in OWN) F[g] = list('f:' + g, OWN[g]);
 export const foleyList = (B) => [...Object.keys(OWN).flatMap((g) => list(g, OWN[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/own/${n}.ogg` }))), ...Object.keys(FO).flatMap((g) => list(g, FO[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/fo/${n}.ogg` })))];
 
 // 총마다: 소리 갈래, 세기, 노리쇠, 노리쇠 세기, 윗소리(dB), 첫 타격 비율, 몸통층(가슴을 치는 저역과 20~200ms 몸통), 꼬리 비율
 const GUN = { mk18: ['r', 0.84, 'r', 0.2, 1, 0.76, 1.554, 0.8], hk416: ['r', 0.84, 'hk', 0.28, -0.5, 1, 2.183, 0.9], marsl: ['r', 0.9, 'r', 0.17, 2, 0.8, 1.204, 1.15], ak: ['r', 0.86, 'ak', 0.3, -0.5, 1, 0.997, 1], mpx: ['p', 0.72, 's', 0.22, 0, 0.76, 1.633, 0.3], uzi: ['p', 0.7, 's', 0.24, -4, 0.82, 0.924, 0.5], g19: ['p', 0.76, 'p', 0.2, 2.5, 0.74, 1.591, 0.4], mp7: ['p', 0.5, 's', 0.42], m870: ['s', 0.96, null, 0, -3.5, 1, 1.576, 1.2], m1014: ['s', 0.92, 'sg', 0.22, 1.5, 1, 3.754, 1] };
-const ROOM = { in: { tail: 0.75, body: 1, lp: 1900, rec: 0.2, rev: 0.05 }, out: { tail: 1, body: 1.15, lp: 3600, rec: 0.15, rev: 0 }, hb: { tail: 1, body: 1.15, lp: 3600, rec: 0.15, rev: 0 } };
+const ROOM = { in: { tail: 0.75, body: 1, lp: 1900, rec: 0.2, rev: 0.05, sub: 0.55, let: 0.09 }, out: { tail: 1.15, body: 1.15, lp: 3600, rec: 0.15, rev: 0, sub: 0.8, let: 0.5 }, hb: { tail: 1.15, body: 1.15, lp: 3600, rec: 0.15, rev: 0, sub: 0.8, let: 0.6 } };
 // 머리를 가운데 둔 자리(오른쪽 x, 위 y, 뒤 z, 단위 m)
 const SEAT = { footL: [-0.24, -1.4, -0.1], footR: [0.24, -1.4, -0.1], gun: [0.3, -0.3, -0.42], mag: [-0.12, -0.42, -0.42], belt: [-0.42, -0.72, -0.06], vestL: [-0.3, -0.4, -0.12], vestR: [0.3, -0.4, -0.12], bag: [0.22, -0.22, 0.4], hand: [0.05, -0.4, -0.4] };
 
 export function installFoley(A) {
-  const { sfx, play, has, SS, ac } = A, safe = A.safe, O = { ...sfx }; let N = null, room = ROOM.in, big = 0, last = null, cnt = 0, lastT = -9, tailG = null, bodG = null, mateT = -9, live = 0, foot = 0;
+  const { sfx, play, has, SS, ac } = A, safe = A.safe, O = { ...sfx }; let N = null, room = ROOM.in, big = 0, last = null, cnt = 0, lastT = -9, tailG = null, bodG = null, mateT = -9, farT = -9, live = 0, foot = 0;
   const ready = () => has('f:own-mk18-1') && has('f:hit-kill-4');
   const lane = (g, a, v, tc) => { g.cancelScheduledValues(a); g.setTargetAtTime(v, a, tc); };
   // 소리 길: 세상(master) → 먹먹함(world) → 귀(deaf). 내 총은 세상 압축기를 거치지 않는다. 마지막에 넘침 방지 한 겹
@@ -23,9 +23,9 @@ export function installFoley(A) {
     const vc = c.createDynamicsCompressor(); vc.threshold.value = -16; vc.ratio.value = 5; vc.attack.value = 0.002; vc.release.value = 0.18; n.voG.disconnect(); n.voG.connect(vc).connect(n.deaf); // 대원 음성은 총성에 눌리지 않는다
     // 내 총: 살짝 밝히고 부드럽게 눌러 담는다(첫 타격은 살고 몸통이 두꺼워진다)
     const sat = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) cv[i] = 1.02 * Math.tanh(4 * (i / 1024 - 1)); sat.curve = cv; sat.oversample = '2x'; const talk = c.createBiquadFilter(); talk.type = 'peaking'; talk.frequency.value = 1900; talk.Q.value = 0.55; talk.gain.value = 0; sat.connect(talk).connect(n.deaf); /* talk: 대원이 말하는 동안 총성의 말소리 음역만 비켜 준다 */ const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 2200; air.gain.value = 3.5; air.connect(sat);
-    const own = G(0.25 * 2.1, air); own.connect(G(2, n.gunA)); /* 내 총은 gun 버스를 거치지 않으므로 음악·환경음을 물리는 분석기에 따로 알려 준다 */ const near = G(1.4, world), soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -2; soft.connect(near); const rs = G(room.rev, n.rev); near.connect(rs); const hits = G(1.5, n.deaf), seat = {};
+    const own = G(0.25 * 2.1, air); own.connect(G(2, n.gunA)); /* 내 총은 gun 버스를 거치지 않으므로 음악·환경음을 물리는 분석기에 따로 알려 준다 */ const subG = G(1, n.deaf), near = G(1.4, world), soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -2; soft.connect(near); const rs = G(room.rev, n.rev); near.connect(rs); const hits = G(1.5, n.deaf), seat = {};
     for (const k in SEAT) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0; const [x, y, z] = SEAT[k]; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); p.connect(soft); seat[k] = p; }
-    const mate = G(0.52, n.gun); /* 남의 총만 한 걸음 뒤. 폭발·섬광탄은 gun 으로 곧장 간다 */ N = { c, mate, talk, own, near, soft, rs, hits, seat, world, duck: n.duckG, gun: n.gun }; lane(near.gain, c.currentTime + 1, 1.8, 3); return N;
+    const mate = G(0.52, n.gun); /* 남의 총만 한 걸음 뒤. 폭발·섬광탄은 gun 으로 곧장 간다 */ N = { c, subG, mate, talk, own, near, soft, rs, hits, seat, world, duck: n.duckG, gun: n.gun }; lane(near.gain, c.currentTime + 1, 1.8, 3); return N;
   }
   // 자동 음량: 큰 소리가 나면 작은 소리가 바로 물러나고, 고요가 이어지면 천천히 앞으로 나온다
   function loud(k) { const n = net(), t = n.c.currentTime, g = n.near.gain; if (t - (n.ldT || -9) < 0.05 && k <= n.ldK) return; n.ldT = t; n.ldK = k; g.cancelScheduledValues(t); g.setTargetAtTime(1.4 - 0.85 * k, t, 0.012); g.setTargetAtTime(1.4, t + 0.35 + 0.35 * k, 0.8); g.setTargetAtTime(1.8, t + 6, 3.5); }
@@ -39,15 +39,21 @@ export function installFoley(A) {
   const own = (o, vol) => ready() && !o.lp && !o.pan && (vol > 0.45 || !('pan' in o));
 
   sfx.place = safe((k, size = 0) => { const r = ROOM[k] || ROOM.in; big = size; if (r === room || !N) { room = r; return; } room = r; lane(N.rs.gain, N.c.currentTime, r.rev, 0.2); });
+  // 남이 쏜 총도 바깥에서는 건물 사이로 울린다. 멀수록 첫 소리보다 울림이 크게 들리고 둔해진다. 여럿이 한꺼번에 쏘면 솎아 낸다
+  function roll(w, vol, o, n, t) {
+    if (room === ROOM.in || w.sup || w.id === 'mp7' || t - farT < 0.14) return; farT = t; const c = w.pellets ? 's' : w.pistol || /^(g19|mpx|uzi)$/.test(w.id) ? 'p' : 'r';
+    play(F[`tail-${room === ROOM.out ? 'out' : 'hb'}-${c}`], (0.2 + 0.32 * vol) * (o.muffled ? 0.6 : 1), 0.94 + R() * 0.08, { dest: n.mate, rev: 0, exact: true, pan: (o.pan || 0) * 0.6, lp: (o.muffled ? 1100 : 1700) + vol * 5000 });
+  }
   sfx.shot = safe((w, vol = 1, o = {}) => {
-    const D = GUN[w.id]; if (!o.own || !D || !ready()) { if (ready()) { const n = net(), t = n.c.currentTime; if (vol > 0.45 && !w.sup && w.id !== 'mp7') loud(vol * 0.7 * (o.muffled ? 0.4 : 1)); if (t - lastT < 0.12) vol *= 0.8; if (!o.own) o = { ...o, bus: n.mate }; } return O.shot(w, vol, o); }
+    const D = GUN[w.id]; if (!o.own || !D || !ready()) { if (ready()) { const n = net(), t = n.c.currentTime; if (vol > 0.45 && !w.sup && w.id !== 'mp7') loud(vol * 0.7 * (o.muffled ? 0.4 : 1)); if (t - lastT < 0.12) vol *= 0.8; if (!o.own) { o = { ...o, bus: n.mate }; roll(w, vol, o, n, t); } } return O.shot(w, vol, o); }
     const n = net(), c = n.c, t = c.currentTime, sup = w.id === 'mp7' || !!w.sup, cls = D[0], gap = t - lastT; cnt = last === w.id && gap < 0.24 ? cnt + 1 : 0; last = w.id; lastT = t; pellets = !!w.pellets;
     const g = sup ? (cls === 'p' ? 'own-supm' : 'own-supr') : 'own-' + w.id, lv = D[1] * (sup ? (w.id === 'mp7' ? 0.42 : 0.46) : 1) * (cnt ? 0.86 + R() * 0.1 : 1);
     const h = c.createBiquadFilter(); h.type = 'highshelf'; h.frequency.value = 3200; h.gain.value = (D[4] || 0) + (cnt ? R() * 3 - 1.8 : 0.6); h.connect(n.own); // 연사 때 발마다 밝기·높이·세기가 조금씩 다르다
     play(F[g], lv * (sup ? 1 : D[5]), 1 + (R() - 0.5) * 0.03, { dest: h, rev: 0, exact: true });
     if (bodG) bodG.gain.setTargetAtTime(0, t, 0.012); /* 연사 때 앞 발의 몸통은 비켜 주어 발마다 또렷하다 */ if (!sup) { const bg = c.createGain(); if (cnt) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = 0.5; bg.connect(lp).connect(h); } else bg.connect(h); bodG = bg; n.talk.gain.setTargetAtTime(A.voiceOn() ? -7 : 0, t, 0.02); play(F['bod-' + w.id], D[6] * lv * room.body * (cnt ? 0.9 : 1), 1 + (R() - 0.5) * 0.04, { dest: bg, rev: 0, exact: true }); } else bodG = null;
+    if (!sup) play(F['sub-' + cls], room.sub * lv * (cls === 's' ? 0.4 : 1) * (cnt ? 0.55 : 1), 1 + (R() - 0.5) * 0.05, { dest: n.subG, rev: 0, exact: true }); // 가슴을 치는 저역
     if (D[2]) play(F['cyc-' + D[2]], D[3] * (sup ? (w.id === 'mp7' ? 0.75 : 1.4) : cnt ? 0.85 : 1) * (0.85 + R() * 0.3), 0.97 + R() * 0.06, { dest: sup ? n.own : n.seat.gun, rev: 0, exact: true, pan: sup ? 0.18 : 0 });
-    if (tailG) tailG.gain.setTargetAtTime(0, t, cnt ? 0.035 : 0.09); const tg = c.createGain(); tg.gain.value = 1; tg.connect(n.own); tailG = tg; const key = room === ROOM.in ? 'in' : room === ROOM.out ? 'out' : 'hb';
+    if (tailG) tailG.gain.setTargetAtTime(0, t, cnt ? (room === ROOM.in ? 0.035 : 0.075) : room.let); const tg = c.createGain(); tg.gain.value = 1; tg.connect(n.own); tailG = tg; const key = room === ROOM.in ? 'in' : room === ROOM.out ? 'out' : 'hb';
     play(F[`tail-${key}-${cls}`], room.tail * D[1] * (key === 'in' ? D[7] || 1 : 1) * (sup ? 0.095 : cnt ? 0.8 : 1), (key === 'in' && big ? 0.8 : 1) * (0.97 + R() * 0.06), { dest: tg, rev: 0, exact: true });
     loud(sup ? 0.45 : 1); if (sup) stun(9000, 0.88, 0.1); else stun(cls === 's' ? room.lp * 0.6 : room.lp, cls === 's' ? 0.38 : 0.55, cls === 's' ? room.rec * 1.5 : room.rec);
   });
