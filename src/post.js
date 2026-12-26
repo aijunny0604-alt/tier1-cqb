@@ -1,7 +1,7 @@
 // 후처리: HDR(16bit)+MSAA → 화면공간 주변광 차폐(AO) → 약한 블룸 → ACES 톤매핑·색보정·비네트·필름그레인
 import * as THREE from 'three';
 import { NV } from './nvg.js';
-export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1, flash: +(localStorage.getItem('tier1cqb.flash') ?? 1), shake: +(localStorage.getItem('tier1cqb.shake') ?? 0.6), gore: +(localStorage.getItem('tier1cqb.gore') ?? 1), auto: +(localStorage.getItem('tier1cqb.auto') ?? 1), foe: +(localStorage.getItem('tier1cqb.foe') ?? 1), bri: +(localStorage.getItem('tier1cqb.bri') ?? 1), txt: +(localStorage.getItem('tier1cqb.txt') ?? 1) }; export const setView = (k, v) => { GFX[k] = v; localStorage.setItem('tier1cqb.' + k, String(v)); }; export const setFlash = (v) => { GFX.flash = v; localStorage.setItem('tier1cqb.flash', String(v)); }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
+export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1, flash: +(localStorage.getItem('tier1cqb.flash') ?? 1), shake: +(localStorage.getItem('tier1cqb.shake') ?? 0.6), gore: +(localStorage.getItem('tier1cqb.gore') ?? 1), auto: +(localStorage.getItem('tier1cqb.auto') ?? 1), foe: +(localStorage.getItem('tier1cqb.foe') ?? 1), bri: +(localStorage.getItem('tier1cqb.bri') ?? 1), txt: +(localStorage.getItem('tier1cqb.txt') ?? 1), dnz: +(localStorage.getItem('tier1cqb.dnz') ?? 1) }; export const setView = (k, v) => { GFX[k] = v; localStorage.setItem('tier1cqb.' + k, String(v)); }; export const setFlash = (v) => { GFX.flash = v; localStorage.setItem('tier1cqb.flash', String(v)); }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
 export function setGfx(v) { GFX.q = v; GFX.scale = 1; GFX.s = 1; localStorage.setItem('tier1cqb.gfx', String(v)); GFX.changed = true; }
 const US = { value: 1 };
 export const WAVE = { w: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, fl: { value: 0 }, t: 9, p: new THREE.Vector3(), a: 0 };
@@ -60,6 +60,22 @@ function build(w, h, q) {
 }
 let q = null, cam = null;
 export function postTarget(renderer) { renderer.getDrawingBufferSize(sz); if (!P || P.w !== sz.x || P.h !== sz.y || P.q !== GFX.q) build(sz.x, sz.y, GFX.q); return P.C; } // 예열 때 같은 렌더 타깃으로 셰이더를 컴파일하기 위해 공개
+// 드론 영상용: 장면과 주변광 차폐까지만 그리고 마무리(톤·색보정)는 dronecam.js 가 한다
+export function postScene(renderer, scene, camera) {
+  postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
+  const s = GFX.s, vp = (t) => { t.viewport.set(0, 0, Math.ceil(t.width * s), Math.ceil(t.height * s)); t.scissor.copy(t.viewport); t.scissorTest = s < 1; }, run = (m, t) => { q.material = m; vp(t); renderer.setRenderTarget(t); renderer.render(q, cam); };
+  vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); P.mBL.uniforms.tA.value = P.a.texture; P.mBL.uniforms.uD.value.set(2 / P.w, 0); run(P.mBL, P.b); P.mBL.uniforms.tA.value = P.b.texture; P.mBL.uniforms.uD.value.set(0, 2 / P.h); run(P.mBL, P.a); }
+  return { c: P.C.texture, d: P.dt, ao: GFX.q > 1 ? P.a.texture : null, s, w: P.w, h: P.h, inv: camera.projectionMatrixInverse };
+}
+// 작은 창용: 이미 그려 둔 장면 그림을 본 화면과 같은 색(톤·대비)으로 지금 뷰포트에 붙인다
+let mM = null; export function miniOut(renderer, tex, a = 1, nv = false) {
+  if (!mM) { mM = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 vUv; uniform sampler2D tC; uniform float uA, uN, uG; uniform vec3 uGs, uGh; uniform vec2 uGk; void main(){ vec3 c = min(texture2D(tC, vUv).rgb, vec3(24.)); if (uN > .5) { float g = 1. - exp(-(pow(dot(c, vec3(.5, .36, .14)) * uG, .74) + .012) * 1.15); gl_FragColor = vec4(mix(vec3(.002, .018, .004), mix(vec3(.10, .62, .16), vec3(.74, 1., .62), g * g), g), uA); return; }
+  gl_FragColor = vec4(c, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  vec3 q = gl_FragColor.rgb; float l = dot(q, vec3(.299, .587, .114)); q = mix(q, q * q * (3. - 2. * q), .22); q = mix(vec3(l), q, uGk.y); q = mix(q, q * q * (3. - 2. * q), uGk.x); q += uGs * (1. - smoothstep(0., .45, l)); q *= mix(vec3(1.), uGh, smoothstep(.25, .85, l)); gl_FragColor = vec4(q, uA); }`, uniforms: { tC: { value: null }, uA: { value: 1 }, uN: { value: 0 }, uG: NV.g, uGs: GR.s, uGh: GR.h, uGk: GR.k }, transparent: true, depthTest: false, depthWrite: false }); }
+  if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); } mM.uniforms.tC.value = tex; mM.uniforms.uA.value = a; mM.uniforms.uN.value = nv ? 1 : 0; q.material = mM; renderer.render(q, cam);
+}
 export function postRender(renderer, scene, camera) {
   if (GFX.q === 0) { renderer.render(scene, camera); return; }
   postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
