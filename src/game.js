@@ -508,7 +508,7 @@ function brassFeet(rig, dt) { // 낮게 지나가는 발이 바닥의 탄피·�
 }
 function kitSound(u, dt) { // 몸을 돌리거나 멈추거나 무릎을 꿇을 때 장구류가 흔들리는 소리
   const p = S.player, own = u.isPlayer, d = own ? 0 : dist(u, p), a = u.va ?? u.ang, sp = Math.hypot(u.svx || 0, u.svz || 0), v = own ? 0.2 : d < 7 && G.los(u.x, u.z, p.x, p.z) ? 0.13 * (1 - d / 8) : 0, o = { pan: own ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - p.x) / 7)) };
-  if (own) { const r = G.roomAt(u.x, u.z); sfx.place(r && r.outdoor ? (G.town && u.x > 88 ? 'hb' : 'out') : 'in', r && r.w * r.h > 90 ? 1 : 0); }
+  if (own) { const r = G.roomAt(u.x, u.z); sfx.place(r && r.outdoor ? (G.town && u.x > 88 ? 'hb' : 'out') : 'in', r && r.cells.length > 90 ? 1 : 0); }
   u.kTurn = Math.max(0, (u.kTurn || 0) - 1.1 * dt) + Math.abs(angDiff(a, u.kA ?? a)); u.kA = a; const t = u.kT || 0;
   if (v && S.time > t) { let n = null; if (!!u.kn !== !!u.kKn) n = 'kneel'; else if ((u.kSp || 0) > 3 && sp < 2) n = 'stop'; else if (u.kTurn > 1.1) n = 'turn'; if (n) { sfx.kit(n, v, o); u.kT = S.time + (n === 'turn' ? 0.45 : 0.8); u.kTurn = 0; } }
   u.kKn = u.kn; u.kSp = Math.max(sp, (u.kSp || 0) - 9 * dt);
