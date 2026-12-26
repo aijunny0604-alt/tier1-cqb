@@ -57,7 +57,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.4; node.connect(f); node = f; }
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node.connect(p); node = p; }
   node.connect(g); g.connect(o.dest || master);
-  if (o.rev !== 0 && (!o.dest || o.dest === gun)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
+  if (o.rev !== 0 && (!o.dest || o.dest === gun || o.wet)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
   s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
@@ -145,8 +145,8 @@ export const sfx = {
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
     const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
-    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, w.id === 'ak' || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: gun, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, w.id === 'ak' || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: o.bus || gun, wet: true, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
   foley: safe((n, wid, vol = 0.6, o = {}) => {
