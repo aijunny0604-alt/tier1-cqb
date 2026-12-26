@@ -100,6 +100,8 @@ export function makeChar(name, tint) {
   if (FAB) root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t1') { if (/^(head|boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; if (/^(lens|nvg|gearhard)/.test(m.name)) m.envMapIntensity = 0.8; if (/^nvg/.test(m.name) && !m.userData.fl) { m.userData.fl = 1; nvgMat(m); m.needsUpdate = true; } } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
   return { name, root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
 }
+// 시민 옷 색 바꾸기. 셰이더는 그대로 쓰고 색만 다르다
+export function suitTint(root, c) { const v = { value: new THREE.Vector3(...c) }; root.traverse((o) => { const m = o.isMesh && o.material; if (!m || !m.userData.fab) return; const k = m.uuid + c; o.material = tintCache[k] || (tintCache[k] = Object.assign(fabric(m.clone(), { weave: 4, suit: 1, u: { uWl: v } }), {})); }); }
 export function playAnim(ch, name, { once = false, fade = 0.15, speed = 1 } = {}) {
   const a = ch.acts[(ch.alias && ch.alias[name]) || name]; if (!a) return; a.timeScale = speed;
   if (ch.cur === a) return;

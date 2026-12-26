@@ -2,12 +2,14 @@
 import { ic } from './icons.js';
 import { sfx } from './audio.js';
 import { ROLE_PERK, xpNeed, squadOf, squadToggle } from './data.js';
-import { U, iconOf, CATN, sorted, tile, grid, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
+import { U, iconOf, CATN, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL } from './doll.js';
 import { TOWN } from './town.js';
-import { NOTES, CHAP, WHO, KEEP, chapOf } from './story.js';
+import { NOTES, CHAP, WHO, KEEP, TALK, chapOf } from './story.js';
+import { skillRows, freePicks, pickSkill } from './skills.js';
+import { REQS, reqOf, siteOf } from './folk.js';
 import { BASES } from './hq.js';
-import { lockWhy, rpg, info, sell, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
+import { growAll, isAuto, lockWhy, rpg, info, sell, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
 const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
@@ -19,17 +21,17 @@ export const invUI = {
     inv = $('#inv') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'inv' })); key = ''; inv.style.display = 'grid'; $('#hud').classList.add('bagon'); this.fit(); addEventListener('resize', this.fit);
     inv.onclick = (e) => { const b = e.target.closest('[data-all],[data-x]'); if (e.target === inv || (b && b.dataset.x)) return close(); if (b) act.all(); };
     const grab = (i, then) => { const e = F.items[i] && F.items[i].e, n = F.bag.length; const eqp = then && (e.k === 'gun' || isGear(e.k)); if (!act.take(+i, eqp)) return; const j = e.k === 'gun' ? F.bag.length - 1 : F.bag.findIndex((x) => x.k === e.k); if (j >= 0 && then && F.bag.length >= n) act.use(j); };
-    bindBag(inv, { eq: () => F.eq, ammo: (t) => { const i = F.bag.findIndex((x) => x.k === ammoKey(F.eq.gun.w, t)); if (i >= 0) act.use(i); else sfx.fx('err'); },
+    bindBag(inv, { redraw: () => { F.dirty = 1; }, eq: () => F.eq, ammo: (t) => { const i = F.bag.findIndex((x) => x.k === ammoKey(F.eq.gun.w, t)); if (i >= 0) act.use(i); else sfx.fx('err'); },
       use: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.use(+i); else sfx.click(); }, out: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.drop(+i); else act.off(i); },
       move: (s, i, z) => { if (s === 'gnd') grab(i, z === 'eq'); else if (s === 'bag') z === 'gnd' ? act.drop(+i) : z === 'eq' && act.use(+i); else if (z !== 'eq') act.off(i, z === 'gnd'); } });
   },
   fit() { if (inv) inv.style.zoom = Math.min(1.25, innerWidth / 1600, innerHeight / 860); },
   hide() { if (inv) { inv.style.display = 'none'; inv.innerHTML = ''; } $('#hud').classList.remove('bagon'); removeEventListener('resize', this.fit); hideTip(); },
   draw(F, S, near) {
-    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
+    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([FL.n, near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
     const mark = (e) => { const [t, a] = e.k.split(':'); return { on: e.k === cur, dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, e.k)) }; };
     inv.innerHTML = `<section class="gnd" data-z="gnd"><div class="ph"><b>주변</b>${near.length ? '<button class="lk2" data-all="1">모두 줍기</button>' : ''}</div><div class="ls">${near.length ? `<div class="tg">${near.map((i) => tile(i.e, 'gnd', F.items.indexOf(i), { dim: mark(i.e).dim })).join('')}</div>` : '<p class="nt">가까이 떨어진 물건이 없습니다.<br>여기로 끌어 놓으면 버립니다.</p>'}</div></section>
-      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div><div class="ls"><div class="tg">${grid(F.bag, 'bag', mark)}</div></div></section>
+      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div>${chips(F.bag, 'bag')}<div class="ls">${grid(F.bag, 'bag', mark)}</div></section>
       ${dollPanel(F.op, F.eq, F.bag, { hp: p.hp, maxHp: p.maxHp, ar: p.armor, maxAr: p.maxArmor })}
       <section class="wp"><div class="ph"><b>무기</b><button class="lk2" data-x="1">닫기 <kbd>Tab</kbd></button></div><div class="ls">${gunPanel(F.eq, F.bag)}</div></section>`;
     inv.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = sc[i] || 0; });
@@ -37,7 +39,7 @@ export const invUI = {
 };
 
 // ───────── 기지 ─────────
-const SQM = { id: 'field', rows: TOWN.rows }; let at = 0, tab = 'quest', qi = -1, who = 0, fs = 'e:gun';
+const SQM = { id: 'field', rows: TOWN.rows }; let at = 0, tab = 'quest', qi = -1, who = 0, fs = 'e:gun', qf = '', qr = null, live = () => []; const sq0 = (save) => fieldSquad(save);
 export { iconOf };
 export const fieldSquad = (save) => squadOf(save, SQM);
 function baseHTML(save) {
@@ -45,20 +47,50 @@ function baseHTML(save) {
   const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', forge: '정비대', shop: `보급 담당 · ${KEEP[at][0]}`, team: '작전 탁자' }[tab]}</h1>${tab === 'gear' || tab === 'forge' ? `<div class="gtb"><button class="${tab === 'gear' ? 'on' : ''}" data-b="tab" data-v="gear">장비</button><button class="${tab === 'forge' ? 'on' : ''}" data-b="tab" data-v="forge">강화</button></div>` : ''}<span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
   return `<div class="base">${tabs}${{ quest, gear, forge, shop: store, team }[tab](save, R, sq, lead)}</div>`;
 }
+// 의뢰 하나를 목표·적·준비물로 풀어 쓴다. 의뢰와 시민 부탁이 함께 쓴다
+function brief(q, R, ev) {
+  const z = !!q.z, got = ev ? ev.got || 0 : 0, G = [], E = [], P = [], cls = CLS[R.eq[0].gun.w], has = (k) => cnt(R.bag, k), am = (t) => cnt(R.bag, `am:${cls}:${t}`), left = ev && ev.in && !ev.wait ? ev.u.filter((u) => u.alive && !u.cuffed && u.state !== 'surrender').length : -1;
+  if (q.crate) G.push([`${q.cn || '의약품 상자'} 회수`, `${got}/${q.crate}`, got >= q.crate]); if (q.h) { const f = ev ? ev.c.filter((c) => c.cuffed).length : 0; G.push([z ? '갇힌 사람 구출' : '인질 구출', `${f}/${q.h}`, f >= q.h]); } if (q.boss) G.push(['류건 저지', '생포 또는 사살', false]);
+  G.push([z ? '감염자 제거' : '무장 인원 제압', left >= 0 ? `${left} 남음` : '전원', left === 0]); if (q.h) G.push(['구출할 사람이 다치면 실패', '', null]);
+  E.push([z ? '감염자' : '무장 인원', `약 ${q.e}`]); if (q.heavy) E.push(['중장갑 경비', q.heavy]); if (q.big) E.push(['덩치 큰 개체', q.big]); if (q.boss) E.push(['우두머리', 1]);
+  if (z) { P.push(['fr', '수류탄', has('fr'), 2]); if (cls === 'shot') P.push(['am:shot:inc', '소이탄', am('inc'), 2]); else if (AMMOS[cls].includes('hp')) P.push([`am:${cls}:hp`, '할로포인트', am('hp'), 2]); } else { P.push(['fl', '섬광탄', has('fl'), 2]); if (BLD[q.b] && !BLD[q.b].out) P.push(['ch', '문 폭약', has('ch'), 1]); if (q.heavy && AMMOS[cls].includes('ap')) P.push([`am:${cls}:ap`, '철갑탄', am('ap'), 2]); }
+  P.push(['med', '구급 키트', has('med'), 2]); P.push([ammoKey(R.eq[0].gun.w, R.eq[0].am), '탄창', AMMOS[cls].reduce((a, k) => a + am(k), 0), 5]); return { G, E, P };
+}
+const stars = (n) => `<span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'x' : ''}"></i>`).join('')}</span>`;
+const gifts = (L) => `<div class="tg gf">${L.map((e) => tile(e, 'gift', 0)).join('')}</div>`;
 function quest(save, R, sq) {
-  const q = QUESTS[qi], b = BLD[q.b], n = R.done[q.id] || 0, ok = openQ(save, q), ak = CLS[R.eq[0].gun.w], mags = AMMOS[ak].reduce((a, t) => a + cnt(R.bag, `am:${ak}:${t}`), 0);
-  const tip = [q.z ? '감염 구역입니다. 수류탄을 챙기고, 산탄총·할로포인트·물림 방호복이 유리합니다.' : q.heavy ? '중장갑 경비가 있습니다. 철갑탄이 유리합니다.' : '실내 교전입니다. 섬광탄과 문 폭약을 챙기세요.'];
-  return `<div class="bg3"><section class="bp"><div class="ph"><b>의뢰</b><span>${QUESTS.filter((x) => R.done[x.id]).length}/${QUESTS.length}</span></div><div class="ls">${[...CHAP.map((c, i) => [`${i + 1}장 · ${i <= chapOf(R) ? c.n : "아직 모름"}`, c.q]), ["옆 의뢰", ["q6", "q7"]]].map(([h, L]) => `<div class="gh">${h}</div>` + L.map((id) => { const i = QUESTS.findIndex((z) => z.id === id), x = QUESTS[i], o = openQ(save, x); return `<button class="qr${i === qi ? ' on' : ''}${o ? '' : ' lk'}" data-b="q" data-v="${i}"><i class="${x.z ? 'z' : ''}"></i><span><b>${x.n}</b><small>${o ? `${x.who} · ${BLD[x.b].n}` : lockWhy(save, x)}</small></span><em>${R.cur === x.id ? '진행 중' : R.done[x.id] ? `완료${R.done[x.id] > 1 ? ' ×' + R.done[x.id] : ''}` : o ? '신규' : ic('lock')}</em></button>`; }).join('')).join('')}</div></section>
-    <section class="bp mid"><canvas id="qmap" data-q="${qi}"></canvas><h2>${q.n}</h2><p>${q.d}</p><div class="qn"><span>${q.z ? '감염 구역' : '무장 조직'}</span><span>${b.n}</span><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < q.th ? 'x' : ''}"></i>`).join('')}</span></div><p class="nt">의뢰를 받지 않고 나가도 됩니다. 돌아다니면 무전으로 다른 사건이 들어옵니다.</p></section>
-    <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em>다시 하기 · 더 어렵고 보상은 줄어듦</em>' : ''}</div><div class="rw"><span><b>${won(q.m * (n ? 0.55 : 1))}</b>돈</span><span><b>+${Math.round(q.xp * (n ? 0.7 : 1))}</b>전원 경험치</span></div>${n ? '' : q.gift.map((e) => row(e, 'tabindex="-1"', '첫 완료')).join('')}
-      <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img src="${U}hd_${i}.webp" alt=""><span>${o.name}<small>티어 ${tierOf(o)} · 레벨 ${o.lvl}</small></span></button>`).join('')}</div>
-      <div class="sec">가방</div><div class="chk"><span class="${mags >= 4 ? 'ok' : ''}">탄창 ${mags}개</span><span class="${cnt(R.bag, 'med') ? 'ok' : ''}">구급 키트 ${cnt(R.bag, 'med')}개</span></div><p class="nt">${tip}</p><p class="nt">쓰러지면 은신처로 돌아오고, 주운 물건만 잃습니다.</p></div>${R.cur === q.id ? '<button class="cta off2" data-b="quit">진행 중 · 의뢰 포기</button>' : ok ? `<button class="cta deploy" data-b="go" data-v="${qi}">의뢰 받기${ic('arrow')}</button>` : '<button class="cta off">아직 열리지 않은 의뢰</button>'}</section></div>`;
+  const rq = qr && reqOf(qr), q0 = QUESTS[qi], q = rq ? { ...rq, b: (live().find((s) => s.req === rq) || { b: rq.b[0] }).b } : q0, n = rq ? 0 : R.done[q.id] || 0, ok = rq || openQ(save, q), on = rq ? R.req.includes(q.id) : R.cur === q.id, ev = live().find((s) => (rq ? s.req === rq : s.main && s.q.id === q.id)), B = brief(q, R, on ? ev : null), T = rq ? [`${rq.who} · ${rq.r}`, rq.ask.join('<br>')] : (TALK[q.id] || { a: [] }).a[0], fin = rq && R.folk[q.id], met = REQS.filter((r) => R.req.includes(r.id) || R.folk[r.id]);
+  const line = (x) => { const i = QUESTS.indexOf(x), o = openQ(save, x), c = R.cur === x.id; return `<button class="qr${!rq && i === qi ? ' on' : ''}${o ? '' : ' lk'}${c ? ' cur' : ''}" data-b="q" data-v="${i}"><i class="${x.z ? 'z' : ''}"></i><span><b>${x.n}</b><small>${o ? `${x.who} · ${BLD[x.b].n}` : lockWhy(save, x)}</small></span><em>${c ? '진행 중' : R.done[x.id] ? '완료' : o ? '신규' : ic('lock')}</em></button>`; };
+  const rl = (r) => `<button class="qr${rq === r ? ' on' : ''}${R.folk[r.id] ? '' : ' cur'}" data-b="rq" data-v="${r.id}"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.n}</b><small>${r.who} · ${r.r.replace('구출한 시민 · ', '')}</small></span><em>${R.folk[r.id] ? '완료' : '진행 중'}</em></button>`;
+  const near = REQS.filter((r) => r.at && !met.includes(r) && r.lv <= save.ops[0].lvl), st = !qf || qf === 'st', ci = !qf || qf === 'ci', ch = CHAP.findIndex((c) => c.q.includes(q.id));
+  return `<div class="bg3 q3"><section class="bp"><div class="fls q">${[['', '전체'], ['st', '의뢰'], ['ci', '시민 부탁']].map(([k, t]) => `<button class="${qf === k ? 'on' : ''}" data-b="qf" data-v="${k}">${t}</button>`).join('')}</div><div class="ls">
+      ${!qf && (R.cur || R.req.length) ? `<div class="gh gq"><span>진행 중</span></div>${R.cur ? line(QUESTS.find((x) => x.id === R.cur)) : ''}${R.req.map((id) => rl(reqOf(id))).join('')}` : ''}
+      ${st ? CHAP.map((c, i) => `<div class="gh gq"><span>${i + 1}장 · ${i <= chapOf(R) ? c.n : '아직 모름'}</span><em>${c.q.filter((id) => R.done[id]).length}/${c.q.length}</em></div>` + c.q.map((id) => line(QUESTS.find((x) => x.id === id))).join('')).join('') + `<div class="gh gq"><span>옆 의뢰</span></div>` + ['q6', 'q7'].map((id) => line(QUESTS.find((x) => x.id === id))).join('') : ''}
+      ${ci ? `<div class="gh gq"><span>시민 부탁</span><em>${Object.keys(R.folk).length}/${REQS.length}</em></div>${met.map(rl).join('')}${near.map((r) => `<div class="qr hint"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.who}</b><small>${r.where}에서 도움을 찾는다</small></span></div>`).join('')}<p class="nt">거리에서 만난 사람이나 구출한 시민에게 말을 걸면 부탁을 받습니다.</p>` : ''}</div></section>
+    <section class="bp mid"><div class="qh"><small>${rq ? '시민 부탁' : ch >= 0 ? `${ch + 1}장 · ${CHAP[ch].n}` : '옆 의뢰'}</small><h2>${q.n}</h2><div class="qn"><span class="${q.z ? 'z' : 'a'}">${q.z ? '감염 구역' : '무장 조직'}</span><span>${BLD[q.b].n}</span><span>위험도</span>${stars(q.th)}</div></div>
+      ${ok ? `${rq ? '' : `<p class="qd">${q.d}</p>`}${T ? `<blockquote>${T[1]}<cite>${T[0]}</cite></blockquote>` : ''}` : `<p class="qd">${lockWhy(save, q)}</p>`}
+      <canvas id="qmap" data-k="${q.b}"></canvas>
+      <div class="q3c"><div><div class="sec">목표</div>${B.G.map(([t, v, d]) => `<div class="gl${d ? ' ok' : d === null ? ' wn' : ''}"><u></u><span>${t}</span><b>${v}</b></div>`).join('')}</div><div><div class="sec">예상 적</div>${B.E.map(([t, v]) => `<div class="gl e"><span>${t}</span><b>${v}</b></div>`).join('')}</div></div></section>
+    <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em>다시 하기 · 더 어렵고 보상은 줄어듦</em>' : ''}</div><div class="rw"><span><b>${won(q.m * (n ? 0.55 : 1))}</b>돈</span><span><b>+${Math.round(q.xp * (n ? 0.7 : 1))}</b>경험치</span></div>${n ? '' : gifts(q.gift)}
+      <div class="sec">챙길 물건<em>가방 기준</em></div><div class="pk">${B.P.map(([k, t, v, w]) => `<div class="${v >= w ? 'ok' : v ? '' : 'no'}"><img src="${iconOf({ k, n: 1 })}" alt=""><span>${t}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img src="${U}hd_${i}.webp" alt=""><span>${o.name}<small>${o.role} · ${o.lvl}</small></span></button>`).join('')}</div></div>${fin ? '<button class="cta off">끝낸 부탁</button>' : rq ? `<button class="cta off2" data-b="rdrop" data-v="${q.id}">부탁 그만두기</button>` : on ? '<button class="cta off2" data-b="quit">진행 중 · 의뢰 포기</button>' : ok ? `<button class="cta deploy" data-b="go" data-v="${qi}">의뢰 받기${ic('arrow')}</button>` : '<button class="cta off">아직 열리지 않은 의뢰</button>'}</section></div>`;
+}
+// 의뢰 장소 약도: 건물 평면을 크게, 도시 안의 위치를 구석에 작게
+function drawSite(cv) {
+  if (!cv) return; const r = BLD[cv.dataset.k].r, out = BLD[cv.dataset.k].out, W = TOWN.W, H = TOWN.H, dpr = Math.min(2, devicePixelRatio || 1), w = (cv.width = cv.clientWidth * dpr), h = (cv.height = cv.clientHeight * dpr), x = cv.getContext('2d'), cx = (r[0] + r[2] + 1) / 2, cz = (r[1] + r[3] + 1) / 2, s = Math.min(w / (r[2] - r[0] + 11), h / (r[3] - r[1] + 7)), ox = w / 2 - cx * s, oy = h / 2 - cz * s;
+  const at = (i, z) => (i < 0 || z < 0 || i >= W || z >= H ? '#' : TOWN.rows[z][i]); x.fillStyle = '#101416'; x.fillRect(0, 0, w, h);
+  for (let z = Math.floor(-oy / s); z <= (h - oy) / s; z++) for (let i = Math.floor(-ox / s); i <= (w - ox) / s; i++) { if (i < 0 || z < 0 || i >= W || z >= H) continue; const c = at(i, z), inn = i >= r[0] - 1 && i <= r[2] + 1 && z >= r[1] - 1 && z <= r[3] + 1, X = ox + i * s, Y = oy + z * s, big = TOWN.big[i + z * W], g = TOWN.g[i + z * W]; let f = inn ? (out ? '#33291f' : '#2b231d') : ['#1b2022', '#171b1d', '#1c2123', '#1a221e', '#1b1f21', '#10232d', '#1f2628'][g] || '#1b1f21'; if (big === 1) f = '#0c0f10'; else if (c === '#') f = inn ? '#d99a72' : '#3f4748'; x.fillStyle = f; x.fillRect(X, Y, s + 0.7, s + 0.7);
+    if (c === 'D') { const ns = at(i - 1, z) === '#' || at(i + 1, z) === '#'; x.fillStyle = inn ? '#8cc09d' : '#46564c'; if (ns) x.fillRect(X, Y + s * 0.36, s, s * 0.28); else x.fillRect(X + s * 0.36, Y, s * 0.28, s); } else if (c === 'O') { x.fillStyle = '#6fa3b5'; x.fillRect(X + s * 0.36, Y, s * 0.28, s); } else if (c === 'c' || c === 'v') { x.fillStyle = inn ? 'rgba(255,220,180,.16)' : 'rgba(255,255,255,.07)'; x.fillRect(X + s * 0.12, Y + s * 0.12, s * 0.76, s * 0.76); } }
+  if (out) { x.strokeStyle = '#d99a72'; x.lineWidth = 2 * dpr; x.setLineDash([8 * dpr, 5 * dpr]); x.strokeRect(ox + (r[0] - 0.5) * s, oy + (r[1] - 0.5) * s, (r[2] - r[0] + 2) * s, (r[3] - r[1] + 2) * s); x.setLineDash([]); }
+  const k = 1.15 * dpr, mw = W * k, mh = H * k, mx = w - mw - 8 * dpr, my = h - mh - 8 * dpr; x.fillStyle = 'rgba(8,10,11,.94)'; x.fillRect(mx - 4 * dpr, my - 4 * dpr, mw + 8 * dpr, mh + 8 * dpr); for (let z = 0; z < H; z++) for (let i = 0; i < W; i++) { if (TOWN.big[i + z * W] === 1) continue; x.fillStyle = TOWN.g[i + z * W] === 5 ? '#17323f' : TOWN.rows[z][i] === '#' ? '#687072' : '#262c2e'; x.fillRect(mx + i * k, my + z * k, k + 0.4, k + 0.4); }
+  x.fillStyle = '#ec6f3e'; x.fillRect(mx + (r[0] - 1) * k, my + (r[1] - 1) * k, (r[2] - r[0] + 3) * k, (r[3] - r[1] + 3) * k); x.fillStyle = '#8cc09d'; for (const b of BASES) x.fillRect(mx + (b.x - 3) * k, my + (b.z - 3) * k, 6 * k, 6 * k);
+  x.font = `500 ${11.5 * dpr}px "Pretendard Variable",sans-serif`; let lx = 12 * dpr; for (const [c, n] of [['#8cc09d', out ? '거점' : '문 · 거점'], ...(out ? [] : [['#6fa3b5', '창']]), ['#ec6f3e', '의뢰 장소']]) { x.fillStyle = c; x.fillRect(lx, h - 19 * dpr, 9 * dpr, 9 * dpr); x.fillStyle = '#c3c8c4'; x.textAlign = 'left'; x.fillText(n, lx + 14 * dpr, h - 10.500 * dpr); lx += x.measureText(n).width + 30 * dpr; }
 }
 const opTabs = (save) => `<div class="ops8">${save.ops.map((o, i) => `<button class="${who === i ? 'on' : ''}" data-b="who" data-v="${i}" title="${o.name}"><img src="${U}hd_${i}.webp" alt=""><small>${o.name}</small></button>`).join('')}</div>`;
 function gear(save, R) {
   const e = R.eq[who], o = save.ops[who], g = e.gun.w, mark = (x) => { const [t, a] = x.k.split(':'); return { on: !who && x.k === ammoKey(g, e.am), dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, x.k)) }; }; DOLL.who = who;
-  return `<div class="bg4" id="gearv"><section class="bp" data-z="st"><div class="ph"><b>보관함</b><span>${R.stash.length}종</span></div><div class="ls">${R.stash.length ? `<div class="tg">${grid(R.stash, 'st', mark)}</div>` : '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
-    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div><div class="ls"><div class="tg">${grid(R.bag, 'bag', mark)}</div></div><div class="ft">Shift와 함께 누르면 묶음 전부</div></section>
+  return `<div class="bg4" id="gearv"><section class="bp" data-z="st"><div class="ph"><b>보관함</b><span>${R.stash.length}종</span></div>${chips(R.stash, 'st')}<div class="ls">${R.stash.length ? grid(R.stash, 'st', mark) : '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
+    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div>${chips(R.bag, 'bag')}<div class="ls">${grid(R.bag, 'bag', mark)}</div><div class="ft">Shift와 함께 누르면 묶음 전부</div></section>
     ${dollPanel(o, e, who ? null : R.bag, null, opTabs(save)).replace('class="dl"', 'class="bp dl"')}
     <section class="bp wp"><div class="ph"><b>무기</b></div><div class="ls">${gunPanel(e, R.bag, who > 0)}</div></section></div>`;
 }
@@ -89,7 +121,7 @@ function baseBind(save, redraw) {
   const root = $('#gearv'), R = rpg(save); if (!root) { hideTip(); return; } const e = R.eq[who]; if (!fieldSquad(save).includes(who)) { const q = $('#doll'); if (q) { q.classList.add('pic'); q.style.backgroundImage = `url(${U}op_${who}.webp)`; } }
   const go = (d, ev) => { baseClick(save, d, ev); hideTip(); redraw(); }, wear = (x) => /^(gun|p)$/.test(x.k.split(':')[0]) || isGear(x.k);
   const stash = (i, ev) => { const x = R.bag[+i], n = R.stash.length; if (!x) return -1; baseClick(save, { b: 'bg', v: i }, ev); return x.k === 'gun' ? R.stash.length - 1 : R.stash.findIndex((y) => y.k === x.k); };
-  bindBag(root, { eq: () => R.eq[who], ammo: (t) => go({ b: 'am', v: t }, {}),
+  bindBag(root, { redraw, eq: () => R.eq[who], ammo: (t) => go({ b: 'am', v: t }, {}),
     use: (s, i, ev) => { if (s === 'part') return sfx.click(); const x = (s === 'st' ? R.stash : R.bag)[+i]; if (!x) return; if (s === 'st') return go({ b: 'st', v: i }, ev); if (wear(x)) return go({ b: 'st', v: stash(i, {}) }, ev); if (x.k.startsWith('am:') && !who && x.k.split(':')[1] === CLS[e.gun.w]) return go({ b: 'am', v: x.k.split(':')[2] }, ev); go({ b: 'bg', v: i }, ev); },
     out: (s, i, ev) => go(s === 'part' ? { b: 'off', v: i } : s === 'bag' ? { b: 'bg', v: i } : { b: 'mv', v: i }, ev),
     move: (s, i, z, ev) => { const all = { shiftKey: true }; if (s === 'part') { const c = partKey(e.gun, i); if (z === 'eq') return; if (z === 'bag') { baseClick(save, { b: 'off', v: i }, {}); return go({ b: 'mv', v: R.stash.findIndex((y) => y.k === c) }, {}); } return go({ b: 'off', v: i }, ev); }
@@ -102,21 +134,24 @@ function store(save, R, sq, lead) {
     <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div><div class="ft">보관함에 있는 물건만 팔 수 있습니다</div></section></div>`;
 }
 function team(save, R) {
-  const o = save.ops[who], t = tierOf(o), nx = t > 1 ? TIERS[t - 1] : null, st = (T) => [`체력 +${T.hp}`, `정확도 +${Math.round((1 - T.sp) * 100)}%`, `이동 +${Math.round((T.mv - 1) * 100)}%`, `재장전 +${Math.round((1 - T.rl) * 100)}%`];
-  return `<div class="bg2 tm2"><section class="bp"><div class="ph"><b>대원</b><span>티어 원까지</span></div><div class="ls">${save.ops.map((p, i) => `<button class="tr${i === who ? ' on' : ''}" data-b="who" data-v="${i}"><img src="${U}op_${i}.webp" alt=""><span><b>${p.name}</b><small>${p.role} · 레벨 ${p.lvl}</small><i class="pg"><i style="width:${p.xp / xpNeed(p.lvl) * 100}%"></i></i></span><em class="t${tierOf(p)}">${tierOf(p)}<small>티어</small></em></button>`).join('')}</div></section>
+  const o = save.ops[who], t = tierOf(o), nx = t > 1 ? TIERS[t - 1] : null, st = (T) => [`체력 +${T.hp}`, `정확도 +${Math.round((1 - T.sp) * 100)}%`, `이동 +${Math.round((T.mv - 1) * 100)}%`, `재장전 +${Math.round((1 - T.rl) * 100)}%`], au = isAuto(R, who), sq = fieldSquad(save);
+  return `<div class="bg2 tm2"><section class="bp"><div class="ph"><b>대원</b><span>투입 ${sq.length}명</span></div><div class="ls">${save.ops.map((p, i) => `<button class="tr${i === who ? ' on' : ''}" data-b="who" data-v="${i}"><img src="${U}op_${i}.webp" alt=""><span><b>${p.name}${freePicks(p) ? '<u>기술 선택</u>' : ''}</b><small>${p.role} · 레벨 ${p.lvl}${sq.includes(i) ? ' · 투입' : ''}</small><i class="pg"><i style="width:${p.xp / xpNeed(p.lvl) * 100}%"></i></i></span><em class="t${tierOf(p)}">${tierOf(p)}<small>티어</small></em></button>`).join('')}</div><p class="nt">쉬는 대원도 경험치를 절반 받습니다.</p></section>
     <section class="bp"><h2>${o.name}</h2><p>${o.role} · ${ROLE_PERK[o.role]}</p><div class="road">${[4, 3, 2, 1].map((k) => `<div class="${k === t ? 'on' : k > t ? 'ok' : ''}"><b>${k}</b><span>${TIERS[k].n}</span><small>레벨 ${TIERS[k].lv}</small></div>`).join('')}</div><div class="rl2"><i style="width:${Math.min(100, (t === 1 ? 3 : 4 - t + (o.lvl - TIERS[t].lv + o.xp / xpNeed(o.lvl)) / (nx.lv - TIERS[t].lv)) / 3 * 100)}%"></i></div>
       <div class="tcs"><div><div class="sec">지금 티어 능력</div>${st(TIERS[t]).map((x) => `<span>${x}</span>`).join('')}</div>${nx ? `<div class="nx"><div class="sec">${nx.n} 승급 시</div>${st(nx).map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div>
-      <div class="sec">능력치${o.sp ? `<em>${o.sp}포인트 배분 가능</em>` : ''}</div>${[['aim', '사격', '탄 퍼짐 감소'], ['react', '반응', '반응·재장전 속도'], ['vit', '체력', '최대 체력 +10']].map(([k, n, d]) => `<div class="stat"><span>${n}<small>${d}</small></span><div class="pips">${Array.from({ length: 8 }, (_, i) => `<i class="${i < o[k] ? 'on' : ''}"></i>`).join('')}</div>${o.sp > 0 && o[k] < 8 ? `<button data-b="up" data-v="${k}" aria-label="${n} 올리기">${ic('plus')}</button>` : '<s></s>'}</div>`).join('')}<p class="nt">티어 능력은 도시 임무에서 적용됩니다. 능력치는 모든 작전에 적용됩니다.</p></section></div>`;
+      <div class="sec">능력치${o.sp ? `<em>${o.sp}포인트 배분 가능</em>` : ''}</div>${[['aim', '사격', '탄 퍼짐 감소'], ['react', '반응', '반응·재장전 속도'], ['vit', '체력', '최대 체력 +10']].map(([k, n, d]) => `<div class="stat"><span>${n}<small>${d}</small></span><div class="pips">${Array.from({ length: 8 }, (_, i) => `<i class="${i < o[k] ? 'on' : ''}"></i>`).join('')}</div>${o.sp > 0 && o[k] < 8 ? `<button data-b="up" data-v="${k}" aria-label="${n} 올리기">${ic('plus')}</button>` : '<s></s>'}</div>`).join('')}
+      ${who ? `<button class="aut${au ? ' on' : ''}" data-b="auto"><i></i><span><b>스스로 관리</b><small>${au ? '능력치를 알아서 올리고, 남는 더 좋은 장비로 갈아입습니다' : '능력치와 장비를 직접 정합니다'}</small></span></button>` : '<p class="nt">팀 리더는 당신입니다. 장비와 능력치를 직접 정하세요.</p>'}</section>
+    <section class="bp"><div class="ph"><b>${o.role} 기술</b><span>언제든 바꿀 수 있음</span></div><div class="ls">${skillRows(o).map((r, i) => `<div class="skr${r.open ? '' : ' lk'}"><div class="sec">레벨 ${r.lv}${!r.open ? `<em>${ic('lock')}</em>` : r.cur ? '' : '<em>하나를 고르세요</em>'}</div>${r.opts.map((s) => `<button class="${r.cur === s.id ? 'on' : ''}" ${r.open ? `data-b="sk" data-v="${i}:${s.id}"` : 'disabled'}><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>`).join('')}</div></section></div>`;
 }
 // 버튼 처리. 다시 그려야 하면 true, 출동이면 의뢰를 돌려준다
 function baseClick(save, d, ev) {
   const R = rpg(save), v = d.v, e = R.eq[who], err = () => { sfx.fx('err'); return true; }, all = ev.shiftKey; const plain = { k: '', std: 1, none: 1, iron: 1 };
-  if (d.b === 'tab') { tab = v; sfx.click(); } else if (d.b === 'q') { qi = +v; sfx.click(); } else if (d.b === 'who') { who = +v; sfx.click(); } else if (d.b === 'sq') { if (!squadToggle(save, SQM, +v)) return err(); sfx.click(); }
+  if (d.b === 'tab') { tab = v; sfx.click(); } else if (d.b === 'q') { qi = +v; qr = null; sfx.click(); } else if (d.b === 'rq') { qr = v; sfx.click(); } else if (d.b === 'who') { who = +v; sfx.click(); } else if (d.b === 'sq') { if (!squadToggle(save, SQM, +v)) return err(); sfx.click(); }
   else if (d.b === 'go') return openQ(save, QUESTS[+v]) ? QUESTS[+v] : err(); else if (d.b === 'up') { const o = save.ops[who]; if (o.sp > 0 && o[v] < 8) { o[v]++; o.sp--; sfx.fx('level'); } } else if (d.b === 'am') { if (!cnt(R.bag, ammoKey(e.gun.w, v))) return err(); e.am = v; sfx.foley('draw', e.gun.w, 0.5); }
   else if (d.b === 'st') { const x = R.stash[+v]; if (!x) return true; const [t, a, b, c0] = x.k.split(':');
     if (t === 'gun') { R.stash.splice(+v, 1); R.stash.push(e.gun); e.gun = x; delete x.a; const have = AMMOS[CLS[x.w]].find((q) => cnt(R.bag, ammoKey(x.w, q))); e.am = who ? 'std' : have || 'std'; sfx.foley('draw', x.w, 0.7); } else if (isGear(x.k)) { take(R.stash, x); if (e[t]) add(R.stash, { k: `${t}:${e[t]}`, n: 1 }); e[t] = x.k.slice(t.length + 1); sfx.kit('kneel', 0.4); }
     else if (t === 'p') { if (!fits(e.gun.w, x.k)) return err(); take(R.stash, x); const c = e.gun.m[a]; if (c && !plain[c]) add(R.stash, { k: partKey(e.gun, a), n: 1 }); setPart(e.gun, a, b, c0); sfx.fx('perk'); }
     else { const n = all ? x.n : 1; add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); } }
+  else if (d.b === 'sk') { const [i, id] = v.split(':'); if (!pickSkill(save.ops[who], +i, id)) return err(); sfx.fx('perk'); } else if (d.b === 'auto') { R.man = R.man || {}; R.man[who] = !R.man[who]; if (!R.man[who]) growAll(save, sq0(save)); sfx.click(); } else if (d.b === 'qf') { qf = v; sfx.click(); }
   else if (d.b === 'fs') { fs = v; sfx.click(); } else if (d.b === 'no') return err(); else if (d.b === 'forge') { if (!upgrade(R)) return err(); sfx.foley('draw', 'mk18', 0.6); sfx.fx('level'); }
   else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const n = all ? x.n : 1; if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: partKey(e.gun, v), n: 1 }); setPart(e.gun, v); sfx.kit('pouch', 0.3); } }
@@ -153,6 +188,18 @@ export const mapUI = {
   },
   hide() { hqUI.hide(); },
 };
+// ───────── 시민과 대화 ─────────
+export const talkUI = { // o: { q, u, on, full, take, close }
+  show(o) {
+    const q = o.q, e = box0(); this.o = o; DOLL.unit = o.u; DOLL.yaw = 0.18; e.className = 'lobby h-talk'; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit(); const can = !o.on && !o.full;
+    e.innerHTML = `<div class="tk"><div id="doll" class="face"></div><section><div class="tkh"><b>${q.who}</b><small>${q.r}</small></div>${(o.on ? [q.wait] : q.ask).map((t) => `<p>${t}</p>`).join('')}
+      <div class="tkq"><div><small>부탁</small><b>${q.n}</b><span>${siteOf(q)} · ${q.z ? '감염자' : '무장 조직'}${q.crate ? ` · ${q.cn} ${q.crate}개` : ''}${q.h ? ` · ${q.h}명 구출` : ''}</span>${stars(q.th)}</div><div class="tkr"><small>보답</small><span><b>${won(q.m)}</b>경험치 +${q.xp}</span></div>${gifts(q.gift)}</div>
+      ${o.full ? '<p class="nt">맡은 부탁이 이미 두 개입니다. 하나를 끝내고 다시 오세요.</p>' : ''}<div class="tkb">${can ? '<button class="cta deploy" data-t="y">맡겠다 <kbd>F</kbd></button>' : ''}<button class="cta off2" data-t="n">${can ? '다음에' : '대화 끝'} <kbd>${can ? 'Esc' : 'F'}</kbd></button></div></section></div>`;
+    this.t0 = performance.now(); e.onclick = (v) => { const t = v.target.closest('[data-t]'); if (t) (t.dataset.t === 'y' ? o.take : o.close)(); };
+  },
+  key(c) { if (c !== 'KeyF' || performance.now() - this.t0 < 350) return; (!this.o.on && !this.o.full ? this.o.take : this.o.close)(); },
+  hide() { DOLL.unit = null; DOLL.yaw = 0.42; hqUI.hide(); },
+};
 // 이야기 카드: 장이 바뀔 때와 끝날 때
 export function card(small, big, L, done) { const e = document.createElement('div'); e.className = 'story'; e.innerHTML = `<div><small>${small}</small><h1>${big}</h1>${L.map((t, i) => `<p style="animation-delay:${0.5 + i * 0.7}s">${t}</p>`).join('')}<button class="lk2">계속 <kbd>Enter</kbd></button></div>`; document.body.appendChild(e); const t0 = performance.now(); card.close = () => { if (performance.now() - t0 < 500) return; card.close = () => {}; e.classList.add('off'); setTimeout(() => e.remove(), 600); done(); }; e.onclick = () => card.close(); }
 card.close = () => {};
@@ -160,9 +207,9 @@ card.close = () => {};
 let hq = null;
 export const hqUI = { // api: { close, accept(q), drop(), sync() }
   show(save, k, api) {
-    at = api.at || 0; tab = k; qi = R0(save); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
-    const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab; hq.innerHTML = baseHTML(save); drawQMap($('#qmap')); baseBind(save, () => { api.sync(); draw(); }); hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
-    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); };
+    at = api.at || 0; tab = k; qi = R0(save); qr = null; live = api.live || (() => []); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
+    const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab; hq.innerHTML = baseHTML(save); drawSite($('#qmap')); baseBind(save, () => { api.sync(); draw(); }); hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
+    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); };
     this.fit(); addEventListener('resize', this.fit); draw();
   },
   fit() { if (hq) hq.style.zoom = Math.min(1.25, innerWidth / 1600, innerHeight / 860); },

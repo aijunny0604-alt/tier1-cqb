@@ -4,6 +4,7 @@ import { WEAPONS } from './data.js';
 import { slotsFor, statBars } from './gunmods.js';
 import { info, sell, RAR, RCOL, AMMO, AMMOS, CLS, CLSN, arOf, gearStat, isGear, setCount, SETS, PARTN, GSLOT, weaponOf, fits, ammoKey, cnt, tierOf } from './rpg.js';
 import { DOLL } from './doll.js';
+import { sfx } from './audio.js';
 export const U = 'assets/ui/';
 export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'note') return `${U}i_note.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${isGear(e.k) ? `${t}_${a}` : e.k.replace(/:/g, '_')}.webp`; };
 export const CATN = { gun: '총', am: '탄창', use: '소모품', part: '부품', ar: '방호구', mat: '강화 재료', val: '팔 물건', quest: '의뢰 물품' }, ORD = Object.keys(CATN);
@@ -12,7 +13,15 @@ const noPart = (w) => CLS[w] === 'ak' || w === 'uzi', real = (id) => id && !['st
 const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 풍선용)
 const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
 export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>사용 중</em>' : ''}</button>`; }
-export const grid = (L, src, o = () => ({})) => sorted(L).map(([e, i]) => tile(e, src, i, o(e))).join('');
+// 가방 분류: 위쪽 단추로 한 종류만 보거나, 전부 볼 때는 종류마다 칸을 나눈다
+export const FL = { bag: '', st: '', n: 0 };
+const FLT = [['gun', '총'], ['am', '탄창'], ['use', '소모품'], ['ar', '방어구'], ['part', '부품'], ['etc', '재료·기타']], catOf = (e) => { const c = info(e).cat; return FLT.some(([k]) => k === c) ? c : 'etc'; };
+export const chips = (L, src) => { const n = {}; for (const e of L) { const c = catOf(e); n[c] = (n[c] || 0) + 1; } if (FL[src] && !n[FL[src]]) FL[src] = ''; return `<div class="fls">${[['', '전체'], ...FLT].map(([k, t]) => `<button class="${FL[src] === k ? 'on' : ''}${k && !n[k] ? ' no' : ''}" data-fl="${k}" data-fs="${src}">${t}${k && n[k] ? `<i>${n[k]}</i>` : ''}</button>`).join('')}</div>`; };
+const slotI = (e) => { const [t, a] = e.k.split(':'); return isGear(e.k) ? GSLOT.indexOf(t) : t === 'p' ? ['optic', 'muzzle', 'hg', 'grip', 'laser', 'mag', 'pgrip', 'stock'].indexOf(a) : 0; };
+export const grid = (L, src, o = () => ({})) => {
+  const G = {}; for (const [e, i] of sorted(L)) { const c = catOf(e); (G[c] = G[c] || []).push([e, i]); } if (G.ar) G.ar.sort((a, b) => slotI(a[0]) - slotI(b[0])); if (G.part) G.part.sort((a, b) => slotI(a[0]) - slotI(b[0]));
+  return FLT.filter(([k]) => G[k] && (!FL[src] || FL[src] === k)).map(([k, t]) => `<div class="gh gc">${t}</div><div class="tg">${G[k].map(([e, i]) => tile(e, src, i, o(e))).join('')}</div>`).join('');
+};
 // ───────── 대원 칸 ─────────
 const vit = (n, v, m, c) => `<div class="vt ${c}"><span>${n}</span><i><i style="width:${m ? Math.max(0, Math.min(100, v / m * 100)) : 0}%"></i></i><b>${Math.max(0, v | 0)}<small>/${m | 0}</small></b></div>`;
 // 세트 효과: 모은 수와 켜진 효과
@@ -52,6 +61,7 @@ export function bindBag(root, H) { // H: { eq(), use(src,i,ev), out(src,i,ev), m
   const item = (t) => t.closest && t.closest('[data-s]'), place = (e) => { const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 10, e.clientX + 18) + 'px'; tip.style.top = Math.max(10, Math.min(innerHeight - h - 10, e.clientY + 14)) + 'px'; };
   root.onpointerover = (e) => { const t = e.target.closest('[data-r]'); if (!t || drag.on) return hideTip(); const r = REG.get(t.dataset.r); if (!r) return hideTip(); tip = el('itip'); tip.innerHTML = tipHTML(r[0], r[1], H.eq()); tip.style.display = 'block'; place(e); }; root.onpointermove = (e) => { if (tip && tip.style.display === 'block') place(e); }; root.onpointerleave = hideTip; root.oncontextmenu = (e) => e.preventDefault(); root.ondragstart = (e) => e.preventDefault();
   root.onpointerdown = (e) => {
+    const fl = e.target.closest('[data-fl]'); if (fl) { hideTip(); if (!fl.classList.contains('no')) { FL[fl.dataset.fs] = fl.dataset.fl; FL.n++; sfx.click(); H.redraw(); } return; }
     const am = e.target.closest('[data-am]'); if (am) { hideTip(); H.ammo(am.dataset.am); return; }
     const t = item(e.target); if (!t) { if (e.target.id === 'doll') { let x = e.clientX; const mv = (v) => { DOLL.yaw -= (v.clientX - x) * 0.011; x = v.clientX; }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); } return; }
     e.preventDefault(); const src = t.dataset.s, i = t.dataset.i, r = REG.get(t.dataset.r), x0 = e.clientX, y0 = e.clientY; if (e.button === 2) { hideTip(); return H.out(src, i, e); } if (e.button) return; let g = null, over = null;

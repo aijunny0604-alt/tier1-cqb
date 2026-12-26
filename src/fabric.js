@@ -54,21 +54,21 @@ const FITU = { opuni: DYN + 'uniform vec3 uPl, uSk, uEl, uWr; uniform vec2 uCut;
 export function fabric(mat, { camo = null, weave = 1, k = 1, mask = 0, suit = 0, fit = null, u = null } = {}) {
   const pal = camo ? CAMO[camo].map(v) : null, K = KIND[weave];
   mat.onBeforeCompile = (sh) => {
-    injectGI(sh); if (u) Object.assign(sh.uniforms, u); if (pal) sh.uniforms.uCam = { value: pal }; Object.assign(sh.uniforms, { uFk: { value: k }, tWv: { value: TX[K[0]] }, tCr: { value: TX.crease }, uFb: { value: new THREE.Vector4(K[1], 1.15, K[2], K[3]) } });
+    injectGI(sh); if (suit) sh.uniforms.uWl = { value: new THREE.Vector3(0.052, 0.058, 0.07) }; if (u) Object.assign(sh.uniforms, u); if (pal) sh.uniforms.uCam = { value: pal }; Object.assign(sh.uniforms, { uFk: { value: k }, tWv: { value: TX[K[0]] }, tCr: { value: TX.crease }, uFb: { value: new THREE.Vector4(K[1], 1.15, K[2], K[3]) } });
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vFp, vFn; varying mat3 vFm;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFp = position; vFn = normal;')
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
       vFm = normalMatrix;
       #ifdef USE_SKINNING
       vFm = normalMatrix * mat3(skinMatrix);
       #endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vFp, vFn; varying mat3 vFm; uniform float uFk; uniform sampler2D tWv, tCr; uniform vec4 uFb; vec3 fGr = vec3(0.); float fLm = 0., fMk = 1.; ${pal ? 'uniform vec3 uCam[5];' : ''} \n${FN}\n${fit ? FITU[fit] : ''}\nvoid main() {`)
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vFp, vFn; varying mat3 vFm; uniform float uFk; ${suit ? 'uniform vec3 uWl;' : ''} uniform sampler2D tWv, tCr; uniform vec4 uFb; vec3 fGr = vec3(0.); float fLm = 0., fMk = 1.; ${pal ? 'uniform vec3 uCam[5];' : ''} \n${FN}\n${fit ? FITU[fit] : ''}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { ${pal ? `float lu = dot(diffuseColor.rgb, vec3(.299, .587, .114)); vec3 p = vFp * vec3(5.2, 7.5, 5.2); p += (fn3(p * 1.7) - .5) * 1.3; // 세로로 흐르는 얼룩
         float a = fn3(p), b = fn3(p * 1.6 + 7.3), c = fn3(p * vec3(3.4, 1.7, 3.4) + 19.), d = fn3(p * 3.1 + 41.); vec3 cc = uCam[0];
         cc = mix(cc, uCam[1], smoothstep(.47, .55, a)); cc = mix(cc, uCam[2], smoothstep(.56, .61, b)); cc = mix(cc, uCam[3], smoothstep(.70, .73, c)); cc = mix(cc, uCam[4], smoothstep(.74, .77, d) * .8);
         ${mask ? 'diffuseColor.rgb = mix(diffuseColor.rgb, cc * (.38 + lu * uFk), smoothstep(.09, .2, lu));' : 'diffuseColor.rgb = cc * (.38 + lu * uFk);'}` : ''}
         ${fit ? `{ ${FIT[fit]} }` : suit ? `{ vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.299, .587, .114)), skin = smoothstep(.02, .10, c0.r - c0.b), wh = smoothstep(.62, .80, l) * (1. - skin); fMk = (1. - skin) * step(.115, vFp.y) * step(vFp.y, 1.6); // 살색은 두고, 하늘색 옷감만 짙은 모직으로
-          if (fMk > 0.) { vec3 wool = vec3(.052, .058, .070) * (.35 + l * 2.3); diffuseColor.rgb = mix(mix(wool, c0 * .78, wh), c0 * vec3(.62, .55, .50), skin); } else diffuseColor.rgb = mix(c0, c0 * vec3(.62, .55, .50), skin); }` : 'fMk = 1. - smoothstep(.03, .09, diffuseColor.r - diffuseColor.b) * step(1.47, vFp.y) * float(' + (weave === 2 ? 1 : 0) + ');'}
+          if (fMk > 0.) { vec3 wool = uWl * (.35 + l * 2.3); diffuseColor.rgb = mix(mix(wool, c0 * .78, wh), c0 * vec3(.62, .55, .50), skin); } else diffuseColor.rgb = mix(c0, c0 * vec3(.62, .55, .50), skin); }` : 'fMk = 1. - smoothstep(.03, .09, diffuseColor.r - diffuseColor.b) * step(1.47, vFp.y) * float(' + (weave === 2 ? 1 : 0) + ');'}
         vec3 tw = pow(abs(vFn), vec3(4.)); tw /= tw.x + tw.y + tw.z + 1e-5;
         vec4 wv = tri(tWv, vFp * uFb.x, tw), cr = tri(tCr, vFp * uFb.y + vec3(.13, .37, .61), tw), c2 = tri(tCr, vFp.yzx * uFb.y * 2.3 + .29, tw.yzx); c2.xyz = c2.zxy; // 큰 주름 + 잔주름(결을 눕혀서)
         fGr = (cr.xyz * 1.25 + c2.xyz * .6) * uFb.z + wv.xyz * .85 * uFb.w; fGr *= fMk; float wear = cr.w * .75 + c2.w * .45; fLm = wv.w * uFb.w;

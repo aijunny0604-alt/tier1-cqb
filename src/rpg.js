@@ -121,6 +121,8 @@ export const EV = {
   den: { n: '조직 아지트', t: (b) => `${b}에 무장한 자들이 드나든다는 신고.`, e: [3, 4], xp: 70, m: 180, ok: '은신처 소탕' },
   deal: { n: '밀거래', t: (b) => `${b}에서 거래가 열린다. 물건이 남아 있을 것이다.`, e: [3, 4], xp: 65, m: 120, rich: 2, ok: '밀거래 차단' },
   hostage: { n: '인질극', t: (b) => `${b}에 민간인이 붙잡혀 있다. 사격에 주의하라.`, e: [3, 3], h: 1, xp: 110, m: 260, ok: '인질 구출' },
+  trap: { n: '두고 간 사람', z: 1, h: 1, t: (b) => `조직이 시민을 묶어 둔 채 ${b}에서 달아났다. 감염자들이 문 앞에 모인다.`, e: [6, 9], xp: 100, m: 230, ok: '시민 구출' },
+  grab: { n: '길거리 납치', out: 1, h: 1, t: (b) => `${b}에서 무장한 자들이 시민을 끌고 간다. 사격에 주의하라.`, e: [3, 4], xp: 105, m: 240, ok: '시민 구출' },
   nest: { n: '감염 둥지', z: 1, t: (b) => `${b} 안에서 감염자 무리의 소리가 난다.`, e: [9, 13], big: 1, xp: 80, m: 200, ok: '둥지 제거' },
   cache: { n: '버려진 보급품', z: 1, t: (b) => `철수한 부대가 ${b}에 보급품을 두고 갔다.`, e: [5, 7], rich: 3, xp: 50, m: 80, ok: '보급품 확보' },
   road: { n: '무장 검문소', out: 1, t: (b) => `${b}에 무장한 자들이 길을 막고 사람들을 털고 있다.`, e: [3, 4], rich: 1, xp: 75, m: 210, ok: '검문소 제거' },
@@ -154,6 +156,22 @@ export function sideEv(places, lv, not = []) {
 }
 // 경험치를 나눠 준다. 레벨이 오른 대원을 돌려준다
 export function grant(save, ids, xp) { return ids.map((i) => { const o = save.ops[i], t0 = tierOf(o); let ups = 0; o.xp += xp; while (o.xp >= xpNeed(o.lvl)) { o.xp -= xpNeed(o.lvl); o.lvl++; o.sp++; ups++; } return { idx: i, name: o.name, ups, lvl: o.lvl, tier: tierOf(o), up: tierOf(o) < t0 }; }).filter((r) => r.ups); }
+// ── 스스로 관리하는 대원: 능력치를 역할에 맞게 올리고, 보관함에 남는 더 좋은 장비로 갈아입는다. 리더 것보다 좋은 물건은 리더 몫으로 남긴다 ──
+const GROW = { '포인트맨': [1.4, 2, 1], '브리처': [1, 1.2, 2], '메딕': [1, 1.4, 2], '지정사수': [2, 1.4, 1], '지원사수': [1.6, 1, 1.7] };
+export const isAuto = (R, i) => i > 0 && !(R.man || {})[i];
+const gScore = (t, s) => { const g = gearStat(t, s); return (g.armor || 0) + ((g.speed || 1) - 1) * 200 + (1 - (g.reload || 1)) * 100 + (1 - (g.spread || 1)) * 100 + (1 - (g.zed || 1)) * 60; };
+const dps = (g) => { const w = weaponOf(g); return w.dmg * (w.pellets || 1) * w.rpm / Math.max(0.02, w.spread) ** 0.25; };
+export function growAll(save, first = []) {
+  const R = rpg(save), out = [], ids = save.ops.map((_, i) => i).filter((i) => isAuto(R, i)).sort((a, b) => first.includes(b) - first.includes(a) || a - b), L = R.eq[0];
+  for (const i of ids) {
+    const o = save.ops[i], W = GROW[o.role] || [1, 1, 1], K = ['aim', 'react', 'vit'], E = R.eq[i]; let ch = 0;
+    while (o.sp > 0) { const k = K.map((s, j) => [s, (o[s] + 1) / W[j]]).filter(([s]) => o[s] < 8).sort((a, b) => a[1] - b[1])[0]; if (!k) break; o[k[0]]++; o.sp--; }
+    for (const t of GSLOT) { const now = E[t] ? gScore(t, E[t]) : 0, top = L[t] ? gScore(t, L[t]) : 0, c = R.stash.filter((e) => e.k.startsWith(t + ':')).map((e) => [e, gScore(t, e.k.slice(t.length + 1))]).filter(([e, s]) => s > now + 0.5 && (s <= top + 0.01 || e.n > 1)).sort((a, b) => b[1] - a[1])[0]; if (!c) continue; take(R.stash, c[0]); if (E[t]) add(R.stash, { k: `${t}:${E[t]}`, n: 1 }); E[t] = c[0].k.slice(t.length + 1); ch++; }
+    { const cl = CLS[E.gun.w], top = CLS[L.gun.w] === cl ? dps(L.gun) : 1e9, now = dps(E.gun), c = R.stash.filter((e) => e.k === 'gun' && CLS[e.w] === cl).map((e) => [e, dps(e)]).filter(([, s]) => s > now * 1.02 && s <= top * 1.001).sort((a, b) => b[1] - a[1])[0]; if (c) { R.stash.splice(R.stash.indexOf(c[0]), 1); R.stash.push(E.gun); E.gun = { ...c[0] }; delete E.gun.a; ch++; } }
+    if (ch) out.push({ name: o.name, n: ch });
+  }
+  return out;
+}
 // 은신처에 도착: 소모품은 가방에 두고, 나머지 새 물건은 보관함으로, 현금은 돈으로
 export function bank(save, F) {
   const R = rpg(save), out = { n: 0, cash: 0, v: 0 }, cls = CLS[F.eq.gun.w], bag = []; for (const e of F.bag) { const i = info(e), f = Math.min(e.f || 0, e.n), old = e.n - f; if (i.cat === 'quest') continue; const mine = i.cat === 'use' || (i.cat === 'am' && e.k.split(':')[1] === cls);

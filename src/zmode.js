@@ -1,4 +1,5 @@
 // 도시 탈출(좀비) 진행: 군중 이동·공격, 무리 연출, 물자 회수 → 밴 수리 → 버티기 → 탈출, 강화 선택
+import { skillHit } from './skills.js';
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
 import { getHorde, CLIP } from './horde.js';
@@ -49,7 +50,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     tryOffer();
   }
   function hurt(e, dmg, src, dx, dz, hard) {
-    if (!e.alive) return; const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); if (src && src.w && src.w.burn && !e.brT) { e.brT = 3; e.brS = src; } const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
+    if (!e.alive) return; if (src && src.sk) dmg *= skillHit(src, e); const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); if (src && src.w && src.w.burn && !e.brT) { e.brT = 3; e.brS = src; } const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
     e.lx = -Math.cos(wrap(Math.atan2(dx, dz) - e.va + PI)) * 0.22 * m; if (e.state === 'idle') wake(e, true); e.wk = 0; if (e.stag > 0.1 && e.at < 0 && !(e.hT > S.time)) { const q = wrap(Math.atan2(dx, dz) - e.va); e.hT = S.time + 0.5; e.hc = Math.abs(q) < PI / 2 ? 'hit2' : q > 0 ? 'hit0' : 'hit1'; HD.play(e, e.hc, 0, 14); e.rate = 1.1; } X.move(e, dx * 0.09 * m, dz * 0.09 * m);
     if (src && src.isPlayer) hud.hitmark(X.mouse.x, X.mouse.y, e.hp <= 0); S.FX.puff(e.x - dx * 0.15, rnd(1.05, 1.4) * e.sc, e.z - dz * 0.15, 0x8f8474, 0.22, 0.22); if (e.hp <= 0) { X.move(e, dx * 0.2, dz * 0.2); die(e, src, dx, dz, hard); }
   }
