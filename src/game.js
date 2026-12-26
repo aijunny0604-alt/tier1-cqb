@@ -325,6 +325,7 @@ import { makeField, fieldOp } from './field.js';
 import { weaponOf, AR, DEFM } from './rpg.js';
 import { lootMesh, ring as lootRing } from './loot.js';
 import { updateMarks } from './marks.js';
+import { DOLL, drawDoll } from './doll.js';
 import { evCase } from './loot.js';
 export function startMission(mission, save, onEnd, onAbort) {
   if (S && S.eod) S.eod.close(); setGrade(mission.id.replace('_h', '')); cineClear();
@@ -1448,13 +1449,13 @@ function present(dt) {
   autoRes(dt, !S.paused && !window.__cqb.manual && S.time > 1); S.fr = (S.fr || 0) + 1; if (S.sun) { S.sun.shadow.autoUpdate = false; if (S.fr & 1) S.sun.shadow.needsUpdate = true; } // 천장 조명 그림자는 두 프레임에 한 번
   nvStep(dt, !!S.nv, !!S.mission.night); lasers(); { const css = NV.on.value > 0.5 && (GFX.q === 0 || PX.on) ? `grayscale(1) brightness(${S.mission.night ? 4 : 1.6}) sepia(1) hue-rotate(65deg) saturate(3)` : ''; if (S.css !== css) renderer.domElement.style.filter = S.css = css; }
   if (window.__cqb.view) window.__cqb.view(camera); // 촬영·점검용 근접 카메라
-  gpuBegin(renderer); { const D = giDyn(); S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); } /* 섬광의 반사광은 꺼진 뒤 바로 사라지게 */ if (PX.on) pxRender(); else postRender(renderer, scene, camera); gpuEnd(renderer);
+  gpuBegin(renderer); { const D = giDyn(); S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); } /* 섬광의 반사광은 꺼진 뒤 바로 사라지게 */ if (PX.on) pxRender(); else postRender(renderer, scene, camera); if (S.fd && S.fd.open) drawDoll(renderer, scene, S.player.mesh, S.sun); gpuEnd(renderer);
 }
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (GFX.changed) { GFX.changed = false; setScale(); } renderer.toneMappingExposure = 1.15 * GFX.bri;
-  if (L) { if (!window.__cqb.manual) updateLobby(dt); postRender(renderer, scene, camera); return; }
+  if (L) { if (!window.__cqb.manual) updateLobby(dt); postRender(renderer, scene, camera); drawDoll(renderer, scene, L.ops[DOLL.who] && L.ops[DOLL.who].mesh, L.dl || (L.dl = scene.children.find((c) => c.isDirectionalLight))); return; }
   if (!S) return;
   if (!S.warm) { S.warm = true; for (const b of S.blues) b.mesh.traverse((o) => { if (o.isSprite) o.visible = false; }); prewarm(); }
   if (!S.hold) updateTags();
@@ -1465,7 +1466,7 @@ function loop(t) {
 export function startLobby(save) { setGrade(); cineClear(); NV.on.value = 0; NV.blk.value = 0; NV.want = false; NV.t = 9; FLIP.value.set(1.15, 0); renderer.domElement.style.filter = ''; if (GFX.s < 1) { GFX.s = 1; GFX.changed = true; }
   music.set('menu'); music.ambience(true, 'distant-city'); giStop();
   S = null; scene = new THREE.Scene(); setEnv(0.32); camera.fov = 30; camera.near = 0.3; camera.far = 200; camera.updateProjectionMatrix();
-  L = { ops: [], focus: 0, t: 0, hg: buildHangar(scene) };
+  L = { save, ops: [], focus: 0, t: 0, hg: buildHangar(scene) };
   save.ops.forEach((o, i) => {
     const mesh = makeModel('blue', String(i + 1), o.weapon), q = SPOTS[i]; attachGear(mesh, { role: o.role, idx: i + 1, armor: o.armor, look: o.look }); mesh.position.set(q.x, 0, q.z); mesh.rotation.y = q.ry; scene.add(mesh);
     for (const c of [...mesh.children]) if (c.isSprite || c.geometry?.type === 'RingGeometry') mesh.remove(c); lowReady(mesh); attachMods(mesh.userData.gun, o.weapon, modsOf(o, o.weapon));
@@ -1512,6 +1513,12 @@ export function startGallery(save) {
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 8); scene.add(key); scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 }
 export function lobbyArmor(i, o) { if (L) attachGear(L.ops[i].mesh, { role: o.role, idx: i + 1, armor: o.armor, look: o.look }); }
+// 기지 장비 화면: 대원 모델에 도시 임무 장비를 입힌다. null 이면 작전용 장비로 되돌린다
+export function lobbyDoll(i, q) {
+  if (!L) return; const k = i == null ? '' : JSON.stringify([i, q]); if (k === (L.dk || '')) return; const o0 = L.di, op = (j) => L.save.ops[j]; L.dk = k; L.di = i;
+  if (o0 != null && o0 !== i) { lobbyArmor(o0, op(o0)); lobbyGun(o0, op(o0).weapon, modsOf(op(o0), op(o0).weapon)); }
+  if (i != null) { lobbyArmor(i, { ...op(i), armor: q.ar }); lobbyGun(i, q.w, { ...DEFM, ...q.m }); }
+}
 export function lobbyFocus(i) { if (L) L.focus = i; }
 export function lobbyGun(i, wid, mods) { if (L) { setGun(L.ops[i].mesh, wid); lowReady(L.ops[i].mesh); attachMods(L.ops[i].mesh.userData.gun, wid, mods); } }
 function lowReady(mesh) { const g = mesh.userData.gun; if (g && g.userData.v2) { g.position.set(-0.06, 1.14, 0.3); g.rotation.set(0.5, 0.75, 0); } else if (g) { g.position.set(0.1, 1.08, 0.24); g.rotation.set(0, -1.25, 0); g.children[0].rotation.z = -0.5; } }
@@ -1519,7 +1526,7 @@ function poseLobby(m, dt, aim, over) { const d = m.userData, p = d.lp || (d.lp =
 function updateLobby(dt) {
   L.t += dt; const f = L.ops[L.focus], solo = L.view === 'team'; L.hg.step(L.t, dt);
   L.ops.forEach((o, i) => { const ch = o.mesh.userData.ch; if (!o.mesh.userData.rig) { if (ch) { ch.mixer.update(dt); if (ch.soldier || ch.arms) poseArms(ch, o.mesh.quaternion, 'low'); } return; }
-    const me = solo && i === L.focus, k = me ? 'stand' : o.q.k, ov = {}, ry = me ? o.q.vy ?? o.q.ry : o.q.ry, gn = o.mesh.userData.gun; o.mesh.rotation.y += angDiff(ry, o.mesh.rotation.y) * Math.min(1, dt * 4); if (k === 'kneel') ov.kneel = 1; else if (k === 'watch') ov.aim = 0.18;
+    const me = solo && i === L.focus || DOLL.on && i === DOLL.who, k = me ? 'stand' : o.q.k, ov = {}, ry = me ? o.q.vy ?? o.q.ry : o.q.ry, gn = o.mesh.userData.gun; o.mesh.rotation.y += angDiff(ry, o.mesh.rotation.y) * Math.min(1, dt * 4); if (k === 'kneel') ov.kneel = 1; else if (k === 'watch') ov.aim = 0.18;
     if ((k === 'sling' || k === 'talk') && gn) { ov.hands = 'free'; const b = Math.sin(L.t * 1.5 + i) * 0.004; gn.position.set(0.02, 1.2 + b, 0.235); gn.rotation.set(1.12, 0.25, 0.5); } // 총은 멜빵에 걸고 손은 내린 자세
     if (k === 'load' || o.rl != null) { o.rt -= dt; if (o.rl == null && o.rt <= 0) o.rl = 0; if (o.rl != null) { o.rl += dt / 2.6; if (o.rl >= 1) { o.rl = null; o.rt = 5 + Math.random() * 6; } else ov.reload = o.rl; } }
     poseLobby(o.mesh, dt, 0, ov); });

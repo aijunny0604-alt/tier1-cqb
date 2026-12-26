@@ -2,45 +2,41 @@
 import { ic } from './icons.js';
 import { sfx } from './audio.js';
 import { ROLE_PERK, xpNeed, squadOf, squadToggle } from './data.js';
-import { slotsFor, statBars } from './gunmods.js';
+import { U, iconOf, CATN, sorted, tile, grid, wbar, dollPanel, gunPanel, bindBag, hideTip, drag } from './bag.js';
+import { DOLL } from './doll.js';
 import { TOWN } from './town.js';
 import { rpg, info, sell, add, take, weight, cap, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, AR, PACK, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
-const U = 'assets/ui/', $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
-// ───────── 물건 그림 ─────────
-export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${e.k.replace(/:/g, '_')}.webp`; };
-const CATN = { gun: '총', am: '탄창', use: '소모품', part: '부품', ar: '방호구', pk: '배낭', val: '팔 물건', quest: '의뢰 물품' }, ORD = Object.keys(CATN);
+const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
-const sorted = (L) => L.map((e, i) => [e, i]).sort((a, b) => ORD.indexOf(info(a[0]).cat) - ORD.indexOf(info(b[0]).cat) || (info(b[0]).q || 0) - (info(a[0]).q || 0));
 const grp = (L, f) => { let c = ''; return sorted(L).map(([e, i]) => { const k = info(e).cat, h = k !== c ? `<div class="gh">${CATN[k]}</div>` : ''; c = k; return h + f(e, i); }).join(''); };
-const wbar = (w, m) => `<div class="wbr${w > m ? ' ov' : ''}"><i style="width:${Math.min(100, w / m * 100)}%"></i><span>${w.toFixed(1)} / ${m}kg</span></div>`;
-function gunCard(eq, act) { // 장착 총: 부품 자리와 능력치
-  const g = eq.gun, w = weaponOf(g, eq.am), SL = CLS[g.w] === 'ak' || g.w === 'uzi' ? [] : slotsFor(g.w).filter((s) => !/color/.test(s.k)), q = g.q || 0;
-  return `<div class="gcard" style="--q:${RCOL[q]}"><div class="gt"><b>${info(g).n}</b><small>${RAR[q]} · ${AMMO[eq.am].n}</small></div><img src="${U}w_${g.w}.webp" alt=""><div class="gsl">${SL.map((s) => { const id = (g.m || {})[s.k] || (s.k === 'laser' ? 'none' : s.opts[0].id), x = s.opts.find((o) => o.id === id) || s.opts[0], e = !['std', 'none', 'iron'].includes(id); return `<button class="${e ? 'f' : ''}" ${e && act ? `data-b="off" data-v="${s.k}"` : 'tabindex="-1"'} title="${e && act ? '누르면 떼어 냅니다' : ''}">${ic(s.k)}<span>${s.name}<b>${x.name}</b></span></button>`; }).join('') || '<p class="nt">노획한 총은 부품을 달 수 없습니다</p>'}</div>
-    <div class="gsv">${statBars(w).map(([n, v]) => `<span>${n}<i><i style="width:${v * 100}%"></i></i></span>`).join('')}</div><div class="gnv"><span><b>${w.dmg}${w.pellets ? '×' + w.pellets : ''}</b>위력</span><span><b>${w.mag}</b>장탄</span><span><b>${Math.round(w.range)}m</b>사거리</span><span><b>${Math.round(w.noise)}m</b>소음</span></div></div>`;
-}
-const arCard = (ar, pack) => `<div class="sl2"><div class="it q${AR[ar].q}" style="--q:${RCOL[AR[ar].q]}"><span class="im"><img src="${U}i_ar_${ar}.webp" alt=""></span><span class="tx"><b>${AR[ar].name}</b><small>${AR[ar].desc}</small></span></div>${pack == null ? '' : `<div class="it q${PACK[pack].q || 0}" style="--q:${RCOL[PACK[pack].q || 0]}"><span class="im">${pack ? `<img src="${U}i_pk_${pack}.webp" alt="">` : ''}</span><span class="tx"><b>${PACK[pack].n}</b><small>${PACK[pack].cap}kg까지</small></span></div>`}</div>`;
-
 // ───────── 작전 중 가방 ─────────
 let inv = null, key = '';
 export const invUI = {
   show(F, S, act, close) {
-    inv = $('#inv') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'inv' })); key = ''; inv.style.display = 'grid';
-    inv.onmousedown = (e) => { const b = e.target.closest('[data-n],[data-i],[data-all],[data-x]'); if (e.target === inv || (b && b.dataset.x)) return close(); if (!b) return; const d = b.dataset; e.preventDefault(); if (d.all) act.all(); else if (d.n !== undefined) act.take(+d.n); else if (e.button === 2) act.drop(+d.i); else act.use(+d.i); }; inv.oncontextmenu = (e) => e.preventDefault();
+    inv = $('#inv') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'inv' })); key = ''; inv.style.display = 'grid'; $('#hud').classList.add('bagon'); this.fit(); addEventListener('resize', this.fit);
+    inv.onclick = (e) => { const b = e.target.closest('[data-all],[data-x]'); if (e.target === inv || (b && b.dataset.x)) return close(); if (b) act.all(); };
+    const grab = (i, then) => { const e = F.items[i] && F.items[i].e, n = F.bag.length, w = F.pack; const eqp = then && (e.k === 'gun' || e.k.startsWith('ar:')); if (!act.take(+i, eqp) || F.pack !== w) return; const j = e.k === 'gun' ? F.bag.length - 1 : F.bag.findIndex((x) => x.k === e.k); if (j >= 0 && then && F.bag.length >= n) act.use(j); };
+    bindBag(inv, { eq: () => F.eq, ammo: (t) => { const i = F.bag.findIndex((x) => x.k === ammoKey(F.eq.gun.w, t)); if (i >= 0) act.use(i); else sfx.fx('err'); },
+      use: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.use(+i); else sfx.click(); }, out: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.drop(+i); else act.off(i); },
+      move: (s, i, z) => { if (s === 'gnd') grab(i, z === 'eq'); else if (s === 'bag') z === 'gnd' ? act.drop(+i) : z === 'eq' && act.use(+i); else if (z !== 'eq') act.off(i, z === 'gnd'); } });
   },
-  hide() { if (inv) inv.style.display = 'none'; },
+  fit() { if (inv) inv.style.zoom = Math.min(1.25, innerWidth / 1600, innerHeight / 860); },
+  hide() { if (inv) { inv.style.display = 'none'; inv.innerHTML = ''; } $('#hud').classList.remove('bagon'); removeEventListener('resize', this.fit); hideTip(); },
   draw(F, S, near) {
-    if (!inv) return; const p = S.player, k = JSON.stringify([near.map((i) => F.items.indexOf(i)), F.bag, F.eq, F.pack, p.hp | 0, p.armor | 0, p.pillT > S.time, !!p.heal]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w;
-    const verb = (e) => { const [t, a] = e.k.split(':'); return t === 'am' ? (a === CLS[g] ? (e.k === ammoKey(g, F.eq.am) ? '사용 중' : '장전') : '') : t === 'gun' || t === 'ar' || t === 'pk' ? '장착' : t === 'p' ? (fits(g, e.k) ? '달기' : '') : ['med', 'pill', 'plate'].includes(t) ? '사용' : ''; };
-    inv.innerHTML = `<section><div class="ph"><b>주변</b>${near.length ? '<button class="lk2" data-all="1">모두 줍기</button>' : ''}</div><div class="ls">${near.map((i) => row(i.e, `data-n="${F.items.indexOf(i)}"`, '줍기')).join('') || '<p class="nt">가까이 떨어진 물건이 없습니다</p>'}</div></section>
-      <section><div class="ph"><b>가방</b></div>${wbar(F.load(), F.maxW())}<div class="ls">${grp(F.bag, (e, i) => row(e, `data-i="${i}"`, verb(e), { cls: (verb(e) === '사용 중' ? 'on' : '') + (e.f ? ' nw' : '') }))}</div><div class="ft">왼쪽 클릭 사용·장착 · 오른쪽 클릭 버리기</div></section>
-      <section><div class="ph"><b>장착</b><button class="lk2" data-x="1">닫기 <kbd>Tab</kbd></button></div><div class="ls">${gunCard(F.eq)}${arCard(F.eq.ar, F.pack)}<div class="vit"><span>체력</span><i><i style="width:${Math.max(0, p.hp / p.maxHp * 100)}%"></i></i><b>${Math.max(0, p.hp | 0)}/${p.maxHp | 0}</b><span>방호</span><i class="a"><i style="width:${p.maxArmor ? p.armor / p.maxArmor * 100 : 0}%"></i></i><b>${p.armor | 0}/${p.maxArmor | 0}</b></div></div></section>`;
+    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([near.map((i) => F.items.indexOf(i)), F.bag, F.eq, F.pack, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
+    const mark = (e) => { const [t, a] = e.k.split(':'); return { on: e.k === cur, dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, e.k)) }; };
+    inv.innerHTML = `<section class="gnd" data-z="gnd"><div class="ph"><b>주변</b>${near.length ? '<button class="lk2" data-all="1">모두 줍기</button>' : ''}</div><div class="ls">${near.length ? `<div class="tg">${near.map((i) => tile(i.e, 'gnd', F.items.indexOf(i), { dim: mark(i.e).dim })).join('')}</div>` : '<p class="nt">가까이 떨어진 물건이 없습니다.<br>여기로 끌어 놓으면 버립니다.</p>'}</div></section>
+      <section data-z="bag"><div class="ph"><b>가방</b><span>${PACK[F.pack].n}</span></div>${wbar(F.load(), F.maxW())}<div class="ls"><div class="tg">${grid(F.bag, 'bag', mark)}</div></div></section>
+      ${dollPanel(F.op, F.eq, F.pack, F.bag, { hp: p.hp, maxHp: p.maxHp, ar: p.armor, maxAr: p.maxArmor })}
+      <section class="wp"><div class="ph"><b>무기</b><button class="lk2" data-x="1">닫기 <kbd>Tab</kbd></button></div><div class="ls">${gunPanel(F.eq, F.bag)}</div></section>`;
     inv.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = sc[i] || 0; });
   },
 };
 
 // ───────── 기지 ─────────
 const SQM = { id: 'field', rows: TOWN.rows }; let tab = 'quest', qi = -1, who = 0, sc = 'buy';
+export { iconOf };
 export const fieldSquad = (save) => squadOf(save, SQM);
 export function baseHTML(save) {
   const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { qi = QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id]); if (qi < 0) qi = 0; }
@@ -58,10 +54,22 @@ function quest(save, R, sq) {
 }
 const opTabs = (save) => `<div class="ops8">${save.ops.map((o, i) => `<button class="${who === i ? 'on' : ''}" data-b="who" data-v="${i}" title="${o.name}"><img src="${U}hd_${i}.webp" alt=""><small>${o.name}</small></button>`).join('')}</div>`;
 function gear(save, R) {
-  const e = R.eq[who], o = save.ops[who], T = R.stash.filter((x) => x); const useS = (x) => { const [t, a] = x.k.split(':'); return t === 'gun' || t === 'ar' ? '장착' : t === 'p' ? (fits(e.gun.w, x.k) ? '달기' : '안 맞음') : t === 'pk' ? '착용' : '가방에 넣기'; };
-  return `<div class="bg3 gr"><section class="bp"><div class="ph"><b>보관함</b><span>${T.length}종</span></div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="st" data-v="${i}"`, useS(x), { cls: useS(x) === '안 맞음' ? 'dim' : '' })) || '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
-    <section class="bp"><div class="ph"><b>출동 가방</b><span>${PACK[R.pack].n}</span></div>${wbar(weight(R.bag), cap(R))}<div class="ls">${grp(R.bag, (x, i) => row(x, `data-b="bg" data-v="${i}"`, '빼기'))}</div><div class="ft">한 번 누르면 한 개 · Shift와 함께 누르면 전부</div></section>
-    <section class="bp"><div class="ph"><b>${o.name}</b><span>${o.role} · 티어 ${tierOf(o)}</span></div>${opTabs(save)}<div class="ls">${gunCard(e, true)}${arCard(e.ar, who ? null : R.pack)}${who ? '<p class="nt">분대원은 보통탄을 스스로 챙깁니다.</p>' : `<div class="sec">첫 장전 탄</div><div class="rls">${AMMOS[CLS[e.gun.w]].map((t) => { const n = cnt(R.bag, ammoKey(e.gun.w, t)); return `<button class="${e.am === t ? 'on' : ''}${n ? '' : ' off'}" data-b="am" data-v="${t}" title="${AMMO[t].d}">${AMMO[t].n} ${n}</button>`; }).join('')}</div>`}</div></section></div>`;
+  const e = R.eq[who], o = save.ops[who], g = e.gun.w, mark = (x) => { const [t, a] = x.k.split(':'); return { on: !who && x.k === ammoKey(g, e.am), dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, x.k)) }; }; DOLL.who = who;
+  return `<div class="bg4" id="gearv"><section class="bp" data-z="st"><div class="ph"><b>보관함</b><span>${R.stash.length}종</span></div><div class="ls">${R.stash.length ? `<div class="tg">${grid(R.stash, 'st', mark)}</div>` : '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
+    <section class="bp" data-z="bag"><div class="ph"><b>출동 가방</b><span>${PACK[R.pack].n}</span></div>${wbar(weight(R.bag), cap(R))}<div class="ls"><div class="tg">${grid(R.bag, 'bag', mark)}</div></div><div class="ft">Shift와 함께 누르면 묶음 전부</div></section>
+    ${dollPanel(o, e, who ? null : R.pack, R.bag, null, opTabs(save)).replace('class="dl"', 'class="bp dl"')}
+    <section class="bp wp"><div class="ph"><b>무기</b></div><div class="ls">${gunPanel(e, R.bag, who > 0)}</div></section></div>`;
+}
+// 장비 화면이 그려진 뒤: 끌어 놓기를 잇고, 대원 모델에 지금 장비를 입힌다
+export function baseBind(save, redraw, dress) {
+  const root = $('#gearv'), R = rpg(save); if (!root) { dress && dress(null); hideTip(); return; } const e = R.eq[who]; dress && dress(who, { ar: AR[e.ar].look, w: e.gun.w, m: e.gun.m });
+  const go = (d, ev) => { baseClick(save, d, ev); hideTip(); redraw(); }, wear = (x) => /^(gun|ar|pk|p)$/.test(x.k.split(':')[0]);
+  const stash = (i, ev) => { const x = R.bag[+i], n = R.stash.length; if (!x) return -1; baseClick(save, { b: 'bg', v: i }, ev); return x.k === 'gun' ? R.stash.length - 1 : R.stash.findIndex((y) => y.k === x.k); };
+  bindBag(root, { eq: () => R.eq[who], ammo: (t) => go({ b: 'am', v: t }, {}),
+    use: (s, i, ev) => { if (s === 'part') return sfx.click(); const x = (s === 'st' ? R.stash : R.bag)[+i]; if (!x) return; if (s === 'st') return go({ b: 'st', v: i }, ev); if (wear(x)) return go({ b: 'st', v: stash(i, {}) }, ev); if (x.k.startsWith('am:') && !who && x.k.split(':')[1] === CLS[e.gun.w]) return go({ b: 'am', v: x.k.split(':')[2] }, ev); go({ b: 'bg', v: i }, ev); },
+    out: (s, i, ev) => go(s === 'part' ? { b: 'off', v: i } : s === 'bag' ? { b: 'bg', v: i } : { b: 'mv', v: i }, ev),
+    move: (s, i, z, ev) => { const all = { shiftKey: true }; if (s === 'part') { const c = e.gun.m[i]; if (z === 'eq') return; if (z === 'bag') { baseClick(save, { b: 'off', v: i }, {}); return go({ b: 'mv', v: R.stash.findIndex((y) => y.k === `p:${i}:${c}`) }, {}); } return go({ b: 'off', v: i }, ev); }
+      if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } });
 }
 function store(save, R, sq, lead) {
   const L = shop(R, lead.lvl);
@@ -84,6 +92,7 @@ export function baseClick(save, d, ev) {
     if (t === 'gun') { R.stash.splice(+v, 1); R.stash.push(e.gun); e.gun = x; delete x.a; const have = AMMOS[CLS[x.w]].find((q) => cnt(R.bag, ammoKey(x.w, q))); e.am = who ? 'std' : have || 'std'; sfx.foley('draw', x.w, 0.7); } else if (t === 'ar') { take(R.stash, x); add(R.stash, { k: 'ar:' + e.ar, n: 1 }); e.ar = a; sfx.kit('kneel', 0.4); }
     else if (t === 'p') { if (!fits(e.gun.w, x.k)) return err(); take(R.stash, x); const c = e.gun.m[a]; if (c && !plain[c]) add(R.stash, { k: `p:${a}:${c}`, n: 1 }); e.gun.m[a] = b; sfx.fx('perk'); } else if (t === 'pk') { take(R.stash, x); if (R.pack) add(R.stash, { k: 'pk:' + R.pack, n: 1 }); R.pack = +a; sfx.kit('pouch', 0.4); }
     else { const n = all ? x.n : 1; if (weight(R.bag) + info(x).w * n > cap(R) * 1.25) return err(); add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); } }
+  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); let n = all ? x.n : 1; const u = info(x).w; while (n > 0 && weight(R.bag) + u * n > cap(R) * 1.25) n--; if (!n) return err(); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: `p:${v}:${c}`, n: 1 }); delete e.gun.m[v]; sfx.kit('pouch', 0.3); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); }

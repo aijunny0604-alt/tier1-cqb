@@ -145,7 +145,7 @@ function drawMap(cv, rows, small, foes, bare) {
   if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
   let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); x.moveTo(a, b - 9); x.lineTo(a + 8, b + 7); x.lineTo(a, b + 3); x.lineTo(a - 8, b + 7); x.fill(); x.font = '600 12px "Pretendard Variable",sans-serif'; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12, b - 9, w + 10, 18); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 17, b + 4.5); }
 }
-import { baseHTML, baseClick, drawQMap } from './base.js';
+import { baseHTML, baseClick, baseBind, drawQMap } from './base.js';
 let menuKey = null, booted = false;
 // 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
 export function objectivesOf(m) {
@@ -270,8 +270,8 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const tick = () => { if (!ln.isConnected) return; const A = hooks.anchors && hooks.anchors(ks); if (A) ln.innerHTML = co.map((c, i) => { const p = A[ks[i]]; if (!p) return ''; const r = c.getBoundingClientRect(), t = r.top < innerHeight / 2, x = r.left + r.width / 2, y = t ? r.bottom : r.top, my = y + (t ? 16 : -16), on = gsl === ks[i]; return `<path class="${on ? 'on' : ''}" d="M${x} ${y}V${my}L${p[0].toFixed(1)} ${p[1].toFixed(1)}"/><circle class="${on ? 'on' : ''}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 4 : 3}"/>`; }).join(''); requestAnimationFrame(tick); }; tick();
   };
   const draw = () => { const st = [...el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls')].map((x) => x.scrollTop), ps = el._s === scr; el._s = scr;
-    el.className = 'lobby s-' + scr + (gv ? ' gvmode' : '');
-    ({ base: () => { el.innerHTML = nav() + baseHTML(save); drawQMap($('#qmap')); }, title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls').forEach((x, i) => { x.scrollTop = st[i] || 0; });
+    if (scr !== 'base' && hooks.dress) hooks.dress(null); el.className = 'lobby s-' + scr + (gv ? ' gvmode' : '');
+    ({ base: () => { el.innerHTML = nav() + baseHTML(save); drawQMap($('#qmap')); baseBind(save, () => { onChange && onChange(); draw(); }, hooks.dress); }, title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls').forEach((x, i) => { x.scrollTop = st[i] || 0; });
   };
   const close = () => { el.style.display = 'none'; el.className = ''; removeEventListener('keydown', menuKey); };
   const pick = (i) => { sfx.click(); sel = i; hooks.focus && hooks.focus(i); if (gv) gvSync(); draw(); };

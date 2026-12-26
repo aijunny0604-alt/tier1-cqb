@@ -21,7 +21,7 @@ export function fieldMission(save, q) {
 export function fieldOp(save, i) { const R = rpg(save), e = R.eq[i], o = save.ops[i]; return { ...o, weapon: e.gun.w, armor: AR[e.ar].look, eq: e, tier: TIERS[tierOf(o)] }; }
 
 export function makeField(X) { // X: { S, G, scene, save, mission, label, gun, sup, radio, gest, end, setGun, useKit, usePill, live }
-  const { S, G, save, mission } = X, q = mission.field, R = rpg(save), p = S.player, z = !!q.z, lk = Math.min(2, avgLv(save, S.blues.map((b) => b.idx)) / 6 + (q.th - 1) * 0.15), F = { ev: mission.ev, bag: R.bag.map((e) => ({ ...e, f: 0 })), eq: { ...R.eq[0], gun: { ...R.eq[0].gun, m: { ...R.eq[0].gun.m }, f: 0 }, arF: 0 }, pack: R.pack || 0, items: [], back: [], xp: 0, money: 0, done: false, open: false, lk, warn: -9 };
+  const { S, G, save, mission } = X, q = mission.field, R = rpg(save), p = S.player, z = !!q.z, lk = Math.min(2, avgLv(save, S.blues.map((b) => b.idx)) / 6 + (q.th - 1) * 0.15), F = { op: save.ops[p.idx], ev: mission.ev, bag: R.bag.map((e) => ({ ...e, f: 0 })), eq: { ...R.eq[0], gun: { ...R.eq[0].gun, m: { ...R.eq[0].gun.m }, f: 0 }, arF: 0 }, pack: R.pack || 0, items: [], back: [], xp: 0, money: 0, done: false, open: false, lk, warn: -9 };
   const count = (k) => cnt(F.bag, k), setN = (k, v) => { const d = Math.round(v) - count(k); if (d > 0) add(F.bag, { k, n: d, f: d }); else if (d < 0) take(F.bag, { k }, -d); F.dirty = 1; };
   const link = (o, name, key) => Object.defineProperty(o, name, { configurable: true, enumerable: true, get: () => count(key()), set: (v) => setN(key(), v) });
   const ak = () => ammoKey(F.eq.gun.w, F.eq.am);
@@ -38,9 +38,9 @@ export function makeField(X) { // X: { S, G, scene, save, mission, label, gun, s
   const near = (R2 = 2.3) => F.items.filter((i) => !i.got && i.m.visible && hyp(i.x - p.x, i.z - p.z) < R2 && G.los(p.x, p.z, i.x, i.z)).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z));
   const load = () => weight(F.bag), maxW = () => PACK[F.pack].cap;
   const nm = (e) => info(e).n + (e.n > 1 ? ` ×${e.n}` : '');
-  function pick(it) {
+  function pick(it, wear) {
     if (it.got) return false; const e = it.e, w = info(e).w * e.n; if (e.k.startsWith('pk:') && +e.k[3] > F.pack) { const old = F.pack; F.pack = +e.k[3]; gone(it); if (old) add(F.bag, { k: 'pk:' + old, n: 1, f: 1 }); hud.banner('', `${info(e).n} 착용 · 가방 ${maxW()}kg`); return true; }
-    if (load() + w > maxW() * 1.25) { hud.banner('', '가방이 무겁다 — Tab으로 정리'); sfx.fx('err'); return false; }
+    if (!wear && load() + w > maxW() * 1.25) { hud.banner('', '가방이 무겁다 — Tab으로 정리'); sfx.fx('err'); return false; }
     if (e.k === 'crate') { F.crates = (F.crates || 0) + 1; X.radio(p.call, '의약품 상자 확보.'); if (F.crates === 2) S.z && S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); }
     add(F.bag, { ...e, f: e.f0 ? e.f || 0 : e.n }); gone(it); hud.banner('', nm(e)); F.dirty = 1; return true;
   }
@@ -49,7 +49,7 @@ export function makeField(X) { // X: { S, G, scene, save, mission, label, gun, s
   const toBag = (e) => { const x = { ...e, n: 1 }; if (!x.f) { x.org = 1; F.bag.push(x); } else add(F.bag, x); }; // 처음부터 갖고 있던 것은 표시해 둔다 (쓰러져도 돌아온다)
   const brought = (e) => { if (!e.f && !e.org) F.back.push({ ...e, n: 1 }); };
   const act = {
-    take(i) { const it = F.items[i]; if (it && near(2.6).includes(it)) pick(it); }, all() { for (const it of near(2.6)) if (!pick(it)) break; },
+    take(i, wear) { const it = F.items[i]; return !!it && near(2.6).includes(it) && pick(it, wear); }, off(s, out) { const g = F.eq.gun, c = g.m[s]; if (!c || p.down) return; const e = { k: `p:${s}:${c}`, n: 1, f: (g.pf || {})[s] || 0 }; g.m = { ...g.m }; delete g.m[s]; g.pf = { ...(g.pf || {}), [s]: 0 }; if (out) drop({ ...e, f0: 1, org: e.f ? 0 : 1 }, p.x, p.z, true); else toBag(e); rearm(loaded()); X.setGun(p, g); p.fireCd = Math.max(p.fireCd, 0.6); sfx.kit('pouch', 0.35); F.dirty = 1; }, all() { for (const it of near(2.6)) if (!pick(it)) break; },
     drop(i) { const e = F.bag[i]; if (!e || info(e).cat === 'quest') return; const n = e.n > 5 ? Math.ceil(e.n / 2) : e.n, o = take(F.bag, e, n); if (o) { drop({ ...o, f0: 1 }, p.x, p.z, true); sfx.kit('pouch', 0.3); F.dirty = 1; } },
     use(i) {
       const e = F.bag[i]; if (!e || p.down || p.act) return; const [t, a, b] = e.k.split(':');

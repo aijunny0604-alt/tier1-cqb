@@ -67,7 +67,7 @@ export function weaponOf(g, ammo = 'std') {
 
 // ───────── 가방 연산 ─────────
 export const same = (a, b) => a.k === b.k && a.k !== 'gun';
-export function add(L, e) { const h = same(e, e) && L.find((x) => same(x, e)); if (h) { h.n += e.n; h.f = (h.f || 0) + (e.f || 0); return h; } const c = { ...e }; if (e.m) c.m = { ...e.m }; L.push(c); return c; }
+export function add(L, e) { const h = same(e, e) && L.find((x) => same(x, e) && !x.org === !e.org); if (h) { h.n += e.n; h.f = (h.f || 0) + (e.f || 0); return h; } const c = { ...e }; if (e.m) c.m = { ...e.m }; L.push(c); return c; }
 export const cnt = (L, k) => { const h = L.find((x) => x.k === k); return h ? h.n : 0; };
 export function take(L, e, n = 1) { // 꺼내기: 이번에 주운 것부터 쓴다. 꺼낸 묶음을 돌려준다
   const h = e.k === 'gun' ? e : L.find((x) => x.k === e.k), i = L.indexOf(h); if (i < 0) return null; n = Math.min(n, h.n); const f = Math.min(h.f || 0, n); h.n -= n; h.f = (h.f || 0) - f; if (h.n <= 0) L.splice(i, 1); return { ...h, n, f };

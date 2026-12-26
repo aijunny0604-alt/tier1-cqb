@@ -1,4 +1,4 @@
-import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyGunAnchors, lobbyView, holdMission, missionReady, PX, setPixelMode } from './game.js';
+import { init, startMission, stopMission, startLobby, lobbyFocus, lobbyArmor, lobbyGun, startGallery, lobbyGunView, lobbyGunDrag, lobbyGunZoom, lobbyGunAnchors, lobbyView, lobbyDoll, holdMission, missionReady, PX, setPixelMode } from './game.js';
 import { menu, debrief, loading } from './ui.js';
 import { loadAssets } from './assets.js';
 import { loadZ } from './town.js';
@@ -20,7 +20,7 @@ function showMenu() {
       const rep = applyResult(save, M, res); saveGame(save);
       debrief(res, rep, save, showMenu);
     }, showMenu); if (ld) { ld.set(0.85); holdMission(missionReady().then(() => ld.done())); } }).catch((e) => { console.error(e); if (ld) ld.done(); alert('작전을 불러오지 못했습니다. 준비실로 돌아갑니다.'); showMenu(); });
-  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, armor: lobbyArmor, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, anchors: lobbyGunAnchors, view: lobbyView, px: { get: () => PX.on, set: setPixelMode } });
+  }, () => saveGame(save), { focus: lobbyFocus, gun: lobbyGun, armor: lobbyArmor, gunView: lobbyGunView, gunDrag: lobbyGunDrag, gunZoom: lobbyGunZoom, anchors: lobbyGunAnchors, view: lobbyView, dress: lobbyDoll, px: { get: () => PX.on, set: setPixelMode } });
 }
 const ld = document.getElementById('menu'); ld.style.display = 'block'; ld.innerHTML = '<div class="btbg"></div><div class="boot"><b>TIER ONE</b><i><u id="ldu"></u></i><span id="ldp">불러오는 중</span></div>';
 loadAssets((f) => { const e = document.getElementById('ldp'); if (e) { e.textContent = `불러오는 중 ${Math.round(f * 100)}%`; document.getElementById('ldu').style.width = f * 100 + '%'; } }).catch((e) => console.warn(e)).then(() => { if (location.search.includes('gallery')) { ld.style.display = 'none'; startGallery(save); } else showMenu(); }).catch((e) => { console.error(e); ld.style.display = 'block'; ld.className = ''; ld.innerHTML = '<div class="btbg"></div><div class="boot"><b>TIER ONE</b><span>파일을 다 받지 못했습니다. <button onclick="location.reload()">다시 시도</button></span></div>'; });
