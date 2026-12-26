@@ -129,6 +129,7 @@ export const EV = {
   cache: { n: '버려진 보급품', z: 1, t: (b) => `철수한 부대가 ${b}에 보급품을 두고 갔다.`, e: [5, 7], rich: 3, xp: 50, m: 80, ok: '보급품 확보' },
   road: { n: '무장 검문소', out: 1, t: (b) => `${b}에 무장한 자들이 길을 막고 사람들을 털고 있다.`, e: [3, 4], rich: 1, xp: 75, m: 210, ok: '검문소 제거' },
   drop: { n: '보급 투하', out: 1, z: 1, t: (b) => `길 잃은 보급품이 ${b}에 떨어졌다. 감염자들이 소리를 듣고 모인다.`, e: [7, 9], rich: 3, xp: 60, m: 90, ok: '보급품 확보' },
+  sky: { n: '드론 순찰대', out: 1, lv: 6, dr: 2, t: (b) => `${b} 위로 드론이 난다. 조종하는 자를 막으면 모두 떨어진다.`, e: [3, 4], xp: 115, m: 290, ok: '드론 순찰대 제압' },
   swarm: { n: '거리 무리', out: 1, z: 1, t: (b) => `${b}에 감염자 무리가 모여 길이 막혔다.`, e: [12, 16], big: 1, xp: 85, m: 230, ok: '무리 해산' },
 };
 export const QUESTS = [
@@ -145,16 +146,18 @@ export const QUESTS = [
   { id: 'q11', need: 'q10', b: 'office', lv: 8, th: 5, n: '사라진 연구원', who: '한서윤', d: '표본의 정체를 아는 연구원 서재윤이 오스렌 물류 사무소에 갇혀 있다. 류건이 배에 태우기 전에 살려서 데려와라.', e: 10, heavy: 2, h: 1, xp: 800, m: 3300, gift: [{ k: 'ar:elite', n: 1 }] },
   { id: 'q12', need: 'q11', b: 'deck', lv: 9, th: 5, n: '갑판을 비워라', who: '백만호', d: '화물선이 떠날 준비를 마쳤다. 연결 다리를 건너 갑판의 경비를 모두 무력화하라. 컨테이너 사이를 조심하라.', e: 8, heavy: 2, xp: 900, m: 3800, gift: [{ k: 'kn:elite', n: 1 }, { k: 'data', n: 2 }, { k: 'am:rifle:ap', n: 6 }] },
   { id: 'q13', need: 'q12', b: 'ship', lv: 10, th: 5, n: '마지막 배', who: '한서윤', d: '류건이 표본을 들고 선실에 있다. 류건을 막고 표본 상자를 되찾아라. 살려서 데려올지는 현장에서 판단한다.', e: 6, heavy: 2, boss: 1, crate: 1, cn: '원본 표본', xp: 1300, m: 7000, gift: [{ k: 'gun', n: 1, w: 'hk416', q: 3, m: { optic: 'holo3', muzzle: 'supp' } }] },
+  { id: 'q14', need: 'q8', b: 'garage', lv: 7, th: 4, n: '보고 들어가라', who: '한서윤', d: '검은 부두의 남은 조가 정비소 문 뒤에서 기다린다. 들어가기 전에 안의 네 명을 먼저 확인하면 보상이 늘어난다. 드론 · 로봇 · 벽 투시 레이더 · 문 밑 거울 어느 것이든 좋고, 그냥 들어가도 된다.', e: 9, heavy: 1, sn: 4, xp: 660, m: 2500, gift: [{ k: 'radar', n: 1 }, { k: 'scout', n: 1 }, { k: 'am:rifle:ap', n: 4 }] },
+  { id: 'q15', need: 'q14', b: 'cont', lv: 8, th: 5, n: '하늘의 눈', who: '백만호', d: '컨테이너 야적장에 숨은 조종사가 항구의 드론을 모두 띄운다. 머리 위 소리를 듣고 지붕이나 벽 옆으로 움직여라. 조종사를 막으면 드론은 모두 떨어진다. 살려서 데려오면 보상이 늘어난다.', e: 7, heavy: 1, dr: 5, xp: 780, m: 3000, gift: [{ k: 'jam', n: 1 }, { k: 'p:optic:therm', n: 1 }, { k: 'chip', n: 2 }] },
 ];
 export const avgLv = (save, sq) => sq.reduce((a, i) => a + save.ops[i].lvl, 0) / Math.max(1, sq.length);
 export const openQ = (save, q) => q.lv <= save.ops[0].lvl && (!q.need || !!rpg(save).done[q.need]);
 export const lockWhy = (save, q) => (q.need && !rpg(save).done[q.need] ? `'${QUESTS.find((x) => x.id === q.need).n}'을 끝내면 열림` : `팀 리더 레벨 ${q.lv}에 열림`);
 // 의뢰 → 주 사건. 다시 받으면 더 어렵고 보상은 줄어든다
-export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, rich: 1, xp: Math.round(q.xp * (again ? 0.7 : 1)), m: Math.round(q.m * (again ? 0.55 : 1)), ok: q.n }; }
+export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, sn: q.sn || 0, dr: q.dr || 0, rich: 1, xp: Math.round(q.xp * (again ? 0.7 : 1)), m: Math.round(q.m * (again ? 0.55 : 1)), ok: q.n }; }
 // 저절로 생기는 사건: 비어 있는 곳 하나를 골라 레벨에 맞게 키운다. not: 지금 있거나 방금 나온 종류
 export function sideEv(places, lv, not = []) {
-  const T = Object.keys(EV).filter((t) => !not.includes(t) && places.some((b) => !!BLD[b].out === !!EV[t].out)); if (!T.length) return null; const t = pick(T), E = EV[t], b = pick(places.filter((p) => !!BLD[p].out === !!E.out)), far = BLD[b].far ? 1 : 0, up = (1 + 0.09 * (lv - 1)) * (far ? 1.4 : 1);
-  return { t, b, z: !!E.z, n: E.n, text: E.t(BLD[b].n), e: ri(...E.e) + far * (E.z ? 3 : 1) + Math.floor((lv - 1) / (E.z ? 2 : 4)), heavy: !E.z && (lv >= 5 || far) && rnd() < 0.35 + far * 0.2 ? 1 : 0, big: E.big || 0, h: E.h || 0, crate: 0, rich: E.rich || 0, xp: Math.round(E.xp * up), m: Math.round(E.m * up), ok: E.ok };
+  const T = Object.keys(EV).filter((t) => !(EV[t].lv > lv) && !not.includes(t) && places.some((b) => !!BLD[b].out === !!EV[t].out)); if (!T.length) return null; const t = pick(T), E = EV[t], b = pick(places.filter((p) => !!BLD[p].out === !!E.out)), far = BLD[b].far ? 1 : 0, up = (1 + 0.09 * (lv - 1)) * (far ? 1.4 : 1);
+  return { t, b, z: !!E.z, n: E.n, text: E.t(BLD[b].n), e: ri(...E.e) + far * (E.z ? 3 : 1) + Math.floor((lv - 1) / (E.z ? 2 : 4)), heavy: !E.z && (lv >= 5 || far) && rnd() < 0.35 + far * 0.2 ? 1 : 0, big: E.big || 0, h: E.h || 0, crate: 0, rich: E.rich || 0, dr: E.dr || 0, xp: Math.round(E.xp * up), m: Math.round(E.m * up), ok: E.ok };
 }
 // 경험치를 나눠 준다. 레벨이 오른 대원을 돌려준다
 export function grant(save, ids, xp) { return ids.map((i) => { const o = save.ops[i], t0 = tierOf(o); let ups = 0; o.xp += xp; while (o.xp >= xpNeed(o.lvl)) { o.xp -= xpNeed(o.lvl); o.lvl++; o.sp++; ups++; } return { idx: i, name: o.name, ups, lvl: o.lvl, tier: tierOf(o), up: tierOf(o) < t0 }; }).filter((r) => r.ups); }

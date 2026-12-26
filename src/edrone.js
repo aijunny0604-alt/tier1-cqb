@@ -16,6 +16,7 @@ let beamT = null; function glowTex() { if (beamT) return beamT; const c = docume
 let dotT = null; function dotTex() { if (dotT) return dotT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.14, 'rgba(255,220,210,.85)'); g.addColorStop(0.4, 'rgba(255,190,180,.2)'); g.addColorStop(1, 'rgba(255,180,170,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); dotT = new THREE.CanvasTexture(c); dotT.colorSpace = THREE.SRGBColorSpace; return dotT; }
 export function makeEnemyDrones(T, X, I) {
   const { S, G, scene } = X, { hitAt, covered, see, step, body, extra, skill } = I, town = !!S.town, P = () => S.player, E = { list: [], n: 0, aimD: null }, Q = [], pool = { espy: [], ekam: [] }, rdy = {}, up = [];
+  const EN = S.mission.edr || (S.mission.hard && { terminal: 2, device: 1 }[S.mission.id.replace('_h', '')]) || 0; // 하드 난이도 후반 작전에는 자폭형이 뒤따라 들어온다
   let uid = 0, sayT = -99, lockT = -99, dir = null;
   const dirN = (x, z) => DIR[Math.round(((Math.atan2(x - P().x, z - P().z) + PI * 2) % (PI * 2)) / (PI / 4)) % 8];
   const mate = () => S.mates.filter((m) => m.alive && !m.down).sort((a, b) => hyp(a.x - P().x, a.z - P().z) - hyp(b.x - P().x, b.z - P().z))[0], say = (t, pri = 2) => { const m = mate(); if (m) T.say(m.call, t, pri); else hud.banner('', t); };
@@ -131,11 +132,11 @@ export function makeEnemyDrones(T, X, I) {
 
   // ───────── 건물 작전: 뒤쪽 입구로 들어와 열린 문을 따라 쫓아온다 ─────────
   function direct(dt) {
-    const m = S.mission.edr; if (!m || S.mission.world || S.state !== 'play') return; if (!dir) { dir = { n: m, t: 55, x: P().x, z: P().z }; } if (!S.fired) return; if ((dir.t -= dt) > 0 || dir.n <= 0) { if (dir.t < 25 && dir.n > 0) E.warm(['ekam']); return; }
+    const m = EN; if (!m || S.mission.world || S.state !== 'play') return; if (!dir) { dir = { n: m, t: 55, x: P().x, z: P().z }; } if (!S.fired) return; if ((dir.t -= dt) > 0 || dir.n <= 0) { if (dir.t < 25 && dir.n > 0) E.warm(['ekam']); return; }
     const p = P(); if (hyp(p.x - dir.x, p.z - dir.z) > 9 && !S.blues.some((b) => !b.down && G.los(b.x, b.z, dir.x, dir.z))) { E.spawn('ekam', dir.x, dir.z); dir.n--; dir.t = 80; } else dir.t = 3;
   }
   E.update = (dt) => {
-    if (S.mission.edr) direct(dt); if (up.length) upload(); if (!E.list.length && !Q.length) { E.aimD = null; return; }
+    if (EN) direct(dt); if (up.length) upload(); if (!E.list.length && !Q.length) { E.aimD = null; return; }
     if (Q.length && !up.length) { if (quiet()) Q.length = 0; else if (born(Q[0])) Q.shift(); E.n = E.list.length + Q.length; }
     for (const u of E.list.slice()) {
       if (u.st === 'dead') { // 떨어지기: 부드럽게 내려앉거나 빙글 돌며 떨어진다
