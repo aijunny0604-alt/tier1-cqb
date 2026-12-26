@@ -7,7 +7,7 @@ const US = { value: 1 };
 export const WAVE = { w: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, fl: { value: 0 }, t: 9, p: new THREE.Vector3(), a: 0 };
 const GR = { s: { value: new THREE.Vector3() }, h: { value: new THREE.Vector3() }, k: { value: new THREE.Vector2() } }, GRADE = { // [그림자 더하기, 밝은 곳 곱하기, 추가 대비, 채도]
   base: [[-.006, .002, .010], [1.025, 1, .965], 0, 1], safehouse: [[-.004, .003, .013], [1.05, 1, .92], .14, 1.02], terminal: [[-.008, .004, .014], [.97, 1.005, 1.03], .16, .92], ward: [[-.008, .008, .008], [.97, 1.03, .985], .14, .9],
-  bunker: [[.008, -.001, -.002], [1.05, .985, .92], .2, .95], blackout: [[-.006, .002, .012], [1, 1, 1], .1, 1], outbreak: [[-.006, .001, .014], [1.05, .995, .92], .12, 1.05], device: [[-.010, .005, .016], [.98, 1.005, 1.02], .2, .9] };
+  bunker: [[.008, -.001, -.002], [1.05, .985, .92], .2, .95], blackout: [[-.006, .002, .012], [1, 1, 1], .1, 1], field: [[-.005, .001, .011], [1.05, 1, .93], .1, 1.03], outbreak: [[-.006, .001, .014], [1.05, .995, .92], .12, 1.05], device: [[-.010, .005, .016], [.98, 1.005, 1.02], .2, .9] };
 export function setGrade(id) { const g = GRADE[id] || GRADE.base; GR.s.value.set(...g[0]); GR.h.value.set(...g[1]); GR.k.value.set(g[2], g[3]); } setGrade();
 const wp = new THREE.Vector3();
 export function shock(x, y, z, a, fl) { WAVE.p.set(x, y, z); WAVE.t = 0; WAVE.a = a; WAVE.fl.value = Math.max(WAVE.fl.value, fl); }

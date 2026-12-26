@@ -43,11 +43,12 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     e.alive = false; e.dt = 0; e.lx = e.lz = 0; e.state = 'dead'; S.stats.kills++; Zm.kills++; if (src) src.kills++; const q = wrap(Math.atan2(dx, dz) - e.va), a = Math.abs(q);
     HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
     Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); sfx.fx('combo'); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
+    if (X.fd()) { X.fd().onKill(e); return; }
     if ((e.kind === 'big' || Math.random() < 0.075) && S.sup.filter((s) => !s.got).length < 14) X.supDrop(e.kind === 'big' ? pick(['nade', 'plate', 'med']) : pick(['ammo', 'ammo', 'ammo', 'nade', 'pill', 'plate', 'med']), e.x, e.z);
     tryOffer();
   }
   function hurt(e, dmg, src, dx, dz, hard) {
-    if (!e.alive) return; const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
+    if (!e.alive) return; const crit = Math.random() < 0.14; e.hp -= dmg * (crit ? 2 : 1); if (src && src.w && src.w.burn && !e.brT) { e.brT = 3; e.brS = src; } const m = e.kind === 'big' ? 0.3 : 1; if (hard || S.time > (e.sgT || 0)) { e.stag = Math.max(e.stag, (hard ? 0.34 : 0.22) * m); e.sgT = S.time + 0.75; } // 연사로 제자리에 묶어 두지 못한다
     e.lx = -Math.cos(wrap(Math.atan2(dx, dz) - e.va + PI)) * 0.22 * m; if (e.state === 'idle') wake(e, true); e.wk = 0; if (e.stag > 0.1 && e.at < 0 && !(e.hT > S.time)) { const q = wrap(Math.atan2(dx, dz) - e.va); e.hT = S.time + 0.5; e.hc = Math.abs(q) < PI / 2 ? 'hit2' : q > 0 ? 'hit0' : 'hit1'; HD.play(e, e.hc, 0, 14); e.rate = 1.1; } X.move(e, dx * 0.09 * m, dz * 0.09 * m);
     if (src && src.isPlayer) hud.hitmark(X.mouse.x, X.mouse.y, e.hp <= 0); S.FX.puff(e.x - dx * 0.15, rnd(1.05, 1.4) * e.sc, e.z - dz * 0.15, 0x8f8474, 0.22, 0.22); if (e.hp <= 0) { X.move(e, dx * 0.2, dz * 0.2); die(e, src, dx, dz, hard); }
   }
@@ -68,7 +69,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     for (const q of S.town.barrels) if (q.on) { const px = q.x - u.x, pz = q.z - u.z, t = px * dx + pz * dz; if (t > 1.2 && t < dW && Math.abs(px * dz - pz * dx) < 0.34 && (u.isPlayer || hits.some((h) => hyp(h.e.x - q.x, h.e.z - q.z) < 3))) hits.push({ q, t }); }
     hits.sort((a, b) => a.t - b.t); let pen = (w.pellets || w.noise < 10 || w.id === 'g19' ? 1 : 2) + Zm.pen, dk = Zm.dmg * (u.isPlayer ? 1.45 : 0.46), bt = dW, stop = null;
     for (const h of hits) { if (h.q) { bt = h.t; stop = h.q; const hd = X.hear(h.q.x, h.q.z); sfx.impact(Math.max(0.05, 0.4 - hd.d / 40), 'metal', hd); if (u.isPlayer || hyp(u.x - h.q.x, u.z - h.q.z) > 6) barrel(h.q, u); break; }
-      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), X.hear(h.e.x, h.e.z)); hurt(h.e, w.dmg * dk, u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
+      if (k < 2) sfx.hit(Math.max(0.05, 0.34 - h.t / 50), X.hear(h.e.x, h.e.z)); hurt(h.e, w.dmg * dk * (w.zed || 1), u, dx, dz, !!w.pellets && h.t < 6); dk *= 0.7; if (--pen <= 0) { bt = h.t; stop = h.e; break; } }
     if (!hits.length && !k) for (let t = 1; t < bt; t += 0.5) { const c = carIdx(u.x + dx * t, u.z + dz * t); if (c < 0) continue; if (Math.random() < 0.45) { bt = t; stop = S.town.cars[c]; const x = u.x + dx * t, z = u.z + dz * t, h = X.hear(x, z); sfx.impact(Math.max(0.05, 0.4 - h.d / 40), 'metal', h); S.FX.gun.wall(x, rnd(0.6, 1.1), z, -dx, -dz, true); if (u.isPlayer && Math.random() < 0.1) alarm(c); } break; }
     X.shotFx(u, dx, dz, bt, stop, k, n);
   }
@@ -82,13 +83,14 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   // ── 물건·밴 ──
   function setup() {
-    for (const k of ['fuel', 'gen', 'radio', 'med']) { const [x, z, name] = pick(SITES[k]), m = prop(MODEL[k]), g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.53, 40), new THREE.MeshBasicMaterial({ color: 0xe0a84a, transparent: true, opacity: 0.6, depthWrite: false })), tag = X.label('F', '#e9e6dd'); m.scale.setScalar(k === 'med' ? 1.6 : 1.25); ring.rotation.x = -PI / 2; ring.position.y = 0.03; tag.position.y = 1.15; tag.scale.set(0.24, 0.24, 1); m.rotation.y = rnd(0, 6); g.add(m, ring, tag); g.position.set(x + 0.5, 0, z + 0.5); X.scene.add(g); const r = G.roomAt(x + 0.5, z + 0.5); g.visible = !r || r.revealed; if (r && !r.outdoor) (r.props = r.props || []).push(g); Zm.items.push({ k, x: x + 0.5, z: z + 0.5, name, mesh: g, tag, got: false }); G.t[x + z * W] = 0; }
-    flood(alive(), Zm.flow); let n = 0; for (let k = 0; k < 900 && n < 46; k++) { const i = pick(free), x = i % W + 0.5, z = ((i / W) | 0) + 0.5, r = G.roomAt(x, z); if (Zm.flow[i] < 65 || !r || (r.outdoor ? 0 : (r.zn = r.zn || 0) >= Math.min(4, r.cells.length / 9))) continue; if (!r.outdoor) r.zn++; const c = r.outdoor && Math.random() < 0.35 ? 3 : 1; for (let q = 0; q < c; q++) { const px = x + (q ? rnd(-1.4, 1.4) : 0), pz = z + (q ? rnd(-1.4, 1.4) : 0); if (!G.circleBlocked(px, pz, 0.3)) { spawn(px, pz, Math.random() < 0.2 ? 'run' : 'walk', true); n++; } } }
+    for (const k of X.fd() ? [] : ['fuel', 'gen', 'radio', 'med']) { const [x, z, name] = pick(SITES[k]), m = prop(MODEL[k]), g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.53, 40), new THREE.MeshBasicMaterial({ color: 0xe0a84a, transparent: true, opacity: 0.6, depthWrite: false })), tag = X.label('F', '#e9e6dd'); m.scale.setScalar(k === 'med' ? 1.6 : 1.25); ring.rotation.x = -PI / 2; ring.position.y = 0.03; tag.position.y = 1.15; tag.scale.set(0.24, 0.24, 1); m.rotation.y = rnd(0, 6); g.add(m, ring, tag); g.position.set(x + 0.5, 0, z + 0.5); X.scene.add(g); const r = G.roomAt(x + 0.5, z + 0.5); g.visible = !r || r.revealed; if (r && !r.outdoor) (r.props = r.props || []).push(g); Zm.items.push({ k, x: x + 0.5, z: z + 0.5, name, mesh: g, tag, got: false }); G.t[x + z * W] = 0; }
+    flood(alive(), Zm.flow); let n = 0; for (let k = 0; k < 900 && n < (X.fd() ? 16 : 46); k++) { const i = pick(free), x = i % W + 0.5, z = ((i / W) | 0) + 0.5, r = G.roomAt(x, z); if (Zm.flow[i] < 65 || !r || (X.fd() && !r.outdoor) || (r.outdoor ? 0 : (r.zn = r.zn || 0) >= Math.min(4, r.cells.length / 9))) continue; if (!r.outdoor) r.zn++; const c = r.outdoor && Math.random() < 0.35 ? 3 : 1; for (let q = 0; q < c; q++) { const px = x + (q ? rnd(-1.4, 1.4) : 0), pz = z + (q ? rnd(-1.4, 1.4) : 0); if (!G.circleBlocked(px, pz, 0.3)) { spawn(px, pz, Math.random() < 0.2 ? 'run' : 'walk', true); n++; } } }
     { const fm = flameMat(); Zm.fm = fm; for (const [x, z] of [[37.4, 24.3], [51.7, 25.2], [20.4, 26.2]]) { const d = X.fit(['barrel_03', 'oil-drum'], 0.62, 0.62, 0.9); if (d) { d.position.set(x, 0, z); X.scene.add(d); } const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.0).translate(0, 0.5, 0), fm); f.position.set(x, 0.78, z); f.renderOrder = 6; X.scene.add(f); Zm.fires.push(f); } }
     sfx.loop('z:wind-loop', 0.16); sfx.loop('z:fire-loop', 0);
   }
   const need = () => Zm.items.filter((i) => i.k !== 'med' && !i.got);
   function use() { // F
+    if (X.fd()) return false;
     const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8);
     if (it) { it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; X.gest(p, 'grab'); sfx.confirm(); sfx.fx({ fuel: 'fuel', gen: 'gen', radio: 'radio', power: 'gen', med: 'revive' }[it.k] || 'gen');
       if (it.k === 'med') { S.medkits += 3; S.pills += 2; for (const b of S.blues) if (!b.down) b.hp = Math.min(b.maxHp, b.hp + 50); hud.banner('의료 상자 확보', '구급 키트 3 · 진통제 2'); return true; }
@@ -112,6 +114,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     for (let i = S.reds.length - 1; i >= 0; i--) { const e = S.reds[i];
       if (!e.alive) { e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) S.reds.splice(i, 1); } continue; }
       const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed; e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
+      if (e.brT > 0) { e.brT -= dt; e.hp -= dt * 26; if (Math.random() < dt * 14) S.FX.puff(e.x + rnd(-0.15, 0.15), rnd(0.7, 1.5), e.z + rnd(-0.15, 0.15), Math.random() < 0.6 ? 0xd9782e : 0x3a3632, 0.2, 0.35); if (e.hp <= 0) { die(e, e.brS, 0, 1, false); continue; } }
       if (e.stun > 0) { e.stun -= dt; HD.play(e, 'idle', rnd(0, 2)); e.rate = 1.6; e.lz = Math.sin(S.time * 5 + i) * 0.08; continue; } e.lz *= 0.9;
       if ((e.sen -= dt) <= 0) { e.sen = rnd(0.25, 0.4); let b = null, bd = 1e9; for (const q of bl) { const d = hyp(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; b = q; } } e.tg = b; e.td = bd; e.see = bd < 13 && G.los(e.x, e.z, b.x, b.z); if (e.state === 'idle' && ((e.see && bd < (Math.abs(wrap(Math.atan2(b.x - e.x, b.z - e.z) - e.va)) < 1.4 ? 10 : 5)) || bd < 2.5)) wake(e); else if (e.state === 'alert') e.state = 'engage'; }
       if (e.state === 'idle') { if ((e.wt -= dt) <= 0) { e.wt = rnd(3, 9); e.wa = Math.random() < 0.45 ? rnd(-PI, PI) : null; } if (e.wa != null) { step(e, Math.sin(e.wa), Math.cos(e.wa), 0.42, dt); if (e.blk) e.wa = null; } else { HD.play(e, e.idc, rnd(0, 3)); e.rate = 1; } continue; }
@@ -149,7 +152,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function direct(dt) { // 무리 연출
     const n = nAlive(), T = S.time; if (Zm.queue > 0 && (Zm.qt -= dt) <= 0) { Zm.qt = 0.3; if (n < MAXA) { const sd = Zm.seed || (Zm.seed = [null, null]), q = (Zm.qi = (Zm.qi | 0) ^ 1); if (!sd[q] || Math.random() < 0.1) sd[q] = spot(14, 32); const s = sd[q]; // 두 방향에서 번갈아 온다
       if (s) for (let k = 0; k < 3 && Zm.queue > 0; k++) { const x = s.x + rnd(-2.2, 2.2), z = s.z + rnd(-2.2, 2.2); if (G.circleBlocked(x, z, 0.3)) continue; Zm.queue--; spawn(x, z, mixK(Zm.qk), false); } if (s && !offscreen(s.x, s.z)) sd[q] = null; } }
-    if ((Zm.trickle -= dt) <= 0) { Zm.trickle = rnd(4, 7); if (n < 40 * F0 && T > 12) for (let k = 0, c = 3 + Math.min(5, T / 70); k < c; k++) { const s = spot(16, 34); if (s) spawn(s.x, s.z, mixK(0.36), false); } }
+    if ((Zm.trickle -= dt) <= 0) { Zm.trickle = rnd(4, 7); if (!X.fd() && n < 40 * F0 && T > 12) for (let k = 0, c = 3 + Math.min(5, T / 70); k < c; k++) { const s = spot(16, 34); if (s) spawn(s.x, s.z, mixK(0.36), false); } }
     if (Zm.phase === 'hold' || Zm.phase === 'board') { const p = S.player, v = TOWN.van, a = p.slots[0], b = p.slots[1]; Zm.sup = (Zm.sup ?? 10) - dt; // 밴 적재함 탄약: 곁에 있으면 10초마다 채운다
       if (Zm.sup <= 0 && !p.down && Math.abs(p.x - v.x) < 3.2 && Math.abs(p.z - v.z) < 5.7 && (a.mags < 8 || b.mags < 4)) { Zm.sup = 10; a.mags = Math.max(a.mags, Math.min(8, a.mags + 3)); b.mags = Math.max(b.mags, Math.min(4, b.mags + 1)); sfx.kit('pouch', 0.45); hud.banner('', '탄약 보급'); } }
     if (Zm.phase === 'hold') { const v = TOWN.van, in_ = alive().some((b) => hyp(b.x - v.x, b.z - v.z) < 13); if (in_) { const h0 = Zm.hold; Zm.hold -= dt; if ((Zm.hw -= dt) <= 0) { Zm.hw = 10; Zm.queue += Math.round(32 * F0); Zm.qk = 0.35 + (60 - Zm.hold) / 200; Zm.seed = null; Zm.wave++; } if (h0 > 30 && Zm.hold <= 30) X.radio('본부', '절반 지났다. 자리를 지켜라.'); if (h0 > 10 && Zm.hold <= 10) X.radio('본부', '10초! 탑승 준비!'); }
@@ -162,16 +165,17 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   const near2 = () => { const p = S.player, L = Zm.phase === 'collect' && need().length ? need() : [{ x: TOWN.van.x, z: TOWN.van.z + 4, k: 'van' }]; return L.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; };
   function objective() {
+    if (X.fd()) return X.fd().objective();
     const p = S.player, R = [], dd = (o) => `${Math.round(hyp(o.x - p.x, o.z - p.z))}m`; if (Zm.phase === 'collect') { for (const i of Zm.items) R.push(`${ITEMN[i.k]}${i.got ? '' : ` · ${i.name}`} <em>${i.got ? '확보' : i.k === 'med' ? '선택' : dd(i)}</em>`); if (!need().length) R.push(`장갑 밴 · 경찰서 옆 <em>${dd(TOWN.van)}</em>`); }
     else if (Zm.phase === 'hold') R.push(`밴 예열 <em class="${Zm.hold < 15 ? '' : 'warn'}">0:${String(Math.ceil(Math.max(0, Zm.hold))).padStart(2, '0')}</em>`); else R.push('밴 탑승 <em>F</em>');
     R.push(`제압 <em>${Zm.kills}</em>`); if (Zm.combo >= 5) R.push(`연속 제압 <em>×${Zm.combo}</em>`); hud.objective(`<div class="on">도시 탈출</div>${R.map((t) => `<div class="ob">${t}</div>`).join('')}`);
-    for (const i of Zm.items) i.tag.visible = !i.got && hyp(i.x - p.x, i.z - p.z) < 3.2; hud.perk(Zm.offer);
+    for (const i of Zm.items) i.tag.visible = false; hud.perk(Zm.offer);
   }
   function mini(x, s, ox, oy) {
     const p = S.player; x.fillStyle = '#d8503f'; for (const e of S.reds) if (e.alive && !e.hide && hyp(e.x - p.x, e.z - p.z) < 24) x.fillRect(ox + e.x * s - 1, oy + e.z * s - 1, 2, 2);
-    const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const i of Zm.items) if (!i.got) { x.fillStyle = i.k === 'med' ? '#8cc09d' : `rgba(236,160,90,${k})`; x.beginPath(); x.arc(ox + i.x * s, oy + i.z * s, 3.2, 0, 7); x.fill(); } x.strokeStyle = need().length ? '#c9c5b8' : `rgba(236,160,90,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
+    if (X.fd()) return; const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const i of Zm.items) if (!i.got) { x.fillStyle = i.k === 'med' ? '#8cc09d' : `rgba(236,160,90,${k})`; x.beginPath(); x.arc(ox + i.x * s, oy + i.z * s, 3.2, 0, 7); x.fill(); } x.strokeStyle = need().length ? '#c9c5b8' : `rgba(236,160,90,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
   }
   const noise = (x, z, R) => { for (const e of S.reds) if (e.alive && e.state === 'idle' && hyp(e.x - x, e.z - z) < R) wake(e); };
-  return Object.assign(Zm, { setup, update, shoot, boom, hurt, use, choose, objective, mini, noise, goal: near2, horde, spawn, nAlive, result: () => ({ kills: Zm.kills, best: Zm.best, items: Zm.items.filter((i) => i.got).length, perks: Object.values(Zm.perks).reduce((a, b) => a + b, 0), bonus: Zm.score || 0 }), stop() { sfx.loop(null); } });
+  return Object.assign(Zm, { setup, update, shoot, boom, hurt, use, choose, objective, mini, noise, goal: () => (X.fd() ? X.fd().goal() : near2()), horde, spawn, nAlive, result: () => ({ kills: Zm.kills, best: Zm.best, items: Zm.items.filter((i) => i.got).length, perks: Object.values(Zm.perks).reduce((a, b) => a + b, 0), bonus: Zm.score || 0 }), stop() { sfx.loop(null); } });
 }
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], GR = Array.from({ length: 11 }, (_, i) => `z:groan-${i + 1}`);

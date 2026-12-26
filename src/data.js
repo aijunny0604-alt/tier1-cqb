@@ -32,7 +32,7 @@ export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMo
   if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;
 }
 // 작전별 투입 인원: [권장, 최대]
-export const SQ = { safehouse: [4, 5], outbreak: [6, 8] };
+export const SQ = { safehouse: [4, 5], outbreak: [6, 8], field: [4, 4] };
 const sqBase = (m) => m.id.replace(/_h$/, ''), byArea = (m) => { const a = m.rows.length * m.rows[0].length; return a < 750 ? [4, 5] : [4, 6]; };
 export const squadLimit = (m) => SQ[sqBase(m)] || byArea(m);
 export function squadOf(save, m) { // 투입 대원 번호 목록 (0번=팀 리더는 항상 포함)

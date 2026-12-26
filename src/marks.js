@@ -1,0 +1,44 @@
+// 물건·목표 이름표: 화면 위 작은 글자로 위치를 알려 준다. 목표는 항상(화면 밖이면 가장자리 화살표), 보급·전리품은 가까울 때만
+import * as THREE from 'three';
+import { TOWN } from './town.js';
+import { info, RCOL, BLD } from './rpg.js';
+const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
+const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
+const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
+export const intelName = '증거물 가방';
+// 지금 알려 줄 것 모음. o: 목표(항상), 아니면 가까울 때만. r: F 로 집는 거리
+export function listMarks(S) {
+  const L = [], p = S.player, goal = (x, z, n, c = GOLD, r = 0, y = 0.7) => L.push({ x, z, n, c, r, y, o: 1 }), room = (it, n) => goal(it.room ? it.room.cx : it.x, it.room ? it.room.cz : it.z, n + ' 추정 구역');
+  for (const i of (S.obj && S.obj.intel) || []) if (!i.got) i.mesh.visible ? goal(i.x, i.z, intelName, GOLD, 1.6) : room(i, '증거물');
+  for (const b of (S.obj && S.obj.bombs) || []) if (!b.done) { if (b.mesh.visible) goal(b.x, b.z, '폭발물', '#e0705a', 1.6); else if (b.hint) goal(b.hint.x, b.hint.z, '폭발물 추정 구역', '#e0705a'); }
+  for (const i of S.sup || []) if (!i.got && i.mesh.visible) L.push({ x: i.x, z: i.z, n: SUP[i.kind][0], c: SUP[i.kind][1], r: 1.5, y: 0.45 });
+  const F = S.fd; if (F) {
+    const B = Object.values(BLD), of = (o) => B.find((b) => inR(b.r, o)), mine = of(p); // 지붕 덮인 건물 안 물건은 그 건물에 들어갔을 때만
+    for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
+    for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, s.main ? GOLD : GREY, 0, 1.6);
+    if (F.ev[0].state !== 'open') goal(F.EXIT.x, F.EXIT.z, '복귀 지점', GREEN, 2.6);
+  } else if (S.z && S.z.items) { const left = S.z.items.filter((i) => i.k !== 'med' && !i.got).length; for (const i of S.z.items) if (!i.got) goal(i.x, i.z, ZI[i.k], i.k === 'med' ? GREEN : GOLD, 1.8, 1); if (!left) goal(TOWN.van.x, TOWN.van.z, '장갑 밴', GOLD, 0, 1.6); }
+  return L;
+}
+function node(i) { if (POOL[i]) return POOL[i]; const e = document.createElement('div'); e.className = 'mk'; e.innerHTML = '<u></u><kbd>F</kbd><b></b><em></em><i></i>'; document.getElementById('marks').appendChild(e); const [u, k, b, m, a] = e.children; return (POOL[i] = { e, u, k, b, m, a, s: '' }); }
+export function updateMarks(S, cam) {
+  const W = innerWidth, H = innerHeight, p = S.player, out = []; let n = 0;
+  if (S.state === 'play' && !S.cine && p) {
+    const hot = S.time - (p.fireT ?? -9) < 1.2, far = hot ? 4 : 9; let F = null, A = [];
+    for (const m of listMarks(S)) { m.d = hyp(m.x - p.x, m.z - p.z); if (m.o || m.d < far + (m.q || 0) * 1.5) A.push(m); }
+    A.sort((a, b) => a.d - b.d); F = A.find((m) => m.r && m.d < m.r); let k = 0; A = A.filter((m) => m.o || k++ < 7).sort((a, b) => (b === F) - (a === F) || (b.o || 0) - (a.o || 0) || a.d - b.d);
+    for (const m of A) {
+      _v.set(m.x, m.y, m.z).project(cam); let x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H, edge = false; const bk = _v.z >= 1, X0 = 90, Y0 = 84, Y1 = 120;
+      if (bk || x < X0 || x > W - X0 || y < Y0 || y > H - Y1) { if (!m.o) continue; edge = true; const cx = W / 2, cy = H / 2; let dx = x - cx, dy = y - cy; if (bk) { dx = -dx; dy = -dy; } const s = Math.min((cx - X0) / Math.max(1e-3, Math.abs(dx)), ((dy < 0 ? cy - Y0 : H - Y1 - cy)) / Math.max(1e-3, Math.abs(dy))); x = cx + dx * s; y = cy + dy * s; m.a = Math.atan2(dy, dx); }
+      if (edge) { if (x > W - 420 && y < 190) y = 190; if (x < 330 && y < 370) { if (x < y) y = 370; else x = 330; } if (x < 360 && y > H - 230) y = H - 230; if (x > W - 330 && y > H - 210) y = H - 210; } // 무전·지도·대원·총 정보와 겹치지 않게
+      const w = 26 + m.n.length * 13 + (m.o ? 30 : 0), y0 = y; let ok = false; for (let t = 0; t < 5 && !ok; t++) { ok = !out.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < 25); if (!ok) y -= 25; } if (!ok && !m.o) continue; out.push({ x, y, w });
+      const N = node(n++), near = m === F, s = [m.n, m.c, near, edge, m.o ? Math.round(m.d) : ''].join('|');
+      if (N.s !== s) { N.s = s; N.e.className = 'mk' + (m.o ? ' o' : '') + (near ? ' on' : '') + (edge ? ' ed' : ''); N.e.style.setProperty('--c', m.c); N.b.textContent = m.n; N.m.textContent = m.o && !near ? Math.round(m.d) + 'm' : ''; }
+      N.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; N.e.style.opacity = m.o ? (hot && !near ? 0.55 : 1) : Math.min(1, Math.max(0.55, (far + 1 - m.d) / 3)); N.u.style.height = edge ? 0 : 12 + (y0 - y) + 'px'; if (edge) N.a.style.transform = `rotate(${m.a}rad) translateX(${(w / 2 + 14) * Math.abs(Math.cos(m.a)) + 18}px)`; N.e.style.display = '';
+    }
+  }
+  for (let i = n; i < POOL.length; i++) if (POOL[i].e.style.display !== 'none') { POOL[i].e.style.display = 'none'; }
+}
+export function miniMarks(x, s, ox, oy, S) { // 미니맵: 목표는 마름모, 보급은 점
+  for (const m of listMarks(S)) { if (m.o ? S.fd || S.z : S.fd && !m.q) continue; const px = ox + m.x * s, py = oy + m.z * s; x.fillStyle = m.c; if (!m.o) { x.fillRect(px - 1.3, py - 1.3, 2.6, 2.6); continue; } x.save(); x.translate(px, py); x.rotate(Math.PI / 4); x.fillRect(-2.6, -2.6, 5.2, 5.2); x.restore(); }
+}

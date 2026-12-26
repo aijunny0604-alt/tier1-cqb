@@ -9,6 +9,7 @@ import { ic } from './icons.js';
 import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, leadTo } from './camp.js';
 import { player } from './replay.js';
 import './ui.css';
+import { miniMarks } from './marks.js';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img src="${UI}op_${i}.webp" alt="" draggable="false">`, himg = (i) => `<img src="${UI}hd_${i}.webp" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 let bannerT = 0;
@@ -83,7 +84,7 @@ export const hud = {
     const dot = (u, c, r) => { x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
     for (const u of S.units) { if (u.team === 'blue' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#e0554a', 2.4); }
     if (S.recon) { x.strokeStyle = '#e0554a'; x.lineWidth = 1.3; for (const e of S.recon) { if (e.r && e.r.revealed) continue; const a = ox + e.x * s, b = oy + e.z * s, q = e.h ? 4 : 2.8; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.stroke(); } } // 적 배치도: 진입 전 위치
-    if (S.z) S.z.mini(x, s, ox, oy);
+    if (S.z) S.z.mini(x, s, ox, oy); if (S.fd) S.fd.mini(x, s, ox, oy); miniMarks(x, s, ox, oy, S);
     for (const bm of (S.obj && S.obj.bombs) || []) if (bm.hint && !bm.done) { x.strokeStyle = `rgba(255,90,60,${0.45 + 0.4 * Math.sin(S.time * 5)})`; x.lineWidth = 1.5; x.beginPath(); x.arc(ox + bm.hint.x * s, oy + bm.hint.z * s, 4 * s, 0, 7); x.stroke(); }
     for (const b of S.blues) dot(b, b.down ? '#7a4040' : b.isPlayer ? '#ffffff' : '#8cc09d', b.isPlayer ? 3.2 : 2.6);
   },
@@ -144,9 +145,11 @@ function drawMap(cv, rows, small, foes, bare) {
   if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
   let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); x.moveTo(a, b - 9); x.lineTo(a + 8, b + 7); x.lineTo(a, b + 3); x.lineTo(a - 8, b + 7); x.fill(); x.font = '600 12px "Pretendard Variable",sans-serif'; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12, b - 9, w + 10, 18); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 17, b + 4.5); }
 }
+import { baseHTML, baseClick, drawQMap } from './base.js';
 let menuKey = null, booted = false;
 // 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
 export function objectivesOf(m) {
+  if (m.field) return [['target', m.name, m.field.z ? '감염 구역' : '무장 조직 · 투항자는 체포'], ['arrow', '살아서 복귀', '출발한 자리로 돌아와 F']];
   if (m.zombie) return [['star', '물자 세 가지 확보', '연료통 · 발전기 · 무전기 (순서 자유)'], ['target', '장갑 밴 방어', '예열 60초 동안 무리를 막아라'], ['arrow', '전원 탈출', '밴에 모여 탑승']];
   const c = (ch) => m.rows.join('').split(ch).length - 1, ex = m.extra || [], o = [];
   if (c('H')) o.push(['hostage', '인질 구출', `인질 ${c('H')}명 확보 후 안전 확보`]);
@@ -161,9 +164,9 @@ const ROE = ['무기를 든 상대만 사격', '투항자·민간인 사격 금�
 const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', '섬광탄(G)은 길게 눌러 거리를 조절합니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '우클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', 'T로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
 const LTAG = { safehouse: '새벽 급습', terminal: '화물 구역 소탕', ward: '병동 인질 구출', bunker: '지하 시설 돌입', blackout: '전력 차단 야간 작전', outbreak: '봉쇄 도시 탈출', device: '폭발물 처리' };
 export function loading(m, save) { // 배치 화면: 작전 현장 그림 위로 목표·투입 대원·진행 상황. 돌려주는 값: { shown, done(f) }
-  const el = $('#load'), id = m.id.replace('_h', ''), sq = save ? squadOf(save, m) : [], t0 = performance.now(), nm = m.name.replace(/^작전 \d+ — /, '');
+  const el = $('#load'), id = m.field ? 'outbreak' : m.id.replace('_h', ''), sq = save ? squadOf(save, m) : [], t0 = performance.now(), nm = m.name.replace(/^작전 \d+ — /, '');
   el.innerHTML = `<div class="lda" style="background-image:url(assets/ui/load/${id}.webp)"></div><div class="lds"></div>
-    <div class="ldc"><em>${LTAG[id] || '작전 배치'}</em><h1>${nm}</h1><p>${m.brief}</p>${obl(objectivesOf(m))}</div>
+    <div class="ldc"><em>${m.field ? m.field.who + ' 의뢰' : LTAG[id] || '작전 배치'}</em><h1>${nm}</h1><p>${m.brief}</p>${obl(objectivesOf(m))}</div>
     <div class="ldq">${sq.map((i) => { const o = save.ops[i]; return `<div>${himg(i)}<b>${o.name}</b><small>${o.role}</small></div>`; }).join('')}</div>
     <div class="ldf"><span class="ltip">${TIPS[(Math.random() * TIPS.length) | 0]}</span><span class="ldn"><b id="ldst">장비 점검</b><i id="ldpc">0%</i></span></div><div class="ldb"><i></i></div>`;
   el.style.display = 'block'; el.classList.remove('out'); const bar = el.querySelector('.ldb i'); let tgt = 0.12, cur = 0, on = true;
@@ -177,19 +180,19 @@ let last = null; // 직전 작전: 실패했거나 다시 한 작전이면 그�
 export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
   let sel = 0, mi = 0, gv = false, gsl = null, scr = booted || location.search.includes('bot') ? 'ops' : 'title', prev = 'team'; booted = true;
-  if (last && !last.first) mi = Math.max(0, missions.findIndex((m) => m.id === last.id)); else if (last && !save.best[last.id]) mi = missions.findIndex((m) => m.id === last.id); else { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
+  if (last && last.base) { scr = 'base'; last = null; } if (last && !last.first) mi = Math.max(0, missions.findIndex((m) => m.id === last.id)); else if (last && !save.best[last.id]) mi = missions.findIndex((m) => m.id === last.id); else { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
   const pxOn = () => !!(hooks.px && hooks.px.get());
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
   const locked = (i) => i > 0 && !missions[i].open && !save.best[missions[i - 1].id];
   const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / save.ops.length).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
-  const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
+  const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'base' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
   const gvSync = () => { const o = save.ops[sel]; hooks.gunView && hooks.gunView(gv, o.weapon, modsOf(o, o.weapon), gsl); };
   const nav = (meta = '') => `<div class="tnav"><div class="tlg">TIER ONE</div>
-    <div class="ttabs">${[['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
+    <div class="ttabs">${[['base', '도시 임무'], ['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
     <div class="tmeta">${meta || `<span>팀 레벨<b>${avg()}</b></span><span>완료 작전<b>${done()}/${missions.length}</b></span><span>누적 제압<b>${save.ops.reduce((a, b) => a + (b.kills || 0), 0)}</b></span>`}<button data-go="title">메인 화면 <kbd>Esc</kbd></button></div></div>`;
   const drawTitle = () => {
     el.innerHTML = `<div class="ttl-l"><div class="tlogo">TIER ONE<small>모두 들어가, 모두 나온다.</small></div>
-      <nav class="tmenu">${[['ops', '작전 개시', `${done()}/${missions.length} 완료`], ['team', '대원 편성', `팀 레벨 ${avg()}`], ['armory', '무기고', '총기 커스텀'], ['settings', '설정', ''], ['px', '그래픽', pxOn() ? '2D 픽셀' : '3D'], ['credits', '크레딧', '']].map(([k, a, c]) => `<button ${k === 'px' ? 'data-px="1"' : `data-go="${k}"`}>${a}<em>${c}</em></button>`).join('')}</nav>
+      <nav class="tmenu">${[['base', '도시 임무', '의뢰 · 파밍 · 티어 원까지'], ['ops', '작전 개시', `${done()}/${missions.length} 완료`], ['team', '대원 편성', `팀 레벨 ${avg()}`], ['armory', '무기고', '총기 커스텀'], ['settings', '설정', ''], ['px', '그래픽', pxOn() ? '2D 픽셀' : '3D'], ['credits', '크레딧', '']].map(([k, a, c]) => `<button ${k === 'px' ? 'data-px="1"' : `data-go="${k}"`}>${a}<em>${c}</em></button>`).join('')}</nav>
       <div class="tfoot">Enter 키로 바로 시작</div></div>`;
   };
   const drawOps = () => {
@@ -266,9 +269,9 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const ln = el.querySelector('.gln'), co = [...el.querySelectorAll('.gcs:not(.col) .gco')], ks = co.map((c) => c.dataset.slot); // 안내선: 총이 돌면 따라간다
     const tick = () => { if (!ln.isConnected) return; const A = hooks.anchors && hooks.anchors(ks); if (A) ln.innerHTML = co.map((c, i) => { const p = A[ks[i]]; if (!p) return ''; const r = c.getBoundingClientRect(), t = r.top < innerHeight / 2, x = r.left + r.width / 2, y = t ? r.bottom : r.top, my = y + (t ? 16 : -16), on = gsl === ks[i]; return `<path class="${on ? 'on' : ''}" d="M${x} ${y}V${my}L${p[0].toFixed(1)} ${p[1].toFixed(1)}"/><circle class="${on ? 'on' : ''}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 4 : 3}"/>`; }).join(''); requestAnimationFrame(tick); }; tick();
   };
-  const draw = () => { const st = [...el.querySelectorAll('.pn,.opl,.scr,.cpn')].map((x) => x.scrollTop), ps = el._s === scr; el._s = scr;
+  const draw = () => { const st = [...el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls')].map((x) => x.scrollTop), ps = el._s === scr; el._s = scr;
     el.className = 'lobby s-' + scr + (gv ? ' gvmode' : '');
-    ({ title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn').forEach((x, i) => { x.scrollTop = st[i] || 0; });
+    ({ base: () => { el.innerHTML = nav() + baseHTML(save); drawQMap($('#qmap')); }, title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls').forEach((x, i) => { x.scrollTop = st[i] || 0; });
   };
   const close = () => { el.style.display = 'none'; el.className = ''; removeEventListener('keydown', menuKey); };
   const pick = (i) => { sfx.click(); sel = i; hooks.focus && hooks.focus(i); if (gv) gvSync(); draw(); };
@@ -276,6 +279,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const start = (i) => { if (locked(i)) return; last = { id: missions[i].id, first: !save.best[missions[i].id] }; close(); onStart(i); };
   el.onclick = (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
+    if (d.b) { const r = baseClick(save, d, e); if (r && r.id) { last = { base: 1 }; close(); return onStart(r); } onChange && onChange(); return draw(); }
     if (d.start !== undefined) { if (locked(+d.start)) sfx.fx('err'); } else if (d.go !== undefined) sfx.fx(d.go === 'title' || /back|bk/.test(t.className) ? 'back' : 'click'); else if (d.up) sfx.fx(o.sp > 0 ? 'level' : 'err'); else if (d.w) sfx.foley('draw', d.w, 0.7); else if (d.a) { sfx.kit('pouch', 0.4); sfx.kit('kneel', 0.35); } else if (d.op !== undefined || d.hard || d.greset) sfx.click();
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
