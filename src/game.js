@@ -393,6 +393,7 @@ let snapT = {}; const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); s
 export const snapAll = (save, all) => save.ops.forEach((o, i) => { if ((o.look || all) && !PIX['op' + i]) snapQ(save, i, 1200 + i * 260); });
 const bench = {}; function benchMesh(save, i) { const e = rpg(save).eq[i], o = save.ops[i], k = JSON.stringify([i, o.look, o.role, wornKey(e), e.gun.w]); if (bench.k !== k) { if (bench.m) scene.remove(bench.m); bench.k = k; bench.m = opMesh({ ops: save.ops.map((q, n) => (n === i ? { ...q, weapon: e.gun.w, armor: arOf(e).look } : q)) }, i, e); bench.m.visible = false; } if (bench.m.parent !== scene) scene.add(bench.m); return bench.m; }
 import { evCase } from './loot.js';
+import { UI } from './scale.js';
 export function startMission(mission, save, onEnd, onAbort) {
   if (S && S.eod) S.eod.close(); setGrade(mission.id.replace('_h', '')); cineClear();
   L = null; scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); const team = squadOf(save, mission); if (mission.zombie || mission.town) townRooms(G); else { const f = PLACE[mission.id.replace('_h', '')]; if (f) for (const r of G.rooms) { const [floor, theme, pal] = f(r, r.cells.length); Object.assign(r, { floor, theme, pal }); } } if (!mission.zombie && !mission.town) scatter(Math.max(0, team.length - 4));
@@ -1307,7 +1308,7 @@ function fxSolid(x, z) { // 연기·파편용 막힘 판정: 벽 + 닫힌 문
 }
 const _tv = new THREE.Vector3(), offView = (e) => { _tv.set(e.x, 1, e.z).project(camera); return _tv.z >= 1 || Math.abs(_tv.x) > 0.97 || Math.abs(_tv.y) > 0.97; };
 function updateThreats(dt) { // 화면 밖에서 쏘는 적 → 화면 가장자리에 방향 화살표
-  const out = [], W = innerWidth, H = innerHeight, m = 46, cx = W / 2, cy = H / 2, p = S.player;
+  const out = [], W = innerWidth, H = innerHeight, m = 50 * UI.u, cx = W / 2, cy = H / 2, p = S.player;
   if (S.state === 'play') for (const e of S.reds) {
     if (!e.alive || e.state === 'surrender') continue;
     const shot = S.time - (e.fireT ?? -99), seen = e.mesh.visible && e.state === 'alert';
@@ -1319,7 +1320,7 @@ function updateThreats(dt) { // 화면 밖에서 쏘는 적 → 화면 가장자
     out.push({ x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx), d: Math.round(dist(e, p)), fire: shot < 0.35, hot: shot <= 2.2, n: 1 });
   }
   out.sort((a, b) => a.d - b.d); const res = []; // 가까이 붙은 화살표는 하나로 묶고 "×n" 표시
-  for (const o of out) { const q = res.find((r) => Math.abs(r.x - o.x) < 52 && Math.abs(r.y - o.y) < 40); if (q) { q.n++; q.fire = q.fire || o.fire; q.hot = q.hot || o.hot; } else res.push(o); }
+  for (const o of out) { const q = res.find((r) => Math.abs(r.x - o.x) < 60 * UI.u && Math.abs(r.y - o.y) < 46 * UI.u); if (q) { q.n++; q.fire = q.fire || o.fire; q.hot = q.hot || o.hot; } else res.push(o); }
   hud.threats(res);
 }
 export const missionReady = () => (S && S.ready) || Promise.resolve();
