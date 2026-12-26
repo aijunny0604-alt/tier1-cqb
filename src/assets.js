@@ -118,7 +118,7 @@ export function fitProp(name, w, d, maxH = 1.7, keep = false) { // keep: 모델�
   m.position.set(-c.x * k, -box.min.y * k, -c.z * k); m.scale.multiplyScalar(k); wrap.add(m); wrap.userData.h = s.y * k; return wrap;
 }
 const GUN_LEN = { 'rifle-m4': 0.8, 'rifle-ak': 0.88, smg: 0.5, shotgun: 0.95, pistol: 0.2 };
-export const GUN_OF = { marsl: 'rifle-m4', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', uzi: 'smg' };
+export const GUN_OF = { marsl: 'rifle-m4', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', ak74m: 'rifle-ak', ak105: 'rifle-ak', ak12: 'rifle-ak', aksu: 'rifle-ak', uzi: 'smg' };
 const GUN2 = { mp7: 'mp7', m870: 'shotgun_870', g19: 'pistol_9mm', ak: 'ak47', uzi: 'uzi' };
 // 탄창 분리: 실사 총 메시에서 탄창 삼각형만 떼어 따로 움직일 수 있는 메시로 만든다 (원본 좌표: x 총구, y 위)
 const MAGBOX = { ak: { c: [0.117, 0.262, -0.116, 0.079] }, uzi: { c: [-0.007, 0.034, -0.096, 0.062] }, mp7: { c: [-0.025, 0.055, -0.168, 0.011] }, g19: { c: [-0.046, 0.03, -0.045, 0.073] } };
@@ -163,7 +163,7 @@ const GRIP = { // 총 로컬(+Z 총구) 기준 손목 위치 [오른손, 왼손]
   rifle: [[-0.01, -0.05, -0.015], [0.05, 0.005, 0.4]], smg: [[-0.01, -0.05, -0.015], [0.045, -0.01, 0.2]],
   shotgun: [[-0.01, -0.04, -0.03], [0.045, -0.02, 0.4]], pistol: [[-0.01, -0.05, -0.01], [0.03, -0.06, 0.0]],
 };
-const GRIP_OF = { marsl: 'rifle', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle', hk416: 'rifle', ak: 'rifle', mp7: 'smg', uzi: 'smg', m870: 'shotgun', g19: 'pistol' };
+const GRIP_OF = { marsl: 'rifle', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle', hk416: 'rifle', ak: 'rifle', ak74m: 'rifle', ak105: 'rifle', ak12: 'rifle', aksu: 'rifle', mp7: 'smg', uzi: 'smg', m870: 'shotgun', g19: 'pistol' };
 function ik2(up, fore, hand, target, pole) {
   up.updateWorldMatrix(true, false); up.getWorldPosition(_s); fore.getWorldPosition(_e); hand.getWorldPosition(_h);
   const l1 = _e.distanceTo(_s), l2 = _h.distanceTo(_e) + 0.085; /* 손바닥 중심이 목표에 닿도록 */ _n.copy(target).sub(_s); const d = Math.max(0.05, Math.min(l1 + l2 - 0.004, _n.length())); _n.normalize();

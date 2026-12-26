@@ -1,7 +1,8 @@
 // 가방 화면 부품: 물건 칸, 설명 풍선(장착품과 비교), 끌어 놓기, 대원 칸, 무기 칸. 작전 중 가방과 기지 장비가 함께 쓴다
 import { ic } from './icons.js';
 import { WEAPONS } from './data.js';
-import { slotsFor, statBars } from './gunmods.js';
+import { slotsFor } from './gunmods.js';
+import { STATS, frac } from './gunstat.js';
 import { info, sell, RAR, RCOL, AMMO, AMMOS, CLS, CLSN, arOf, gearStat, isGear, setCount, SETS, PARTN, GSLOT, weaponOf, fits, ammoKey, cnt, tierOf } from './rpg.js';
 import { DOLL } from './doll.js';
 import { sfx } from './audio.js';
@@ -9,7 +10,7 @@ export const U = 'assets/ui/';
 export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'note') return `${U}i_note.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${isGear(e.k) ? `${t}_${a}` : e.k.replace(/:/g, '_')}.webp`; };
 export const CATN = { gun: '총', am: '탄창', use: '소모품', part: '부품', ar: '방호구', mat: '강화 재료', val: '팔 물건', quest: '의뢰 물품' }, ORD = Object.keys(CATN);
 export const sorted = (L) => L.map((e, i) => [e, i]).sort((a, b) => ORD.indexOf(info(a[0]).cat) - ORD.indexOf(info(b[0]).cat) || (info(b[0]).q || 0) - (info(a[0]).q || 0));
-const noPart = (w) => CLS[w] === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);
+const noPart = (w) => w === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);
 const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 풍선용)
 const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
 export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>사용 중</em>' : ''}</button>`; }
@@ -17,7 +18,7 @@ export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; retur
 export const FL = { bag: '', st: '', n: 0 };
 const FLT = [['gun', '총'], ['am', '탄창'], ['use', '소모품'], ['ar', '방어구'], ['part', '부품'], ['etc', '재료·기타']], catOf = (e) => { const c = info(e).cat; return FLT.some(([k]) => k === c) ? c : 'etc'; };
 export const chips = (L, src) => { const n = {}; for (const e of L) { const c = catOf(e); n[c] = (n[c] || 0) + 1; } if (FL[src] && !n[FL[src]]) FL[src] = ''; return `<div class="fls">${[['', '전체'], ...FLT].map(([k, t]) => `<button class="${FL[src] === k ? 'on' : ''}${k && !n[k] ? ' no' : ''}" data-fl="${k}" data-fs="${src}">${t}${k && n[k] ? `<i>${n[k]}</i>` : ''}</button>`).join('')}</div>`; };
-const slotI = (e) => { const [t, a] = e.k.split(':'); return isGear(e.k) ? GSLOT.indexOf(t) : t === 'p' ? ['optic', 'muzzle', 'hg', 'grip', 'laser', 'mag', 'pgrip', 'stock'].indexOf(a) : 0; };
+const slotI = (e) => { const [t, a] = e.k.split(':'); return isGear(e.k) ? GSLOT.indexOf(t) : t === 'p' ? ['optic', 'cover', 'muzzle', 'brl', 'hg', 'grip', 'laser', 'mag', 'pgrip', 'trig', 'gas', 'stock'].indexOf(a) : 0; };
 export const grid = (L, src, o = () => ({})) => {
   const G = {}; for (const [e, i] of sorted(L)) { const c = catOf(e); (G[c] = G[c] || []).push([e, i]); } if (G.ar) G.ar.sort((a, b) => slotI(a[0]) - slotI(b[0])); if (G.part) G.part.sort((a, b) => slotI(a[0]) - slotI(b[0]));
   return FLT.filter(([k]) => G[k] && (!FL[src] || FL[src] === k)).map(([k, t]) => `<div class="gh gc">${t}</div><div class="tg">${G[k].map(([e, i]) => tile(e, src, i, o(e))).join('')}</div>`).join('');
@@ -36,14 +37,14 @@ export function gunPanel(eq, bag, mate) {
   const g = eq.gun, w = weaponOf(g, eq.am), q = g.q || 0, SL = noPart(g.w) ? [] : slotsFor(g.w).filter((s) => !/color/.test(s.k)), pi = WEAPONS.g19, k = CLS[g.w];
   return `<div class="gp" data-z="eq" data-slot="gun" style="--q:${RCOL[q]}"><div class="gph" data-r="${hold(g, { eq: 1 })}"><i>1</i><b>${info(g).n}</b><small>${RAR[q]}</small></div><div class="gpi" data-r="${hold(g, { eq: 1 })}"><img src="${U}w_${g.w}.webp" alt="" draggable="false"></div>
     ${SL.length ? `<div class="pts">${SL.map((s) => { const id = (g.m || {})[s.k], on = real(id) && s.opts.some((x) => x.id === id), u = (g.pu || {})[s.k], e = on ? { k: `p:${s.k}:${id}${u ? ':' + u : ''}`, n: 1 } : null; return `<div class="pt${on ? ' f' : ''}" data-slot="p:${s.k}" ${on ? `data-s="part" data-i="${s.k}" data-r="${hold(e, { eq: 1, off: 1 })}" style="--q:${RCOL[info(e).q || 0]}"` : ''}>${on ? `<img src="${iconOf(e)}" alt="" draggable="false">` : ic(s.k)}${on && u ? `<s>+${u}</s>` : ''}<span>${s.name.replace('·', '·<wbr>')}</span></div>`; }).join('')}</div>` : '<p class="nt">노획한 총은 부품을 달 수 없습니다</p>'}
-    <div class="gnv"><span><b>${w.dmg}${w.pellets ? '×' + w.pellets : ''}</b>위력</span><span><b>${w.mag}</b>장탄</span><span><b>${Math.round(w.range)}m</b>사거리</span><span><b>${Math.round(w.noise)}m</b>소음</span></div><div class="gsv">${statBars(w).map(([n, v]) => `<span>${n}<i><i style="width:${v * 100}%"></i></i></span>`).join('')}</div>
+    <div class="gnv"><span><b>${w.dmg}${w.pellets ? '×' + w.pellets : ''}</b>피해</span><span><b>${w.mag}</b>장탄</span><span><b>${Math.round(w.range)}m</b>사거리</span><span><b>${Math.round(w.noise)}m</b>소음</span></div><div class="gsv">${STATS.filter((q) => ['rpm', 'acc', 'rec', 'aim', 'mob', 'rl'].includes(q.k)).map((q) => `<span>${q.n}<b>${q.g(w)}${q.u}</b><i><i style="width:${frac(q, q.g(w)) * 100}%"></i></i></span>`).join('')}</div>
     ${mate ? '<p class="nt">분대원은 보통탄을 스스로 챙깁니다.</p>' : `<div class="ams">${AMMOS[k].map((t) => { const n = cnt(bag, ammoKey(g.w, t)); return `<button class="${eq.am === t ? 'on' : ''}${n ? '' : ' no'}" data-am="${t}" data-r="${hold({ k: `am:${k}:${t}`, n: 1 }, {})}" style="--a:${AMMO[t].c}"><i></i>${AMMO[t].n}<b>${n}</b></button>`; }).join('')}</div>`}</div>
     ${mate ? '' : `<div class="gp sm"><div class="gph"><i>2</i><b>${pi.name}</b><small>기본 권총</small></div><div class="gpi"><img src="${U}w_g19.webp" alt="" draggable="false"></div></div>`}`;
 }
 // ───────── 설명 풍선 ─────────
 let tip = null; const el = (id) => document.getElementById(id) || document.body.appendChild(Object.assign(document.createElement('div'), { id }));
 const cmp = (n, a, b, u = '', low) => { const d = Math.round((a - b) * 10) / 10, g = low ? d < 0 : d > 0; return `<div><span>${n}</span><b>${Math.round(a * 10) / 10}${u}</b>${d ? `<em class="${g ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</em>` : '<em></em>'}</div>`; };
-const WS = [['위력', (w) => w.dmg * (w.pellets || 1)], ['장탄', (w) => w.mag], ['분당 발사', (w) => w.rpm], ['사거리', (w) => w.range, 'm'], ['정확도', (w) => 100 - w.spread * 1000], ['재장전', (w) => w.reload, '초', 1], ['소음', (w) => w.noise, 'm', 1]];
+const WS = STATS.map((q) => [q.n, q.g, q.u, q.lo]); // 무기고와 같은 능력치 숫자
 // 두 차림의 차이 (세트 효과까지 셈한 값)
 export const gearCmp = (A, B) => { const x = arOf(A), y = arOf(B); return cmp('방호', x.armor, y.armor) + [['이동', 'speed'], ['재장전 시간', 'reload', 1], ['탄 퍼짐', 'spread', 1], ['감염자에게 받는 피해', 'zed', 1]].filter(([, k]) => x[k] !== 1 || y[k] !== 1).map(([n, k, l]) => cmp(n, x[k] * 100, y[k] * 100, '%', l)).join(''); };
 export const gunCmp = (A, B) => { const x = weaponOf(A), y = weaponOf(B); return WS.filter(([, g]) => Math.abs(g(x) - g(y)) > 0.02).map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l)).join(''); };
