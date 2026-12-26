@@ -13,8 +13,10 @@ export const FITS = [
   { top: 0x2b3a52, shirt: 0xa09c92, pant: 0x6a5f4a, mask: 0x4b3a2a, hand: 1, vest: 0x2b3a52, scarf: ['plain', 0x7a6a4a, 0x7a6a4a], rig: 0x3a3528, skin: 0.85 }, // 남색 작업복, 모래색 목도리
   { top: 0x1d1e20, shirt: 0x1d1e20, pant: 0x3d3f3a, mask: 0x121314, scarf: ['kef', 0x9f9a8c, 0x26282a], armor: 1, rig: 0x24261f }, // 중장갑: 검은 방탄판을 덧댄 자
   { top: 0x3a2417, shirt: 0xb5b0a4, pant: 0x24262b, mask: 0x3f1518, hand: 1, vest: 0x3a2417, scarf: ['plain', 0x5e1c1c, 0x5e1c1c], rig: 0x2b1d12, lead: 1 }, // 우두머리: 가죽 재킷, 진홍 복면
+  { top: 0x4b4636, shirt: 0x4b4636, pant: 0x2f322c, mask: 0x1b1c1a, scarf: ['plain', 0x33362c, 0x33362c], armor: 1, rig: 0x3b3a2c }, // 고참: 흙색 전투복에 방탄판
+  { top: 0x39424a, shirt: 0x39424a, pant: 0x4c463a, mask: 0x202326, wrap: ['plain', 0x22282c, 0x22282c], armor: 1, rig: 0x2a2d2c }, // 고참: 청회색 전투복에 방탄판
 ];
-export const HEAVY = 6, LEAD = 7;
+export const HEAVY = 6, LEAD = 7, VET = [8, 9];
 const ARM = /shoulder|arm|elbow|wrist|thumb|index|middle|ring|pinky|finger|hand/i, BD = {}, cache = {};
 // ── 몸 데이터: 삼각형을 몸통/머리로 나눠 담는다
 function bodyOf(ch) {

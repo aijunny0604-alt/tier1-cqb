@@ -15,6 +15,8 @@ const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" dra
 const $ = (s) => document.querySelector(s);
 let bannerT = 0;
 
+// 자세 그림: 서기 · 앉기 · 엎드리기
+const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
 export const hud = {
   onCmd: null,
   show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; if (v) { $('#radio').innerHTML = ''; } },
@@ -55,6 +57,7 @@ export const hud = {
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`;
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
     el.querySelector('.gr').innerHTML = '<div>' + [[o.frag ? 'frag' : 'bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
+    let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><svg viewBox="0 0 24 24">${d}</svg></i>`).join('') + `<b>${['서기', '앉기', '엎드리기'][o.st || 0]}</b><kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
   },
   perk(o) { // 강화 선택: 문 명령 줄 자리를 함께 쓴다
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
@@ -91,7 +94,7 @@ export const hud = {
   },
   flash(a) { const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = Math.max(0, Math.min(1, a)); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${a > 0.9 ? 2.4 : 1.4}s cubic-bezier(.25,.5,.35,1)`; f.style.opacity = 0; })); },
   hurt() { const f = $('#hurt'); f.style.transition = 'none'; f.style.opacity = 0.55; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; })); },
-  hitmark(x, y, k) { const f = $('#hm'); f.classList.toggle('k', !!k); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${k ? 0.45 : 0.22}s`; f.style.opacity = 0; })); },
+  hitmark(x, y, k, ar) { const f = $('#hm'); f.classList.toggle('k', !!k); f.classList.toggle('a', !!ar && !k); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${k ? 0.45 : 0.22}s`; f.style.opacity = 0; })); },
   dmgDir(x, y, deg) { const f = $('#dmg'); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.transform = `rotate(${deg}deg)`; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .9s'; f.style.opacity = 0; })); },
   prog(fr, label, x, y) { const f = $('#pg'); if (fr == null) { if (f.style.display !== 'none') f.style.display = 'none'; return; } f.style.display = 'block'; f.style.left = x + 'px'; f.style.top = y + 'px'; f.firstChild.textContent = label; f.lastChild.style.width = Math.max(0, Math.min(1, fr)) * 100 + '%'; },
   // 브라우저는 HUD 효과를 처음 그리는 순간 전용 셰이더를 만들며 0.1~0.2초 멈춘다 → 시작 가림막 뒤에서 모든 상태를 한 번씩 그려 둔다
@@ -229,6 +232,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b></div>
       <div class="srow"><span>화면 방식</span><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div></div>
       <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
+      <div class="srow"><span>피 표현</span><div class="pxt">${[[1, '켬'], [0, '끔']].map(([v, n]) => `<button class="${GFX.gore === v ? 'on' : ''}" data-gore="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>총구 섬광</span><div class="pxt">${[[1, '실제'], [0.35, '약하게']].map(([v, n]) => `<button class="${GFX.flash === v ? 'on' : ''}" data-flash="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>교전 시야 자동 확대</span><div class="pxt">${[[1, '켜기'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.auto === v ? 'on' : ''}" data-view="auto" data-vv="${v}">${n}</button>`).join('')}</div></div>
       <div class="srow"><span>화면 흔들림</span><div class="pxt">${[[1, '강하게'], [0.6, '보통'], [0.25, '약하게'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.shake === v ? 'on' : ''}" data-view="shake" data-vv="${v}">${n}</button>`).join('')}</div></div>
@@ -236,7 +240,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
+      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
       <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
   };
   const drawCredits = () => {
@@ -284,7 +288,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
     if (d.nvp !== undefined) { setPhos(+d.nvp); sfx.click && sfx.click(); return draw(); }
     if (d.view) { setView(d.view, +d.vv); sfx.click && sfx.click(); return draw(); }
-    if (d.flash !== undefined) { setFlash(+d.flash); sfx.click && sfx.click(); return draw(); }
+    if (d.gore !== undefined) { setView('gore', +d.gore); sfx.click && sfx.click(); return draw(); } if (d.flash !== undefined) { setFlash(+d.flash); sfx.click && sfx.click(); return draw(); }
     if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
     if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
     if (d.go) return go(d.go);

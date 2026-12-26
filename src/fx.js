@@ -164,7 +164,7 @@ export function createFX(scene) {
   function debris(x, y, z, n, colors, speed, size, dir) { for (let i = 0; i < n; i++) { if (D.length >= DN) D.shift(); let a = rnd(0, 6.28); if (dir != null && Math.random() < 0.7) a = Math.PI / 2 - dir + rnd(-0.55, 0.55); const sp = rnd(0.3, 1) * speed; D.push({ x, y, z, vx: Math.cos(a) * sp, vy: rnd(1.5, 5.5), vz: Math.sin(a) * sp, rx: rnd(0, 6), ry: rnd(0, 6), rv: rnd(-14, 14), s: rnd(0.4, 1) * size, sy: rnd(0.3, 1), c: colors[(Math.random() * colors.length) | 0], t: 0, rest: false }); } }
 
   return {
-    gun: GUN,
+    gun: GUN, smoke: (o) => smoke.add(o),
     // 섬광탄: 순간 백색 섬광 + 불꽃 + 하얀 연기 + 작은 그을음
     flashbang(x, z, solid) { // 백색 섬광(2~3프레임) → 마그네슘 불티 → 바닥을 타고 퍼지는 흰 연기
       glow.add({ x, y: 0.5, z, vx: 0, vy: 0, vz: 0, life: 0.075, s0: 5, s1: 7.5, a0: 1, c0: [2.2, 2.3, 2.5], pow: 1.2, rv: 0 });

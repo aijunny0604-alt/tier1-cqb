@@ -194,6 +194,7 @@ export const sfx = {
   shout: safe(() => { voice('hands-up', '알파-1', true); }),
   cut: safe(() => { play(['zip-tie'], 0.45, 1.5, { rev: 0.1 }); play(['mag-click-1'], 0.35, 1.5, { rev: 0.1 }); }), // 케이블 타이 절단
   cuff: safe(() => { if (!play(['handcuff-ratchet', 'zip-tie', 'handcuff-click'], 0.7, 1, { rev: 0.15 })) { noise(0.04, 4200, 0.25, 'highpass'); setTimeout(() => noise(0.03, 5200, 0.2, 'highpass'), 90); } }),
+  punch: safe((k = 1) => { play(['body-hit-1', 'body-hit-2', 'body-hit-3'], 0.55 * k, 0.7, { rev: 0.08 }); noise(0.07 + 0.03 * k, 170, 0.34 * k); }), // 내가 맞힌 탄의 묵직한 울림
   hit: safe((vol = 0.6, o = {}) => { if (!play(['body-hit-1', 'body-hit-2', 'body-hit-3'], vol, 1, { rev: 0.15, pan: o.pan, lp: o.los === false ? 900 : 0 })) noise(0.08, 700, 0.3); }),
   // 발이 바닥에 닿는 순간 호출. o: { run 0~1, shoe 구두(상대편), grit 부스러기, scuff 고쳐 디딤, kit 장비 무게, lp, pan }
   step: safe((vol = 0.12, surf = 'concrete', o = {}) => {
