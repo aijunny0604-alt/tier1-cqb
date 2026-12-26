@@ -92,8 +92,7 @@ export function installFoley(A) {
   });
   sfx.stow = safe((vol = 0.35) => { if (!ready()) return O.kit('pouch', vol); P(F.rum, vol, 1, 'bag'); at(180, () => P(F.cloth, vol * 0.7, 1, 'bag')); });
 
-  installPick({ sfx, old: { pick: sfx.pick, kit: sfx.kit }, safe, play, has, net, voiceOn: A.voiceOn, F, R }); // 물건마다 다른 습득 소리(pickup.js). 새 녹음이 오기 전에는 위의 소리가 난다
-  sfx.attach = safe((k) => (/color/.test(k) || !has('f:pu-fit-1') ? O.attach(k) : sfx.hand('p:' + k + ':', 'on')));
+  installPick({ sfx, old: { pick: sfx.pick, kit: sfx.kit, attach: O.attach }, safe, play, has, net, voiceOn: A.voiceOn, F, R }); // 물건마다 다른 습득 소리(pickup.js). 새 녹음이 오기 전에는 위의 소리가 난다
 
   // ── 발소리 ── 새로 녹음한 바닥은 묶음 하나, 원래 바닥은 걷기·뛰기 묶음
   const FL = { puddle: ['fs-puddle', 1.5], wet: ['fs-wet', 1.35], grass: ['fs-grass', 1.05], leaf: ['fs-leaf', 1.2], metal: ['fs-deck', 1.5] }, BK = { concrete: ['con', 1], wood: ['wood', 0.85], tile: ['tile', 1.2], carpet: ['carpet', 1] };

@@ -304,7 +304,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.mi !== undefined) { mi = +d.mi; sfx.click && sfx.click(); return draw(); }
     if (d.reset) { if (confirm('모든 진행 상황(레벨·등급·장비)을 초기화할까요?')) { resetSave(); location.reload(); } return; }
     if (d.slot !== undefined) { gsl = d.slot && gsl !== d.slot ? d.slot : null; gvSync(); sfx.click && sfx.click(); return draw(); }
-    if (d.sk) { sfx.attach && sfx.attach(d.sk); o.mods = o.mods || {}; o.mods[o.weapon] = { ...modsOf(o, o.weapon), [d.sk]: d.sv }; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
+    if (d.sk) { sfx.attach && sfx.attach(d.sk, d.sv, modsOf(o, o.weapon)[d.sk]); o.mods = o.mods || {}; o.mods[o.weapon] = { ...modsOf(o, o.weapon), [d.sk]: d.sv }; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.greset) { if (o.mods) delete o.mods[o.weapon]; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.sq !== undefined) { if (!squadToggle(save, missions[mi], +d.sq)) return; sfx.click && sfx.click(); onChange(); return draw(); }
     if (d.sup) { if (toggleSupport(save, missions[mi], d.sup)) { sfx.click && sfx.click(); onChange(); } else sfx.fx('err'); return draw(); }

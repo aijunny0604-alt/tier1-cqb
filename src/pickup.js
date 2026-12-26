@@ -17,8 +17,10 @@ export function pickClass(it) {
 // 짧게 쓸 때 들려줄 구간 [시작, 길이]초. 총은 약실 확인, 나머지는 처음 손에 잡히는 순간
 const CUT = { ar: [0.4, 0.36], ak: [0.39, 0.36], smg: [0.26, 0.32], pump: [0.37, 0.42], auto: [0.4, 0.38], pis: [0.17, 0.24], optic: [0, 0.27], supp: [0, 0.24], stock: [0, 0.29], spring: [0, 0.3], vest: [0, 0.3], cash: [0, 0.3], glove: [0, 0.26], boot: [0, 0.26], med: [0.02, 0.3], samp: [0, 0.26], scout: [0, 0.24], rover: [0, 0.24], tool: [0, 0.27], note: [0.1, 0.28] }, C0 = [0, 0.23];
 
-const GN = { ak: 1.23, smg: 1.32, pump: 1.20, auto: 1.15, pis: 1.20, optic: 1.12, supp: 0.88, muz: 1.15, brl: 0.83, rail: 1.20, laser: 1.14, spring: 1.22, akm: 0.84, smgm: 1.12, pism: 1.23, hull: 0.90, flash: 1.33, charge: 0.81, vest: 0.75, plate: 0.84, helm: 0.92, boot: 0.81, med: 0.82, crate: 0.75, pill: 1.36, samp: 1.35, cash: 1.36, watch: 1.62, chip: 1.12, note: 1.36, evid: 1.24, scout: 1.08, fpv: 1.15 }; // 게임 안에서 잰 크기로 맞춘 갈래별 음량
+const GN = { ar: 1.29, glove: 1.29, knee: 1.29, ak: 1.59, smg: 1.70, pump: 1.55, auto: 1.48, pis: 1.55, optic: 1.12, supp: 0.88, muz: 1.15, brl: 0.83, rail: 1.20, laser: 1.14, spring: 1.22, akm: 0.84, smgm: 1.12, pism: 1.23, hull: 0.90, flash: 1.33, charge: 0.81, vest: 0.97, plate: 1.08, helm: 1.19, boot: 1.04, med: 0.82, crate: 0.75, pill: 1.36, samp: 1.35, cash: 1.36, watch: 1.62, chip: 1.12, note: 1.36, evid: 1.24, scout: 1.08, fpv: 1.15 }; // 게임 안에서 잰 크기로 맞춘 갈래별 음량. 총과 방어구는 몸집만큼 2dB 남짓 크다
 const POCKET = ['f:rum-1', 'f:rum-2']; // 주머니를 뒤지는 가벼운 천 소리만(여행 가방 녹음은 저음이 재질을 덮는다)
+
+const BARE = { '': 1, std: 1, none: 1, iron: 1 }; // 따로 달린 것이 없는 상태
 
 export function installPick({ sfx, old, safe, play, has, net, voiceOn, F, R }) {
   let cur = [], tok = 0, lastT = -9, wait = [];
@@ -29,7 +31,7 @@ export function installPick({ sfx, old, safe, play, has, net, voiceOn, F, R }) {
   function one(list, vol, rate, { seat = 'hand', win, q = 0, lp } = {}) { // win: [시작, 길이] 구간만 낸다
     const n = net(), c = n.c, t = c.currentTime, G = c.createGain(); let top; G.connect(n.seat[seat] || n.soft);
     const hi = c.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 2600; hi.gain.value = q > 2 ? 6 : q > 1 ? 5 : 3; hi.connect(G); top = hi;
-    if (q > 1) { const lo = c.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 260; lo.gain.value = q > 2 ? 5 : 3.5; hi.disconnect(); hi.connect(lo).connect(G); rate *= q > 2 ? 0.93 : 0.96; vol *= q > 2 ? 1.12 : 1.06; }
+    if (q > 1) { const lo = c.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 260; lo.gain.value = q > 2 ? 3 : 2.5; hi.disconnect(); hi.connect(lo).connect(G); rate *= q > 2 ? 0.93 : 0.96; vol *= q > 2 ? 0.97 : 0.98; }
     if (win) { const E = c.createGain(), end = t + win[1] / rate; E.gain.setValueAtTime(win[0] ? 0 : 1, t); if (win[0]) E.gain.linearRampToValueAtTime(1, t + 0.005); E.gain.setValueAtTime(1, end - 0.07); E.gain.linearRampToValueAtTime(0, end); E.connect(top); top = E; }
     const s = play(list, vol * (GN[(/^f:pu-(\w+)-/.exec(list[0]) || [])[1]] || 1) * level(n), rate * (0.985 + R() * 0.03), { dest: top, rev: 0, exact: true, at: win ? win[0] : 0, lp }); if (!s) { G.disconnect(); return null; } if (win) s.stop(t + win[1] / rate + 0.02); s.onended = () => { G.disconnect(); cur = cur.filter((x) => x !== G); }; cur.push(G); return s;
   }
@@ -42,6 +44,8 @@ export function installPick({ sfx, old, safe, play, has, net, voiceOn, F, R }) {
     if (t - lastT < 0.05) { if (wait.length < 3 && !wait.some((w) => w.c[0] === c[0]) && sfx.pick.last !== c[0]) { wait.push({ c, vol, q: o.q }); if (wait.length === 1) later(210, next); } return; }
     wait = []; cut(); lastT = t; sfx.pick.last = c[0]; const s = one(F['pu-' + c[0]], vol, c[1], { q: o.q }); if (s && !/^(ar|ak|smg|pump|auto|pis|vest|note|evid|med)$/.test(c[0])) later(s.buffer.duration * 800, () => { if (!wait.length) one(POCKET, vol * 0.24, 1.04, { seat: 'bag' }); }); // 마지막에 가방으로 들어간다
   });
+  // 총기 작업대에서 자리 k 를 v 로 바꾼다. was 는 달려 있던 부품: 순정이나 없음으로 되돌리면 그 부품을 떼는 소리가 난다
+  sfx.attach = safe((k, v = '', was = '') => (/color/.test(k) || !has('f:pu-fit-1') ? old.attach(k) : (was && was !== v && (v === 'none' || (v in BARE && !(was in BARE)))) ? sfx.hand(`p:${k}:${was}`, 'off') : sfx.hand(`p:${k}:${v}`, 'on')));
   // 가방·보관함·상점에서 다루기: move 옮기기, on 끼우기·입기, off 떼기, buy 사기, sell 팔기, up 강화, drop 내려놓기
   sfx.hand = safe((it, how = 'move', q = 0) => {
     const c = pickClass(it), part = !!it && /^(p|am):/.test(it.k || it); if (!ok(c)) { if (how === 'buy' || how === 'sell') return sfx.confirm(); if (how === 'on' && it && it.k === 'gun') return sfx.foley('draw', it.w, 0.7); return old.kit(how === 'on' ? 'kneel' : 'pouch', 0.35); }
