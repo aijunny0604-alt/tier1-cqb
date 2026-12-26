@@ -24,6 +24,7 @@ export const ARMORS = {
   heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },
 };
 export const ROLE_PERK = {
+  '드론병': '드론·로봇·방해총 배터리 +25%',
   '팀 리더': '투항 권고 성공률 +10%',
   '포인트맨': '반응 속도 +20%',
   '브리처': '브리칭 차지 +1',
@@ -39,10 +40,13 @@ export const TECH = {
   dog: { n: '네발 로봇 삽사리', s: '앞장세우기', b: '최대 1대 · 방탄판 · 섬광 발사기 · 문 여는 팔', d: '앞장서서 문으로 들어가 시선을 끌고 엄폐물이 된다 · 방탄판 · 섬광 발사기 · 문 여는 팔 가운데 하나를 단다 · 최대 1대', v: 1400, w: 3, cap: 1, bat: 260, range: 42, sp: 2.1, run: 3.5, slow: 2.1, see: 18, noise: 5, hp: 300, sh: 1100, fov: 74, pit: [-0.7, 0.6], gnd: 1, bot: 1, fix: [320, 'tool'] },
   ugv: { n: '무장 로봇 불곰', s: '원격 사격', b: '최대 1대 · 확인한 표적만 원격 사격', d: '느리지만 튼튼한 원격 기관총 · 사선에 투항자 · 시민 · 인질 · 아군이 있으면 쏘지 않는다 · 최대 1대', v: 4200, w: 4, cap: 1, bat: 240, range: 46, sp: 1.35, run: 1.6, slow: 1.35, see: 24, noise: 10, hp: 900, sh: 0, fov: 66, pit: [-0.5, 0.45], gnd: 1, bot: 1, ammo: 60, lv: 9, fix: [900, 'chip'] },
 };
+TECH.jam = { n: '전파 방해총 먹구름', s: '드론 떨어뜨리기', b: '최대 1정 · 겨누면 드론이 내려앉는다', d: '손에 들고 드론을 겨누면 1초쯤 뒤 통제를 잃고 내려앉는다 · 내 드론도 떨어진다 · 사람에게는 소용없다 · 최대 1정', v: 1200, w: 2.2, cap: 1, bat: 26, range: 24, cone: 0.21, lv: 5, hand: 1 };
+TECH.radar = { n: '벽 투시 레이더 거미줄', s: '벽 너머 재기', b: '최대 1대 · 벽 너머 사람을 점과 거리로', d: '벽이나 닫힌 문에 붙어 3초쯤 재면 너머에 있는 사람을 거친 점과 거리로 보여 준다 · 적인지 시민인지는 알 수 없다 · 최대 1대', v: 1600, w: 1.4, cap: 1, bat: 20, range: 9, sec: 2.7, hold: 4.5, lv: 6, hand: 1 };
 TECH.rover.gnd = 1; TECH.mark = 6; // 찾아낸 것이 화면과 지도에 남는 시간(초)
 export const TECHK = ['scout', 'rover', 'fpv', 'dog', 'ugv'];
-export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1, dog: 1, ugv: 1 }, zombie: { scout: 1, rover: 1, fpv: 2, dog: 1, ugv: 1 }, world: {} }; // 도시 밖 작전은 작전마다 지급
-export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수']; // 팀 리더는 1번 대원 고정
+export const HANDK = ['jam', 'radar']; // 손에 드는 장비
+export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1, dog: 1, ugv: 1, jam: 1, radar: 1 }, zombie: { scout: 1, rover: 1, fpv: 2, dog: 1, ugv: 1, jam: 1, radar: 1 }, world: {} }; // 도시 밖 작전은 작전마다 지급
+export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수', '드론병']; // 팀 리더는 1번 대원 고정
 export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMods 가 돌려준 사본을 고친다)
   if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;
 }

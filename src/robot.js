@@ -39,11 +39,11 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   // 가고 싶은 자리로: 몸을 돌리면서 앞으로 걷는다
   function goTo(u, x, z, sp, dt) { const dx = x - u.x, dz = z - u.z, d = hyp(dx, dz), a = Math.atan2(dx, dz), w = turnTo(u, a, u.k === 'dog' ? 3.4 : 1.7, dt), v = Math.min(sp, d * 3 + 0.25) * (u.k === 'dog' ? clamp(1.25 - w * 0.8, 0.12, 1) : w < 0.3 ? 1 : 0); return walk(u, Math.sin(u.k === 'dog' ? a : u.hull) * v, Math.cos(u.k === 'dog' ? a : u.hull) * v, dt); }
   const halt = (u, dt) => walk(u, 0, 0, dt);
-  function noise(u, dt) { if ((u.ns -= dt) > 0) return; u.ns = 0.8; if (u.sp > 0.4) X.noise(u.x, u.z, u.D.noise, null); }
+  function noise(u, dt) { if ((u.ns -= dt) > 0) return; u.ns = 0.8; if (u.sp > 0.4) X.noise(u.x, u.z, u.D.noise * T.nk, null); }
 
   // ───────── 내가 조종 ─────────
   function drive(u, dt) {
-    const K = X.keys, D = u.D, f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), r = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), run = K.ShiftLeft || K.ShiftRight; u.q = I.signal(u); u.in = true; u.bat -= dt / D.bat; u.cd -= dt; if (u.q <= 0.02) return T.stop('sig'); if (u.bat <= 0) { u.bat = 0; T.stop('bat'); return; }
+    const K = X.keys, D = u.D, f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), r = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), run = K.ShiftLeft || K.ShiftRight; u.q = I.signal(u); u.in = true; u.bat -= dt / (D.bat * T.bk); u.cd -= dt; if (u.q <= 0.02) return T.stop('sig'); if (u.bat <= 0) { u.bat = 0; T.stop('bat'); return; }
     if (u.tum > 0) { halt(u, dt); return; } let h;
     if (u.wk) { work(u, dt); halt(u, dt); turnTo(u, u.wk ? u.wk.a : u.yaw, 3, dt); }
     else if (u.k === 'dog') { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), l = hyp(f, r) || 1, v = (run && f > 0 && !r ? D.run : D.sp) * (f < 0 ? 0.6 : f ? 1 : 0.7) * (u.att === 'shield' ? 0.86 : 1); h = walk(u, (s * f - c * r) / l * v, (c * f + s * r) / l * v, dt); turnTo(u, u.yaw, 3.6, dt); }
@@ -91,7 +91,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   };
   function hurt(u, dmg, dx, dz, sh) {
     if (u.mode === 'dead') return; if (sh) { const s0 = u.sh; u.sh = Math.max(0, u.sh - dmg); T.shk = u.sh; u.b.r.hit(dx, dz, 0.45); if (s0 > 0 && u.sh <= 0) { X.radio(u.by ? u.by.call : P().call, '방탄판이 다 깨졌다!'); if (u.b.r.B.shield) u.b.r.B.shield.scale.setScalar(0.0001); for (let i = 0; i < 6; i++) S.FX.puff(u.x + Math.sin(u.hull) * SH + rnd(-0.3, 0.3), rnd(0.2, 1), u.z + Math.cos(u.hull) * SH + rnd(-0.3, 0.3), 0x3a3b3c, 0.4, 0.7); } }
-    else { u.hp -= dmg; T.hpk[u.k] = u.hp; u.b.r.hit(dx, dz, 1); if (u.k === 'dog' && u.hp > 0 && u.hp < u.D.hp * 0.5 && !u.fell) { u.fell = 1; u.tum = 1.5; u.b.r.side = dx * Math.cos(u.hull) - dz * Math.sin(u.hull) > 0 ? -1 : 1; u.wk = null; I.snd('dog-fall', u, 0.7); } }
+    else { dmg *= T.dk; u.hp -= dmg; T.hpk[u.k] = u.hp; u.b.r.hit(dx, dz, 1); if (u.k === 'dog' && u.hp > 0 && u.hp < u.D.hp * 0.5 && !u.fell) { u.fell = 1; u.tum = 1.5; u.b.r.side = dx * Math.cos(u.hull) - dz * Math.sin(u.hull) > 0 ? -1 : 1; u.wk = null; I.snd('dog-fall', u, 0.7); } }
     if (T.ctl === u) { T.dbg.feedOf(u.k).hit(sh ? 0.35 : 0.7); } else if (u.view) u.feed.hit(sh ? 0.35 : 0.7); if (u.hp <= 0) kill(u);
   }
   T.bhit = (u, dmg, src) => { const dx = u.x - src.x, dz = u.z - src.z, l = hyp(dx, dz) || 1; const f = (-dx * Math.sin(u.hull) - dz * Math.cos(u.hull)) / l, sh = u.sh > 0 && f > 0.5; hurt(u, dmg * (sh ? 0.8 : 1.3), dx / l, dz / l, sh); const h = X.hear(u.x, u.z); sfx.impact(Math.max(0.04, 0.3 - h.d / 40), 'metal', h); };
@@ -111,7 +111,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
     const p = P(), d = hyp(p.x - u.x, p.z - u.z), far = u.post ? (u.k === 'dog' ? 7.5 : 10) : 3.4; u.lie = false; if (u.bat <= 0 || u.tum > 0) { halt(u, dt); u.lie = u.bat <= 0; return; }
     if (!u.fol && d > far && !p.down) { u.fol = 1; u.post = 0; u.path = null; u.t1 = 0; u.stk = 0; } else if (u.fol && d < 1.9 && (d < 1.5 || G.los(u.x, u.z, p.x, p.z))) { u.fol = 0; u.path = null; }
     if (u.fol) {
-      u.bat = Math.max(0, u.bat - dt / u.D.bat * 0.12); if ((u.t1 -= dt) <= 0 || !u.path) { u.t1 = 0.7; const a = p.ang + PI; let gx = p.x + Math.sin(a) * 1.3, gz = p.z + Math.cos(a) * 1.3; if (I.hitAt(gx, gz, 0, 0.2, false) || !G.los(p.x, p.z, gx, gz)) { gx = p.x; gz = p.z; } u.path = G.path(u.x, u.z, gx, gz, true) || []; if (hyp(u.x - u.sx, u.z - u.sz) < 0.25) { if (++u.stk > 3) { I.loose(u, 0.2, false); } if (u.stk > 9 && d > 9 && u.b.g.visible && !onScreen(u)) { const q = back(p); if (q) { u.x = q.x; u.z = q.z; u.stk = 0; } } } else u.stk = 0; u.sx = u.x; u.sz = u.z; }
+      u.bat = Math.max(0, u.bat - dt / (u.D.bat * T.bk) * 0.12); if ((u.t1 -= dt) <= 0 || !u.path) { u.t1 = 0.7; const a = p.ang + PI; let gx = p.x + Math.sin(a) * 1.3, gz = p.z + Math.cos(a) * 1.3; if (I.hitAt(gx, gz, 0, 0.2, false) || !G.los(p.x, p.z, gx, gz)) { gx = p.x; gz = p.z; } u.path = G.path(u.x, u.z, gx, gz, true) || []; if (hyp(u.x - u.sx, u.z - u.sz) < 0.25) { if (++u.stk > 3) { I.loose(u, 0.2, false); } if (u.stk > 9 && d > 9 && u.b.g.visible && !onScreen(u)) { const q = back(p); if (q) { u.x = q.x; u.z = q.z; u.stk = 0; } } } else u.stk = 0; u.sx = u.x; u.sz = u.z; }
       while (u.path.length > 1 && hyp(u.path[0].x - u.x, u.path[0].z - u.z) < 0.4) u.path.shift(); const q = u.path[0]; const D0 = q && G.doorAt(q.x, q.z); if (!q || (D0 && shut(D0))) { halt(u, dt); yieldTo(u, dt); return; } goTo(u, q.x, q.z, d > 6 ? u.D.run : Math.max(u.D.sp, u.k === 'dog' ? 2.6 : 0), dt); noise(u, dt); return;
     }
     if (yieldTo(u, dt)) return; halt(u, dt); if (!u.post) { u.lie = u.still > 1.6 && u.att !== 'shield'; if (u.att === 'shield') turnTo(u, p.ang, 1.6, dt); }

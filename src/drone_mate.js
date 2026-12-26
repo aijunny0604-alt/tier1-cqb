@@ -116,7 +116,7 @@ export function makeMates(T, X, I) {
 
   // ───────── 스스로 움직이기 ─────────
   T.auto = (u, dt) => {
-    const D = u.D, m = u.by, Q = u.q; u.in = !town || (covered(u.x, u.z) && u.y < 1.5); u.sg = I.signal(u); if (D.gnd) u.in = true; u.bat -= dt / D.bat * (D.gnd ? 0.7 : 0.8); if (u.bat <= 0 || u.sg <= 0.02) { const b = u.bat <= 0; u.bat = Math.max(0, u.bat); T.say(m.call, b ? '배터리 끝. 내려앉는다.' : '신호 끊겼다.', 2); close(u, b ? 'bat' : 'sig'); const j = u.j; u.by = null; u.mode = D.gnd ? 'idle' : 'fall'; done(j); unbrace(j); return; }
+    const D = u.D, m = u.by, Q = u.q; u.in = !town || (covered(u.x, u.z) && u.y < 1.5); u.sg = I.signal(u); if (D.gnd) u.in = true; u.bat -= dt / (D.bat * T.bk) * (D.gnd ? 0.7 : 0.8); if (u.bat <= 0 || u.sg <= 0.02) { const b = u.bat <= 0; u.bat = Math.max(0, u.bat); T.say(m.call, b ? '배터리 끝. 내려앉는다.' : '신호 끊겼다.', 2); close(u, b ? 'bat' : 'sig'); const j = u.j; u.by = null; u.mode = D.gnd ? 'idle' : 'fall'; done(j); unbrace(j); return; }
     if (D.bot) return T.bot.auto(u, dt, { close, done, report });
     if (!Q || !Q.length) { home(u); return; } const o = Q[0]; if (u.k !== 'fpv' && !u.rep && u.bat < 0.24 && o.op !== 'stow') { T.say(m.call, '배터리 낮다. 돌아온다.', 2); home(u); return; }
     if (u.k === 'rover') return roll(u, o, dt); const fpv = u.k === 'fpv', a = ease(fpv ? 3 : 3.3, dt); let tx = u.x, ty = u.y, tz = u.z, sp = 4, at = null, nx = false;

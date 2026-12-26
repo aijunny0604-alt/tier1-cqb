@@ -12,7 +12,7 @@ const ORDER = ['mk18', 'hk416', 'marsl', 'aksu', 'ak74m', 'ak105', 'ak12', 'mpx'
 const GUNS = [...ORDER.filter((w) => PRIMARIES.includes(w)), ...PRIMARIES.filter((w) => !ORDER.includes(w))], gname = (w) => WEAPONS[w].name.replace(' CQBR', '').replace(' 브리처', '').replace(' 소음기', '').replace(' 5.56', '').replace(' 9mm', '').replace(' A5', '');
 // 종류별 묶음: [이름, 들어가는 부품]. 어디에도 없으면 마지막 묶음
 const KIND = {
-  optic: [['기계식', ['iron']], ['도트 · 홀로', ['reddot', 'holo', 'okp', 'rus', 'micro', 'uh', 'rmr']], ['배율', ['holo3', 'x25', 'lpvo', 'prism', 'spec']]],
+  optic: [['기계식', ['iron']], ['도트 · 홀로', ['reddot', 'holo', 'okp', 'rus', 'micro', 'uh', 'rmr']], ['배율', ['holo3', 'x25', 'lpvo', 'prism', 'spec']], ['열화상', ['therm']]],
   muzzle: [['소염기 · 제퇴기', ['std', 'comp', 'cage', 'chm', 'slit', 'fhr', 'brk3', 'bst', 'brch']], ['소음기', ['suppk', 'supp', 'salvo', 'kcan', 'kpbs', 'tir', 'ins']]],
   grip: [['수직', ['vert', 'kvert', 'rvg', 'barrel']], ['경사 · 기타', ['none', 'angle', 'afg', 'stop']]],
   mag: [['기본 장탄', ['std', 'pmag', 'stanag', 'm20', 'bake', 'k12m', 'sad']], ['대용량', ['ext', 'drum', 'k60', 'kdrum', 'gext']]],
