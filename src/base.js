@@ -18,7 +18,7 @@ const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std'
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
 const grp = (L, f) => { let c = ''; return sorted(L).map(([e, i]) => { const k = info(e).cat, h = k !== c ? `<div class="gh">${CATN[k]}</div>` : ''; c = k; return h + f(e, i); }).join(''); };
 // ───────── 작전 중 가방 ─────────
-let inv = null, key = '';
+let inv = null, key = '', got = '';
 export const invUI = {
   show(F, S, act, close) {
     inv = $('#inv') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'inv' })); key = ''; inv.style.display = 'grid'; $('#hud').classList.add('bagon'); this.fit(); addEventListener('resize', this.fit);
@@ -133,7 +133,7 @@ function baseBind(save, redraw) {
 function store(save, R, sq, lead) {
   const say = KEEP[at][1][chapOf(R)];
   const L = shop(R, lead.lvl);
-  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">“${say}”</p><div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '' }); })}</div></section>
+  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">${got || `“${say}”`}</p><div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '', sub: TECH[x.k] && TECH[x.k].b }); })}</div></section>
     <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div><div class="ft">보관함에 있는 물건만 팔 수 있습니다</div></section></div>`;
 }
 function team(save, R) {
@@ -148,7 +148,7 @@ function team(save, R) {
 const tmT = (o) => `<div class="tabs tmt"><button class="${tm === 'sk' ? 'on' : ''}" data-b="tm" data-v="sk">${o.role} 기술</button><button class="${tm === 'lk' ? 'on' : ''}" data-b="tm" data-v="lk">모습</button></div>`;
 // 버튼 처리. 다시 그려야 하면 true, 출동이면 의뢰를 돌려준다
 function baseClick(save, d, ev) {
-  const R = rpg(save), v = d.v, e = R.eq[who], err = () => { sfx.fx('err'); return true; }, all = ev.shiftKey; const plain = { k: '', std: 1, none: 1, iron: 1 };
+  const R = rpg(save), v = d.v, e = R.eq[who], err = () => { sfx.fx('err'); return true; }, all = ev.shiftKey; got = ''; const plain = { k: '', std: 1, none: 1, iron: 1 };
   if (d.b === 'tab') { tab = v; sfx.click(); } else if (d.b === 'q') { qi = +v; qr = null; sfx.click(); } else if (d.b === 'rq') { qr = v; sfx.click(); } else if (d.b === 'who') { who = +v; sfx.click(); } else if (d.b === 'sq') { if (!squadToggle(save, SQM, +v)) return err(); sfx.click(); }
   else if (d.b === 'tm') { tm = v; sfx.click(); } else if (d.b === 'lk') { const o = save.ops[who]; o.look = { ...lookOf(o, who), [d.k]: v }; sfx.kit('pouch', 0.3); } else if (d.b === 'lk0') { delete save.ops[who].look; sfx.click(); }
   else if (d.b === 'go') return openQ(save, QUESTS[+v]) ? QUESTS[+v] : err(); else if (d.b === 'up') { const o = save.ops[who]; if (o.sp > 0 && o[v] < 8) { o[v]++; o.sp--; sfx.fx('level'); } } else if (d.b === 'am') { if (!cnt(R.bag, ammoKey(e.gun.w, v))) return err(); e.am = v; sfx.foley('draw', e.gun.w, 0.5); }
@@ -161,7 +161,7 @@ function baseClick(save, d, ev) {
   else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k) : 99; if (m <= 0) return err(); const n = Math.min(m, all ? x.n : 1); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: partKey(e.gun, v), n: 1 }); setPart(e.gun, v); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); sfx.kit('pouch', 0.3); } }
-  else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); }
+  else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); const T = TECH[x.k]; got = `<b>${info(x).n}</b> — 보관함에 넣음${T ? ` · 가방 ${cnt(R.bag, x.k)}/${T.cap}대, 보관함 ${cnt(R.stash, x.k)}대` : ''}`; }
   else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; sfx.confirm(); }
   else if (d.b === 'sellv') { for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } sfx.confirm(); }
   return true;
@@ -217,7 +217,7 @@ card.close = () => {};
 let hq = null;
 export const hqUI = { // api: { close, accept(q), drop(), sync() }
   show(save, k, api) {
-    at = api.at || 0; tab = k; qi = R0(save); qr = null; live = api.live || (() => []); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
+    at = api.at || 0; tab = k; got = ''; qi = R0(save); qr = null; live = api.live || (() => []); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
     const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab + (tab === 'team' && tm === 'lk' ? ' h-look' : ''); hq.innerHTML = baseHTML(save); drawSite($('#qmap')); baseBind(save, () => { api.sync(); draw(); }); const dl = tab === 'team' && $('#doll'); if (dl) dl.onpointerdown = (e) => { let x = e.clientX; dl.setPointerCapture(e.pointerId); dl.onpointermove = (v) => { DOLL.yaw -= (v.clientX - x) * 0.011; x = v.clientX; }; dl.onpointerup = dl.onpointercancel = () => { dl.onpointermove = null; }; }; hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
     hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); if (/^lk0?$/.test(d.b) && api.look) api.look(who); };
     this.fit(); addEventListener('resize', this.fit); draw();

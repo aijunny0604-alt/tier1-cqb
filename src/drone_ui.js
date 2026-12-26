@@ -45,7 +45,7 @@ function init() {
 }
 const put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
 let H = null, L = null, nk = 0, jolt = 0, sayT = 0;
-const KEY = { scout: [['WASD', '이동'], ['마우스', '방향'], ['휠', '높이'], ['오른쪽 누르기', '끝내고 부르기']], rover: [['W S', '앞뒤'], ['A D · 마우스', '방향'], ['오른쪽 누르기', '끝내기']], fpv: [['W', '전진'], ['S', '멈춤'], ['마우스', '방향'], ['왼쪽 누르기', '기폭'], ['오른쪽 누르기', '그만두기']] };
+const KEY = { scout: [['WASD', '이동'], ['마우스', '방향'], ['휠', '높이'], ['오른쪽 누르기', '끝내고 부르기']], rover: [['W S', '앞뒤'], ['A D · 마우스', '방향'], ['오른쪽 누르기', '끝내기']], fpv: [['WASD', '이동'], ['마우스', '방향'], ['왼쪽 누르기', '기폭'], ['오른쪽 누르기', '그만두기']] };
 export const techUI = {
   pick(list, x, y, h) {
     init(); const e = E.techpick; if (!list) { e.style.display = 'none'; L = H = null; return; } L = list; H = h;
