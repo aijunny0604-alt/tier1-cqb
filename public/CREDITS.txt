@@ -175,7 +175,7 @@ Fonts:
 - 배낭 — "Military Tactical Backpack" by liamch — https://sketchfab.com/3d-models/9fa2da2c42234b58896e8d23393cac24
 - 사물함 — "Locker" by neverfollow81 — https://sketchfab.com/3d-models/41f55ae53fca41c3b861cebe5244b5dd
 
-== 총기·부착물 모델 추가분 (2026-12-26) == 모두 CC BY 4.0. 방향·크기·텍스처·폴리곤 수를 고치고 상표 표시는 지웠다. 여기에 없는 새 부품(초소형 조준경·권총 도트·레일 덮개·드럼 탄창·탄띠 등)은 직접 만들었다
+== 총기·부착물 모델 추가분 (2026-12-26) == 모두 CC BY 4.0. 방향·크기·텍스처·폴리곤 수를 고치고 상표 표시는 지웠다. 여기에 없는 새 부품(초소형 조준경·권총 도트·레일 덮개·드럼 탄창·탄띠, AK 옆 받침, 산탄총 레일·총열 집게, AK·MK18 총열 등)은 직접 만들었다
 - 신형 AK 소총(폴리머)·갈색 탄창 — "AK-74M Assault Rifle" by FJH — https://sketchfab.com/3d-models/9084c3bae8224d338103997bc3101480
 - 신형 AK 단축형(레일 덮개·신축 개머리판) — "AK-105" by jeandiz — https://sketchfab.com/3d-models/b250f7cf1e124ab588a7f18b16c79685
 - AK 레일 윗덮개·빗살 총열덮개·고정 개머리판·손잡이·러시아식 소음기 — "AK-74 | Upgrade" by Argentavisss — https://sketchfab.com/3d-models/267c53ebe5c54e9382b0012ac073e81e
@@ -201,7 +201,6 @@ Fonts:
 - AR 잠금 신축 개머리판 — "AR-15 M4 M16 HK416 Rifle Project" by Socksthecat — https://sketchfab.com/3d-models/db5e293a11114626be2d4f45f1d94664
 - AR 6단 신축 개머리판 — "M4A1 Carbine" by MrM0lten — https://sketchfab.com/3d-models/9bb8f18ad94d4b468e447a2d43bd08b9
 - AK 60발 탄창 — "60 Rounds Ak Magazine" by dimas.karmanov — https://sketchfab.com/3d-models/5c94f139a2f5466ab889508bcbbd950b
-- AK 측면 조준경 받침 — "MTK-83 AK Mount" by bazaryan3D — https://sketchfab.com/3d-models/f59b39a4f5f540a284b255a567b8f4fb
 
 == 동작·전투·작전 효과음 (2026-12-25) == FSD50K 중 CC0 음원을 자르고 가공. 이름 뒤 숫자는 Freesound 번호
 - Kodack 256603 / SoundsForHim 399626 / Halgrimm 218894, 218895 / scorpion67890 396799 / Artmasterrich 345450 / lipalearning 427972 / Drkvixn91 317478, 318077, 318078 / Juandamb 430712 / adeluc4 125326 / galoomayeepos 394784 / giddster 386426 / masmxd 406958 / ddaedalus 428569 / deleted_user_6479820 395265 / KieranKeegan 418229 / LampEight 400653 / ldezem 386203 / Lunardrive 48980 / Yoyodaman234 334683 / AudioPapkin 430977 / JoeyCorlett 208824 / simplen00b 182328 / OBXJohn 262510 / chripei 393663 / RichieMcMullen 386793 / qubodup 187681 / kyles 406194

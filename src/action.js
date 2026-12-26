@@ -56,14 +56,20 @@ const GUN = {
   mk18: [5.2, 3.4, 0.036, 0.17], hk416: [5.0, 4.0, 0.034, 0.2], marsl: [5.5, 3.9, 0.034, 0.22], mpx: [3.2, 3.0, 0.034, 0.13], mp7: [2.6, 2.2, 0.034, 0.1], uzi: [3.3, 4.0, 0.045, 0.13], ak: [7.7, 4.1, 0.052, 0.2],
   m870: [15.8, 3.8, 0.048, 0.25], m1014: [13.6, 4.2, 0.045, 0.27], g19: [3.3, 0.85, 0.046, 0.0135],
 };
-const MZ = { comp: [0.84, 0.05, 0.58, 1], suppk: [0.86, 0.33, 0.86, 1.3], supp: [0.8, 0.5, 0.8, 1.55] }; // 총구 장치: 운동량 배수, 무게, 들림 배수, 관성 배수
+const MZ = { comp: [0.84, 0.05, 0.58, 1], suppk: [0.95, 0.33, 0.94, 1.2], supp: [0.93, 0.5, 0.92, 1.35] }; // 총구 장치: 운동량 배수, 무게, 들림 배수, 관성 배수
 const MASS = { optic: { reddot: 0.14, holo: 0.3, holo3: 0.62, x25: 0.45, lpvo: 0.65 }, stock: { prs: 0.45, dd: 0.1, slim: -0.12 }, mag: { ext: 0.28 }, laser: { laser: 0.2, light: 0.13, combo: 0.33 }, hg: { ris: 0.12, mlok: -0.12 } };
 const HOLD = { grip: { vert: 1.22, angle: 1.1 }, stock: { sopmod: 1.08, prs: 1.12, dd: 1.06 }, pgrip: { ergo: 1.05, dd: 1.03 } }; // 버티는 힘
 Object.assign(GUN, KGUN); Object.assign(MZ, KMZR); for (const [A, B] of [[MASS, KMASS], [HOLD, KHOLD]]) for (const k in B) A[k] = { ...(A[k] || {}), ...B[k] };
-export function recoilOf(w) { // 총·부착물로 정해지는 한 발의 충격
-  if (w.rc) return w.rc; const G = GUN[w.id] || GUN.mk18, M = w.mods || {}; let [J, m, h, I] = G, hold = 1, up = 1; const z = MZ[M.muzzle]; if (z) { J *= z[0]; m += z[1]; up *= z[2]; I *= z[3]; }
+// 부품을 겹칠수록 덜 준다: 아무리 겹쳐도 순정 반동의 58% 밑으로는 내려가지 않는다. 늘어나는 쪽은 그대로
+const CUT = 0.42, BASE = {}, force = (c) => (c.v * 6 + c.up * (c.pistol ? 2.5 : 8)) / Math.sqrt(c.hold);
+export function recoilOf(w) {
+  if (w.rc) return w.rc; const c = rawRecoil(w), b = BASE[w.id] || (BASE[w.id] = force(rawRecoil({ id: w.id, mods: {} }))), q = 1 - force(c) / b;
+  if (q > 0) { const k = (1 - CUT * (1 - Math.exp(-q / CUT))) / (1 - q); c.v *= k; c.up *= k; } return (w.rc = c);
+}
+function rawRecoil(w) { // 총·부착물로 정해지는 한 발의 충격
+  const G = GUN[w.id] || GUN.mk18, M = w.mods || {}; let [J, m, h, I] = G, hold = 1, up = 1; const z = MZ[M.muzzle]; if (z) { J *= z[0]; m += z[1]; up *= z[2]; I *= z[3]; }
   for (const k in MASS) m += MASS[k][M[k]] || 0; for (const k in HOLD) hold *= HOLD[k][M[k]] || 1; J *= KGASJ[M.gas] || 1; I *= m / G[1];
-  return (w.rc = { J, m, v: (J / (w.id === 'g19' ? m + 0.75 : m)) * 1.45, up: (J * h / I) * up * 1.45, hold, pistol: w.id === 'g19' }); // 1.45: 위에서 내려다보는 거리에서 보이도록 키운 값
+  return { J, m, v: (J / (w.id === 'g19' ? m + 0.75 : m)) * 1.45, up: (J * h / I) * up * 1.45, hold, pistol: w.id === 'g19' }; // 1.45: 위에서 내려다보는 거리에서 보이도록 키운 값
 }
 export function recoilHit(R, c) { const a = Math.random() * 2 - 1; R.vz += c.v; R.vp += c.up * (0.88 + Math.random() * 0.24); R.vy += c.up * (0.12 + 0.34 * a); R.vr += c.up * (0.25 + 0.5 * a); R.c = c; }
 export function recoilStep(R, dt) { // 어깨(뒤로 밀림)와 두 손(들림·좌우)이 용수철·감쇠기로 버틴다. 연사하면 덜 돌아온 채 다음 충격이 쌓인다

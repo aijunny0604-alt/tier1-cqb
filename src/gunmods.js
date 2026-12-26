@@ -17,8 +17,8 @@ export const SLOTS = [
   { k: 'muzzle', name: '총구', opts: [
     { id: 'std', name: '기본 소염기', d: '표준 새장형 소염기', im: 'fh' },
     { id: 'comp', name: '보정기', d: '반동↓ · 화염·소음↑', im: 'comp', s: { spread: 0.9, noise: 1.08, flash: 1.25 } },
-    { id: 'suppk', name: '단축 소음기', d: '짧고 가벼운 실내용', im: 'supk', s: { noise: 0.48, flash: 0.3, range: 0.97, sup: 1 } },
-    { id: 'supp', name: '소음기 SOCOM', d: '소음·화염 크게↓ · 무게', im: 'supp', s: { noise: 0.36, flash: 0.18, range: 0.95, mob: 0.98, sup: 1 } } ] },
+    { id: 'suppk', name: '단축 소음기', d: '짧고 가벼운 실내용', im: 'supk', s: { noise: 0.48, flash: 0.3, range: 0.97, aim: 0.96, mob: 0.985, sup: 1 } },
+    { id: 'supp', name: '소음기 SOCOM', d: '소음·화염 크게↓ · 무게', im: 'supp', s: { noise: 0.36, flash: 0.18, range: 0.95, aim: 0.92, mob: 0.97, sup: 1 } } ] },
   { k: 'hg', name: '총열덮개', opts: [
     { id: 'std', name: '순정', d: '총에 원래 달린 총열덮개', im: 'hgstd' },
     { id: 'ris', name: '4면 레일 RIS II', d: '단단하고 부착물이 안정적', im: 'ris', s: { spread: 0.96, mob: 0.99 } },
@@ -30,16 +30,16 @@ export const SLOTS = [
     { id: 'angle', name: '앵글 손잡이', d: '조준 속도↑', im: 'angle', s: { spread: 0.94, aim: 1.06 } } ] },
   { k: 'pgrip', name: '권총 손잡이', opts: [
     { id: 'std', name: '순정', d: '총에 원래 달린 손잡이', im: 'gstd' },
-    { id: 'dd', name: '고무 무늬 손잡이', d: '미끄럼 방지 · 근접전 표준', im: 'dd', s: { spread: 0.98 } },
-    { id: 'a2', name: 'A2 손잡이', d: '손가락 턱 하나 · 군 표준', im: 'ga2' },
+    { id: 'dd', name: '고무 무늬 손잡이', d: '미끄럼 방지 · 근접전 표준', im: 'dd', s: { spread: 0.98, mob: 1.004 } },
+    { id: 'a2', name: 'A2 손잡이', d: '손가락 턱 하나 · 군 표준 · 재장전 약간 빠름', im: 'ga2', s: { reload: 0.96 } },
     { id: 'moe', name: '폴리머 손잡이', d: '손에 붙는 질감', im: 'gmoe', s: { aim: 1.015 } },
-    { id: 'ergo', name: '손가락 홈 손잡이', d: '반동 제어↑', im: 'gergo', s: { spread: 0.97 } },
+    { id: 'ergo', name: '손가락 홈 손잡이', d: '반동 제어↑', im: 'gergo', s: { spread: 0.97, aim: 1.01 } },
     { id: 'skel', name: '뼈대형 손잡이', d: '가장 가볍다 · 조준 속도↑', im: 'gskel', s: { aim: 1.03, spread: 1.02 } } ] },
   { k: 'stock', name: '개머리판', opts: [
     { id: 'std', name: '순정', d: '총에 원래 달린 개머리판', im: 'sstd' },
     { id: 'dd', name: '일체형 전투', d: '뺨 받침 고무 · 흔들림↓', im: 'sdd', s: { spread: 0.97 } },
     { id: 'slim', name: '슬림', d: '좁은 실내에서 빠른 견착', im: 'sslim', s: { aim: 1.03 } },
-    { id: 'sopmod', name: 'SOPMOD', d: '넓은 뺨 받침 · 안정 견착', im: 'ssop', s: { spread: 0.95, aim: 0.99 } },
+    { id: 'sopmod', name: 'SOPMOD', d: '넓은 뺨 받침 · 안정 견착', im: 'ssop', s: { spread: 0.93, aim: 0.99 } },
     { id: 'prs', name: '정밀 조절식', d: '정확도 최고 · 무겁다', im: 'prs', s: { spread: 0.88, aim: 0.93, mob: 0.98 } } ] },
   { k: 'mag', name: '탄창', opts: [
     { id: 'std', name: '순정 탄창', d: '표준 장탄', im: 'mstd' },
@@ -71,7 +71,7 @@ export function applyMods(w, mods) {
   for (const sl of SLOTS) { const s = opt(sl.k, r.mods[sl.k]).s; if (!s) continue;
     if (s.spread) r.spread *= s.spread; if (s.aim) r.aim *= s.aim; if (s.mob) r.mob *= s.mob; if (s.range) r.range *= s.range; if (s.reload) r.reload *= s.reload;
     if (s.rpm) r.rpm *= s.rpm; if (s.dmg) r.dmg = Math.round(r.dmg * s.dmg); if (s.noise) r.noise = Math.max(5, r.noise * s.noise); if (s.flash) r.flash *= s.flash; if (s.moveSp) { r.moveSp *= s.moveSp; if (sl.k === 'laser') r.lzF = s.moveSp; } if (s.light) r.light *= s.light; if (s.mag) magK += s.mag; if (s.sup) r.sup = true; }
-  if (magK) r.mag = w.mag + Math.max(2, Math.round(w.mag * magK));
+  if (magK) { const d = Math.round(w.mag * magK); r.mag = w.mag + (d > 0 ? Math.max(2, d) : d); }
   if (r.sup) r.dmg = Math.round(r.dmg * 0.96); if (r.rpm !== w.rpm) r.rpm = Math.round(r.rpm);
   return r;
 }
