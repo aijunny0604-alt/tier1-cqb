@@ -92,6 +92,7 @@ function hordeMat(src, U, kind) {
     if (kind === 'cloth') f = f.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = vTop * .92;');
     if (kind === 'head') f = f.replace('clamp(pow(max(l, 1e-4) / .012, .6), .45, 1.7)', 'clamp(pow(max(l, 1e-4) / .012, .3), .72, 1.25)').replace('c0 * uSkin * .85, sk);', `c0 * vec3(.92, .9, .86) * uSkin * .85, sk); fMk = 0.;
       { float cap = smoothstep(-.006, .006, vFp.y - 1.742 + vFp.z * .10 + (fn3(vFp * 60.) - .5) * .014) + smoothstep(.01, -.01, vFp.z + .012) * step(1.635, vFp.y); diffuseColor.rgb = mix(diffuseColor.rgb, vHair * (.55 + .9 * fn3(vFp * vec3(170., 60., 170.))), clamp(cap, 0., 1.)); }`);
+    f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n if (vS.z > .01) { float ht = smoothstep(.12, .95, abs(dot(normalize(normal), normalize(vViewPosition)))); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(.13, .04, .025), mix(vec3(.42, .13, .04), vec3(.66, .45, .24), smoothstep(.62, 1., ht)), smoothstep(0., .55, ht)), vS.z * .7); }'); // 열화상 조준경으로 겨눈 감염자
     sh.fragmentShader = f.replace('void main() {', `${VR}\nvoid main() {`); };
   const key = 'horde' + kind; m.customProgramCacheKey = () => key; return m;
 }
@@ -123,7 +124,7 @@ export class Horde {
     for (const k of this.kinds) k.n = 0;
     for (const z of list) { const a = z.an; a.t += dt * (z.rate || 1); if (a.w > 0) { a.w = Math.max(0, a.w - dt * a.fd); a.ot += dt; } if (z.hide || Math.abs(z.x - cx) > R || Math.abs(z.z - cz) > R * 0.8) continue; const K = z.look.k, i = K.n; if (i >= this.max) continue; K.n++;
       _e.set(z.lx || 0, z.va, z.lz || 0); _m.compose(_p.set(z.x, z.y || 0, z.z), _q.setFromEuler(_e), _s.set(z.sc * (z.fat || 1), z.sc, z.sc * (z.fat || 1))); _m.toArray(K.im.array, i * 16); this.row(a.c, a.t, K.A.iP, i, a.w > 0 && a.o ? a.w * a.w * (3 - 2 * a.w) : 0); if (a.w > 0 && a.o) this.row(a.o, a.ot, K.A.iQ, i, 0);
-      const L = z.look; K.A.iT.set(L.t, i * 3); K.A.iB.set(L.b, i * 3); K.A.iH.set(L.h, i * 3); K.A.iS.setXYZW(i, L.s, L.sk, 0, 0); }
+      const L = z.look; K.A.iT.set(L.t, i * 3); K.A.iB.set(L.b, i * 3); K.A.iH.set(L.h, i * 3); K.A.iS.setXYZW(i, L.s, L.sk, z.heat || 0, 0); }
     for (const k of this.kinds) { for (const m of k.ms) { m.count = k.n; m.visible = k.n > 0; } k.im.needsUpdate = true; for (const n in k.A) { k.A[n].clearUpdateRanges(); k.A[n].addUpdateRange(0, k.n * k.A[n].itemSize); k.A[n].needsUpdate = true; } }
   }
 }
