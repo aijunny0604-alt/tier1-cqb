@@ -195,3 +195,6 @@ Fonts:
 == 폭발물 해체 화면 모델·재질 (2026-12-25) == Poly Haven (CC0, https://polyhaven.com). public/assets/eod
 - 회로 기판 circuit_board, 니퍼 pliers(턱을 절단날로 다시 다듬음), 드라이버 screwdriver, 측정기·탐침 retro_multimeter, 상자 도장 green_metal_rust
 - 전선·단자대·전지·표시창·포장: 자체 제작
+
+== 항구 소리 (2026-12-26) == FSD50K 중 CC0 음원을 자르고 이어 붙임 (이름 뒤 숫자는 Freesound 번호)
+- 부두 벽 물결 — Ittaisha 399652 / 배 삐걱임 — jakobhandersen 73257 / 먼 뱃고동 — Kinoton 352374
