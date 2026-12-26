@@ -12,7 +12,7 @@ const css = `
 #techpick button.no{color:#7d837f;cursor:default}#techpick button.no img{opacity:.4}
 #techpick img{display:block;width:6rem;height:4.125rem;filter:brightness(1.35);object-fit:contain;margin:0 auto .125rem}
 #techpick b{display:block;font-weight:600;white-space:nowrap}#techpick small{display:block;margin-top:.1875rem;font-size:var(--t0);color:#9aa19c;white-space:nowrap}
-#techpick .no small{color:#d08a74}#techpick.many button{width:7.25rem}#techpick.many img{width:5.25rem;height:3.625rem}#techpick .at{display:flex;gap:.125rem}#techpick .at button{flex:1;width:auto;padding:.3125rem 0;font-size:var(--t0);color:#9aa19c;white-space:nowrap}#techpick .at button.on{color:#f0c176;border-color:rgba(224,168,74,.6)}#techpick .at.no button:not(.on){opacity:.35}
+#techpick .no small{color:#d08a74}#techpick.many button{width:7.25rem}#techpick.many img{width:5.25rem;height:3.625rem}#techpick .at{display:flex;gap:.125rem}#techpick .at button{flex:1;width:auto;padding:.3125rem 0;font-size:var(--t0);color:#9aa19c;text-align:center;justify-content:center;min-width:0;white-space:nowrap}#techpick .at button.on{color:#f0c176;border-color:rgba(224,168,74,.6)}#techpick .at.no button:not(.on){opacity:.35}
 #techpick kbd{position:absolute;left:.375rem;top:.3125rem;font-size:var(--t0);color:#8d948f}#techpick em{position:absolute;right:.4375rem;top:.3125rem;font-style:normal;font-weight:600}
 #techpick .bt{position:absolute;left:.5rem;right:.5rem;bottom:0;height:.125rem;background:rgba(255,255,255,.08)}#techpick .bt i{display:block;height:100%;background:#8cc09d}
 #techpick p{display:inline-block;margin:.375rem 0 0;padding:.1875rem .625rem;background:rgba(10,12,13,.74);border-radius:.1875rem;font-size:var(--t0);color:#aab0ab;text-shadow:0 0 .25rem #000}
