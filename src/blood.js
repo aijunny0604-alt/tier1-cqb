@@ -4,6 +4,8 @@ import { injectGI } from './gi.js';
 import { GFX } from './post.js';
 const rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI, C = 256, MAX = 760, DN = 240;
 let tex = null;
+// 미리 그려 둔 무늬(assets/fx/blood-atlas.webp, 아래 atlas()가 그린 것과 화소까지 같다). 없으면 그 자리에서 그린다
+export const loadBlood = (base) => new THREE.TextureLoader().loadAsync(base + 'fx/blood-atlas.webp').then((t) => { if (tex) return; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; tex = t; }).catch((e) => console.warn('핏자국 무늬', e));
 // 무늬 16칸. 빨강 = 바로 묻는 자국, 초록 = 나중에 번지는 자국, 파랑 = 번지는 데 걸리는 시간(0~1)
 function atlas() {
   if (tex) return tex; let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, r = (a, b) => a + R() * (b - a);
