@@ -402,7 +402,7 @@ export function startMission(mission, save, onEnd, onAbort) {
   buildWorld();
   const sp = G.spawn.P, spots = freeCellsNear(sp.x, sp.z, team.length, false);
   team.forEach((oi, i) => { const u = makeBlue(oi, i, spots[i] || sp); S.units.push(u); S.blues.push(u); if (i === 0) S.player = u; else S.mates.push(u); const r = save.ops[oi].role; if (!mission.world) { if (r === '브리처') S.charges++; if (r === '메딕') S.medkits++; } }); if (S.player.sk.bangs) S.teamBangs += 2;
-  const p = S.player; const po = save.ops[team[0]], pm = !mission.world && !mission.field && po && po.mods && po.mods.g19 ? modsOf(po, 'g19') : null, pw = pm ? applyMods(WEAPONS.g19, pm) : WEAPONS.g19; p.mesh.userData.gmods = pm; p.slots = [{ w: p.w, ammo: p.w.mag, mags: mission.zombie ? 10 : 5 }, { w: pw, ammo: pw.mag, mags: mission.zombie ? 6 : 3 }]; p.slot = 0; p.still = 0;
+  const p = S.player; const po = save.ops[team[0]], pm = po && po.mods && po.mods.g19 ? modsOf(po, 'g19') : null, pw = pm ? applyMods(WEAPONS.g19, pm) : WEAPONS.g19; p.mesh.userData.gmods = pm; p.slots = [{ w: p.w, ammo: p.w.mag, mags: mission.zombie ? 10 : 5 }, { w: pw, ammo: pw.mag, mags: mission.zombie ? 6 : 3 }]; p.slot = 0; p.still = 0;
   G.spawn.E.forEach((c, i) => makeRed(c, i));
   G.spawn.H.forEach((c) => makeCiv(c));
   setupObjectives(mission); beacons(mission); if (mission.zombie || mission.world) { const S0 = S; S.bangCount = 4; if (mission.field) S.fd = {}; S.z = makeZ({ S, G, scene, feel, blood: () => S0.blood, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, fd: () => S0.fd || null, view: () => ({ x: camT.x, z: camT.z, k: camDist * ((S.fv && S.fv.s) || 1) * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); S.z.setup(); }
@@ -1572,13 +1572,20 @@ function buildGunStage() {
 export function lobbyGunView(open, wid, mods, slot) { // ui.js 에서 호출: 커스텀 화면 열기/닫기·총 교체·부착물 갱신
   if (!L || !L.gv) return; const v = L.gv; v.on = !!open; if (!open) return;
   if (wid !== v.wid) { if (v.gun) v.holder.remove(v.gun); v.gun = makeGun(wid); v.wid = wid;
-    if (v.gun) { v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const bb = new THREE.Box3().setFromObject(v.gun), c = bb.getCenter(new THREE.Vector3()); v.gun.position.set(-c.x, -c.y, -c.z); v.len = bb.max.z - bb.min.z; v.dist = 0.62 + v.len * 1.42; v.holder.add(v.gun); } }
-  v.slot = slot; v.idle = 0; const key = wid + JSON.stringify(mods || {}); if (v.gun && v.key !== key) { const old = v.md || {}, same = v.mw === wid; v.key = key; v.md = { ...(mods || {}) }; v.mw = wid; attachMods(v.gun, wid, mods); v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    v.anim = null; if (same) { const k = Object.keys(v.md).find((q) => v.md[q] !== old[q] && !/color/.test(q)); if (k && v.gun.userData.slots[k]) v.anim = { k, t: 0, L: v.gun.userData.slots[k].map((g) => [g, g.position.clone()]) }; } }
+    if (v.gun) { v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const bb = new THREE.Box3().setFromObject(v.gun), c = bb.getCenter(new THREE.Vector3()); v.gun.position.set(-c.x, -c.y, -c.z); v.z0 = bb.min.z; v.z1 = bb.max.z; v.cz = null; v.holder.add(v.gun); } }
+  v.slot = slot; v.idle = 0; const key = wid + JSON.stringify(mods || {}); if (v.gun && v.key !== key) { const old = v.md || {}, same = v.mw === wid; v.key = key; v.md = { ...(mods || {}) }; v.mw = wid; attachMods(v.gun, wid, mods); v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; }); { const u = v.gun.userData, a = u.bz ?? v.z0, b = Math.max(u.mz || 0, u.bz == null ? v.z1 : 0) + 0.012; v.len = b - a; v.dist = 0.62 + v.len * 1.42; v.czT = -(a + b) / 2; if (v.cz == null) v.gun.position.z = v.cz = v.czT; }
+    v.anim = null; if (same) { const k = Object.keys(v.md).find((q) => v.md[q] !== old[q] && !/col/.test(q)); if (k && v.gun.userData.slots[k]) v.anim = { k, t: 0, L: v.gun.userData.slots[k].map((g) => [g, g.position.clone()]) }; } }
 }
 const _an = new THREE.Vector3(), SDIR = { optic: [0, 1, 0], cover: [0, 1, 0], muzzle: [1, 0, 0], stock: [-1, 0, 0], hg: [1, 0, 0], grip: [0, -1, 0], pgrip: [-0.3, -1, 0], mag: [0.15, -1, 0], laser: [0, 0.7, 0.6] };
 export function lobbyGunAnchors(ks) { // 부품 위치 → 화면 좌표(px)
   if (!L || !L.gv || !L.gv.gun) return null; const r = {}; for (const k of ks) { const p = slotAnchor(L.gv.gun, k, _an); if (!p) continue; p.project(camera); r[k] = [(p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight]; } return r;
+}
+const _gr = new THREE.Raycaster(), _g2 = new THREE.Vector2();
+export function lobbyGunPick(x, y, ks) { // 화면에서 누른 자리의 부위: 안내점이 먼저, 부품을 맞히면 그 부품, 몸통이면 가장 가까운 기준점
+  if (!L || !L.gv || !L.gv.gun) return null; const g = L.gv.gun, sl = g.userData.slots || {}; _gr.setFromCamera(_g2.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera); const h = _gr.intersectObject(g, true).find((q) => q.object.visible);
+  const A = lobbyGunAnchors(ks) || {}, near = (d) => { let b = null; for (const k in A) { const q = Math.hypot(A[k][0] - x, A[k][1] - y); if (q < d) { d = q; b = k; } } return b; }, dot = near(13); if (dot) return dot;
+  if (h) for (const k of ks) for (const G of sl[k] || []) for (let o = h.object; o && o !== g; o = o.parent) if (o === G) return k;
+  return h ? near(90) : null;
 }
 export function lobbyGunDrag(dx, dy) { if (L && L.gv) { const v = L.gv; v.tyaw += dx * 0.008; v.tpitch = Math.max(-0.6, Math.min(0.9, v.tpitch + dy * 0.006)); v.idle = 0; } }
 export function lobbyGunZoom(d) { if (L && L.gv) L.gv.zk = Math.max(0.65, Math.min(1.5, (L.gv.zk || 1) * (d > 0 ? 1.08 : 0.93))); }
@@ -1610,10 +1617,10 @@ function updateLobby(dt) {
     if (v.on) { if (camera.fov !== 30) { camera.fov = 30; camera.updateProjectionMatrix(); } if (L.cutS) { L.cutS = L.cutK = 0; document.documentElement.style.setProperty('--cut', 0); } L.pv = null; // 총 집중 화면: 천천히 자동 회전(드래그하면 잠시 멈춤), 고정 구도
       v.idle += dt; if (v.slot !== v.ls) { v.ls = v.slot; if (v.slot === 'laser' || v.slot === 'muzzle') { v.tyaw = -0.5; v.tpitch = 0.2; } else if (v.slot === 'stock') { v.tyaw = 0.5; v.tpitch = 0.12; } else if (v.slot) { v.tyaw = 0.3; v.tpitch = v.slot === 'optic' ? 0.26 : v.slot === 'grip' || v.slot === 'mag' ? 0.02 : 0.12; } v.zk = 1; }
       const sway = Math.min(1, v.idle / 3) * 0.16 * Math.sin(L.t * 0.45); v.yaw += (v.tyaw + sway - v.yaw) * Math.min(1, dt * 6); v.pitch += (v.tpitch - v.pitch) * Math.min(1, dt * 6);
-      v.holder.rotation.set(0, 0, 0); v.holder.rotateY(PI / 2 + v.yaw); v.holder.updateMatrixWorld(true);
+      if (v.gun && v.cz != null) v.gun.position.z = v.cz += (v.czT - v.cz) * Math.min(1, dt * 7); v.holder.rotation.set(0, 0, 0); v.holder.rotateY(PI / 2 + v.yaw); v.holder.updateMatrixWorld(true);
       if (v.anim) { const a = v.anim; a.t = Math.min(1, a.t + dt * 2.6); const e = Math.pow(1 - a.t, 3) * 0.09, d = SDIR[a.k] || SDIR.optic; for (const [g, p] of a.L) g.position.set(p.x + d[0] * e, p.y + d[1] * e, p.z + d[2] * e); if (a.t >= 1) v.anim = null; }
-      const tg = v.tg || (v.tg = new THREE.Vector3(GV.x, GV.y, GV.z)), full = !v.slot || /color/.test(v.slot), wide = Math.max(1, 1.7 / camera.aspect); if (full || !slotAnchor(v.gun, v.slot, _an)) _an.set(GV.x + 0.01, GV.y - 0.015, GV.z); else { _an.x = GV.x + (_an.x - GV.x) * 0.62; _an.y = GV.y + (_an.y - GV.y) * 0.62; _an.z = GV.z + (_an.z - GV.z) * 0.62; }
-      const k7 = Math.min(1, dt * 5); tg.lerp(_an, k7); v.d0 = (v.d0 ?? v.dist) + ((full ? v.dist : v.dist * 0.62) * wide - (v.d0 ?? v.dist)) * k7; const d = v.d0 * (v.zk || 1), cp = Math.cos(v.pitch); camera.position.set(tg.x, tg.y + Math.sin(v.pitch) * d, GV.z + cp * d); camera.lookAt(tg); camera.updateMatrixWorld(); return; } }
+      const tg = v.tg || (v.tg = new THREE.Vector3(GV.x, GV.y, GV.z)), full = !v.slot || /color/.test(v.slot), wide = Math.max(1, 1.7 / camera.aspect); if (full || !slotAnchor(v.gun, v.slot, _an)) _an.set(GV.x + 0.01, GV.y - 0.015, GV.z); else { _an.x = GV.x + (_an.x - GV.x) * 0.34; _an.y = GV.y + (_an.y - GV.y) * 0.34; _an.z = GV.z + (_an.z - GV.z) * 0.34; }
+      const k7 = Math.min(1, dt * 5); tg.lerp(_an, k7); v.d0 = (v.d0 ?? v.dist) + ((full ? v.dist : v.dist * 0.9) * wide - (v.d0 ?? v.dist)) * k7; const d = v.d0 * (v.zk || 1), cp = Math.cos(v.pitch); camera.position.set(tg.x, tg.y + Math.sin(v.pitch) * d, GV.z + cp * d); camera.lookAt(tg); camera.updateMatrixWorld(); return; } }
   // 화면별 카메라: 타이틀=느린 컷 전환, 작전·설정=멀리 물러난 배경, 대원=고른 대원 앞
   const kk = Math.min(1, dt * 4.5), nar = Math.max(1, 1.6 / camera.aspect), C = L.cm || (L.cm = { p: new THREE.Vector3(), l: new THREE.Vector3(), f: 30 }), jump = L.pv !== L.view && (L.pv == null || L.view === 'title' || L.pv === 'title'); L.pv = L.view; let cut = 0;
   if (jump) { L.vt = 0; L.cutK = 1; } L.cutK = Math.max(0, (L.cutK || 0) - dt / 0.5);

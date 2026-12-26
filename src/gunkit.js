@@ -108,24 +108,31 @@ export const NEW = {
     O('plamp', '권총 라이트', '총열 아래 레일에 무는 강한 빛', 'x300', PI, 190, { light: 1.7, aim: 0.98 }, { m: 0.11 }),
     O('pcom', '권총 레이저+라이트', '레이저와 빛을 한 몸에 · 앞이 무겁다', 'sbal', PI, 360, { light: 1.45, moveSp: 0.75, aim: 0.96 }, { m: 0.15 })],
   brl: [
-    O('std', '표준 총열', '총에 원래 달린 길이', '', null, 0),
-    O('short', '짧은 총열', '좁은 방에서 빠름 · 사거리↓ 불꽃·소음↑', '', AR, 260, { range: 0.84, aim: 1.06, mob: 1.012, noise: 1.08, flash: 1.25, dmg: 0.96 }, { w: ['marsl'], m: -0.14 }),
-    O('long', '긴 총열', '탄이 빨라져 사거리·위력↑ · 돌리기 느림', '', AR, 320, { range: 1.18, dmg: 1.05, spread: 0.96, aim: 0.93, mob: 0.982, noise: 0.96 }, { m: 0.2 })],
+    O('std', '표준 총열', '총에 원래 달린 길이', 'br0', null, 0),
+    O('short', '짧은 총열', '좁은 방에서 빠름 · 사거리↓ 불꽃·소음↑', 'brshort', AR, 260, { range: 0.84, aim: 1.06, mob: 1.012, noise: 1.08, flash: 1.25, dmg: 0.96 }, { w: ['marsl'], m: -0.14 }),
+    O('long', '긴 총열', '탄이 빨라져 사거리·위력↑ · 돌리기 느림', 'brlong', AR, 320, { range: 1.18, dmg: 1.05, spread: 0.96, aim: 0.93, mob: 0.982, noise: 0.96 }, { m: 0.2 })],
   trig: [
-    O('std', '순정 방아쇠', '무겁지만 확실하다', '', null, 0),
-    O('two', '두 단 방아쇠', '걸리는 자리가 분명 · 정확↑ 첫 발 늦음', '', LONG, 180, { spread: 0.94, aim: 0.98 }, {}),
-    O('flat', '평평한 경량 방아쇠', '가볍게 당겨짐 · 연사 때 흔들림↑', '', [...LONG, 'pi'], 210, { rpm: 1.05, aim: 1.03, spread: 1.04 }, {}),
-    O('comb', '전투 방아쇠', '짧은 되돌림 · 값이 비싸다', '', [...LONG, 'pi'], 340, { rpm: 1.03, spread: 0.97, reload: 1.02 }, {})],
+    O('std', '순정 방아쇠', '무겁지만 확실하다', 'tr0', null, 0),
+    O('two', '두 단 방아쇠', '걸리는 자리가 분명 · 정확↑ 첫 발 늦음', 'trtwo', LONG, 180, { spread: 0.94, aim: 0.98 }, {}),
+    O('flat', '평평한 경량 방아쇠', '가볍게 당겨짐 · 연사 때 흔들림↑', 'trflat', [...LONG, 'pi'], 210, { rpm: 1.05, aim: 1.03, spread: 1.04 }, {}),
+    O('comb', '전투 방아쇠', '짧은 되돌림 · 값이 비싸다', 'trcomb', [...LONG, 'pi'], 340, { rpm: 1.03, spread: 0.97, reload: 1.02 }, {})],
   gas: [
-    O('std', '순정 가스', '어떤 탄에도 확실히 움직인다', '', null, 0),
-    O('low', '줄인 가스', '노리쇠가 부드러움 · 반동↓ 연사↓', '', ['ar', 'ak'], 200, { rpm: 0.9, spread: 0.92, noise: 0.95 }, { rj: 0.92 }),
-    O('high', '늘린 가스', '연사↑ · 반동·소음↑', '', ['ar', 'ak'], 200, { rpm: 1.1, spread: 1.07, noise: 1.04 }, { rj: 1.08 }),
-    O('sup', '소음기용 조절', '소음기와 함께 쓸 때 조용하고 안정', '', ['ar', 'ak'], 260, { rpm: 0.95, noise: 0.9, spread: 0.98, dmg: 0.98 }, { rj: 0.95 })],
+    O('std', '순정 가스', '어떤 탄에도 확실히 움직인다', 'gs0', null, 0),
+    O('low', '줄인 가스', '노리쇠가 부드러움 · 반동↓ 연사↓', 'gslow', ['ar', 'ak'], 200, { rpm: 0.9, spread: 0.92, noise: 0.95 }, { rj: 0.92 }),
+    O('high', '늘린 가스', '연사↑ · 반동·소음↑', 'gshigh', ['ar', 'ak'], 200, { rpm: 1.1, spread: 1.07, noise: 1.04 }, { rj: 1.08 }),
+    O('sup', '소음기용 조절', '소음기와 함께 쓸 때 조용하고 안정', 'gssup', ['ar', 'ak'], 260, { rpm: 0.95, noise: 0.9, spread: 0.98, dmg: 0.98 }, { rj: 0.95 })],
 };
 export const ORDER = [['cover', '윗덮개', 'optic'], ['brl', '총열 길이', 'muzzle'], ['trig', '방아쇠', 'laser'], ['gas', '가스 조절', 'trig']]; // 새 부위 [열쇠, 이름, 이 부위 뒤에]
 // 옛 부품이 맞는 계열(적지 않으면 어디에나 맞는다)
 const L4 = LONG, OLDF = { optic: { reddot: L4, holo: L4, holo3: L4, x25: L4, lpvo: L4 }, muzzle: { comp: ['ar', 'mpx'], suppk: ['ar', 'mpx'], supp: ['ar', 'mpx', 'sg'] }, hg: { ris: AR, quad: AR, mlok: AR }, pgrip: { dd: AR, a2: AR, moe: AR, ergo: AR, skel: AR }, stock: { dd: AR, slim: AR, sopmod: AR, prs: AR }, mag: { pmag: AR, ext: ['ar', 'mp7', 'sg'] }, grip: { vert: L4, angle: L4 }, laser: { laser: L4, light: L4, combo: L4 } };
 export function fitsGun(k, o, wid) { const f = o.f || (OLDF[k] && OLDF[k][o.id]); if (f && !f.includes(FAM[wid])) return false; if (o.w && !o.w.includes(wid)) return false; return !(o.no && o.no.includes(wid)); }
+// 못 다는 까닭을 짧게. 이 총의 순정과 같은 부품이면 빈 글자(목록에 보일 필요 없음)
+const FN = { ar: 'AR 계열', ak: 'AK 계열', mpx: 'MPX', mp7: 'MP7', sg: '산탄총', pi: '권총' };
+export function whyNot(k, o, wid, nm) {
+  const f = o.f || (OLDF[k] && OLDF[k][o.id]), F = FAM[wid]; if (o.no && o.no.includes(wid)) return wid === 'mp7' ? '레일이 짧아 조준경과 겹침' : '';
+  if (f && !f.includes(F)) return f.length >= 5 ? '소총·산탄총용 레일이 필요' : f.length === 1 && f[0] === 'pi' ? '권총 전용' : `${f.map((x) => FN[x]).join(' · ')}용 규격`;
+  if (o.w && !o.w.includes(wid)) return `${o.w.map(nm).join(' · ')} 전용`; return f && f.includes(F) ? '' : '이 총에는 붙일 자리가 없음';
+}
 export const KV = {}; for (const k in NEW) for (const o of NEW[k]) if (o.v) KV[o.id] = o.v;
 export const KMASS = {}, KHOLD = {}, KMZR = {}, KGASJ = {}; for (const k in NEW) for (const o of NEW[k]) { if (o.m) (KMASS[k] = KMASS[k] || {})[o.id] = o.m; if (o.h) (KHOLD[k] = KHOLD[k] || {})[o.id] = o.h; if (o.r) KMZR[o.id] = o.r; if (o.rj) KGASJ[o.id] = o.rj; }
 // 총마다의 반동 [운동량, 무게, 총열 높이, 관성]: 5.45mm 는 가볍고 끝까지 곧게 밀린다. 짧은 AK 는 가볍고 총구가 많이 튄다

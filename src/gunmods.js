@@ -75,14 +75,6 @@ export function applyMods(w, mods) {
   if (r.sup) r.dmg = Math.round(r.dmg * 0.96); if (r.rpm !== w.rpm) r.rpm = Math.round(r.rpm);
   return r;
 }
-// 화면 표시용 능력치 (0~1)
-export function statBars(w) {
-  return [
-    ['반동 제어', 1 - w.spread / 0.12], ['조준 속도', (w.aim - 0.75) / 0.4], ['정숙성', 1 - w.noise / 28],
-    ['장탄수', w.mag / 50], ['이동 속도', (w.mob - 0.9) / 0.12], ['유효 사거리', w.range / 55],
-  ].map(([n, v]) => [n, Math.max(0.03, Math.min(1, v))]);
-}
-
 // ───── 3D 부착물 (총 로컬: 원점 = 권총손잡이, +Z = 총구, 미터) ─────
 // 무기별 기준점: rail = 상부 레일(y,z), bore = 총열 중심 높이, hg = 총열덮개 하단(y), mag = 탄창 하단(y,z)
 // (정점 측정값: 총구 끝 평균 높이 = bore, 상부 평면 = rail, 총열덮개 하단 = hg)
