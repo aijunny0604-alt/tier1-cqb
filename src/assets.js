@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { nvgMat } from './nvg.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { loadSounds, registerMusic } from './audio.js';
+import { loadSounds, registerMusic, music } from './audio.js';
 import { foleyList } from './foley.js';
 import { VO } from './vo.js';
 import { lodReady } from './lod.js';
@@ -38,6 +38,7 @@ function fixMats(root, rough = 0.8) {
   });
 }
 export async function loadAssets(onProg) {
+  music.warm();
   const gl0 = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), jobs = [];
   // 굴절(transmission) 재질은 장면 전체를 한 번 더 그리게 만들어 프레임이 반토막 난다 → 끈다
   const gl = { loadAsync: (u) => gl0.loadAsync(u).then((g) => { g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.transmission) { m.transmission = 0; m.thickness = 0; } }); return g; }) };

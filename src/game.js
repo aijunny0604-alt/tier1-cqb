@@ -1294,7 +1294,7 @@ function endZ(win) {
 }
 // ───────────────────────── 루프 ─────────────────────────
 function updateHud() {
-  music.tick(); const pl = S.player; if (pl.alive && !pl.down && S.state === 'play') { pl.wind = Math.max(0, Math.min(1, (pl.wind || 0) + (pl.sprint ? 0.0035 : -0.0025))); const q = pl.hp < pl.maxHp * 0.3 ? 1 : pl.wind > 0.55 ? 0.55 : 0; if (q && S.time > (pl.brT || 0)) { pl.brT = S.time + (q > 0.9 ? 1.5 : 1.15) + Math.random() * 0.3; sfx.fx('breath', { v: q }); } } sfx.heart(S.state === 'play' && pl.alive && pl.hp < pl.maxHp * 0.3);
+  music.tick(S, G); const pl = S.player; if (pl.alive && !pl.down && S.state === 'play') { pl.wind = Math.max(0, Math.min(1, (pl.wind || 0) + (pl.sprint ? 0.0035 : -0.0025))); const q = pl.hp < pl.maxHp * 0.3 ? 1 : pl.wind > 0.55 ? 0.55 : 0; if (q && S.time > (pl.brT || 0)) { pl.brT = S.time + (q > 0.9 ? 1.5 : 1.15) + Math.random() * 0.3; sfx.fx('breath', { v: q }); } } sfx.heart(S.state === 'play' && pl.alive && pl.hp < pl.maxHp * 0.3);
   const p = S.player, sl = p.slots[p.slot];
   hud.squad(S.blues.map((b) => ({ img: b.idx, name: b.op && b.op.name, hpN: Math.max(0, Math.ceil(b.hp)), call: b.call, role: b.role, hp: Math.max(0, b.hp / b.maxHp), ar: b.maxArmor ? b.armor / b.maxArmor : 0, status: b.isPlayer ? (b.down ? '전투 불능' : b.reload > 0 ? '재장전' : b.cr ? (b.cvA != null ? (low(b) ? '엄폐 중' : '엄폐 사격') : b.pr ? '엎드림' : '앉음') : '지휘') : b.status, down: b.down, me: b.isPlayer })));
   { const q = S.obj.bomb; if (q && !q.done && q.mesh.visible && !S.eod && dist(q, p) < 1.6 && S.time > (q.tip || 0)) { q.tip = S.time + 7; hud.hint('F 폭발물 해체'); } }

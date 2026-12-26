@@ -23,7 +23,7 @@ export function installFoley(A) {
     const vc = c.createDynamicsCompressor(); vc.threshold.value = -16; vc.ratio.value = 5; vc.attack.value = 0.002; vc.release.value = 0.18; n.voG.disconnect(); n.voG.connect(vc).connect(n.deaf); // 대원 음성은 총성에 눌리지 않는다
     // 내 총: 살짝 밝히고 부드럽게 눌러 담는다(첫 타격은 살고 몸통이 두꺼워진다)
     const sat = c.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) cv[i] = 1.02 * Math.tanh(4 * (i / 1024 - 1)); sat.curve = cv; sat.oversample = '2x'; const talk = c.createBiquadFilter(); talk.type = 'peaking'; talk.frequency.value = 1900; talk.Q.value = 0.55; talk.gain.value = 0; sat.connect(talk).connect(n.deaf); /* talk: 대원이 말하는 동안 총성의 말소리 음역만 비켜 준다 */ const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 2200; air.gain.value = 3.5; air.connect(sat);
-    const own = G(0.25 * 2.1, air), near = G(1.4, world), soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -2; soft.connect(near); const rs = G(room.rev, n.rev); near.connect(rs); const hits = G(1.5, n.deaf), seat = {};
+    const own = G(0.25 * 2.1, air); own.connect(G(2, n.gunA)); /* 내 총은 gun 버스를 거치지 않으므로 음악·환경음을 물리는 분석기에 따로 알려 준다 */ const near = G(1.4, world), soft = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 6500; soft.gain.value = -2; soft.connect(near); const rs = G(room.rev, n.rev); near.connect(rs); const hits = G(1.5, n.deaf), seat = {};
     for (const k in SEAT) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0; const [x, y, z] = SEAT[k]; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); p.connect(soft); seat[k] = p; }
     const mate = G(0.52, n.gun); /* 남의 총만 한 걸음 뒤. 폭발·섬광탄은 gun 으로 곧장 간다 */ N = { c, mate, talk, own, near, soft, rs, hits, seat, world, duck: n.duckG, gun: n.gun }; lane(near.gain, c.currentTime + 1, 1.8, 3); return N;
   }
@@ -123,5 +123,5 @@ export function installFoley(A) {
     if (n === 'dry') { P(F.sel, 0.55, 0.82, 'gun'); P(['mag-click-2'], 0.2, 1.9, 'gun'); return; }
     O.fx(n, o);
   });
-  sfx.near = () => ({ live, gain: N && N.near.gain.value, world: N && N.world.frequency.value, room });
+  sfx.near = () => ({ live, gain: N && N.near.gain.value, world: N && N.world.frequency.value, room }); return safe(net);
 }
