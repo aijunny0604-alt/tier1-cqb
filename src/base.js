@@ -5,7 +5,9 @@ import { ROLE_PERK, xpNeed, squadOf, squadToggle } from './data.js';
 import { U, iconOf, CATN, sorted, tile, grid, wbar, dollPanel, gunPanel, bindBag, hideTip, drag } from './bag.js';
 import { DOLL } from './doll.js';
 import { TOWN } from './town.js';
-import { rpg, info, sell, add, take, weight, cap, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, AR, PACK, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
+import { NOTES, CHAP, WHO, KEEP, chapOf } from './story.js';
+import { BASES } from './hq.js';
+import { lockWhy, rpg, info, sell, add, take, weight, cap, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, AR, PACK, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
 const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
@@ -35,18 +37,18 @@ export const invUI = {
 };
 
 // ───────── 기지 ─────────
-const SQM = { id: 'field', rows: TOWN.rows }; let tab = 'quest', qi = -1, who = 0, sc = 'buy';
+const SQM = { id: 'field', rows: TOWN.rows }; let at = 0, tab = 'quest', qi = -1, who = 0, sc = 'buy';
 export { iconOf };
 export const fieldSquad = (save) => squadOf(save, SQM);
 function baseHTML(save) {
-  const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { qi = QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id]); if (qi < 0) qi = 0; }
-  const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', shop: '보급 담당', team: '작전 탁자' }[tab]}</h1><span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
+  const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { const nx = (f) => QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id] && f(q)); qi = nx((q) => !!CHAP[chapOf(R)]?.q.includes(q.id)); if (qi < 0) qi = nx(() => true); if (qi < 0) qi = 0; }
+  const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', shop: `보급 담당 · ${KEEP[at][0]}`, team: '작전 탁자' }[tab]}</h1><span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
   return `<div class="base">${tabs}${{ quest, gear, shop: store, team }[tab](save, R, sq, lead)}</div>`;
 }
 function quest(save, R, sq) {
   const q = QUESTS[qi], b = BLD[q.b], n = R.done[q.id] || 0, ok = openQ(save, q), ak = CLS[R.eq[0].gun.w], mags = AMMOS[ak].reduce((a, t) => a + cnt(R.bag, `am:${ak}:${t}`), 0), w = weight(R.bag);
   const tip = [q.z ? '감염 구역입니다. 수류탄을 챙기고, 산탄총·할로포인트·물림 방호복이 유리합니다.' : q.heavy ? '중장갑 경비가 있습니다. 철갑탄이 유리합니다.' : '실내 교전입니다. 섬광탄과 문 폭약을 챙기세요.'];
-  return `<div class="bg3"><section class="bp"><div class="ph"><b>의뢰</b><span>${QUESTS.filter((x) => R.done[x.id]).length}/${QUESTS.length}</span></div><div class="ls">${QUESTS.map((x, i) => { const o = openQ(save, x); return `<button class="qr${i === qi ? ' on' : ''}${o ? '' : ' lk'}" data-b="q" data-v="${i}"><i class="${x.z ? 'z' : ''}"></i><span><b>${x.n}</b><small>${o ? `${x.who} · ${BLD[x.b].n}` : `팀 리더 레벨 ${x.lv}에 열림`}</small></span><em>${R.cur === x.id ? '진행 중' : R.done[x.id] ? `완료${R.done[x.id] > 1 ? ' ×' + R.done[x.id] : ''}` : o ? '신규' : ic('lock')}</em></button>`; }).join('')}</div></section>
+  return `<div class="bg3"><section class="bp"><div class="ph"><b>의뢰</b><span>${QUESTS.filter((x) => R.done[x.id]).length}/${QUESTS.length}</span></div><div class="ls">${[...CHAP.map((c, i) => [`${i + 1}장 · ${i <= chapOf(R) ? c.n : "아직 모름"}`, c.q]), ["옆 의뢰", ["q6", "q7"]]].map(([h, L]) => `<div class="gh">${h}</div>` + L.map((id) => { const i = QUESTS.findIndex((z) => z.id === id), x = QUESTS[i], o = openQ(save, x); return `<button class="qr${i === qi ? ' on' : ''}${o ? '' : ' lk'}" data-b="q" data-v="${i}"><i class="${x.z ? 'z' : ''}"></i><span><b>${x.n}</b><small>${o ? `${x.who} · ${BLD[x.b].n}` : lockWhy(save, x)}</small></span><em>${R.cur === x.id ? '진행 중' : R.done[x.id] ? `완료${R.done[x.id] > 1 ? ' ×' + R.done[x.id] : ''}` : o ? '신규' : ic('lock')}</em></button>`; }).join('')).join('')}</div></section>
     <section class="bp mid"><canvas id="qmap" data-q="${qi}"></canvas><h2>${q.n}</h2><p>${q.d}</p><div class="qn"><span>${q.z ? '감염 구역' : '무장 조직'}</span><span>${b.n}</span><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < q.th ? 'x' : ''}"></i>`).join('')}</span></div><p class="nt">의뢰를 받지 않고 나가도 됩니다. 돌아다니면 무전으로 다른 사건이 들어옵니다.</p></section>
     <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em>다시 하기 · 더 어렵고 보상은 줄어듦</em>' : ''}</div><div class="rw"><span><b>${won(q.m * (n ? 0.55 : 1))}</b>돈</span><span><b>+${Math.round(q.xp * (n ? 0.7 : 1))}</b>전원 경험치</span></div>${n ? '' : q.gift.map((e) => row(e, 'tabindex="-1"', '첫 완료')).join('')}
       <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img src="${U}hd_${i}.webp" alt=""><span>${o.name}<small>티어 ${tierOf(o)} · 레벨 ${o.lvl}</small></span></button>`).join('')}</div>
@@ -72,8 +74,9 @@ function baseBind(save, redraw) {
       if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } });
 }
 function store(save, R, sq, lead) {
+  const say = KEEP[at][1][chapOf(R)];
   const L = shop(R, lead.lvl);
-  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '' }); })}</div></section>
+  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">“${say}”</p><div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '' }); })}</div></section>
     <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div><div class="ft">보관함에 있는 물건만 팔 수 있습니다</div></section></div>`;
 }
 function team(save, R) {
@@ -100,17 +103,41 @@ function baseClick(save, d, ev) {
   else if (d.b === 'sellv') { for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } sfx.confirm(); }
   return true;
 }
-function drawQMap(cv) { // 의뢰 장소를 밝힌 도시 지도
-  if (!cv) return; const q = QUESTS[+cv.dataset.q], r = BLD[q.b].r, W = TOWN.W, H = TOWN.H, dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'), s = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * s) / 2, oy = (cv.height - H * s) / 2;
-  for (let z = 0; z < H; z++) for (let i = 0; i < W; i++) { const c = TOWN.rows[z][i], g = TOWN.g[i + z * W], inn = i >= r[0] - 1 && i <= r[2] + 1 && z >= r[1] - 1 && z <= r[3] + 1; x.fillStyle = TOWN.big[i + z * W] ? '#0f1214' : c === '#' ? (inn ? '#f0b48f' : '#7c8583') : c === 'v' ? '#3c4446' : g === 0 ? (inn ? '#7a4129' : '#30383a') : ['#30383a', '#1d2224', '#262c2e', '#22302a', '#24292b'][g] || '#24292b'; x.fillRect(ox + i * s, oy + z * s, s + 0.6, s + 0.6); }
-  x.font = `600 ${Math.round(13 * dpr)}px "Pretendard Variable",sans-serif`; x.textAlign = 'center'; for (const k in BLD) { if (BLD[k].out && k !== q.b) continue; const b = BLD[k].r, cx = ox + (b[0] + b[2] + 1) / 2 * s, cy = oy + (b[1] + b[3] + 1) / 2 * s, m = k === q.b, t = BLD[k].n, tw = x.measureText(t).width; x.fillStyle = m ? '#ec6f3e' : 'rgba(10,12,14,.72)'; x.fillRect(cx - tw / 2 - 7 * dpr, cy - 11 * dpr, tw + 14 * dpr, 21 * dpr); x.fillStyle = m ? '#1a0d06' : '#d5d8d3'; x.fillText(t, cx, cy + 4.5 * dpr); }
-  const ex = ox + 31.5 * s, ey = oy + 53.5 * s; x.strokeStyle = '#8cc09d'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.arc(ex, ey, 6 * dpr, 0, 7); x.stroke(); x.fillStyle = '#8cc09d'; x.textAlign = 'left'; x.fillText('은신처', ex + 12 * dpr, ey + 5 * dpr);
+function drawQMap(cv, o = {}) { // 도시 전체 지도. o: { ev 사건, p 내 위치 }. 의뢰 화면에서는 의뢰 장소를 밝힌다
+  if (!cv) return; const q = o.ev ? null : QUESTS[+cv.dataset.q], r = q ? BLD[q.b].r : [-9, -9, -9, -9], W = TOWN.W, H = TOWN.H, dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'), s = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * s) / 2, oy = (cv.height - H * s) / 2, big = !!o.ev;
+  for (let z = 0; z < H; z++) for (let i = 0; i < W; i++) { const c = TOWN.rows[z][i], g = TOWN.g[i + z * W], B = TOWN.big[i + z * W], inn = i >= r[0] - 1 && i <= r[2] + 1 && z >= r[1] - 1 && z <= r[3] + 1; x.fillStyle = B === 1 ? '#0f1214' : g === 5 ? '#122a35' : B === 2 ? '#5d5140' : c === '#' ? (inn ? '#f0b48f' : '#7c8583') : c === 'v' ? '#3c4446' : g === 0 ? (inn ? '#7a4129' : '#30383a') : ['#30383a', '#1d2224', '#262c2e', '#22302a', '#24292b', '#122a35', '#33423f'][g] || '#24292b'; x.fillRect(ox + i * s, oy + z * s, s + 0.6, s + 0.6); }
+  const fs = big ? 13 : 12, T = (t, cx, cy, bg, fg) => { const tw = x.measureText(t).width; cx = Math.max(ox + tw / 2 + 8 * dpr, Math.min(ox + W * s - tw / 2 - 8 * dpr, cx)); x.fillStyle = bg; x.fillRect(cx - tw / 2 - 6 * dpr, cy - 10 * dpr, tw + 12 * dpr, 20 * dpr); x.fillStyle = fg; x.fillText(t, cx, cy + 4.5 * dpr); };
+  x.textAlign = 'center'; x.fillStyle = 'rgba(233,230,221,.16)'; x.font = `800 ${Math.round(4.2 * s)}px "Pretendard Variable",sans-serif`; x.fillText('도심', ox + 44.5 * s, oy + 33.6 * s); x.fillText('항구 구역', ox + 113 * s, oy + 33.6 * s); x.strokeStyle = 'rgba(200,68,44,.7)'; x.lineWidth = 1.5 * dpr; x.setLineDash([6 * dpr, 5 * dpr]); x.beginPath(); x.moveTo(ox + 89 * s, oy); x.lineTo(ox + 89 * s, oy + H * s); x.stroke(); x.setLineDash([]);
+  x.font = `600 ${Math.round(fs * dpr)}px "Pretendard Variable",sans-serif`; const mid = (k) => { const b = BLD[k].r; return [ox + (b[0] + b[2] + 1) / 2 * s, oy + (b[1] + b[3] + 1) / 2 * s]; }, E = {}; if (big) for (const e of o.ev) if (e.know && e.state === 'open') E[e.b] = e;
+  for (const k in BLD) { const on = q ? k === q.b : !!E[k]; if (BLD[k].out && !on) continue; const [cx, cy] = mid(k), m = q ? on : on && E[k].main; if (on && big) { const b = BLD[k].r; x.strokeStyle = m ? '#ec6f3e' : 'rgba(233,230,221,.7)'; x.lineWidth = 2 * dpr; x.strokeRect(ox + (b[0] - 1) * s, oy + (b[1] - 1) * s, (b[2] - b[0] + 3) * s, (b[3] - b[1] + 3) * s); } T(BLD[k].n, cx, cy, m ? '#ec6f3e' : 'rgba(10,12,14,.78)', m ? '#1a0d06' : '#d5d8d3'); if (on && big) T(E[k].n, cx, cy + 21 * dpr, 'rgba(10,12,14,.78)', m ? '#eca05a' : '#d5d8d3'); }
+  for (const b of BASES) T(b.n, ox + b.x * s, oy + b.z * s, 'rgba(28,52,40,.92)', '#a9dcba');
+  if (o.p) { const px = ox + o.p.x * s, py = oy + o.p.z * s, a = o.p.ang ?? 0; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(px + Math.sin(a) * 11 * dpr, py + Math.cos(a) * 11 * dpr); for (const d of [2.5, -2.5]) x.lineTo(px + Math.sin(a + d) * 8 * dpr, py + Math.cos(a + d) * 8 * dpr); x.closePath(); x.fill(); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.5 * dpr; x.stroke(); }
 }
+// ───────── 지도 · 사건 파일 (M) ─────────
+const box0 = () => (hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })));
+export const mapUI = {
+  show(save, o) {
+    const R = rpg(save), e = box0(); let note = o.note || null; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit();
+    const draw = () => {
+      const ch = chapOf(R), c = CHAP[ch], n = note && NOTES.find((x) => x.id === note), st = e.querySelector('.ls') ? e.querySelector('.ls').scrollTop : 0, qs = c ? c.q.map((id) => QUESTS.find((q) => q.id === id)) : []; e.className = 'lobby h-map';
+      e.innerHTML = `<div class="base"><div class="btabs"><h1>지도 · 사건 파일</h1><button class="lk2" data-m="x">닫기 <kbd>M</kbd></button></div><div class="bgm"><section class="bp mp">${n ? `<article class="paper"><small>${n.w}</small><h2>${n.n}</h2>${n.x.map((t) => `<p>${t}</p>`).join('')}<button class="lk2" data-m="map">지도 보기</button></article>` : '<canvas id="wmap"></canvas>'}</section>
+        <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">${c ? `${ch + 1}장<em>${qs.filter((q) => R.done[q.id]).length}/${qs.length}</em>` : '이야기 끝'}</div><h2>${c ? c.n : '도시는 계속된다'}</h2><p>${c ? c.d : '화물선은 멈췄다. 남은 의뢰와 새로 들어오는 사건은 계속된다.'}</p><div class="stp">${qs.map((q) => `<span class="${R.done[q.id] ? 'ok' : R.cur === q.id ? 'on' : ''}">${R.done[q.id] || R.cur === q.id || openQ(save, q) ? q.n : '아직 모름'}</span>`).join('')}</div>
+        <div class="sec">기록<em>${R.notes.length}/${NOTES.length}</em></div><div class="nts">${NOTES.map((x) => (R.notes.includes(x.id) ? `<button class="${note === x.id ? 'on' : ''}" data-m="n" data-v="${x.id}"><b>${x.n}</b><small>${x.w}</small></button>` : `<button class="lk" disabled><b>찾지 못한 기록</b><small>${BLD[x.b].n}</small></button>`)).join('')}</div>
+        <div class="sec">인물</div>${WHO.filter((x) => x.ch <= ch).map((x) => `<div class="who"><b>${x.n}</b><small>${x.r}</small><p>${x.d}</p></div>`).join('')}</div></section></div></div>`;
+      e.querySelector('.bp:last-child .ls').scrollTop = st; drawQMap($('#wmap'), o);
+    };
+    e.onclick = (v) => { const t = v.target.closest('[data-m]'); if (!t) return; const m = t.dataset.m; if (m === 'x') return o.close(); note = m === 'n' ? t.dataset.v : null; sfx.click(); draw(); }; draw();
+  },
+  hide() { hqUI.hide(); },
+};
+// 이야기 카드: 장이 바뀔 때와 끝날 때
+export function card(small, big, L, done) { const e = document.createElement('div'); e.className = 'story'; e.innerHTML = `<div><small>${small}</small><h1>${big}</h1>${L.map((t, i) => `<p style="animation-delay:${0.5 + i * 0.7}s">${t}</p>`).join('')}<button class="lk2">계속 <kbd>Enter</kbd></button></div>`; document.body.appendChild(e); const t0 = performance.now(); card.close = () => { if (performance.now() - t0 < 500) return; card.close = () => {}; e.classList.add('off'); setTimeout(() => e.remove(), 600); done(); }; e.onclick = () => card.close(); }
+card.close = () => {};
 // ───────── 은신처 화면 ─────────
 let hq = null;
 export const hqUI = { // api: { close, accept(q), drop(), sync() }
   show(save, k, api) {
-    tab = k; qi = R0(save); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
+    at = api.at || 0; tab = k; qi = R0(save); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
     const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab; hq.innerHTML = baseHTML(save); drawQMap($('#qmap')); baseBind(save, () => { api.sync(); draw(); }); hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
     hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); };
     this.fit(); addEventListener('resize', this.fit); draw();

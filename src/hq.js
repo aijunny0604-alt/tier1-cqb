@@ -5,21 +5,22 @@ import { fitProp } from './assets.js';
 import { hangarProp } from './hangar.js';
 import { BLD } from './rpg.js';
 const PI = Math.PI;
-export const HQ = { r: [25, 48, 37, 58], start: [28, 54], x: 31.5, z: 53.5 };
+export const HQ = { i: 0, n: '은신처', r: [25, 48, 37, 58], start: [28, 54], x: 31.5, z: 53.5 }, POST = { i: 1, n: '항구 초소', r: [92, 42, 99, 49], start: [96, 46], x: 96, z: 46 }, BASES = [HQ, POST];
 // k: 여는 화면, x·z: 다가가 서는 자리, y: 이름표 높이
 export const STATIONS = [
   { k: 'quest', n: '의뢰 게시판', x: 28.5, z: 49.2, y: 1.7 }, { k: 'team', n: '작전 탁자 · 대원', x: 28.9, z: 52.5, y: 0.9, tx: 28.9, tz: 51.5 },
   { k: 'shop', n: '보급 담당', x: 29.4, z: 56.5, y: 1.5, tx: 30.6, tz: 56.4 }, { k: 'gear', n: '장비 보관함', x: 35.3, z: 49.6, y: 1.5, tx: 35.3, tz: 48.6 },
+  { k: 'quest', n: '의뢰 무전기', x: 92.9, z: 43.8, y: 1.3, tx: 93, tz: 42.6 }, { k: 'gear', n: '장비 보관함', x: 98.6, z: 43.8, y: 1.5, tx: 98.6, tz: 42.6 }, { k: 'shop', n: '백만호 · 보급', x: 95.7, z: 47.5, y: 1.4, tx: 94.5, tz: 47.5 },
 ];
-export const inHQ = (u) => u.x >= HQ.r[0] - 0.4 && u.x < HQ.r[2] + 1.4 && u.z >= HQ.r[1] - 0.4 && u.z < HQ.r[3] + 1.4;
+export const inHQ = (u) => BASES.find((b) => u.x >= b.r[0] - 0.4 && u.x < b.r[2] + 1.4 && u.z >= b.r[1] - 0.4 && u.z < b.r[3] + 1.4) || null;
 const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const M = (color, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 // 종이 도시 지도: 게시판과 탁자가 같이 쓴다
 function cityMap(x, X, Y, w, h) {
   const s = Math.min(w / TOWN.W, h / TOWN.H); x.save(); x.translate(X, Y); x.fillStyle = '#c9c0a6'; x.fillRect(-6, -6, TOWN.W * s + 12, TOWN.H * s + 12);
-  for (let z = 0; z < TOWN.H; z++) for (let i = 0; i < TOWN.W; i++) { const c = TOWN.rows[z][i], g = TOWN.g[i + z * TOWN.W]; x.fillStyle = TOWN.big[i + z * TOWN.W] ? '#8f866e' : c === '#' ? '#3a362c' : ['#b3a888', '#dcd5bf', '#cfc7ae', '#a9ad84', '#c2b999'][g] || '#c2b999'; x.fillRect(i * s, z * s, s + 0.5, s + 0.5); }
+  for (let z = 0; z < TOWN.H; z++) for (let i = 0; i < TOWN.W; i++) { const c = TOWN.rows[z][i], g = TOWN.g[i + z * TOWN.W]; x.fillStyle = TOWN.big[i + z * TOWN.W] === 1 ? '#8f866e' : c === '#' ? '#3a362c' : ['#b3a888', '#dcd5bf', '#cfc7ae', '#a9ad84', '#c2b999', '#8fa3a4', '#9c927a'][g] || '#c2b999'; x.fillRect(i * s, z * s, s + 0.5, s + 0.5); }
   x.fillStyle = '#2a271f'; x.textAlign = 'center'; x.font = `700 ${Math.round(3.1 * s)}px "Pretendard Variable",sans-serif`; for (const k in BLD) { const b = BLD[k]; if (!b.out) x.fillText(b.n, (b.r[0] + b.r[2] + 1) / 2 * s, ((b.r[1] + b.r[3] + 1) / 2 + 1) * s); }
-  x.strokeStyle = '#a8321f'; x.lineWidth = s * 0.7; x.beginPath(); x.arc(HQ.x * s, HQ.z * s, 6.5 * s, 0, 7); x.stroke(); x.restore(); return s;
+  x.strokeStyle = '#a8321f'; x.lineWidth = s * 0.7; x.beginPath(); x.arc(HQ.x * s, HQ.z * s, 6.5 * s, 0, 7); x.stroke(); x.setLineDash([s * 2, s * 1.4]); x.beginPath(); x.moveTo(89 * s, 0); x.lineTo(89 * s, TOWN.H * s); x.stroke(); x.setLineDash([]); x.restore(); return s;
 }
 function boardTex() {
   return tex(1536, 820, (x, w, h) => {
@@ -53,6 +54,9 @@ export function buildHQ(X) { // X: { scene, G }
   put(fitProp(['vintage_day_bed'], 1.95, 0.9, 1.0), 34, 57.45);
   // 바닥 깔개와 천장등 갓(불빛은 방 조명이 맡는다)
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: tex(512, 340, (x, w, h) => { x.fillStyle = '#4a3a30'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a7455'; x.lineWidth = 10; x.strokeRect(18, 18, w - 36, h - 36); x.lineWidth = 3; x.strokeRect(38, 38, w - 76, h - 76); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '20,14,10' : '150,125,95'},.12)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 1); } }), roughness: 1 })); m.receiveShadow = true; m.position.set(28.3, 0.008, 54.6); g.add(m); }
-  void olive; for (const r of [hall, arm]) if (r) { r.revealed = r.cleared = true; r.fog.visible = false; if (r.top) r.top.visible = false; }
-  return { rooms: [hall, arm], doors: [...new Set([hall, arm].flatMap((r) => r.doors))], g };
+  // 항구 초소: 무전 책상, 사물함과 작업대, 백만호의 계산대, 쉬는 자리
+  put(fitProp(['metal_office_desk'], 1.9, 0.9, 0.8, true), 93, 42.5); { const r = put(hangarProp('radio'), 92.6, 42.5, 0.1, 0.76); if (r) r.scale.multiplyScalar(1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.72), new THREE.MeshStandardMaterial({ roughness: 0.92, map: tex(1024, 434, (x, w, h) => { x.fillStyle = '#c9c0a6'; x.fillRect(0, 0, w, h); cityMap(x, 14, 14, w - 28, h - 28); }) })); m.rotation.x = -0.5; put(m, 93.4, 42.32, 0, 1.25); m.rotation.x = -0.5; }
+  put(hangarProp('locker'), 97.5, 42.4); put(hangarProp('locker'), 98.4, 42.4); put(sc(hangarProp('crate'), 0.85), 99.4, 42.6, 0.1); box(0.75, 0.95, 2.9, wood, 94.42, 0.475, 47.5); box(0.86, 0.05, 3, steel, 94.42, 0.97, 47.5); put(sc(hangarProp('ammo'), 1), 94.45, 46.5, 0.2, 1); put(sc(hangarProp('ammo'), 1), 94.4, 48.5, -0.4, 1); put(fitProp(['cardboard_box_01'], 0.4, 0.4, 0.4), 94.45, 47.9, 0.4, 1); put(fitProp(['steel_frame_shelves_03'], 0.9, 0.45, 1.5, true), 92.35, 48.9, PI / 2); put(fitProp(['vintage_day_bed'], 1.95, 0.9, 1, true), 98.4, 49.4, PI);
+  const post = G.roomAt(96.5, 45.5); void olive; for (const r of [hall, arm, post]) if (r) { r.revealed = r.cleared = true; r.fog.visible = false; if (r.top) r.top.visible = false; }
+  return { rooms: [hall, arm, post], doors: [...new Set([hall, arm, post].flatMap((r) => r.doors))], g };
 }

@@ -1,7 +1,7 @@
 // 실시간 2D 레이트레이싱 조명: 벽·닫힌 문이 빛을 실제로 막고, 열린 문으로 빛이 새며, 벽에 튕긴 간접광이 번진다
 // 정적 전등(문이 움직일 때만 재계산) + 동적 광원(총구 화염·폭발·대원 라이트, 매 프레임) + 간접광(시간 누적)
 import * as THREE from 'three';
-const MAXS = 48, MAXD = 18, MAXB = 10;
+const MAXS = 88, MAXD = 18, MAXB = 10;
 export const GIU = { tSV: { value: null }, uSV: { value: 0 }, tGD: { value: null }, tGI: { value: null }, uGS: { value: new THREE.Vector4(1, 1, 0, 0) }, uYN: { value: 0 }, uYL: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uYD: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uYC: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) } }; // xy=1/맵크기, z=켜짐
 // 건물 바깥 전등: 위치·반경(uYL), 방향·원뿔(uYD, w<-1.5 이면 사방), 색(uYC)
 export function yardLights(L) { GIU.uYN.value = Math.min(8, L.length); L.slice(0, 8).forEach((l, i) => { GIU.uYL.value[i].set(l.x, l.h, l.z, l.r); GIU.uYC.value[i].set(l.c.r, l.c.g, l.c.b); if (l.d) GIU.uYD.value[i].set(l.d[0], l.d[1], l.d[2], l.cos); else GIU.uYD.value[i].set(0, 0, 0, -2); }); }
@@ -64,7 +64,7 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   giStop(); const { W, H } = G, occ = new Uint8Array(W * H * 4), alb = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { occ[i * 4] = G.t[i] === 1 ? 255 : 0; const c = wallCol[i] || [150, 145, 138]; alb.set([c[0], c[1], c[2], 255], i * 4); }
   const T = (d) => { const t = new THREE.DataTexture(d, W, H); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-  const s = Math.min(8, 640 / Math.max(W, H)), w = Math.round(W * s), h = Math.round(H * s), occT = T(occ), uWH = { value: new THREE.Vector2(W, H) }, base = { tOcc: { value: occT }, uWH };
+  const s = Math.min(8, 1024 / Math.max(W, H)), w = Math.round(W * s), h = Math.round(H * s), occT = T(occ), uWH = { value: new THREE.Vector2(W, H) }, base = { tOcc: { value: occT }, uWH };
   R = { G, occ, occT, albT: T(alb), lamps, S: rt(w, h), D: rt(w, h), I: [rt(w >> 1, h >> 1), rt(w >> 1, h >> 1)], k: 0, dirty: true, t: 0, warm: 40, dyn: [], sw: G.doors.map(() => -1) };
   if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
   M.s = mk(FS_STATIC, { ...base, uL: { value: arr(MAXS, THREE.Vector4) }, uC: { value: arr(MAXS, THREE.Vector3) }, uN: { value: Math.min(MAXS, lamps.length) } });

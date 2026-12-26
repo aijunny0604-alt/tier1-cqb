@@ -187,7 +187,7 @@ export const MISSIONS = [
   },
 ];
 
-MISSIONS.push({ id: 'outbreak', zombie: true, open: true, rows: TOWN.rows, name: '작전 06 — 도시 탈출', brief: '감염이 번진 도심에 고립됐다. 연료통·발전기·무전기를 어떤 순서로든 모아 경찰서 옆 장갑 밴을 살려라. 시동을 거는 60초를 버티면 탈출한다. 총소리는 무리를 부른다 — 마음껏 쏴라.' });
+MISSIONS.push({ id: 'outbreak', zombie: true, open: true, rows: TOWN.oldRows, name: '작전 06 — 도시 탈출', brief: '감염이 번진 도심에 고립됐다. 연료통·발전기·무전기를 어떤 순서로든 모아 경찰서 옆 장갑 밴을 살려라. 시동을 거는 60초를 버티면 탈출한다. 총소리는 무리를 부른다 — 마음껏 쏴라.' });
 
 MISSIONS.push({ id: 'device', open: true, extra: ['bomb'], bombs: 3, bombTime: 420, diff: 0.95, name: '작전 07 — 붉은 배선', brief: '폐쇄된 연구동에 폭발물 3개가 설치됐다. 시계는 하나, 이미 돌고 있다. 방을 확보하고 장치 앞에서 직접 해체하라. 덮개를 열고, 테스터로 전선을 가려내고, 전원선부터 자른다. 해체하는 동안 주변은 분대가 지킨다.', rows: [
   '########################################',

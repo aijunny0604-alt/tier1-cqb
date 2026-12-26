@@ -3,22 +3,24 @@ import * as THREE from 'three';
 import { TOWN } from './town.js';
 import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
-import { invUI, hqUI, fieldSquad } from './base.js';
+import { invUI, hqUI, mapUI, card, fieldSquad } from './base.js';
+import { INTRO, TALK, ENDING, NOTES, CHAP, chapOf } from './story.js';
 import { saveGame } from './data.js';
-import { buildHQ, STATIONS, HQ, inHQ } from './hq.js';
-import { rpg, issue, questEv, sideEv, grant, bank, info, add, take, cnt, weight, ammoKey, AMMO, CLS, AR, PACK, TIERS, tierOf, BLD, QUESTS, weaponOf, fits, rollKill, rollRoom, rollRich, avgLv, newGun, GUNS } from './rpg.js';
+import { buildHQ, STATIONS, BASES, inHQ } from './hq.js';
+import { rpg, issue, questEv, sideEv, grant, bank, info, add, take, cnt, weight, ammoKey, AMMO, CLS, AR, PACK, TIERS, tierOf, FARX, FARLV, BLD, QUESTS, weaponOf, fits, rollKill, rollRoom, rollRich, avgLv, newGun, GUNS } from './rpg.js';
 const rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, W = TOWN.W, pickOf = (a) => a[(Math.random() * a.length) | 0];
 const inR = (r, x, z, p = 0) => x >= r[0] - p && x < r[2] + 1 + p && z >= r[1] - p && z < r[3] + 1 + p;
-export function worldMission() {
-  const rows = TOWN.rows.map((r) => r.replace('P', ',')); const [x, z] = HQ.start; rows[z] = rows[z].slice(0, x) + 'P' + rows[z].slice(x + 1);
+export function worldMission(save) {
+  const rows = TOWN.rows.map((r) => r.replace('P', ',')); const [x, z] = BASES[(save.rpg && save.rpg.home) || 0].start; rows[z] = rows[z].slice(0, x) + 'P' + rows[z].slice(x + 1);
   return { id: 'field', field: 1, world: true, town: true, open: true, rows, name: '도시 임무', brief: '은신처를 나서면 도시다. 의뢰를 받거나, 무전으로 들어오는 사건을 따라가라.', diff: 0.7 };
 }
 export function fieldOp(save, i) { const R = rpg(save), e = R.eq[i], o = save.ops[i]; return { ...o, weapon: e.gun.w, armor: AR[e.ar].look, eq: e, tier: TIERS[tierOf(o)] }; }
 
 export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCiv, dropUnit, veilRoom, mendDoor, syncSquad, npc, jump, freeze, ... }
   const { S, G, save } = X, R = rpg(save), p = S.player, clone = (o) => JSON.parse(JSON.stringify(o));
-  const F = { op: save.ops[p.idx], ev: [], bag: [], eq: null, pack: 0, items: [], open: false, hq: null, inBase: true, outT: 0, thr: 'fl', next: 14, last: {}, seen: {}, q: [], kills: 0 };
+  const F = { op: save.ops[p.idx], ev: [], bag: [], eq: null, pack: 0, items: [], open: false, hq: null, inBase: true, outT: 0, thr: 'fl', next: 14, last: {}, seen: {}, q: [], kills: 0, at: BASES[R.home || 0], tq: [], tk: 1 };
   const lv = () => avgLv(save, S.blues.map((b) => b.idx)), luck = () => Math.min(2, lv() / 6), diff = (m) => 0.68 + Math.min(0.42, lv() * 0.03) + (m ? 0.05 : 0);
+  const nearB = () => BASES.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0], talk = (L) => { if (L) F.tq.push(...L); }, botOn = () => !!window.__bot && !window.__story; R.notes = R.notes || [];
   const count = (k) => cnt(F.bag, k), setN = (k, v) => { const d = Math.round(v) - count(k); if (d > 0) add(F.bag, { k, n: d, f: d }); else if (d < 0) take(F.bag, { k }, -d); F.dirty = 1; };
   const link = (o, name, key) => Object.defineProperty(o, name, { configurable: true, enumerable: true, get: () => count(key()), set: (v) => setN(key(), v) });
   const ak = () => ammoKey(F.eq.gun.w, F.eq.am);
@@ -38,13 +40,13 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     const m = new THREE.Group(), body = X.mesh(e), r = G.roomAt(px, pz); body.rotation.y = rnd(0, 6.28); m.add(body, X.ring(e)); m.position.set(px, 0, pz); m.visible = !r || r.revealed; X.scene.add(m); if (r && !r.outdoor) (r.props = r.props || []).push(m); const it = { e, x: px, z: pz, m, got: false, born: S.time }; F.items.push(it); return it;
   }
   function purge(it) { it.got = it.dead = true; X.scene.remove(it.m); it.m.userData.gone = true; const r = G.roomAt(it.x, it.z), i = r && r.props ? r.props.indexOf(it.m) : -1; if (i >= 0) r.props.splice(i, 1); }
-  const near = (R2 = 2.3) => F.items.filter((i) => !i.got && i.m.visible && hyp(i.x - p.x, i.z - p.z) < R2 && G.los(p.x, p.z, i.x, i.z)).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z));
+  const near = (R2 = 2.3) => F.items.filter((i) => !i.got && i.m.visible && hyp(i.x - p.x, i.z - p.z) < R2 && G.los(p.x, p.z, i.x, i.z)).sort((a, b) => (b.quest || 0) - (a.quest || 0) || hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z));
   const load = () => weight(F.bag), maxW = () => PACK[F.pack].cap;
   const nm = (e) => info(e).n + (e.n > 1 ? ` ×${e.n}` : '');
   function pick(it, wear) {
-    if (it.got) return false; const e = it.e, w = info(e).w * e.n; if (e.k.startsWith('pk:') && +e.k[3] > F.pack) { const old = F.pack; F.pack = +e.k[3]; gone(it); if (old) add(F.bag, { k: 'pk:' + old, n: 1, f: 1 }); hud.banner('', `${info(e).n} 착용 · 가방 ${maxW()}kg`); return true; }
-    if (!wear && load() + w > maxW() * 1.25) { hud.banner('', '가방이 무겁다 — Tab으로 정리'); sfx.fx('err'); return false; }
-    if (e.k === 'crate') { const s = it.ev; if (s) { s.got = (s.got || 0) + 1; X.radio(p.call, '의약품 상자 확보.'); if (s.got === s.crate - 1) S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); } gone(it); return true; }
+    if (it.got) return false; const e = it.e, w = info(e).w * e.n; if (e.k.startsWith('note:')) { const id = e.k.slice(5); gone(it); if (!R.notes.includes(id)) { R.notes.push(id); lvUp(30); } saveGame(save); if (botOn()) hud.banner('', `기록 · ${info(e).n}`); else openMap(id); return true; } if (e.k.startsWith('pk:') && +e.k[3] > F.pack) { const old = F.pack; F.pack = +e.k[3]; gone(it); if (old) add(F.bag, { k: 'pk:' + old, n: 1, f: 1 }); hud.banner('', `${info(e).n} 착용 · 가방 ${maxW()}kg`); return true; }
+    if (!wear && e.k !== 'crate' && load() + w > maxW() * 1.25) { hud.banner('', '가방이 무겁다 — Tab으로 정리'); sfx.fx('err'); return false; }
+    if (e.k === 'crate') { const s = it.ev; if (s) { s.got = (s.got || 0) + 1; X.radio(p.call, e.nm ? `${e.nm} 확보.` : '의약품 상자 확보.'); if (s.z0 && s.got === s.crate - 1) S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); } gone(it); return true; }
     add(F.bag, { ...e, f: e.f0 ? e.f || 0 : e.n }); gone(it); hud.banner('', nm(e)); F.dirty = 1; return true;
   }
   function gone(it) { purge(it); X.gest(p, 'grab'); sfx.kit('pouch', 0.35); sfx.foley('grab', null, 0.35); F.dirty = 1; }
@@ -75,15 +77,17 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function refresh(b, z, idle) {
     const r = BLD[b].r; for (const i of F.items) if (!i.got && inR(r, i.x, i.z)) purge(i); for (const e of S.z.list.slice()) if (inR(r, e.x, e.z)) S.z.remove(e);
     for (const m of roomsOf[b]) { X.veilRoom(m); for (const d of m.doors) X.mendDoor(d); const L = freeOf(m); for (let i = 0, n = 1 + (m.cells.length > 34 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0); i < n; i++) { const c = seenCell(L); if (c) drop(rollRoom(b, luck(), z), c.x + 0.5, c.z + 0.5); } if (idle && L.length > 8 && Math.random() < 0.4) { const c = pickOf(L); S.z.spawn(c.x + 0.5, c.z + 0.5, 'walk', true); } }
-    F.last[b] = S.time;
+    F.last[b] = S.time; notes(b);
   }
+  // 아직 못 읽은 기록을 제자리에 놓는다
+  function notes(b) { const ch = chapOf(R); for (const n of NOTES) if (n.b === b && n.ch <= ch && !R.notes.includes(n.id) && !F.items.some((i) => !i.got && i.e.k === 'note:' + n.id)) { const c = BLD[b].out ? pickOf(cellsOf[b]) : seenCell(cellsOf[b]); if (c) drop({ k: 'note:' + n.id, n: 1 }, c.x + 0.5, c.z + 0.5); } }
   // ── 사건 ──
   function addEv(d, now) {
-    const B = BLD[d.b], s = { ...d, id: (F.eid = (F.eid || 0) + 1), r: B.r, x: (B.r[0] + B.r[2] + 1) / 2, z0: d.z, u: [], c: [], state: 'open', know: !!d.main, t0: S.time, wait: 0 }; s.z = (B.r[1] + B.r[3] + 1) / 2; if (B.out) for (const i of F.items) if (!i.got && inR(B.r, i.x, i.z)) purge(i); if (!B.out) refresh(d.b, s.z0); F.last[d.b] = S.time;
+    const B = BLD[d.b], s = { ...d, id: (F.eid = (F.eid || 0) + 1), r: B.r, x: (B.r[0] + B.r[2] + 1) / 2, z0: d.z, u: [], c: [], state: 'open', know: !!d.main, t0: S.time, wait: 0 }; s.z = (B.r[1] + B.r[3] + 1) / 2; if (B.out) for (const i of F.items) if (!i.got && inR(B.r, i.x, i.z)) purge(i); if (!B.out) refresh(d.b, s.z0); else notes(d.b); F.last[d.b] = S.time;
     const C = cellsOf[d.b], used = [], spot = (gap) => { for (let i = 0; i < 80; i++) { const c = pickOf(C); if (!used.some((o) => hyp(o.x - c.x, o.z - c.z) < gap)) { used.push(c); return c; } } return pickOf(C); }, home = B.out ? { cells: C } : null;
-    for (let i = 0; i < d.rich; i++) { const c = B.out ? spot(2) : seenCell(C); drop(rollRich(luck(), s.z0), c.x + 0.5, c.z + 0.5); } for (let i = 0; i < d.crate; i++) { const c = B.out ? spot(4) : seenCell(C), it = drop({ k: 'crate', n: 1 }, c.x + 0.5, c.z + 0.5); it.quest = 1; it.ev = s; }
+    for (let i = 0; i < d.rich; i++) { const c = B.out ? spot(2) : seenCell(C); drop(rollRich(luck(), s.z0), c.x + 0.5, c.z + 0.5); } for (let i = 0; i < d.crate; i++) { const c = B.out ? spot(4) : seenCell(C), it = drop({ k: 'crate', n: 1, ...(d.cn ? { nm: d.cn } : {}) }, c.x + 0.5, c.z + 0.5); it.quest = 1; it.ev = s; }
     if (s.z0) for (let i = 0; i < d.e; i++) { const c = spot(1.1); s.u.push(S.z.spawn(c.x + rnd(0.3, 0.7), c.z + rnd(0.3, 0.7), i < d.big ? 'big' : Math.random() < 0.22 ? 'run' : 'walk', true)); }
-    else { const L = [...Array(d.h).fill('h'), ...Array(d.heavy).fill('a'), ...Array(Math.max(1, d.e - d.heavy)).fill('e')]; L.forEach((k, i) => { const c = spot(2.4); s.wait++; F.q.push(() => { s.wait--; if (s.off) return; const u = k === 'h' ? X.makeCiv(c) : X.makeRed(c, i, { heavy: k === 'a', home, diff: diff(d.main) }); if (k === 'h') { X.ties(u); s.c.push(u); } else s.u.push(u); }); }); if (now) while (F.q.length) F.q.shift()(); }
+    else { const L = [...Array(d.h).fill('h'), ...Array(d.heavy).fill('a'), ...Array(Math.max(1, d.e - d.heavy)).fill('e')]; L.forEach((k, i) => { const c = spot(2.4); s.wait++; F.q.push(() => { s.wait--; if (s.off) return; const u = k === 'h' ? X.makeCiv(c) : X.makeRed(c, i, { heavy: k === 'a', home, diff: diff(d.main) + (B.far ? 0.05 : 0) }); if (d.boss && k === 'a' && !s.boss) { s.boss = u; u.boss = 1; u.hp = u.maxHp = 300; u.armor = u.maxArmor = 150; u.resolve += 0.2; } if (k === 'h') { X.ties(u); s.c.push(u); } else s.u.push(u); }); }); if (now) while (F.q.length) F.q.shift()(); }
     if (d.main) F.ev.unshift(s); else F.ev.push(s); return s;
   }
   function endEv(s) { s.off = 1; const i = F.ev.indexOf(s); if (i >= 0) F.ev.splice(i, 1); for (const u of [...s.u, ...s.c]) u.zed ? S.z.remove(u) : X.dropUnit(u); for (const it of F.items) if (!it.got && it.ev === s) purge(it); F.last[s.b] = S.time; }
@@ -91,55 +95,60 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function openQuest(now) { const q = QUESTS.find((x) => x.id === R.cur); if (!q || main()) return; const old = F.ev.find((s) => s.b === q.b); if (old) endEv(old); addEv(questEv(R, q), now); }
   const lvUp = (xp) => { for (const r of grant(save, S.blues.map((b) => b.idx), xp)) hud.hint(r.up ? `${r.name} · ${TIERS[r.tier].n}(티어 ${r.tier}) 승급!` : `${r.name} 레벨 ${r.lvl} 달성 — 은신처에서 능력치를 올릴 수 있습니다`); };
   function judge() {
-    for (const s of F.ev.slice()) { if (s.state !== 'open') continue; const at = S.blues.some((b) => !b.down && inR(s.r, b.x, b.z)); if (at) { s.in = 1; s.know = true; }
+    for (const s of F.ev.slice()) { if (s.state !== 'open') continue; const at = S.blues.some((b) => !b.down && inR(s.r, b.x, b.z)); if (at) { s.in = 1; s.know = true; if (s.main && !s.said) { s.said = 1; talk((TALK[s.q.id] || {}).b); } }
       if (s.c.some((c) => !c.alive)) { s.state = 'fail'; s.end = S.time; X.radio('본부', '민간인 사망. 사건 종결.'); hud.banner(s.main ? '의뢰 실패' : '사건 실패', s.main ? '게시판에서 다시 받을 수 있다' : BLD[s.b].n); if (s.main) R.cur = null; saveGame(save); continue; }
       if (alive(s) || s.wait || s.c.some((c) => !c.cuffed) || (s.crate && (s.got || 0) < s.crate)) continue; if (!s.in && !s.u.some((u) => !u.alive || u.cuffed)) continue;
       const cuffs = s.u.filter((u) => u.cuffed).length, xp = s.xp + cuffs * 12, m = s.m + cuffs * 25; s.state = 'done'; s.end = S.time; s.know = true; R.money += m; R.solved = (R.solved || 0) + 1; sfx.confirm(); music.set('tension'); hud.banner(s.main ? '의뢰 완료' : s.ok, `경험치 +${xp} · $${m}${cuffs ? ` · 체포 ${cuffs}명` : ''}`); lvUp(xp);
-      if (s.main) { const q = s.q, first = !R.done[q.id]; R.done[q.id] = (R.done[q.id] || 0) + 1; R.cur = null; if (first) for (const g of q.gift || []) add(R.stash, clone(g)); X.radio('본부', '확인했다. 은신처에 보상을 보내 두었다.'); if (first && q.gift) hud.hint(`보상 · ${q.gift.map((g) => info(g).n).join(', ')} — 보관함에서 확인`); if (s.z0) S.z.horde(18 + q.th * 4, 0.4, '총소리를 들은 무리가 다가온다'); } else X.radio('본부', '사건 종결 확인. 수고했다.'); saveGame(save); }
+      if (s.main) { const q = s.q, first = !R.done[q.id]; R.done[q.id] = (R.done[q.id] || 0) + 1; R.cur = null; if (first) for (const g of q.gift || []) add(R.stash, clone(g)); X.radio('본부', '확인했다. 은신처에 보상을 보내 두었다.'); if (first) { talk((TALK[q.id] || {}).z); F.tk = 4; const c = CHAP.findIndex((x) => x.q[x.q.length - 1] === q.id); if (q.boss) F.end = { t: 13, k: s.boss && s.boss.cuffed ? 'cuff' : 'kill' }; else if (c >= 0) F.chT = 11; } if (first && q.gift) hud.hint(`보상 · ${q.gift.map((g) => info(g).n).join(', ')} — 보관함에서 확인`); if (s.z0) S.z.horde(18 + q.th * 4, 0.4, '총소리를 들은 무리가 다가온다'); } else X.radio('본부', '사건 종결 확인. 수고했다.'); saveGame(save); }
   }
   // 새 신고: 멀리 있는 빈 곳 하나를 고른다
   function dispatch() {
-    const side = F.ev.filter((s) => !s.main && s.state === 'open').length; if (side >= 3) return false; const free = Object.keys(BLD).filter((b) => !F.ev.some((s) => s.b === b || (BLD[b].out && dist2(s) < 1)) && S.time - (F.last[b] ?? -999) > (BLD[b].out ? 60 : 110) && away(BLD[b].r, BLD[b].out ? 24 : 15)), d = sideEv(free, Math.round(lv()), [F.lt, ...F.ev.map((s) => s.t)]); if (!d) return false; F.lt = d.t; const s = addEv(d); s.call = 1; return true;
+    const side = F.ev.filter((s) => !s.main && s.state === 'open').length; if (side >= 3) return false; const free = Object.keys(BLD).filter((b) => !F.ev.some((s) => s.b === b || (BLD[b].out && dist2(s) < 1)) && S.time - (F.last[b] ?? -999) > (BLD[b].out ? 60 : 110) && away(BLD[b].r, BLD[b].out ? 24 : 15)), far = p.x > FARX, open = free.filter((b) => !BLD[b].far || far || lv() >= FARLV), same = open.filter((b) => !!BLD[b].far === far), d = sideEv(same.length && Math.random() < 0.75 ? same : open, Math.round(lv()), [F.lt, ...F.ev.map((s) => s.t)]); if (!d) return false; F.lt = d.t; const s = addEv(d); s.call = 1; return true;
   }
   function tidy() { // 끝났거나 아무도 가지 않은 사건, 오래된 물건 정리
     for (const s of F.ev.slice()) { const D = dist2(s); if (s.state !== 'open') { if (S.time - s.end > 45 && D > 22) endEv(s); } else if (!s.main && !s.in && S.time - s.t0 > 420 && D > 30) { if (s.know) X.radio('본부', `${BLD[s.b].n} 상황은 다른 팀이 정리했다.`); endEv(s); } }
     for (const b in BLD) if (!BLD[b].out && !F.ev.some((s) => s.b === b) && S.time - F.last[b] > 260 && roomsOf[b].some((r) => r.revealed) && away(BLD[b].r, 24)) refresh(b, false, true);
-    if (!F.open) F.items = F.items.filter((i) => { if (!i.got && S.time - i.born > 600 && G.roomAt(i.x, i.z)?.outdoor && hyp(i.x - p.x, i.z - p.z) > 28) purge(i); return !i.got; });
+    if (!F.open) F.items = F.items.filter((i) => { if (!i.got && !i.e.k.startsWith('note:') && S.time - i.born > 600 && G.roomAt(i.x, i.z)?.outdoor && hyp(i.x - p.x, i.z - p.z) > 28) purge(i); return !i.got; });
     for (const q of S.town.barrels) if (!q.on && hyp(q.x - p.x, q.z - p.z) > 36) { q.on = true; q.mesh.visible = true; G.t[q.i] = 2; }
   }
   // ── 은신처 ──
   function enter() { // 들어온 순간: 주운 것을 저장하고 모두 회복
-    F.inBase = true; S.z.quiet = 1; S.z.calm(); const out = bank(save, F); if (F.outT > 60) R.runs++; F.outT = 0; saveGame(save); gearUp(); sfx.fx('perk'); S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; music.set('menu'); hud.banner('은신처', out.n || out.cash ? `물건 ${out.n}개 보관${out.cash ? ` · 현금 $${out.cash}` : ''} · 전원 회복` : '전원 회복 · 저장됨');
+    F.inBase = true; F.at = inHQ(p) || F.at; R.home = F.at.i; S.z.quiet = 1; S.z.calm(); const out = bank(save, F); if (F.outT > 60) R.runs++; F.outT = 0; saveGame(save); gearUp(); sfx.fx('perk'); S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; music.set('menu'); hud.banner(F.at.n, out.n || out.cash ? `물건 ${out.n}개 보관${out.cash ? ` · 현금 $${out.cash}` : ''} · 전원 회복` : '전원 회복 · 저장됨');
   }
   function leave() { F.inBase = false; S.z.quiet = 0; saveGame(save); music.set('tension'); openQuest(); }
   const station = () => (F.inBase ? STATIONS.map((s) => ({ s, d: hyp(s.x - p.x, s.z - p.z) })).filter((o) => o.d < 1.7).sort((a, b) => a.d - b.d)[0] : null);
-  function openHQ(tab) { if (F.open) toggle(false); bank(save, F); saveGame(save); F.hq = tab; X.freeze(); sfx.click(); hqUI.show(save, tab, { close: closeHQ, accept, drop: giveUp, sync: () => { saveGame(save); if (tab !== 'shop') gearUp(); } }); }
+  function openHQ(tab) { if (F.open) toggle(false); bank(save, F); saveGame(save); F.hq = tab; X.freeze(); sfx.click(); hqUI.show(save, tab, { at: F.at.i, close: closeHQ, accept, drop: giveUp, sync: () => { saveGame(save); if (tab !== 'shop') gearUp(); } }); }
   function closeHQ() { F.hq = null; hqUI.hide(); saveGame(save); gearUp(); X.freeze(); }
-  function accept(q) { if (R.cur && R.cur !== q.id) giveUp(); R.cur = q.id; saveGame(save); openQuest(); X.radio('본부', '의뢰 접수. 위치를 지도에 표시했다.'); }
+  function accept(q) { if (R.cur && R.cur !== q.id) giveUp(); R.cur = q.id; saveGame(save); openQuest(); X.radio('본부', '의뢰 접수. 위치를 지도에 표시했다.'); F.tq.length = 0; if (!R.done[q.id]) { talk((TALK[q.id] || {}).a); F.tk = 3; } }
   function giveUp() { const s = main(); R.cur = null; if (s) endEv(s); saveGame(save); }
-  const hqKey = (c) => { if (c === 'Escape' || c === 'Tab' || c === 'KeyF') closeHQ(); };
+  // ── 지도와 사건 파일(M), 이야기 카드: 보는 동안 시간이 멈춘다 ──
+  function openMap(note) { if (S.state !== 'play') return; if (F.open) toggle(false); F.hq = 'map'; S.hold = true; X.freeze(); sfx.kit('pouch', 0.3); mapUI.show(save, { ev: F.ev, p, note, close: closeMap }); }
+  function closeMap() { if (F.hq !== 'map') return; F.hq = null; S.hold = false; mapUI.hide(); X.freeze(); }
+  function story(small, big, L, done) { if (botOn()) return; if (F.open) toggle(false); F.hq = 'card'; S.hold = true; X.freeze(); F.cc = () => { F.hq = null; S.hold = false; F.cc = null; X.freeze(); if (done) done(); }; card(small, big, L, () => F.cc && F.cc()); }
+  const hqKey = (c) => { if (F.hq === 'card') { if (/Enter|Space|Escape|KeyF/.test(c)) card.close(); return; } if (F.hq === 'map') { if (/^(Escape|Tab|KeyF|KeyM)$/.test(c)) closeMap(); return; } if (c === 'Escape' || c === 'Tab' || c === 'KeyF') closeHQ(); };
   // ── 후송: 화면이 어두워졌다가 은신처에서 다시 시작 ──
   function fall() {
     if (F.open) toggle(false); const lost = F.bag.reduce((a, e) => a + Math.min(e.f || 0, e.n), 0); sfx.heart(false); music.set('fail'); F.falls = (F.falls || 0) + 1; const el = document.createElement('div'); el.className = 'fade'; el.innerHTML = `<div><b>팀 리더 후송</b><span>${lost ? `주운 물건 ${lost}개를 잃었다` : '은신처로 옮기는 중'}</span></div>`; document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    setTimeout(() => { if (!X.live()) return el.remove(); for (const s of F.ev.slice()) endEv(s); F.q.length = 0; S.z.quiet = 1; S.z.queue = 0; for (const e of S.z.list.slice()) if (!e.alive || inHQ(e) || hyp(e.x - HQ.x, e.z - HQ.z) < 18) S.z.remove(e); for (const d of F.base.doors) X.mendDoor(d); X.jump(...HQ.start); S.revived = 0; issue(R); gearUp(); F.inBase = true; F.outT = 0; F.next = 14; S.state = 'play'; S.canExfil = false; S.z.calm(); openQuest(); saveGame(save); music.set('menu'); hud.banner('은신처', '나설 때의 장비로 다시 준비했다'); el.classList.remove('on'); setTimeout(() => el.remove(), 900); }, 2600);
+    setTimeout(() => { if (!X.live()) return el.remove(); for (const s of F.ev.slice()) endEv(s); F.q.length = 0; S.z.quiet = 1; S.z.queue = 0; for (const e of S.z.list.slice()) if (!e.alive || inHQ(e) || hyp(e.x - F.at.x, e.z - F.at.z) < 18) S.z.remove(e); for (const d of F.base.doors) X.mendDoor(d); F.at = BASES[R.home || 0]; F.zone = F.at.x > FARX; X.jump(...F.at.start); S.revived = 0; issue(R); gearUp(); F.inBase = true; F.outT = 0; F.next = 14; S.state = 'play'; S.canExfil = false; S.z.calm(); openQuest(); saveGame(save); music.set('menu'); hud.banner(F.at.n, '나설 때의 장비로 다시 준비했다'); el.classList.remove('on'); setTimeout(() => el.remove(), 900); }, 2600);
   }
-  function quit() { if (F.open) toggle(false); if (F.hq) hqUI.hide(); bank(save, F); saveGame(save); }
+  function quit() { if (F.open) toggle(false); if (F.hq) { hqUI.hide(); mapUI.hide(); S.hold = false; } bank(save, F); saveGame(save); }
   // ── 준비 ──
   function setup() {
-    warm(); F.base = buildHQ({ scene: X.scene, G, mesh: X.mesh }); F.keeper = X.npc(31.05, 56.4, -Math.PI / 2); for (const d of F.base.doors) d.home = true; for (const d of F.base.doors) if (d.rooms.some((id) => id >= 0 && G.rooms[id].outdoor)) S.z.safe.add(d.id); issue(R); F.eq = clone(R.eq[0]); F.bag = clone(R.bag); bestAm(); bind(); gearUp();
-    for (const b in BLD) if (!BLD[b].out) refresh(b, false, true); if (R.cur) openQuest(true); else F.q.length = 0;
-    const d = sideEv(['radio', 'pharm', 'north', 'south', 'garage'].filter((b) => !F.ev.some((s) => s.b === b)), Math.round(lv())); if (d) { F.lt = d.t; const s = addEv(d, true); s.call = 1; } F.next = 40; for (const k in F.last) F.last[k] = -999; music.set('menu');
+    warm(); F.base = buildHQ({ scene: X.scene, G, mesh: X.mesh }); F.keeper = X.npc(31.05, 56.4, -Math.PI / 2); X.npc(93.45, 47.5, Math.PI / 2); F.zone = p.x > FARX; for (const d of F.base.doors) d.home = true; for (const d of F.base.doors) if (d.rooms.some((id) => id >= 0 && G.rooms[id].outdoor)) S.z.safe.add(d.id); issue(R); F.eq = clone(R.eq[0]); F.bag = clone(R.bag); bestAm(); bind(); gearUp();
+    for (const b in BLD) if (!BLD[b].out) refresh(b, false, true); else notes(b); if (R.cur) openQuest(true); else F.q.length = 0;
+    const d = sideEv((F.at.i ? ['ware', 'cold', 'office'] : ['radio', 'pharm', 'north', 'south', 'garage']).filter((b) => !F.ev.some((s) => s.b === b)), Math.round(lv())); if (d) { F.lt = d.t; const s = addEv(d, true); s.call = 1; } F.next = 40; for (const k in F.last) F.last[k] = -999; music.set('menu');
   }
   // 물건이 처음 떨어지는 순간 멈칫하지 않도록, 가림막 뒤에서 모든 종류를 한 번씩 그려 둔다. 사람 적도 옷 종류별로 하나씩
-  function warm() { const g = new THREE.Group(), K = ['med', 'pill', 'plate', 'fl', 'fr', 'ch', 'cash', 'watch', 'chip', 'tool', 'data', 'gold', 'samp', 'crate', 'p:optic:holo', 'ar:light', 'ar:bite', 'ar:heavy', 'ar:elite', 'pk:1', 'pk:2', 'am:rifle:std', 'am:shot:std', 'am:ak:std', 'am:smg:std'].map((k) => ({ k, n: 1 })).concat(['ak', 'uzi', ...GUNS].map((w) => newGun(w))); K.forEach((e, i) => { const m = X.mesh(e); m.scale.multiplyScalar(0.04); m.position.set((i % 8) * 0.05, 0.02, (i >> 3) * 0.05); m.traverse((o) => { o.frustumCulled = false; }); g.add(m); }); for (let q = 0; q < 4; q++) { const r = X.ring({ k: 'gun', w: 'ak', q }); r.scale.setScalar(0.02); g.add(r); } g.position.set(p.x, 0, p.z); X.scene.add(g); F.wm = g; F.wu = [0, 1, 2, 3].map((i) => X.makeRed({ x: 2 + i, z: 1 }, i, { heavy: i === 3 })); const c = X.makeCiv({ x: 7, z: 1 }); X.ties(c); F.wu.push(c); for (const u of F.wu) u.inv = 1e9; }
+  function warm() { const g = new THREE.Group(), K = ['med', 'pill', 'plate', 'fl', 'fr', 'ch', 'cash', 'watch', 'chip', 'tool', 'data', 'gold', 'samp', 'crate', 'note:n1', 'p:optic:holo', 'ar:light', 'ar:bite', 'ar:heavy', 'ar:elite', 'pk:1', 'pk:2', 'am:rifle:std', 'am:shot:std', 'am:ak:std', 'am:smg:std'].map((k) => ({ k, n: 1 })).concat(['ak', 'uzi', ...GUNS].map((w) => newGun(w))); K.forEach((e, i) => { const m = X.mesh(e); m.scale.multiplyScalar(0.04); m.position.set((i % 8) * 0.05, 0.02, (i >> 3) * 0.05); m.traverse((o) => { o.frustumCulled = false; }); g.add(m); }); for (let q = 0; q < 4; q++) { const r = X.ring({ k: 'gun', w: 'ak', q }); r.scale.setScalar(0.02); g.add(r); } g.position.set(p.x, 0, p.z); X.scene.add(g); F.wm = g; F.wu = [0, 1, 2, 3].map((i) => X.makeRed({ x: 2 + i, z: 1 }, i, { heavy: i === 3 })); const c = X.makeCiv({ x: 7, z: 1 }); X.ties(c); F.wu.push(c); for (const u of F.wu) u.inv = 1e9; }
   // ── 화면 ──
-  const goalOf = () => { const s = main() || F.ev.filter((e) => e.know && e.state === 'open').sort((a, b) => dist2(a) - dist2(b))[0]; if (!s) return HQ; if (s.crate) { const c = F.items.filter((i) => i.ev === s && !i.got).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (c) return c; } const by = (a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z); return s.u.filter((e) => e.alive && !e.cuffed).concat(s.c.filter((c) => c.alive && !c.cuffed)).sort(by)[0] || s; };
+  const goalOf = () => { const s = main() || F.ev.filter((e) => e.know && e.state === 'open').sort((a, b) => dist2(a) - dist2(b))[0]; if (!s) return nearB(); if (s.crate) { const c = F.items.filter((i) => i.ev === s && !i.got).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (c) return c; } const by = (a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z); return s.u.filter((e) => e.alive && !e.cuffed).concat(s.c.filter((c) => c.alive && !c.cuffed)).sort(by)[0] || s; };
+  const s0 = (m) => m.boss && m.boss.alive && !m.boss.cuffed && m.in;
   function objective() {
     judge(); if (S.state !== 'play') return; const m = main(), dd = (s) => (dist2(s) < 1 ? '여기' : `${Math.round(dist2(s))}m`), L = [];
-    if (m) { const left = alive(m), hs = m.c.filter((c) => c.alive && !c.cuffed).length; if (m.crate) L.push(`의약품 상자 <em>${m.got || 0}/${m.crate}</em>`); if (left && !(m.crate && m.z0)) L.push(`<span>${BLD[m.b].n} · ${m.z0 ? '감염자' : '무장 인원'}</span><em>${m.in ? left : dd(m)}</em>`); else if (!m.in) L.push(`${BLD[m.b].n} <em>${dd(m)}</em>`); if (hs) L.push(`인질 <em>${hs}명</em>`); }
+    if (m) { const left = alive(m), hs = m.c.filter((c) => c.alive && !c.cuffed).length; if (s0(m)) L.push(`류건 <em>${m.boss.state === 'surrender' ? '투항' : '저항 중'}</em>`); if (m.crate) L.push(`${m.cn || '의약품 상자'} <em>${m.got || 0}/${m.crate}</em>`); if (left && !(m.crate && m.z0)) L.push(`<span>${BLD[m.b].n} · ${m.z0 ? '감염자' : '무장 인원'}</span><em>${m.in ? left : dd(m)}</em>`); else if (!m.in) L.push(`${BLD[m.b].n} <em>${dd(m)}</em>`); if (hs) L.push(`인질 <em>${hs}명</em>`); }
     else if (F.inBase) L.push('게시판에서 의뢰를 받거나 문을 나서세요');
     for (const s of F.ev.filter((e) => !e.main && e.know && e.state === 'open').sort((a, b) => dist2(a) - dist2(b)).slice(0, 3)) L.push(`<span class="sub">${s.n} · ${BLD[s.b].n}</span><em>${s.in && alive(s) ? alive(s) + (s.z0 ? '마리' : '명') : dd(s)}</em>`);
-    const w = load(), mx = maxW(), nf = F.bag.some((e) => e.f && info(e).cat !== 'use' && info(e).cat !== 'am'); if (!F.inBase) L.push(`<span>가방${nf ? '<small> 은신처에 가면 저장</small>' : ''}</span><em class="${w > mx ? 'warn' : ''}">${w.toFixed(1)}/${mx}kg</em>`); hud.objective(`<div class="on">${m ? m.n : F.inBase ? '은신처' : '도시 순찰'}</div>${L.map((t) => `<div class="ob">${t}</div>`).join('')}`);
+    const w = load(), mx = maxW(), nf = F.bag.some((e) => e.f && info(e).cat !== 'use' && info(e).cat !== 'am'); if (!F.inBase) L.push(`<span>가방${nf ? '<small> 거점에 가면 저장</small>' : ''}</span><em class="${w > mx ? 'warn' : ''}">${w.toFixed(1)}/${mx}kg</em>`); hud.objective(`<div class="on">${m ? m.n : F.inBase ? F.at.n : p.x > FARX ? '항구 구역' : '도시 순찰'}</div>${L.map((t) => `<div class="ob">${t}</div>`).join('')}`);
   }
   function use() { const it = near(1.6)[0]; if (it) return pick(it), true; const st = station(); if (st) { openHQ(st.s.k); return true; } return false; }
   function update(dt) {
@@ -149,14 +158,19 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     const ins = inHQ(p) && !!G.roomAt(p.x, p.z)?.hq, hot = S.reds.some((e) => e.alive && e.state === 'engage' && hyp(e.x - p.x, e.z - p.z) < 5); if (ins !== F.inBase && (!ins || !hot)) (ins ? enter : leave)(); if (!ins) F.outT += dt;
     if ((F.dt = (F.dt || 0) - dt) <= 0) { F.dt = 0.4; for (const d of F.base.doors) if (S.z.safe.has(d.id) && d.open && !d.gone) { const c = { x: d.x + 0.5, z: d.z + 0.5 }; if (S.blues.some((b) => hyp(b.x - c.x, b.z - c.z) < 1.9)) d.cl = 0; else if ((d.cl = (d.cl || 0) + 0.4) > 1.2 && !S.units.concat(S.z.list).some((u) => u.alive && hyp(u.x - c.x, u.z - c.z) < 0.9)) { d.open = false; sfx.door(true, X.hear(c.x, c.z), false); } } if (F.inBase) for (const b of S.mates) if (b.down) heal(b); }
     // 한꺼번에 만들면 화면이 멈칫한다 → 한 명씩 나눠서
+    if (F.tq.length && (F.tk -= dt) <= 0) { const [w, t] = F.tq.shift(); X.radio(w, t); F.tk = 2.6 + t.length * 0.075; }
+    if (F.end && (F.end.t -= dt) <= 0) { const k = F.end.k; F.end = null; R.end = k; saveGame(save); story('이야기 끝 · 도시는 계속된다', '마지막 배', ENDING[k]); }
+    if (F.chT && (F.chT -= dt) <= 0) { F.chT = 0; const c = CHAP[chapOf(R)]; if (c) story(`${chapOf(R) + 1}장`, c.n, [c.d]); }
+    const far = p.x > FARX; if (far !== F.zone) { F.zone = far; hud.banner(far ? '항구 구역' : '도심', far ? (lv() < FARLV ? `위험 · 권장 레벨 ${FARLV}` : '검은 부두의 영역') : '해문시 봉쇄 구역'); }
     if (F.q.length && (F.qt = (F.qt || 0) - dt) <= 0) { F.qt = 0.4; F.q.shift()(); }
     if (!F.inBase) { for (const s of F.ev) if (s.call && !s.know && !s.wait && F.outT > 7 && S.time > (F.rt2 || 0)) { s.call = 0; s.know = true; F.rt2 = S.time + 9; X.radio('본부', `알파, 신고 접수. ${s.text}`); hud.hint(`새 사건 · ${s.n} (${BLD[s.b].n}) — 갈지 말지는 자유`); } if ((F.next -= dt) <= 0) F.next = dispatch() ? rnd(50, 85) : 12; }
     if ((F.tt = (F.tt || 5) - dt) <= 0) { F.tt = 3; tidy(); }
     if (F.open) { F.rt = (F.rt || 0) - dt; if (F.dirty || F.rt <= 0) { F.rt = 0.3; F.dirty = 0; invUI.draw(F, S, near(2.6)); } }
   }
   function toggle(v = !F.open) { if (v === F.open || F.hq) return; F.open = v; if (v) { F.dirty = 0; invUI.show(F, S, act, () => toggle(false)); invUI.draw(F, S, near(2.6)); } else invUI.hide(); sfx.kit('pouch', 0.3); }
-  function onKill(e) { F.kills++; for (const d of rollKill(e, luck())) drop(d, e.x, e.z, true); }
-  function mini(x, s, ox, oy) { const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const v of F.ev) if (v.know && v.state === 'open') { x.strokeStyle = v.main ? `rgba(236,160,90,${k})` : 'rgba(233,230,221,.55)'; x.lineWidth = v.main ? 2 : 1.2; x.strokeRect(ox + (v.r[0] - 1) * s, oy + (v.r[1] - 1) * s, (v.r[2] - v.r[0] + 3) * s, (v.r[3] - v.r[1] + 3) * s); } x.strokeStyle = '#8cc09d'; x.lineWidth = 1.6; x.strokeRect(ox + 24 * s, oy + 47 * s, 15 * s, 13 * s); for (const i of F.items) if (!i.got && i.quest && i.m.visible) { x.fillStyle = '#8cc09d'; x.fillRect(ox + i.x * s - 2, oy + i.z * s - 2, 4, 4); } }
-  const hello = () => X.radio('본부', R.runs ? '알파, 여기는 본부. 준비되면 움직여라.' : '알파, 여기는 본부. 게시판에 첫 의뢰를 걸어 두었다.');
-  return Object.assign(F, { setup, update, objective, use, onKill, mini, toggle, act, near, drop, goal: goalOf, load, maxW, pick, fall, quit, hqKey, openHQ, closeHQ, accept, giveUp, hello, swapThrow, frag: () => F.thr === 'fr', main, station, dispatch, addEv, tidy, endEv, HQ });
+  function onKill(e) { F.kills++; if (e.boss) { drop(rollRich(2), e.x, e.z, true); drop(rollRich(2), e.x, e.z, true); } for (const d of rollKill(e, luck())) drop(d, e.x, e.z, true); }
+  function mini(x, s, ox, oy) { const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const v of F.ev) if (v.know && v.state === 'open') { x.strokeStyle = v.main ? `rgba(236,160,90,${k})` : 'rgba(233,230,221,.55)'; x.lineWidth = v.main ? 2 : 1.2; x.strokeRect(ox + (v.r[0] - 1) * s, oy + (v.r[1] - 1) * s, (v.r[2] - v.r[0] + 3) * s, (v.r[3] - v.r[1] + 3) * s); } x.strokeStyle = '#8cc09d'; x.lineWidth = 1.6; for (const b of BASES) x.strokeRect(ox + (b.r[0] - 1) * s, oy + (b.r[1] - 1) * s, (b.r[2] - b.r[0] + 3) * s, (b.r[3] - b.r[1] + 3) * s); { const c = x.canvas, m = main(), E = (o, k) => { const a = ox + o.x * s, b = oy + o.z * s, X1 = Math.max(9, Math.min(c.width - 9, a)), Y1 = Math.max(9, Math.min(c.height - 9, b)); if (a === X1 && b === Y1) return; x.fillStyle = k; x.save(); x.translate(X1, Y1); x.rotate(Math.PI / 4); x.fillRect(-5, -5, 10, 10); x.restore(); }; E(nearB(), '#8cc09d'); for (const v of F.ev) if (v.know && v.state === 'open' && !v.main) E(v, 'rgba(233,230,221,.6)'); if (m) E(m, '#eca05a'); } for (const i of F.items) if (!i.got && i.quest && i.m.visible) { x.fillStyle = '#8cc09d'; x.fillRect(ox + i.x * s - 2, oy + i.z * s - 2, 4, 4); } }
+  const hello = () => { if (!R.intro) { R.intro = 1; saveGame(save); story('봉쇄 41일째', '해문시', INTRO, () => greet()); if (botOn()) greet(); } else greet(); };
+  const greet = () => X.radio('본부', R.runs ? '알파, 여기는 본부. 준비되면 움직여라.' : '알파, 여기는 본부. 게시판에 첫 의뢰를 걸어 두었다.');
+  return Object.assign(F, { setup, update, objective, use, onKill, mini, toggle, act, near, drop, goal: goalOf, load, maxW, pick, fall, quit, hqKey, openHQ, closeHQ, accept, giveUp, hello, swapThrow, frag: () => F.thr === 'fr', main, station, dispatch, addEv, tidy, endEv, openMap, closeMap, story });
 }

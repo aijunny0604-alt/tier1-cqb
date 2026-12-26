@@ -21,7 +21,7 @@ import { ragKick } from './ragdoll.js';
 import { setGrade, shock, shockStep, GFX, postRender, postTarget, autoRes, gpuBegin, gpuEnd, gpuStat } from './post.js';
 import { makeZ } from './zmode.js';
 import { getHorde, CLIP } from './horde.js';
-import { TOWN, townRooms, buildTown, roofMat, roofUnit } from './town.js';
+import { TOWN, outWall, townRooms, buildTown, roofMat, roofUnit } from './town.js';
 import { STYLE, PLACE, PH2, METAL, doorMesh, floorLines } from './theme.js';
 import { buildYard } from './yard.js';
 import { picked, injured } from './camp.js';
@@ -191,7 +191,7 @@ function buildWorld() {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera, e = Math.max(W, H) / 2 + 3; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.far = 80; sun.shadow.bias = -0.0006;
   if (TW) { sun.color.setHex(0x9fbbf2); sun.intensity = 0.95; sc.left = sc.bottom = -27; sc.right = sc.top = 27; sc.far = 90; sun.shadow.normalBias = 0.03; scene.background.setHex(0x0b0f17); } // 해가 막 진 푸른 밤: 달빛 + 가로등·창문 불빛이 주인공. 그림자는 플레이어 주변만
   scene.add(sun, sun.target); S.sun = sun;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x101214 })); ground.rotation.x = -PI / 2; ground.position.set(W / 2, -0.02, H / 2); scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 60, H + 60), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0x101214 })); ground.rotation.x = -PI / 2; ground.position.set(W / 2, TW ? -3 : -0.02, H / 2); scene.add(ground);
   const FT = { parquet: 0x97938c, plate: 0x8f9490, granite: 0xcfcfcf, slab: 0xb0b0b0, vinyl: 0xffffff, vinyl2: 0xffffff, epoxy: 0xffffff, raised: 0xffffff }; let nW = 0; const crates = [], kinds = {}, KIND = ['wood-floor', 'carpet', 'tile-floor'];
   for (let i = 0; i < W * H; i++) if (G.t[i] === 1 && !(TW && G.big[i])) nW++;
   const wSide = texMat('plaster-wall', 0xffffff); wSide.map = null; wSide.normalScale.set(0.8, 0.8); // 무늬 대신 칠한 석고: 색은 방별 페인트, 질감은 노멀맵으로
@@ -205,9 +205,10 @@ function buildWorld() {
     const i = x + z * W;
     if (G.t[i] === 1) { if (TW && G.big[i]) { wallCol[i] = [120, 96, 80]; continue; } dummy.position.set(x + 0.5, WALLH / 2, z + 0.5); dummy.updateMatrix(); wl.setMatrixAt(wi, dummy.matrix);
       aN[wi] = (open(x - 1, z) ? 1 : 0) + (open(x + 1, z) ? 2 : 0) + (open(x, z - 1) ? 4 : 0) + (open(x, z + 1) ? 8 : 0);
-      let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && G.rooms[rr].outdoor ? 7 : rr >= 0 ? G.rooms[rr].pal ?? (G.rooms[rr].corridor ? 0 : 1 + rr % 6) : 0, ox0 = nx < 0 || nz < 0 || nx >= W || nz >= H; aP[wi * 4 + k++] = ox0 && ST ? ST.out || 0 : q; if (q) paint = q; }
+      let paint = 0, k = 0; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + ox, nz = z + oz, rr = open(nx, nz) ? G.room[nx + nz * W] : -1, q = rr >= 0 && G.rooms[rr].outdoor ? outWall(x, z) : rr >= 0 ? G.rooms[rr].pal ?? (G.rooms[rr].corridor ? 0 : 1 + rr % 6) : 0, ox0 = nx < 0 || nz < 0 || nx >= W || nz >= H; aP[wi * 4 + k++] = ox0 && ST ? ST.out || 0 : q; if (q) paint = q; }
       const pc = WPAL[paint][0]; wallCol[i] = [(pc >> 16) & 255, (pc >> 8) & 255, pc & 255]; wi++; continue; }
     const rid = G.room[i], r = rid >= 0 ? G.rooms[rid] : null, k = r && r.outdoor ? ['asphalt', 'pavement', 'grass', 'concrete-floor'][TOWN.g[i] - 1] || 'pavement' : r && r.floor ? r.floor : !r || r.corridor ? 'concrete-floor' : KIND[rid % 3];
+    if (r && r.outdoor && TOWN.g[i] > 4) continue; // 물과 갑판은 harbor.js 가 그린다
     (kinds[k] = kinds[k] || []).push({ x, z });
     if (G.t[i] === 2 && !(r && (r.outdoor || (r.hq && S.mission.world)))) crates.push({ x, z });
   }
@@ -259,7 +260,7 @@ function buildWorld() {
       lamps.push({ x: lx, z: lz, h: 2.4, r: 12, c: new THREE.Color(ST ? ST.lamp[r.id % 3 ? 0 : 1] : r.id % 3 ? 0xffd2a0 : 0xd6e4ff).multiplyScalar((r.corridor ? 1.05 : 1.45) * (ST && ST.lk || 1)) });
     }
   }
-  if (TW) { S.town = buildTown(scene, G); { const w = (x, z, h, r, k, c = 0xffd9ae) => ({ x, z, h, r, c: new THREE.Color(c).multiplyScalar(k) }); lamps.unshift(...S.town.lamps); lamps.unshift(w(28.4, 52.6, 2.4, 12, 1.5), w(31.3, 56.2, 1.9, 5, 0.9), w(35.6, 51.2, 2.4, 9, 1.35, 0xe4ecff), w(35.6, 56.2, 2.2, 7, 0.8, 0xffd9ae)); } if (lamps.length > 48) lamps.splice(48); }
+  if (TW) { S.town = buildTown(scene, G); { const w = (x, z, h, r, k, c = 0xffd9ae) => ({ x, z, h, r, c: new THREE.Color(c).multiplyScalar(k) }); lamps.unshift(...S.town.lamps); lamps.unshift(w(28.4, 52.6, 2.4, 12, 1.5), w(31.3, 56.2, 1.9, 5, 0.9), w(35.6, 51.2, 2.4, 9, 1.35, 0xe4ecff), w(35.6, 56.2, 2.2, 7, 0.8, 0xffd9ae)); } if (lamps.length > 88) lamps.splice(88); }
   S.yard = ST && !TW ? 1 : null; if (S.yard) scene.background.setHex(0x0a0d12); dress(scene, G, WALLH, ST); if (ST && ST.lines) floorLines(scene, G, ST.lines); giStart(G, lamps, wallCol); if (TW) sightStop(); else sightStart(G); if (S.yard) S.yard = buildYard(scene, G, S.mission.id, ST); // 벽에 막히는 실시간 조명
   // 문 선택 표시
   S.doorMark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, WALLH + 0.1, 1.04)), new THREE.LineBasicMaterial({ color: 0xe0a84a })); S.doorMark.visible = false; scene.add(S.doorMark);
@@ -822,7 +823,7 @@ function detonate(b) {
 // ───────────────────────── 플레이어 ─────────────────────────
 function onKey(c) {
   if (c === 'Enter' && S.canExfil && S.state === 'play') { end(true); return; }
-  const p = S.player; if (S.fd && (c === 'Tab' || c === 'KeyI')) { S.fd.toggle(); mouse.down = false; return; } if (p.down) return;
+  const p = S.player; if (S.fd && c === 'KeyM') { S.fd.openMap(); return; } if (S.fd && (c === 'Tab' || c === 'KeyI')) { S.fd.toggle(); mouse.down = false; return; } if (p.down) return;
   if (p.act) { if (/^Key[WASD]$/.test(c) || c === 'KeyF') { if (p.act.k > (c === 'KeyF' ? 0.2 : 0.06)) p.act.stop = true; } return; } // 이동 키로 중단
   if (c === 'KeyR') startReload(p);
   else if (c === 'KeyQ' && !(p.swT > 0) && !(p.th != null && p.thGo && !p.thGo.done)) { const s = p.slots[p.slot]; s.ammo = p.ammo; p.slot ^= 1; const n = p.slots[p.slot]; p.w = n.w; p.ammo = n.ammo; if (p.reload > 0) s.mags++; p.reload = 0; p.th = null; p.gCh = null; swapGun(p, p.w.id); } // 재장전 취소 시 탄창 환불

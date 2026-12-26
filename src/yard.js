@@ -38,7 +38,7 @@ function soilMat(B) { // 벙커를 파묻은 흙과 바위의 잘린 면
 }
 const boxM = (c, r = 0.7, me = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: me, envMapIntensity: 0.3 });
 // 골판 컨테이너(길이 6.06 · 폭 2.44). 옆면 골과 문 쪽 잠금봉까지
-let cGeo = null; function containerGeo() {
+let cGeo = null; export function containerGeo() {
   if (cGeo) return cGeo; const L = 6.06, W = 2.44, H = 2.5, P = [], wave = (n, len, f) => { const g = new THREE.PlaneGeometry(len, H - 0.24, n * 4, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, [0, 0, -0.045, -0.045][Math.round((p.getX(i) / len + 0.5) * n * 4) % 4]); g.computeVertexNormals(); f(g); P.push(g); };
   for (const s of [0, PI]) wave(20, L - 0.2, (g) => { g.translate(0, H / 2, W / 2); g.rotateY(s); }); wave(8, W - 0.2, (g) => { g.translate(0, H / 2, L / 2); g.rotateY(-PI / 2); });
   { const g = new THREE.PlaneGeometry(L - 0.1, W - 0.1, 80, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, [0, 0, -0.03, -0.03][i % 81 % 4]); g.computeVertexNormals(); g.rotateX(-PI / 2); g.translate(0, H - 0.01, 0); P.push(g); }
@@ -46,7 +46,7 @@ let cGeo = null; function containerGeo() {
   b(0.05, H - 0.2, W - 0.2, L / 2 - 0.05, H / 2, 0); for (const z of [-0.8, -0.35, 0.35, 0.8]) P.push(new THREE.CylinderGeometry(0.025, 0.025, H - 0.25, 6).translate(L / 2 + 0.01, H / 2, z)); b(0.02, H - 0.25, 0.02, L / 2 - 0.02, H / 2, 0);
   return (cGeo = mergeGeometries(P.map((g) => (g.index ? g.toNonIndexed() : g))));
 }
-function contMat() { const m = boxM(0xffffff, 0.62, 0.25); m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYw = (instanceMatrix * vec4(position, 1.)).xyz;');
+export function contMat() { const m = boxM(0xffffff, 0.62, 0.25); m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYw = (instanceMatrix * vec4(position, 1.)).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vYw;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 p = vec2(vYw.x + vYw.z, vYw.y); float r = fb(p * 1.3 + vYw.z), d = fb(vec2(p.x * 7., p.y * .6)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .72) * (.34 + .26 * d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .07, .035) * (.6 + .7 * d), smoothstep(.6, .72, r) * .85); }'); }; m.customProgramCacheKey = () => 'yardc'; return m; }
 
 export function buildYard(scene, G, id, ST) {

@@ -84,6 +84,7 @@ const BUILD = {
 let built = false; const got = new Set();
 export async function loadTheme(id) { // 배치 화면에서 그 작전에 쓰는 것만 받는다
   if (!built) { built = true; for (const n in BUILD) { const k = new Kit(); BUILD[n](k); A.props['+' + n] = { scene: k.done(), parser: 1 }; } }
+  if (id === 'field') { if (!got.has(id)) { got.add(id); await loadProps(['worn_metal_rack', 'hand_truck', 'industrial_pastic_container', 'industrial_storage_cart', 'wooden_military_crate', 'old_drill_press', 'propane_tank', 'plastic_crate_01', 'metal_stool_01', 'modern_wooden_cabinet']); } return; } // 도시의 항구 건물에 쓰는 가구
   if (/^(bunker|device)/.test(id)) await loadEod(); // 폭발물이 나오는 작전
   const st = STYLE[id.replace('_h', '')], yd = loadYard(id); if (!st || got.has(st)) return yd; got.add(st); await Promise.all([yd, loadProps(st.props), ...st.tex.map((t) => loadTex(t))]);
 }

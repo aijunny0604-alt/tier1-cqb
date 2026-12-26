@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TOWN } from './town.js';
 import { info, RCOL, BLD } from './rpg.js';
-import { STATIONS } from './hq.js';
+import { STATIONS, BASES } from './hq.js';
 const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
 const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
 const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
@@ -15,9 +15,9 @@ export function listMarks(S) {
   for (const i of S.sup || []) if (!i.got && i.mesh.visible) L.push({ x: i.x, z: i.z, n: SUP[i.kind][0], c: SUP[i.kind][1], r: 1.5, y: 0.45 });
   const F = S.fd; if (F) {
     const B = Object.values(BLD).filter((b) => !b.out), of = (o) => B.find((b) => inR(b.r, o)), mine = of(p); // 지붕 덮인 건물 안 물건은 그 건물에 들어갔을 때만
-    for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
+    for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.e.k.startsWith('note:')) { L.push({ x: i.x, z: i.z, n: '기록 · ' + f.n, c: GOLD, r: 1.6, y: 0.4, q: 4 }); continue; } if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
     for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, s.main ? GOLD : GREY, 0, 1.6);
-    if (F.inBase) for (const s of STATIONS) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); else goal(F.HQ.x, F.HQ.z, '은신처', GREEN, 0, 1.6);
+    if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = BASES.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; goal(b.x, b.z, b.n, GREEN, 0, 1.6); }
   } else if (S.z && S.z.items) { const left = S.z.items.filter((i) => i.k !== 'med' && !i.got).length; for (const i of S.z.items) if (!i.got) goal(i.x, i.z, ZI[i.k], i.k === 'med' ? GREEN : GOLD, 1.8, 1); if (!left) goal(TOWN.van.x, TOWN.van.z, '장갑 밴', GOLD, 0, 1.6); }
   return L;
 }

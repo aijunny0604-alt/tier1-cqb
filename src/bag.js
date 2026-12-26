@@ -5,7 +5,7 @@ import { slotsFor, statBars } from './gunmods.js';
 import { info, sell, RAR, RCOL, AMMO, AMMOS, CLS, CLSN, AR, PACK, weaponOf, fits, ammoKey, cnt, tierOf } from './rpg.js';
 import { DOLL } from './doll.js';
 export const U = 'assets/ui/';
-export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${e.k.replace(/:/g, '_')}.webp`; };
+export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'note') return `${U}i_note.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${e.k.replace(/:/g, '_')}.webp`; };
 export const CATN = { gun: '총', am: '탄창', use: '소모품', part: '부품', ar: '방호구', pk: '배낭', val: '팔 물건', quest: '의뢰 물품' }, ORD = Object.keys(CATN);
 export const sorted = (L) => L.map((e, i) => [e, i]).sort((a, b) => ORD.indexOf(info(a[0]).cat) - ORD.indexOf(info(b[0]).cat) || (info(b[0]).q || 0) - (info(a[0]).q || 0));
 const noPart = (w) => CLS[w] === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);

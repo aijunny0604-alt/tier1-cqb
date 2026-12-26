@@ -24,7 +24,7 @@ function step() {
   if (Zm) { const g = Zm.goal(); items.push({ x: g.x, z: g.z, item: true, hid: false }); if (Zm.phase === 'hold' && Math.hypot(g.x - p.x, g.z - p.z) < 5 && !vis.length) return; }
   const units = S.units.filter((u) => u.team !== 'blue' && u.alive && !u.cuffed), byD = (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z);
   let goal = (bomb && bomb.armed && (!unseen(bomb) || bomb.hint) ? items[items.length - 1] : null) || units.concat(items.filter((i) => !i.hid)).sort(byD)[0] || items.sort(byD)[0]; if (!goal && !S.fd) return;
-  const fd = S.fd; if (fd) { const it = fd.near(2)[0]; if (it && !B.opts.nopick && fd.load() < fd.maxW() && !vis.length) { fd.pick(it); } const g = fd.goal(); goal = g; if (g === fd.HQ && fd.inBase && !fd.main()) { B.home = true; if (B.opts.auto) { const R = S.save.rpg, q = Q.find((x) => !R.done[x.id] && S.save.ops[0].lvl >= x.lv) || Q[(Math.random() * 3) | 0]; fd.accept(q); } return; } B.home = false; }
+  const fd = S.fd; if (fd) { const it = fd.near(2)[0]; if (it && !B.opts.nopick && (it.quest || (fd.load() < fd.maxW() && !vis.length))) { fd.pick(it); } const g = fd.goal(); goal = g; if (g.start && fd.inBase && !fd.main()) { B.home = true; if (B.opts.auto) { const R = S.save.rpg, q = Q.find((x) => !R.done[x.id] && S.save.ops[0].lvl >= x.lv && (!x.need || R.done[x.need])) || Q[(Math.random() * 3) | 0]; fd.accept(q); } return; } B.home = false; }
   // 목표 고정: 두 목표 사이를 왕복하지 않도록 살아 있는 유닛 목표는 20초간 유지
   if (!fd && B.gl && B.gl.alive && !B.gl.cuffed && B.gl.team && S.units.includes(B.gl) && S.time - B.glT < 20 && goal.team) goal = B.gl; else { B.gl = goal; B.glT = S.time; }
   if (S.canExfil && (B.exT = B.exT || S.time) && S.time - B.exT > 90) { key('Enter'); return; } // 증거물을 못 찾으면 철수
