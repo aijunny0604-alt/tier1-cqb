@@ -121,16 +121,16 @@ const GUN_LEN = { 'rifle-m4': 0.8, 'rifle-ak': 0.88, smg: 0.5, shotgun: 0.95, pi
 export const GUN_OF = { marsl: 'rifle-m4', mpx: 'smg', m1014: 'shotgun', mk18: 'rifle-m4', hk416: 'rifle-m4', mp7: 'smg', m870: 'shotgun', g19: 'pistol', ak: 'rifle-ak', uzi: 'smg' };
 const GUN2 = { mp7: 'mp7', m870: 'shotgun_870', g19: 'pistol_9mm', ak: 'ak47', uzi: 'uzi' };
 // 탄창 분리: 실사 총 메시에서 탄창 삼각형만 떼어 따로 움직일 수 있는 메시로 만든다 (원본 좌표: x 총구, y 위)
-const MAGBOX = { ak: { c: [0.117, 0.262, -0.116, 0.079] }, uzi: { c: [-0.007, 0.034, -0.096, 0.062] }, mp7: { c: [-0.025, 0.055, -0.168, 0.011] }, g19: { c: [-0.046, 0.03, -0.045, 0.073] } };
+const MAGBOX = { ak: { c: [0.117, 0.262, -0.116, 0.079] }, uzi: { c: [-0.007, 0.034, -0.096, 0.062], w: 0.0168 }, mp7: { c: [-0.025, 0.055, -0.168, 0.011] }, g19: { c: [-0.046, 0.03, -0.045, 0.0705], w: 0.0095, y: 0.06 } };
 function splitMag(root, wid) {
   if (root.userData.magDone) return; root.userData.magDone = true; const M = MAGBOX[wid]; if (!M) return; root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), ms = []; root.traverse((o) => { if (o.isMesh) ms.push(o); });
   for (const o of ms) {
-    const g = o.geometry, p = g.attributes.position, n = p.count, xf = inv.clone().multiply(o.matrixWorld), X = new Float32Array(n), Y = new Float32Array(n), v = new THREE.Vector3(), ix = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), id = new Int32Array(n), key = new Map();
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(xf); X[i] = v.x; Y[i] = v.y; const k = Math.round(v.x * 5e4) + ',' + Math.round(v.y * 5e4) + ',' + Math.round(v.z * 5e4); let q = key.get(k); if (q === undefined) key.set(k, q = i); id[i] = q; }
+    const g = o.geometry, p = g.attributes.position, n = p.count, xf = inv.clone().multiply(o.matrixWorld), X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), v = new THREE.Vector3(), ix = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), id = new Int32Array(n), key = new Map();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(xf); X[i] = v.x; Y[i] = v.y; Z[i] = Math.abs(v.z); const k = Math.round(v.x * 5e4) + ',' + Math.round(v.y * 5e4) + ',' + Math.round(v.z * 5e4); let q = key.get(k); if (q === undefined) key.set(k, q = i); id[i] = q; }
     let inMag;
     if (M.c) { const f = (a) => { while (id[a] !== a) { id[a] = id[id[a]]; a = id[a]; } return a; }; for (let i = 0; i < ix.length; i += 3) { const a = f(ix[i]), b = f(ix[i + 1]), c = f(ix[i + 2]); id[b] = a; id[f(c)] = f(a); }
-      const bx = new Map(); for (let i = 0; i < n; i++) { const r = f(i); let b = bx.get(r); if (!b) bx.set(r, b = [9, -9, 9, -9]); b[0] = Math.min(b[0], X[i]); b[1] = Math.max(b[1], X[i]); b[2] = Math.min(b[2], Y[i]); b[3] = Math.max(b[3], Y[i]); }
-      inMag = (a) => { const b = bx.get(f(a)); return b[0] >= M.c[0] && b[1] <= M.c[1] && b[2] >= M.c[2] && b[3] <= M.c[3]; };
+      const bx = new Map(); for (let i = 0; i < n; i++) { const r = f(i); let b = bx.get(r); if (!b) bx.set(r, b = [9, -9, 9, -9, 0]); b[0] = Math.min(b[0], X[i]); b[1] = Math.max(b[1], X[i]); b[2] = Math.min(b[2], Y[i]); b[3] = Math.max(b[3], Y[i]); b[4] = Math.max(b[4], Z[i]); }
+      inMag = (a) => { const b = bx.get(f(a)); return b[0] >= M.c[0] && b[1] <= M.c[1] && b[2] >= M.c[2] && b[3] <= M.c[3] && !(b[4] > M.w) && !(b[2] > M.y); }; // y: 이보다 위에서 시작하는 조각은 슬라이드 쪽, w: 이보다 바깥에 있는 조각은 손잡이 옆판·멈치라 탄창이 아니다
     } else inMag = (a, b, c) => { const x = (X[a] + X[b] + X[c]) / 3, y = (Y[a] + Y[b] + Y[c]) / 3; return x > M.t[0] && x < M.t[1] && y > M.t[2] && y < M.t[3]; };
     const A1 = [], B1 = []; for (let i = 0; i < ix.length; i += 3) (inMag(ix[i], ix[i + 1], ix[i + 2]) ? B1 : A1).push(ix[i], ix[i + 1], ix[i + 2]);
     if (!B1.length) continue; const part = (l) => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(l, 1) : new THREE.Uint16BufferAttribute(l, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; };
