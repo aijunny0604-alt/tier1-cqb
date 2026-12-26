@@ -228,3 +228,6 @@ Fonts:
 == 시민과 대원 얼굴 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
 https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명 + 대원 얼굴 8개)
 뼈 이름을 바꾸고 표정 뼈를 머리로 합쳤으며, 걷기 동작을 옮기고 텍스처를 줄임. MIT 전문: public/assets/models/v2/civ/LICENSE.txt
+
+== 작전 지도 사진(ui/map_a, map_b) ==
+- 게임 속 도시를 위에서 찍은 자체 제작 그림
