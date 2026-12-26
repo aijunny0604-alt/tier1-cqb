@@ -6,6 +6,7 @@ import { A, texMat, fitProp } from './assets.js';
 import { loadSounds } from './audio.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { furnCells } from './rooms.js';
 import { harborLayout, buildHarbor, harborLamps, HROOMS, HCARS, HBAR, HBOOM, HPOLE, EAST, outWall } from './harbor.js';
 const PI = Math.PI, W = 158, H = 64, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -32,20 +33,20 @@ function layout() {
   fill(66, 27, 69, 28, ',', 4); fill(30, 27, 34, 28, ',', 4); fill(24, 36, 28, 37, ',', 4); // 차가 드나드는 길
   // 경찰서
   house(6, 5, 27, 20); fill(7, 11, 26, 11, '#'); fill(7, 14, 26, 14, '#'); fill(13, 6, 13, 10, '#'); fill(20, 6, 20, 10, '#'); fill(18, 15, 18, 19, '#');
-  put([[10, 11], [17, 11], [23, 11], [12, 14], [22, 14], [27, 12], [12, 20]], 'D'); put([[8, 6], [12, 8], [14, 6], [15, 6], [19, 9], [21, 6], [22, 6], [26, 9], [9, 16], [10, 16], [16, 18], [20, 17], [21, 17], [25, 16], [25, 19], [18, 12]], 'c'); t[12][18] = '.';
+  put([[10, 11], [17, 11], [23, 11], [12, 14], [22, 14], [27, 12], [12, 20]], 'D');
   // 약국
-  house(52, 8, 65, 22); fill(53, 14, 64, 14, '#'); fill(59, 9, 59, 13, '#'); put([[55, 14], [62, 14], [52, 11]], 'D'); t[22][58] = 'O'; put([[54, 17], [55, 17], [54, 19], [55, 19], [61, 17], [62, 17], [61, 19], [62, 19], [53, 9], [57, 9], [64, 10], [64, 12]], 'c');
+  house(52, 8, 65, 22); fill(53, 14, 64, 14, '#'); fill(59, 9, 59, 13, '#'); put([[55, 14], [62, 14], [52, 11]], 'D'); t[22][58] = 'O';
   // 전파상
-  house(70, 6, 84, 22); fill(71, 13, 83, 13, '#'); fill(77, 7, 77, 12, '#'); put([[74, 13], [80, 13], [70, 17]], 'D'); t[22][77] = 'O'; put([[72, 16], [73, 16], [72, 19], [73, 19], [80, 16], [81, 16], [82, 20], [71, 7], [75, 7], [83, 7], [83, 10], [79, 7]], 'c');
+  house(70, 6, 84, 22); fill(71, 13, 83, 13, '#'); fill(77, 7, 77, 12, '#'); put([[74, 13], [80, 13], [70, 17]], 'D'); t[22][77] = 'O';
   // 정비소
-  house(5, 42, 18, 56); fill(6, 46, 17, 46, '#'); fill(12, 43, 12, 45, '#'); put([[9, 46], [15, 46], [8, 42]], 'D'); t[48][18] = 'O'; t[53][18] = 'O'; put([[6, 48], [6, 49], [6, 55], [7, 55], [12, 55], [13, 55], [10, 51], [11, 51], [6, 45], [17, 43]], 'c');
+  house(5, 42, 18, 56); fill(6, 46, 17, 46, '#'); fill(12, 43, 12, 45, '#'); put([[9, 46], [15, 46], [8, 42]], 'D'); t[48][18] = 'O'; t[53][18] = 'O';
   // 은신처: 낡은 차고. 왼쪽 홀(게시판·탁자·보급) + 오른쪽 무기고, 문은 주차장 쪽과 큰길 쪽
   house(24, 47, 38, 59); fill(32, 48, 32, 58, '#'); put([[24, 53], [32, 53], [38, 53]], 'D');
   put([[28, 51], [29, 51], [25, 48], [26, 48], [30, 55], [30, 56], [30, 57], [31, 55], [31, 56], [31, 57], [25, 56], [25, 57], [25, 50], [34, 48], [35, 48], [36, 48], [37, 50], [37, 51], [33, 57], [34, 57], [37, 56], [37, 57], [36, 57]], 'c');
   // 주택 두 채
-  house(69, 40, 84, 49); fill(76, 41, 76, 48, '#'); fill(77, 45, 83, 45, '#'); put([[69, 44], [76, 43], [76, 47]], 'D'); put([[71, 41], [72, 41], [75, 45], [74, 41], [82, 41], [79, 48], [80, 48]], 'c');
-  house(69, 52, 84, 60); fill(76, 53, 76, 59, '#'); put([[69, 56], [76, 56]], 'D'); put([[71, 53], [72, 53], [71, 59], [74, 59], [82, 53], [83, 53], [79, 59]], 'c');
-  harborLayout(t, fill, put, house);
+  house(69, 40, 84, 49); fill(76, 41, 76, 48, '#'); fill(77, 45, 83, 45, '#'); put([[69, 44], [76, 43], [76, 47]], 'D');
+  house(69, 52, 84, 60); fill(76, 53, 76, 59, '#'); put([[69, 56], [76, 56]], 'D');
+  harborLayout(t, fill, put, house); put(furnCells(), 'c'); // 방마다 놓는 가구 자리는 rooms.js
   const stamp = (x, z, a, w, l, id) => { for (let k = Math.floor(z - l); k <= z + l; k++) for (let i = Math.floor(x - l); i <= x + l; i++) if (t[k] && t[k][i] === ',' && inRect(i + 0.5, k + 0.5, x, z, a, w, l, 0.05)) { t[k][i] = 'v'; if (id != null) car[i + k * W] = id; } };
   CARS.forEach(([k, x, z, a], i) => stamp(x, z, a, ...DIM[k], i)); for (const [x, z, a] of BAR) stamp(x, z, a, ...DIM.barrier); for (const [x, z, a] of HEDGE) stamp(x, z, a, 2, 0.7); for (const [x, z] of BOOM) t[Math.floor(z)][Math.floor(x)] = 'v';
   t[32][7] = 'P';
@@ -55,8 +56,8 @@ export { outWall };
 export const TOWN = { W, H, ...layout(), van: { x: 33.4, z: 13 }, BOOM };
 TOWN.oldRows = TOWN.rows.map((r) => [...r].map((c, x) => (x >= 86 && x <= 88 && c === ',' ? 'v' : c)).join('')); // 도시 탈출 작전은 봉쇄선 안쪽에서만
 // 방 이름·바닥·가구 종류 (칸 좌표로 찾는다)
-const ROOMS = [[8, 8, '경찰서', 'tile-floor', 2], [15, 8, '경찰서', 'wood-floor', 2], [22, 8, '경찰서', 'tile-floor', 0], [10, 12, '경찰서', 'tile-floor', 0], [9, 18, '경찰서', 'tile-floor', 1], [23, 18, '경찰서', 'wood-floor', 2], [56, 20, '약국', 'tile-floor', 2], [54, 12, '약국', 'tile-floor', 0], [62, 12, '약국', 'tile-floor', 0], [76, 20, '전파상', 'wood-floor', 1], [73, 10, '전파상', 'concrete-floor', 0], [80, 10, '전파상', 'concrete-floor', 0],
-  [12, 53, '정비소', 'concrete-floor', 0], [8, 44, '정비소', 'wood-floor', 2], [15, 44, '정비소', 'concrete-floor', 0], [72, 45, '주택', 'wood-floor', 1], [80, 42, '주택', 'carpet', 3], [80, 47, '주택', 'tile-floor', 3], [72, 56, '주택', 'wood-floor', 1], [80, 56, '주택', 'carpet', 3], [28, 54, '은신처', 'wood-floor', 0], [35, 53, '은신처 무기고', 'tile-floor', 0], ...HROOMS];
+const ROOMS = [[8, 9, '경찰서', 'concrete-floor', 21, 14], [15, 9, '경찰서', 'wood-floor', 35, 1], [22, 8, '경찰서', 'tile-floor', 23, 6], [10, 12, '경찰서', 'tile-floor', 22, 0], [9, 19, '경찰서', 'tile-floor', 22, 0], [23, 16, '경찰서', 'wood-floor', 20, 3], [58, 20, '약국', 'vinyl', 24, 13], [54, 12, '약국', 'concrete-floor', 25, 4], [62, 12, '약국', 'tile-floor', 25, 12], [76, 20, '전파상', 'wood-floor', 26, 5], [73, 10, '전파상', 'concrete-floor', 27, 6], [80, 10, '전파상', 'concrete-floor', 27, 14],
+  [12, 53, '정비소', 'concrete-floor', 28, 11], [8, 44, '정비소', 'wood-floor', 29, 10], [15, 44, '정비소', 'concrete-floor', 28, 14], [72, 45, '주택', 'wood-floor', 30, 8], [80, 43, '주택', 'carpet', 31, 9], [80, 47, '주택', 'tile-floor', 32, 13], [72, 55, '주택', 'tile-floor', 33, 6], [80, 56, '주택', 'wood-floor', 34, 5], [28, 54, '은신처', 'wood-floor', 0], [35, 53, '은신처 무기고', 'tile-floor', 0], ...HROOMS];
 export function townRooms(G) {
   G.town = TOWN; G.big = TOWN.big; const o = G.roomAt(7.5, 32.5); o.outdoor = o.corridor = o.revealed = o.cleared = true; o.name = '거리';
   for (const [x, z, name, floor, theme, pal] of ROOMS) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, floor, theme, ...(pal ? { pal } : {}), hq: /^은신처|^항구 초소/.test(name) }); }
