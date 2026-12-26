@@ -47,7 +47,7 @@ export const hud = {
   threats(list) { // 화면 밖 적 방향 화살표 (풀링)
     const box = $('#thr'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'thr'; d.innerHTML = '<i></i><b></b>'; box.appendChild(d); }
     list.forEach((o, i) => { const d = box.children[i]; d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y)}px)`; d.firstChild.style.transform = `translate(-50%,-50%) rotate(${o.a}rad)`;
-      const cls = 'thr' + (o.fire ? ' fire' : o.hot ? ' hot' : ''); if (d.className !== cls) d.className = cls; const t = o.d + 'm' + (o.n > 1 ? ' ×' + o.n : ''); if (d.lastChild.textContent !== t) d.lastChild.textContent = t; });
+      const cls = 'thr' + (o.dr ? ' dr' : '') + (o.fire ? ' fire' : o.hot ? ' hot' : ''); if (d.className !== cls) d.className = cls; const t = (o.dr ? o.dr + ' 드론 ' : '') + o.d + 'm' + (o.n > 1 ? ' ×' + o.n : ''); if (d.lastChild.textContent !== t) d.lastChild.textContent = t; });
     for (let i = list.length; i < box.children.length; i++) box.children[i].style.transform = 'translate(-999px,-999px)';
   },
   squad(list) { // 한 번만 만들고 바뀐 값만 갱신 (이미지 재생성 방지)

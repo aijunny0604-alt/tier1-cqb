@@ -601,6 +601,7 @@ function shoot(u, ang) {
       const px = e.x - u.x, pz = e.z - u.z, t = px * dx + pz * dz; if (t < 0 || t > bt) continue;
       if (Math.abs(px * dz - pz * dx) < e.r + 0.05) { bt = t; best = e; }
     }
+    if (u.team === 'blue' && S.tech && S.tech.ed.n && S.tech.ed.hit(u, dx, dz, best ? bt : dW, w, k)) continue;
     if (u.team === 'red' && S.tech && S.tech.list.length && S.tech.block(u, dx, dz, bt, w, k, n, best)) continue;
     if (S.z && (!best || S.z.hits(u, dx, dz, bt))) { S.z.shoot(u, dx, dz, bt, w, k, n); if (w.breach && dW < 2.6) { const dr = G.doorAt(u.x + dx * (dW + 0.05), u.z + dz * (dW + 0.05)); if (dr && !dr.gone && !dr.open) destroyDoor(dr, false); } continue; }
     if (best && best.pr && bt > 5 && Math.random() < 0.45) { best = null; bt = dW; } // 엎드린 사람 위로 탄이 지나간다
@@ -858,7 +859,7 @@ function bangSpot(d, sd) {
 const inFunnel = (d, sd) => S.units.find((u) => { if (u.team !== 'blue' || !u.alive || u.down) return false; if (sd.farRoom && G.roomAt(u.x, u.z) === sd.farRoom) return true; const ax = u.x - d.x - 0.5, az = u.z - d.z - 0.5, lat = d.ns ? Math.abs(ax) : Math.abs(az), dep = d.ns ? Math.abs(az) : Math.abs(ax); return lat < 0.42 && dep < 1.6; }); // 문 정면이나 방 안에 아군이 있으면 던지지 않는다
 function detonate(b) {
   if (b.frag && S.z) { scene.remove(b.m); S.z.boom(b.tx, b.tz, 4.4, 250, S.player); return; }
-  if (b.on) b.on();
+  if (b.on) b.on(); if (S.tech && S.tech.ed.n) S.tech.ed.bang(b.tx, b.tz);
   scene.remove(b.m); sfx.bang(hear(b.tx, b.tz)); blast(b.tx, b.tz, 0xffffff, 2.4); alertNoise(b.tx, b.tz, 16, null);
   if (S.z) for (const e of S.z.list) if (e.alive && Math.hypot(e.x - b.tx, e.z - b.tz) < 6 && G.los(b.tx, b.tz, e.x, e.z)) e.stun = 2.2;
   for (const u of S.units) {
@@ -1183,6 +1184,7 @@ function updateMate(m, dt) {
       if (e.stun > 0 && !e.shouted) { e.shouted = true; if (trySurrender(e, 0.15)) continue; }
       bd = d; best = e;
     }
+    if (S.tech && S.tech.ed.n) best = S.tech.ed.pick(m, best, bd);
     if (best !== m.target) { if (best && !m.target && S.time - (S.contactT || -9) > 4) { S.contactT = S.time; if (S.gd) S.tech.say(m.call, `접촉! ${TAC.relN(S.gd.p, best)} ${Math.round(dist(best, S.gd.p))}미터.`, 2); else radio(m.call, ['컨택! 전방!', '탱고 식별!', '무장 인원 확인!', '컨택!'][(Math.random() * 4) | 0]); } m.target = best; if (best) m.react = m.reactBase * (Math.abs(angDiff(Math.atan2(best.x - m.x, best.z - m.z), m.ang)) > 1.2 ? 1.6 : 1); }
   }
   if (m.act) { m.moving = false; m.status = ACTN[m.act.kind]; return; }
@@ -1338,7 +1340,7 @@ function aimHud(dt) { // 조준점과 적 이름표 (매 프레임)
     const m = Math.hypot(e.x - A.x, e.z - A.z), hit = S.time - (e.fhT ?? -99); if (!e.alive) { if (GFX.foe && hit < 0.55 && e.hp <= 0 && e.mesh.visible && (!e.zed || G.los(p.x, p.z, e.x, e.z))) _fl.push({ e, m: 0, aim: 0 }); continue; } if (!e.mesh.visible || e.cuffed || e.state === 'surrender') continue; if (m < 0.75) hot = true; if (!GFX.foe) continue;
     const near = m < 0.95, r = Math.hypot(e.x - p.x, e.z - p.z); if (!(GFX.foe > 1 ? r < 24 : near || hit < 2.2 || (e.boss && r < 26))) continue; if (e.zed && !G.los(p.x, p.z, e.x, e.z)) continue; _fl.push({ e, m: near ? m : m + 2 - (hit < 2.2 ? 1 : 0), aim: near ? 1 : 0 }); }
   _fl.sort((q, v) => q.m - v.m); _fl.length = Math.min(_fl.length, GFX.foe > 1 ? 12 : 5); let one = 0; for (const o of _fl) { if (o.aim && one++) o.aim = 0; const e = o.e, q = scr(e.x, e.z, e.alive ? (e.pr ? 0.75 : e.cr ? 1.5 : 1.98) * (e.sc || 1) : 1.2); o.x = q.x; o.y = q.y - 4 * UI.u; }
-  foeFrame(_fl); const n = CLS[w.id];
+  if (S.tech && S.tech.ed.aimD) hot = true; foeFrame(_fl); const n = CLS[w.id];
   retFrame(dt, { on: true, x: mouse.x, y: mouse.y, gap: 0.95 * Math.hypot(spreadOf(p), kickOf(RR)) * d * ppm, hot, rl: p.reload > 0 ? 1 - p.reload / (p.w.reload * p.reloadMul) : null, kind: w.pellets ? 'shot' : w.pistol || n === 'pistol' ? 'pistol' : n === 'smg' ? 'smg' : 'rifle', ax: (c.x - a.x) / l, ay: (c.y - a.y) / l, side: RR ? Math.max(-0.05, Math.min(0.05, RR.y * 0.6)) * d * ppm : 0, low: p.ammo <= w.mag * 0.2 });
 }
 function updateTags() { // 머리 위 이름표·체력 (매 프레임 위치만 갱신)
@@ -1361,8 +1363,9 @@ function updateThreats(dt) { // 화면 밖에서 쏘는 적 → 화면 가장자
     const k = Math.min((cx - m) / Math.max(1e-3, Math.abs(dx)), (cy - m) / Math.max(1e-3, Math.abs(dy)));
     out.push({ x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx), d: Math.round(dist(e, p)), fire: shot < 0.35, hot: shot <= 2.2, n: 1 });
   }
+  if (S.state === 'play' && S.tech && S.tech.ed.n) for (const e of S.tech.ed.marks()) { _tv.set(e.x, e.y, e.z).project(camera); const sx = (_tv.x + 1) / 2 * W, sy = (1 - _tv.y) / 2 * H; if (_tv.z < 1 && sx > m && sx < W - m && sy > m && sy < H - m) continue; let dx = sx - cx, dy = sy - cy; if (_tv.z >= 1) { dx = -dx; dy = -dy; } const k = Math.min((cx - m) / Math.max(1e-3, Math.abs(dx)), (cy - m) / Math.max(1e-3, Math.abs(dy))); out.push({ x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx), d: e.d, fire: e.fire, hot: e.hot, n: 1, dr: e.dr }); } // 드론 소리가 나는 쪽
   out.sort((a, b) => a.d - b.d); const res = []; // 가까이 붙은 화살표는 하나로 묶고 "×n" 표시
-  for (const o of out) { const q = res.find((r) => Math.abs(r.x - o.x) < 60 * UI.u && Math.abs(r.y - o.y) < 46 * UI.u); if (q) { q.n++; q.fire = q.fire || o.fire; q.hot = q.hot || o.hot; } else res.push(o); }
+  for (const o of out) { const q = !o.dr && res.find((r) => !r.dr && Math.abs(r.x - o.x) < 60 * UI.u && Math.abs(r.y - o.y) < 46 * UI.u); if (q) { q.n++; q.fire = q.fire || o.fire; q.hot = q.hot || o.hot; } else res.push(o); }
   hud.threats(res);
 }
 export const missionReady = () => (S && S.ready) || Promise.resolve();
@@ -1374,7 +1377,7 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
     if (bl.m.down) { const m2 = nearest(liveMates(), p, 99); if (m2) { bl.m = m2; bl.t = Math.max(bl.t, 3); bl.far = 0; } else { S.bleed = null; end(false); } }
     else if (bl.t <= 0) { S.bleed = null; const had = S.medkits > 0; if (had) S.medkits--; p.down = false; p.hp = had ? 70 : 45; p.armor = Math.max(p.armor, p.maxArmor * 0.4); p.stun = 0; p.inv = S.time + 2.5; radio(bl.m.call, '리더 소생 완료. 전투 복귀.'); hud.banner('', S.revived < revMax() ? `응급 소생 — 기회 ${revMax() - S.revived}번 남음` : '응급 소생 — 마지막 기회였다'); } }
   ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1); rayc.setFromCamera(ndc, camera);
-  if (rayc.ray.intersectPlane(aimPlane, tmpV)) { S.aim.x = tmpV.x - (S.shx || 0); S.aim.z = tmpV.z - (S.shz || 0); } // 화면이 흔들려도 조준점은 흔들리지 않는다
+  if (rayc.ray.intersectPlane(aimPlane, tmpV)) { S.aim.x = tmpV.x - (S.shx || 0); S.aim.z = tmpV.z - (S.shz || 0); if (S.tech && S.tech.ed.n) S.tech.ed.snap(mouse.x, mouse.y); } // 화면이 흔들려도 조준점은 흔들리지 않는다
   if (window.__aimT) { S.aim.x = window.__aimT.x; S.aim.z = window.__aimT.z; } // 자동 플레이테스트용 조준 훅
   const p = S.player;
   if (S.state === 'play') {
@@ -1525,7 +1528,7 @@ function giDyn() {
   if (S.obj && S.obj.clock && S.obj.clock.armed) for (const b of S.obj.bombs) if (!b.done && b.led.visible && b.mesh.visible && dist(b, p) < 16) DYN.push({ x: b.x - 0.1, z: b.z, h: 0.5, r: 4.5, c: [1.1, 0.1, 0.06] }); // 폭발물 표시등
   for (const b of S.beacons || []) if (dist(b, p) < 17 && DYN.length < 13) { const a = S.time * 3.4 + b.ph, dx = Math.sin(a), dz = Math.cos(a); DYN.push({ x: b.x, z: b.z, h: 1.5, r: 9, c: [1.7, 0.2, 0.1], dx, dz, c0: 0.62, c1: 0.95 }); } // 회전 경고등
   if (!p.down && p.ltK > 0.02 && dayK(p) > 0) { const dx = Math.sin(p.ang), dz = Math.cos(p.ang), d = G.ray(p.x, p.z, dx, dz, 14), k = 1.5 * p.ltK * (p.wlight || 1) * (S.town ? p.dk : 1) / (1 + d * 0.22); DYN.push({ x: p.x + dx * Math.max(0.3, d - 0.35), z: p.z + dz * Math.max(0.3, d - 0.35), h: 1.2, r: 7, c: [k, k, k] }); }
-  return DYN;
+  if (S.tech && S.tech.ed.n) S.tech.ed.dyn(DYN); return DYN;
 }
 const _fb = []; function flashBodies() { // 섬광 근처 사람들 = 벽과 바닥에 그림자를 드리운다
   _fb.length = 0; const o = S.mzl.length ? S.mzl[S.mzl.length - 1] : S.flashLight.position; const L = S.z ? S.units.concat(S.z.list) : S.units; for (const u of L) { if (u.alive === false || u.down || !u.mesh.visible) continue; const d = (u.x - o.x) ** 2 + (u.z - o.z) ** 2; if (d < 64) { u._fd = d; _fb.push(u); } } _fb.sort((a, b) => a._fd - b._fd); if (_fb.length > 10) _fb.length = 10; return _fb;

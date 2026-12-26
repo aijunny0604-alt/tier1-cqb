@@ -13,6 +13,7 @@ import { GFX, postScene } from './post.js';
 import { makeMates } from './drone_mate.js';
 import { Dog, Ugv, loadBot, botReady } from './robot_rig.js';
 import { makeBots } from './robot.js';
+import { makeEnemyDrones } from './edrone.js';
 const PI = Math.PI, B = import.meta.env.BASE_URL + 'assets/', hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const WH = 1.5, BIG = 3.3, ROOF = 1.5; // 벽·둘레 건물·지붕 높이(게임 건물은 허리 위를 잘라 보여 준다)
 const FD = {}, feedOf = (k) => FD[k] || (FD[k] = new Feed(k)); // 조종 화면 영상은 기종마다 하나를 두고두고 쓴다
@@ -26,13 +27,16 @@ export function loadTech() {
   const one = (k) => fetch(`${B}models/tech/${k}.glb`).then((r) => (r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && gl.parseAsync(b, '')).then((g) => { if (g) { g.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); M[k] = g.scene; } }).catch(() => {});
   asked = Promise.all([...TECHK.filter((k) => !TECH[k].bot).map(one), loadSounds(SND.map((n) => ({ name: 't:' + n, url: `${B}audio/tech/${n}.ogg` })))]); return asked;
 }
+// 적 드론처럼 필요할 때만 쓰는 모델과 소리
+const EX = {}; const extraLoad = (k, L = []) => EX[k] || (EX[k] = Promise.all([fetch(`${B}models/tech/${k}.glb`).then((r) => (r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, '')).then((g) => { if (g) { g.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); M[k] = g.scene; } }).catch(() => {}), loadSounds(L.map((n) => ({ name: 't:' + n, url: `${B}audio/tech/${n}.ogg` })))]));
 const std = (c, r = 0.6, m = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const FB = { // 임시 모양(모델 파일이 없을 때만)
   scout() { const g = new THREE.Group(), a = (geo, m, x, y, z, n) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (n) o.name = n; o.castShadow = true; g.add(o); return o; }, D = std(0x2b2f31), K = std(0x141617, 0.4, 0.4); a(new THREE.CapsuleGeometry(0.045, 0.1, 6, 14).rotateX(PI / 2), D, 0, 0.05, 0); a(new THREE.SphereGeometry(0.022, 14, 10), K, 0, 0.035, 0.1, 'cam'); [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([x, z], i) => { const r = a(new THREE.CylinderGeometry(0.008, 0.008, 0.17, 8).rotateZ(PI / 2), D, x * 0.075, 0.055, z * 0.07); r.rotation.y = -x * z * 0.75; a(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 12), K, x * 0.14, 0.065, z * 0.13); a(new THREE.BoxGeometry(0.15, 0.003, 0.013), K, x * 0.14, 0.085, z * 0.13, 'rotor' + i); }); return g; },
   fpv() { const g = FB.scout(), o = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.13, 6, 14).rotateX(PI / 2), std(0x5a5a34, 0.7, 0.1)); o.position.set(0, 0.01, 0.03); o.castShadow = true; g.add(o); return g; },
   rover() { const g = new THREE.Group(), a = (geo, m, x, y, z, n) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (n) o.name = n; o.castShadow = true; g.add(o); }, D = std(0x2a2e2c), T = std(0x111213, 0.95, 0); a(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 20).rotateZ(PI / 2), D, 0, 0.06, 0); a(new THREE.BoxGeometry(0.05, 0.03, 0.02), std(0x0c0d0e, 0.2, 0.5), 0, 0.075, 0.035, 'cam'); for (const [x, n] of [[-0.1, 'wheelR'], [0.1, 'wheelL']]) a(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 26).rotateZ(PI / 2), T, x, 0.06, 0, n); return g; },
 };
-export const techMesh = (k) => { if (TECH[k].bot) { if (!botReady(k)) { loadBot(k); return FB.rover(); } const b = k === 'dog' ? new Dog('') : new Ugv(); b.update(0.016, { x: 0, z: 0, yaw: 0, pose: 'lie' }); for (let i = 0; i < 90 && k === 'dog'; i++) b.update(0.03, { x: 0, z: 0, yaw: 0, pose: 'lie' }); return b.g; } const g = (M[k] || FB[k]()).clone(true); if (!M[k]) loadTech(); return g; };
+FB.espy = FB.ekam = FB.fpv;
+export const techMesh = (k) => { if (TECH[k] && TECH[k].bot) { if (!botReady(k)) { loadBot(k); return FB.rover(); } const b = k === 'dog' ? new Dog('') : new Ugv(); b.update(0.016, { x: 0, z: 0, yaw: 0, pose: 'lie' }); for (let i = 0; i < 90 && k === 'dog'; i++) b.update(0.03, { x: 0, z: 0, yaw: 0, pose: 'lie' }); return b.g; } const g = (M[k] || FB[k]()).clone(true); if (!M[k]) loadTech(); return g; };
 // 회전 날개가 도는 원판: 가장자리로 갈수록 옅은 줄무늬
 let discT = null; function discTex() {
   if (discT) return discT; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), im = x.createImageData(128, 128);
@@ -301,7 +305,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   const LV = {}; function sound(u) { if (u.D.bot) return B.sound(u, LV); const on = u.mode === 'ctl' || u.mode === 'auto' || u.mode === 'back' || (u.mode === 'fall' && u.k !== 'rover'), own = T.ctl === u, sp = hyp(u.vx, u.vy, u.vz), h = own ? null : X.hear(u.x, u.z), v = !on ? 0 : u.k === 'rover' ? Math.min(1, sp) * (own ? 0.34 : 0.3 * Math.max(0, 1 - h.d / 9)) : own ? 0.3 : 0.42 * Math.max(0, 1 - hyp(h.d, u.y) / 26); const o = LV[u.k]; if (o && o[0] >= v) return; LV[u.k] = [v, u.k === 'rover' ? 0.8 + sp * 0.12 : 0.92 + Math.min(0.32, sp * 0.02) + Math.min(0.1, Math.max(0, u.vy) * 0.04)]; }
   const counts = () => { const L = spotN ? [...spotN].filter((e) => spotted(e)) : []; return { red: L.filter((e) => e.team === 'red' && !e.zed && !e.cuffed).length, civ: L.filter((e) => e.team === 'civ').length, zed: L.filter((e) => e.zed).length }; };
   // 조종하는 동안 내 몸 가까이에 온 적: 화면은 드론이지만 몸은 여기 있다
-  function alarm() { const p = P(); let b = null; for (const e of foes()) { const d = hyp(e.x - p.x, e.z - p.z); if (d < 7 && (e.zed || e.mesh?.visible || !e.mesh) && G.los(p.x, p.z, e.x, e.z)) { if (!b || d < b[1]) b = [e, d]; } } if (b) return [1, `내 몸 ${X.tac().relN(p, b[0])} ${Math.round(b[1])}m — 적 접근`]; return S.gd && S.gd.bad ? [1, '버티기 어렵다 — 자리를 옮긴다'] : null; }
+  function alarm() { const ea = T.ed && T.ed.n ? T.ed.alarm() : null; if (ea) return ea; const p = P(); let b = null; for (const e of foes()) { const d = hyp(e.x - p.x, e.z - p.z); if (d < 7 && (e.zed || e.mesh?.visible || !e.mesh) && G.los(p.x, p.z, e.x, e.z)) { if (!b || d < b[1]) b = [e, d]; } } if (b) return [1, `내 몸 ${X.tac().relN(p, b[0])} ${Math.round(b[1])}m — 적 접근`]; return S.gd && S.gd.bad ? [1, '버티기 어렵다 — 자리를 옮긴다'] : null; }
   // 화면에 얹을 기체 상태. 조종 중인 기체와 대원이 날리는 기체가 같은 값을 쓴다(c = 그 기체의 카메라)
   T.tele = (u, c, k = GFX.dnz) => {
     const p = own(u), dx = p.x - u.x, dz = p.z - u.z, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw), d = hyp(dx, dz), thr = u.thr ?? 0.4, cell = 3.36 + 0.82 * Math.pow(u.bat, 0.8) - 0.17 * (thr - 0.3), o = { ...(u.cnt || {}), hs: S.mission.world ? '' : '인질', name: u.D.n, bat: u.bat, lq: clamp((u.by ? u.sg ?? 1 : u.q ?? 1) * (u.fade ?? 1), 0, 1), cell, volt: cell * 6, amp: u.k === 'fpv' ? 5 + thr * thr * 92 : 9, mah: (1 - u.bat) * 1500, ft: S.time - u.t0, d, home: Math.atan2(-dx * cy + dz * sy, dx * sy + dz * cy), alt: u.y, sp: hyp(u.vx, u.vy, u.vz), thr, hd: Math.atan2(sy, -cy), pitch: u.pitch + (u.lean || 0), roll: u.roll + (u.rl || 0), gim: u.pitch, zoom: u.zm || 1, me: p.hp / p.maxHp, gain: k, vib: u.k === 'fpv' ? 0.3 + thr : 0, warn: u.say && u.say[1] > S.time ? [1, u.say[0]] : u.wn, arm: u.k === 'fpv' ? (u.by ? (u.q && u.q[0] && u.q[0].op === 'dive' && u.q[0].on ? 1 : 0) : d < u.D.arm ? 0 : 1) : null, ir: u.k === 'rover' && u.alt2, therm: u.k === 'scout' && u.alt2 }; if (u.D.bot) T.bot.tele(u, o);
@@ -317,7 +321,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   };
 
   T.update = (dt) => {
-    T.guard(); const u = T.ctl, p = P(); T.mateStep(dt); if (T.aim) aimStep(); if (held && !held.done && T.pick && performance.now() - held.t > 340) { held.done = 1; UI.choose(held.i, 1); } for (const k of TECHK) LV[k] = null;
+    T.ed.update(dt); T.guard(); const u = T.ctl, p = P(); T.mateStep(dt); if (T.aim) aimStep(); if (held && !held.done && T.pick && performance.now() - held.t > 340) { held.done = 1; UI.choose(held.i, 1); } for (const k of TECHK) LV[k] = null;
     if (u && p.fp && !p.down) { const f = p.fp; f.t += dt; if (f.t < 1.6 && hyp(f.x - p.x, f.z - p.z) > 0.12) X.nav(p, f.x, f.z, dt, 2.2); else { p.moving = false; X.turn(p, f.a, 5, dt); } }
     for (const k of TECHK) if (T.bat[k] < 1) T.bat[k] = Math.min(1, T.bat[k] + dt / 75);
     if (u) {
@@ -340,6 +344,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   // 벽·지붕 너머로 찾아낸 적의 자리 (조종 중과 돌아온 뒤 모두)
   function marks() { const L = [], c = X.camera(), ctl = !!T.ctl; if (ctl || T.fin) return UI.marks(L); for (const e of S.units) { if ((e.team !== 'red' && e.team !== 'civ') || !spotted(e) || !e.tk1 || e.cuffed || e.state === 'surrender') continue; if (!ctl && S.time - (e.seenT ?? -9) < 0.4) continue; _v.set(e.x, ctl ? 1.95 : 2.15, e.z).project(c); if (_v.z >= 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) continue; L.push({ x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, c: e.team === 'civ', a: Math.min(1, (e.spot - S.time) / 1.5), d: ctl ? Math.round(hyp(e.x - T.ctl.x, e.z - T.ctl.z)) : 0 }); if (L.length >= 24) break; } UI.marks(L); }
   T.mini = (x, s, ox, oy) => { // 미니맵과 작전 지도: 찾아낸 적·감염자, 내 기체
+    if (T.ed.n) T.ed.mini(x, s, ox, oy);
     if (S.z) { x.fillStyle = '#f0604f'; for (const e of S.z.list) if (spotted(e)) x.fillRect(ox + e.x * s - 1.4, oy + e.z * s - 1.4, 2.8, 2.8); }
     for (const e of S.reds) if (!e.zed && spotted(e) && !e.mesh.visible) { x.fillStyle = '#f0604f'; x.beginPath(); x.arc(ox + e.x * s, oy + e.z * s, 4, 0, 7); x.fill(); }
     for (const u of T.list) { if (u.mode === 'dead' || T.ctl === u) continue; const a = ox + u.x * s, b = oy + u.z * s; x.strokeStyle = 'rgba(5,8,10,.9)'; x.lineWidth = 3; x.strokeRect(a - 3, b - 3, 6, 6); x.fillStyle = '#ffd27a'; x.fillRect(a - 3, b - 3, 6, 6); }
@@ -348,12 +353,15 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.spotsAt = () => [...S.reds.filter((e) => !e.zed && spotted(e)), ...(S.z ? S.z.list.filter(spotted) : [])].map((e) => ({ x: e.x, z: e.z, z0: !!e.zed || !S.reds.includes(e) }));
   const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && u.mode === 'idle' && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
   T.use = () => { const u = B.pickable() || near(); if (!u) return false; if (u.mode === 'dead') { T.salvage(u, drop); return true; } X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
-  T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); };
-  T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; T.botReset(); };
-  T.dispose = () => { T.off = 1; T.mateReset(1); document.removeEventListener('keyup', T.kup); document.removeEventListener('mouseup', T.mup); for (const u of T.list) if (u.b.r) u.b.r.dispose(); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
+  T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); T.ed.clear(); };
+  T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; T.botReset(); T.ed.clear(); };
+  T.dispose = () => { T.off = 1; T.ed.dispose(); T.mateReset(1); document.removeEventListener('keyup', T.kup); document.removeEventListener('mouseup', T.mup); for (const u of T.list) if (u.b.r) u.b.r.dispose(); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
   T.chips = () => TECHK.map((k) => [k, n(k)]).filter(([, c]) => c > 0);
   T.dbg = { Dog, Ugv, loadBot, Feed, feedOf, see, hitAt, covered, WIN, wreck, blow, start, add };
   B = T.bot = makeBots(T, X, { hitAt, covered, see, foes, snd, step, loose, signal, add, seat });
   makeMates(T, X, { hitAt, covered, see, WIN, foes, add, drop, stow, snd, seat, step, signal, look, bang, loose, set, cabin, nearB, ghost, unghost, ring: ringAt, ringO: () => ring });
+  // 적 드론: 재질과 그림을 나눠 올려 처음 나타날 때 멈칫하지 않게 한다
+  const extra = async (k, L) => { await extraLoad(k, L); if (!M[k] || T.off) return; const Q = new Set(); M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); for (const t of Q) { if (T.off) return; X.R.initTexture(t); await new Promise((r) => setTimeout(r, 40)); } prep(k); await new Promise((r) => setTimeout(r, 700)); }, skill = (id) => S.blues.some((b) => !b.down && b.sk && b.sk[id]);
+  T.ed = makeEnemyDrones(T, X, { hitAt, covered, see, step, body, extra, skill }); { const bb = T.bblast; T.bblast = (x, z, R, d) => { bb(x, z, R, d); if (T.ed.n) T.ed.blast(x, z, R, d); }; }
   UI.reset(); return T;
 }
