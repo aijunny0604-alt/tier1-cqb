@@ -8,6 +8,7 @@ import { hud } from './ui.js';
 import { Dog, Ugv, ATT, loadBot, botReady, botTex } from './robot_rig.js';
 const PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (r, dt) => 1 - Math.exp(-dt * r);
 export const BOTS = ['dog', 'ugv'], ATTK = Object.keys(ATT);
+const RG = new THREE.RingGeometry(0.93, 1, 48).rotateX(-PI / 2), RM = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.5, depthWrite: false }); // 대원 발밑 고리와 같은 표시(탑뷰에서만)
 const KEYA = 'tier1cqb.dogatt', SH = 0.62, SW = 0.47; // 방탄판: 몸 앞 거리와 반폭
 
 export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covered, see, foes, snd, step, loose, signal, add, start }
@@ -23,7 +24,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   T.botWarm = () => { for (const k of BOTS) if (T.count(k) > 0 && !got[k]) ready(k); };
   const no = (k) => (botReady(k) ? '' : (ready(k), '준비 중'));
 
-  function body(k) { const r = k === 'dog' ? new Dog(att) : new Ugv(), b = { g: r.g, r, R: [], Wh: [], cam: new THREE.Vector3(0, 0.56, 0.5), h: 0.7, lift: 0, spin: 0, dm: null }; if (k === 'dog') r.on = (i, sp) => { if (b.u && b.u.mode !== 'dead') step1(b.u, sp); }; return b; }
+  function body(k) { const r = k === 'dog' ? new Dog(att) : new Ugv(), b = { g: r.g, r, R: [], Wh: [], cam: new THREE.Vector3(0, 0.56, 0.5), h: 0.7, lift: 0, spin: 0, dm: null }; const ring = (b.ring = new THREE.Mesh(RG, RM)); ring.position.y = 0.02; ring.scale.setScalar(k === 'dog' ? 0.5 : 0.62); ring.renderOrder = 2; r.g.add(ring); if (k === 'dog') r.on = (i, sp) => { if (b.u && b.u.mode !== 'dead') step1(b.u, sp); }; return b; }
   function init(u) { // add() 뒤에 상태를 붙인다
     const D = u.D; u.b.u = u; u.hull = u.yaw; u.att = u.k === 'dog' ? att : 'gun'; u.hp = T.hpk[u.k] ?? D.hp; u.sh = u.att === 'shield' ? T.shk ?? D.sh : 0; u.still = 0; u.t1 = 0; u.tk = 0; u.sx = u.x; u.sz = u.z; u.post = 1; u.aim = [u.yaw, 0]; u.cd = 0; u.am = T.am; u.seen0 = null; u.in = true; u.y = 0; u.px = { x: u.x, z: u.z, r: 0.3, team: 'blue', alive: true, down: false, bot: u, ltOn: false, wt: 0.55 }; u.b.r.place ? u.b.r.place(u.x, u.z, u.yaw) : 0; return u;
   }
@@ -159,7 +160,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
     if (u.tum > 0) u.tum -= dt; if (u.mode === 'dead') dead(u, dt); else if (u.mode === 'auto') T.auto(u, dt); else if (u.mode === 'air') u.mode = 'idle'; else if (u.mode === 'idle') idle(u, dt); if (u.mode !== 'dead') { lured(u); if (u.mode !== 'ctl' && u.k === 'dog') u.yaw = u.hull; u.sit = u.k === 'dog' && u.lie; }
   }
   function pose(u, dt) {
-    const r = u.b.r, st = u.st || (u.st = {}), D = u.mode === 'dead'; st.x = u.x; st.z = u.z; st.yaw = u.hull; st.pose = D ? 'dead' : u.tum > 0 ? 'down' : u.lie ? 'lie' : 'stand'; st.plant = u.still > 0.22 && !u.lie; st.aim = u.k === 'ugv' || u.att === 'flash' ? u.aim : null; st.reach = u.wk && u.wk.t < u.wk.T ? u.wk.at : null; st.twist = u.wk && u.wk.t > 0.85 ? Math.sin((u.wk.t - 0.85) * 5) * 0.6 : 0; st.nod = T.ctl === u ? clamp(-u.pitch * 0.25, -0.12, 0.12) : 0; r.update(S.paused ? 0 : dt, st); u.b.g.visible = true; if (r.B.shield && u.sh > 0 === (r.B.shield.scale.x < 0.5)) r.B.shield.scale.setScalar(u.sh > 0 ? 1 : 0.0001);
+    const r = u.b.r, st = u.st || (u.st = {}), D = u.mode === 'dead'; st.x = u.x; st.z = u.z; st.yaw = u.hull; st.pose = D ? 'dead' : u.tum > 0 ? 'down' : u.lie ? 'lie' : 'stand'; st.plant = u.still > 0.22 && !u.lie; st.aim = u.k === 'ugv' || u.att === 'flash' ? u.aim : null; st.reach = u.wk && u.wk.t < u.wk.T ? u.wk.at : null; st.twist = u.wk && u.wk.t > 0.85 ? Math.sin((u.wk.t - 0.85) * 5) * 0.6 : 0; st.nod = T.ctl === u ? clamp(-u.pitch * 0.25, -0.12, 0.12) : 0; r.update(S.paused ? 0 : dt, st); u.b.g.visible = true; u.b.ring.visible = !D && !T.ctl && !T.fin; if (r.B.shield && u.sh > 0 === (r.B.shield.scale.x < 0.5)) r.B.shield.scale.setScalar(u.sh > 0 ? 1 : 0.0001);
   }
   function sound(u, LV) { const mv = u.mode === 'dead' ? 0 : Math.min(1, u.sp || 0), own = T.ctl === u, h = own ? null : X.hear(u.x, u.z), v = u.k === 'ugv' ? mv * (own ? 0.34 : 0.4 * Math.max(0, 1 - h.d / 16)) : (mv ? 0.35 + 0.65 * mv : 0) * (own ? 0.16 : 0.2 * Math.max(0, 1 - h.d / 9)), o = LV[u.k]; if (!v || (o && o[0] >= v)) return; LV[u.k] = [v, 0.88 + (u.sp || 0) * (u.k === 'ugv' ? 0.14 : 0.05)]; }
   // 조종 화면: 머리(포탑) 카메라. 방탄판을 달면 판 바깥에 붙은 카메라로 본다
