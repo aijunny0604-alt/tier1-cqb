@@ -175,6 +175,33 @@ Fonts:
 - 배낭 — "Military Tactical Backpack" by liamch — https://sketchfab.com/3d-models/9fa2da2c42234b58896e8d23393cac24
 - 사물함 — "Locker" by neverfollow81 — https://sketchfab.com/3d-models/41f55ae53fca41c3b861cebe5244b5dd
 
+== 총기·부착물 모델 추가분 (2026-12-26) == 모두 CC BY 4.0. 방향·크기·텍스처·폴리곤 수를 고치고 상표 표시는 지웠다. 여기에 없는 새 부품(초소형 조준경·권총 도트·레일 덮개·드럼 탄창·탄띠, AK 옆 받침, 산탄총 레일·총열 집게, AK·MK18 총열 등)은 직접 만들었다
+- 신형 AK 소총(폴리머)·갈색 탄창 — "AK-74M Assault Rifle" by FJH — https://sketchfab.com/3d-models/9084c3bae8224d338103997bc3101480
+- 신형 AK 단축형(레일 덮개·신축 개머리판) — "AK-105" by jeandiz — https://sketchfab.com/3d-models/b250f7cf1e124ab588a7f18b16c79685
+- AK 레일 윗덮개·빗살 총열덮개·고정 개머리판·손잡이·러시아식 소음기 — "AK-74 | Upgrade" by Argentavisss — https://sketchfab.com/3d-models/267c53ebe5c54e9382b0012ac073e81e
+- 근접전용 짧은 AK — "AKSU-74 game ready" by Drus — https://sketchfab.com/3d-models/3a735e998521443587b292cf52c3ac4e
+- 최신형 AK — "AK-12" by rwroclav — https://sketchfab.com/3d-models/f78ad7ae10ad4335b3ad81be3ec15bb0
+- 판형 반사 조준경 — "OKP-7  Reflex Sight" by 417000 — https://sketchfab.com/3d-models/0664ff42af0a4e5fa22c31d940db1bbb
+- 원통 반사 조준경 — "RUSAK Reflex Sight" by 417000 — https://sketchfab.com/3d-models/4137b7974aa14bed9c7a52a9a3652dda
+- 큰 창 홀로 조준경 — "Vortex Razor AMG UH-1 gen 2 holographic sight" by KobieCaestecker — https://sketchfab.com/3d-models/a1e5ad60c9b84d2aa8531f2132255c3f
+- 3배 프리즘 조준경 — "Vortex Optics Spitfire 3x Prism" by dries.puype — https://sketchfab.com/3d-models/dd953cb17e2d4c8bad2c7af561c4dbce
+- 1-4배 전환 조준경 — "ELCAN Specter DR" by 417000 — https://sketchfab.com/3d-models/bd572da596454a85ae1d8454276d48b7
+- 이중 레이저 — "Rifle Laser Sight" by trolosqlfod — https://sketchfab.com/3d-models/55d74d7d4f6a4071af856d2ffc2c429a
+- 권총 라이트 — "Surefire X300U-B Flashlight" by ense7en — https://sketchfab.com/3d-models/5268684501b34088a77599dc3d78cb31
+- 권총 라이트·레이저 — "Laser Sight SBAL-PL" by mikesaz — https://sketchfab.com/3d-models/0430b70e99974d1188b97372aeab8200
+- AK 제퇴기 — "Muzzle brakes" by triMakar — https://sketchfab.com/3d-models/a87806f980c14687aa5297add55c7aad
+- 소총 총구 장치 4종 — "10 Lowpoly Muzzle Brakes / Flash Suppressors" by valterjherson1 — https://sketchfab.com/3d-models/2c11b7ad550448f0bc67284af358e798
+- 소음기 3종 — "Suppressors 10 Pack" by TheWarVet — https://sketchfab.com/3d-models/3a3c123f94a446589873b1d4df53c83c
+- 짧은 수직 손잡이 — "Low-Poly Magpul RVG" by notcplkerry — https://sketchfab.com/3d-models/86b3580a65c441db9d3401712c5c9b6d
+- 삼각 앞 손잡이 — "Low-Poly Magpul AFG" by notcplkerry — https://sketchfab.com/3d-models/a92a52cbb5854f7c8e33507f579073f7
+- 통형 앞 손잡이 — "Foregrip" by elitej1gaming — https://sketchfab.com/3d-models/52781078a99c4e55934dab26a998875f
+- AR 권총손잡이 — "Tac Link Style AR / M4 Pistol Grip" by Socksthecat — https://sketchfab.com/3d-models/c5b0860419f2467493194294c97b2689
+- 30발 금속 탄창 — "30 rounds 5.56mm STANAG MAG" by gamgo — https://sketchfab.com/3d-models/1eadc947c0894aa0bbac0c6226a21bda
+- 20발 금속 탄창 — "20rd Mag" by gamgo — https://sketchfab.com/3d-models/953077b581444514bf734a68d4950915
+- AR 잠금 신축 개머리판 — "AR-15 M4 M16 HK416 Rifle Project" by Socksthecat — https://sketchfab.com/3d-models/db5e293a11114626be2d4f45f1d94664
+- AR 6단 신축 개머리판 — "M4A1 Carbine" by MrM0lten — https://sketchfab.com/3d-models/9bb8f18ad94d4b468e447a2d43bd08b9
+- AK 60발 탄창 — "60 Rounds Ak Magazine" by dimas.karmanov — https://sketchfab.com/3d-models/5c94f139a2f5466ab889508bcbbd950b
+
 == 동작·전투·작전 효과음 (2026-12-25) == FSD50K 중 CC0 음원을 자르고 가공. 이름 뒤 숫자는 Freesound 번호
 - Kodack 256603 / SoundsForHim 399626 / Halgrimm 218894, 218895 / scorpion67890 396799 / Artmasterrich 345450 / lipalearning 427972 / Drkvixn91 317478, 318077, 318078 / Juandamb 430712 / adeluc4 125326 / galoomayeepos 394784 / giddster 386426 / masmxd 406958 / ddaedalus 428569 / deleted_user_6479820 395265 / KieranKeegan 418229 / LampEight 400653 / ldezem 386203 / Lunardrive 48980 / Yoyodaman234 334683 / AudioPapkin 430977 / JoeyCorlett 208824 / simplen00b 182328 / OBXJohn 262510 / chripei 393663 / RichieMcMullen 386793 / qubodup 187681 / kyles 406194
 - 감염자 추가 걸음 동작 — 100STYLE Dataset (CC BY 4.0) 위와 같음, 변형 사용
@@ -231,6 +258,21 @@ https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ 
 
 == 작전 지도 사진(ui/map_a, map_b) ==
 - 게임 속 도시를 위에서 찍은 자체 제작 그림
+
+== 드론·로봇 (2026-12-26) ==
+- models/tech/scout.glb, rover.glb, fpv.glb: 직접 제작(Blender 코드 모델링, 질감도 직접 생성). 이름·생김새 모두 창작.
+- audio/tech/*.ogg: 직접 합성 + 아래 CC0 1.0 녹음을 잘라 섞음(FSD50K 수록, https://huggingface.co/datasets/Fhrozen/FSD50k)
+  - scout-loop: "Hairdryer" by organicmanpl — https://freesound.org/s/405525/ (CC0 1.0)
+  - fpv-loop: "JR HairDrier (short).wav" by jameswrowles — https://freesound.org/s/342133/ (CC0 1.0)
+  - fpv-loop, rover-loop: "Contact Microphone on an Electric Razor 1" by JavierZumer — https://freesound.org/s/418458/ (CC0 1.0)
+  - rover-loop, rover-throw, rover-land: "Toy car rolling in.wav" by domestophonics — https://freesound.org/s/420402/ (CC0 1.0)
+  - land, crash, rover-land: "Rubber Metal Wood Impact Collision Bang" by qubodup — https://freesound.org/s/54850/ (CC0 1.0)
+  - land, crash, rover-land: "lego 01.wav" by Anthousai — https://freesound.org/s/398509/ (CC0 1.0)
+  - crash: "lego 04.wav" by Anthousai — https://freesound.org/s/398515/ (CC0 1.0)
+  - crash: "stick snap.wav" by payattention — https://freesound.org/s/82802/ (CC0 1.0)
+  - launch, rover-throw: "Canon G9.wav" by Sempoo — https://freesound.org/s/124032/ (CC0 1.0)
+  - rover-throw: "Woosh_High_Short_01.wav" by moogy73 — https://freesound.org/s/425694/ (CC0 1.0)
+  - static-loop, batt: 전부 직접 합성
 
 == 내 총과 손끝 소리 (2026-12-26) == 모두 CC0. 자르고 겹치고 다듬음. 이름 뒤 숫자는 Freesound 번호(https://freesound.org/s/번호/), FSD50K 공개본에서 받음
 - audio/own (총성 own-*, 몸통층 bod-*, 노리쇠 cyc-*, 공간 꼬리 tail-*, 저역 sub-*) — The Free Firearm Sound Library — https://opengameart.org/content/the-free-firearm-sound-library (CC0) + FSD50K CC0: AnthonyChan0 159706 / toiletrolltube 180753 / toiletrolltube 180764 / toiletrolltube 180772 / rhythmpeople 262660 / aerror 328768 / Brokenphono 344142 / ldezem 386196 / nioczkus 386842 / 1histori 401609 / michorvath 427598 / moosegravy 431822 / moosegravy 431825 / moosegravy 431828

@@ -9,12 +9,16 @@ export const WEAPONS = {
   mpx: { name: 'MPX-K 9mm', desc: '9mm 기관단총 · 가볍고 반동 적음', dmg: 27, rpm: 850, mag: 30, spread: 0.032, reload: 1.8, auto: true, range: 28, noise: 16 },
   m1014: { name: 'M1014', desc: '반자동 산탄총 · 연속 제압', dmg: 18, pellets: 8, rpm: 170, mag: 7, spread: 0.105, reload: 3.4, auto: false, range: 17, noise: 25, breach: true, semi: true },
   g19: { name: 'G19', desc: '보조 권총', dmg: 27, rpm: 420, mag: 17, spread: 0.04, reload: 1.4, auto: false, range: 25, noise: 18 },
+  ak74m: { name: 'AK-74M', desc: '5.45mm 소총 · 큰 제퇴기로 반동이 곧고 순하다 · 조준경은 받침이 있어야 단다', dmg: 40, rpm: 650, mag: 30, spread: 0.027, reload: 2.5, auto: true, range: 47, noise: 24 },
+  ak105: { name: 'AK-105', desc: '레일 덮개·접이 신축 개머리판의 짧은 신형 · 부품을 가장 많이 단다', dmg: 38, rpm: 680, mag: 30, spread: 0.031, reload: 2.4, auto: true, range: 41, noise: 24 },
+  ak12: { name: 'AK-12', desc: '새 가스 구조 · 연속 사격에 총구가 가장 덜 들린다 · 무겁다', dmg: 40, rpm: 700, mag: 30, spread: 0.024, reload: 2.5, auto: true, range: 48, noise: 23 },
+  aksu: { name: 'AKS-74U', desc: '손바닥만 한 총열의 근접전 총 · 빠르지만 멀리는 약하고 시끄럽다', dmg: 34, rpm: 735, mag: 30, spread: 0.044, reload: 2.2, auto: true, range: 29, noise: 26 },
   ak: { name: 'AKM', dmg: 24, rpm: 600, mag: 30, spread: 0.045, reload: 2.6, auto: true, range: 35, noise: 22 },
   uzi: { name: 'SMG', dmg: 15, rpm: 820, mag: 32, spread: 0.07, reload: 2.2, auto: true, range: 22, noise: 20 },
 };
 for (const k in WEAPONS) WEAPONS[k].id = k;
-export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014'];
-export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
+export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014', 'aksu', 'ak74m', 'ak105', 'ak12'];
+export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, aksu: 2, ak74m: 3, ak105: 5, ak12: 6, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
 export const ARMORS = {
   light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 기동 100%', armor: 100, speed: 1.0 },
   heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },
@@ -27,6 +31,15 @@ export const ROLE_PERK = {
   '지정사수': '사거리 +35% · 위력 +15% · 분산 -25%',
   '지원사수': '장탄수 +60% · 예비 탄창 +3 · 재장전 15% 느림',
 };
+// 첨단 장비: 이름·값·수치는 여기 한 곳에서만 정한다. s 고르기 칸 설명, b 상점 설명, sp 최고 속도, slow 실내 속도, bat 배터리(초), see 알아보는 거리, noise 들리는 거리, hp 몇 발에 떨어지나, cap 가지고 다닐 수 있는 수
+export const TECH = {
+  scout: { n: '정찰 드론 솔새', s: '띄워서 살피기', b: '최대 1대 · 지붕 위와 창 너머 보기', d: '지붕 위와 창 너머를 살핀다 · 본 적을 잠시 표시 · 소리가 나서 총에 맞을 수 있다 · 최대 1대', v: 650, w: 1.1, cap: 1, bat: 45, range: 46, sp: 8, slow: 2.6, top: 11, see: 24, noise: 13, hp: 3, fov: 66, pit: [-1.45, 0.35] },
+  rover: { n: '정찰 로봇 굴렁쇠', s: '방 안에 던지기', b: '최대 2대 · 던져 넣는 바퀴 카메라', d: '문틈으로 던져 넣는 바퀴 달린 카메라 · 조용하다 · F 로 회수 · 최대 2대', v: 380, w: 0.8, cap: 2, bat: 90, range: 30, sp: 2.6, slow: 2.6, see: 13, noise: 3, hp: 3, fov: 74, pit: [-0.25, 0.6] },
+  fpv: { n: '자폭 드론 땅벌', s: '날려서 부딪히기', b: '최대 2대 · 차량·진지·잠긴 문 파괴', d: '직접 몰아 부딪힌다 · 차량 · 진지 · 잠긴 문을 부순다 · 한 번 쓰면 사라진다 · 최대 2대', v: 420, w: 1.2, cap: 2, bat: 32, range: 62, sp: 14, slow: 5, top: 14, see: 22, noise: 19, hp: 2, fov: 88, pit: [-1.3, 1.1], blast: 4.4, dmg: 280, arm: 4 },
+};
+TECH.mark = 6; // 찾아낸 것이 화면과 지도에 남는 시간(초)
+export const TECHK = ['scout', 'rover', 'fpv'];
+export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1 }, zombie: { scout: 1, rover: 1, fpv: 2 }, world: {} }; // 도시 밖 작전은 작전마다 지급
 export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수']; // 팀 리더는 1번 대원 고정
 export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMods 가 돌려준 사본을 고친다)
   if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;

@@ -8,7 +8,7 @@ import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
 import { roof, roofMat, roofUnit, blockUnits } from './rooftop.js';
 import { furnCells } from './rooms.js';
-import { streetFloor, streetLife, lampPosts, signals, drum, carPaint, Lot } from './streetlife.js';
+import { WINS, streetFloor, streetLife, lampPosts, signals, drum, carPaint, Lot } from './streetlife.js';
 import { harborLayout, buildHarbor, harborLamps, HROOMS, HCARS, HBAR, HBOOM, HPOLE, EAST, outWall } from './harbor.js';
 const PI = Math.PI, W = 158, H = 64, rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -158,7 +158,7 @@ export function buildTown(scene, G) {
   // 자잘한 소품 (길을 막지 않는다)
   for (const [n, list] of Object.entries({ trashbag: [[51.4, 21.4], [51.2, 20.7], [69.2, 9.6], [66.6, 20.5], [66.4, 21.2], [28.6, 20.6], [19.3, 43.2], [19.5, 43.9], [68.4, 50.6], [48.7, 28.2], [4.6, 27.4]], utility_box_01: [[28.4, 6.5], [66.4, 14.4], [19.4, 55.6], [38.7, 26.5], [49.6, 38.4]], old_tyre: [[19.6, 46.4], [20.2, 46.9], [19.5, 57.3], [7.3, 47.6], [16.4, 55.3]] })) list.forEach(([x, z], i) => { const m = prop(n); m.scale.setScalar(n === 'trashbag' ? 1.25 : 1); at(m, x, z, i * 2.1); });
   for (const [x, z, a] of [[55, 46, 0.2], [62.5, 53.5, 1.4]]) { const m = fitProp(['WoodenTable_01', 'table'], 1.7, 0.95, 0.85); if (m) { at(m, x, z, a); } }
-  hedges(add); trees(add, G); street(add, at, G, isB); buildHarbor(scene, G, { add, at, prop, H }); out.lamps.unshift(...harborLamps()); streetFloor(scene, G, T); out.street = streetLife(G, add, { T, CARS, TREE }); return out;
+  hedges(add); trees(add, G); street(add, at, G, isB); buildHarbor(scene, G, { add, at, prop, H, bags: (b) => { out.bags = b; } }); out.lamps.unshift(...harborLamps()); streetFloor(scene, G, T); out.street = streetLife(G, add, { T, CARS, TREE }); out.wins = WINS; out.carAt = (i) => T.car[i]; return out;
 }
 const block = (G, x, z) => { const i = Math.floor(x) + Math.floor(z) * W; if (G.t[i] === 0) G.t[i] = 2; };
 // 가로수: 가지를 갈라 가며 만든 나무 세 그루를 돌려 쓴다. 잎은 듬성듬성해서 아래 대원이 보인다

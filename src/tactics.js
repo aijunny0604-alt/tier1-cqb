@@ -8,7 +8,7 @@ export function makeTactics(X) { // X: { S(), G(), live(), trail(d), gest(u,n), 
   // 경계할 곳: 문(미확보 > 열린 문), 긴 통로, 최근 적을 본 자리
   function axes(x, z, face) {
     const S = X.S(), G = X.G(), out = [], add = (ax, az, w, door) => { const a = Math.atan2(ax - x, az - z), o = out.find((q) => Math.abs(wrap(q.a - a)) < 0.35); if (o) { if (w > o.w) Object.assign(o, { x: ax, z: az, w, a, door }); return; } out.push({ x: ax, z: az, w, a, door }); };
-    if (S.ct && S.time - S.ct.t < 9) add(S.ct.x, S.ct.z, 6);
+    if (S.ct && S.time - S.ct.t < 9) add(S.ct.x, S.ct.z, 6); if (S.tech) for (const q of S.tech.axes) { const b = Math.atan2(q.x - x, q.z - z), l = Math.min(hyp(q.x - x, q.z - z), Math.max(2.4, G.ray(x, z, Math.sin(b), Math.cos(b), 14) - 0.2)); add(x + Math.sin(b) * l, z + Math.cos(b) * l, 5.5); } // 드론·로봇이 찾아낸 적 쪽
     for (const d of G.doors) { const dx = d.x + 0.5, dz = d.z + 0.5, l = hyp(dx - x, dz - z); if (l > 11 || l < 0.4) continue; const ux = (x - dx) / l, uz = (z - dz) / l; if (!G.los(x, z, dx + ux * 0.75, dz + uz * 0.75)) continue; // 문짝 바로 앞까지 보이면 된다
       const un = d.rooms.some((id) => id >= 0 && !G.rooms[id].cleared && !G.rooms[id].corridor), op = d.open || d.gone; add(dx, dz, (un ? (op ? 4.5 : 3) : op ? 1.3 : 0.5) - l * 0.12, d); }
     for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, l = G.ray(x, z, Math.sin(a), Math.cos(a), 14); if (l > 5.5) add(x + Math.sin(a) * l, z + Math.cos(a) * l, 0.6 + l * 0.11); }
@@ -78,7 +78,7 @@ export function makeTactics(X) { // X: { S(), G(), live(), trail(d), gest(u,n), 
       const far = ms.some((m) => hyp(m.x - p.x, m.z - p.z) > 8);
       const mode = hot && !p.sprint && !far ? 'fight' : still ? 'secure' : 'travel'; if (mode !== K.mode) { K.mode = mode; K.t = 0; for (const m of ms) { m.tac = Math.random() * 0.25; m.look = false; m.tst = null; } }
       if (mode === 'fight') fight(dt); else if (mode === 'travel') travel(dt);
-      else if ((K.t -= dt) <= 0) { const moved = K.c && hyp(K.c.x - p.x, K.c.z - p.z) < 0.6 && Math.abs(wrap(K.c.a - p.ang)) < 0.7 && K.n === ms.length && K.d === X.G().doors.reduce((n, d) => n + (d.open || d.gone ? 1 : 0), 0); K.t = 0.5; if (!moved) { K.c = { x: p.x, z: p.z, a: p.ang }; K.n = ms.length; K.d = X.G().doors.reduce((n, d) => n + (d.open || d.gone ? 1 : 0), 0); if (secure(p, p.ang)) K.say = 1; } else if (K.say && ms.length && ms.every((m) => m.goal && hyp(m.goal.x - m.x, m.goal.z - m.z) < 0.4)) { K.say = 0; X.say(ms[ms.length - 1], 'set'); } }
+      else if ((K.t -= dt) <= 0) { const tg = S.tech ? S.tech.sig : 0, moved = K.tg === tg && K.c && hyp(K.c.x - p.x, K.c.z - p.z) < 0.6 && Math.abs(wrap(K.c.a - p.ang)) < 0.7 && K.n === ms.length && K.d === X.G().doors.reduce((n, d) => n + (d.open || d.gone ? 1 : 0), 0); K.t = 0.5; if (!moved) { K.tg = tg; K.c = { x: p.x, z: p.z, a: p.ang }; K.n = ms.length; K.d = X.G().doors.reduce((n, d) => n + (d.open || d.gone ? 1 : 0), 0); if (secure(p, p.ang)) K.say = 1; } else if (K.say && ms.length && ms.every((m) => m.goal && hyp(m.goal.x - m.x, m.goal.z - m.z) < 0.4)) { K.say = 0; X.say(ms[ms.length - 1], 'set'); } }
     },
   };
 }

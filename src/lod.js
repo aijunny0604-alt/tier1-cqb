@@ -19,6 +19,7 @@ function build(g, min) {
   g.index = new THREE.BufferAttribute(all, 1); const L = { full: [0, N], far: [N, a.length], sh: [N + a.length, b.length] }; g.setDrawRange(0, N); done.set(g, L); return L;
 }
 const v = new THREE.Vector3();
+export const lodPre = (o, min = 900) => { if (o.isMesh && !o.userData.noLod && !Array.isArray(o.material)) build(o.geometry, min); }; // 그리는 갈고리 없이 번호표만 미리 만든다
 export function lodify(root, min = 900) {
   root.traverse((o) => {
     if (!o.isMesh || o.userData.noLod || hooked.has(o) || Array.isArray(o.material)) return; const L = build(o.geometry, min); if (!L) return; hooked.add(o); const g = o.geometry, full = () => g.setDrawRange(L.full[0], L.full[1]);

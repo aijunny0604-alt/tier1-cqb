@@ -17,7 +17,7 @@ export function pickClass(it) {
 // 짧게 쓸 때 들려줄 구간 [시작, 길이]초. 총은 약실 확인, 나머지는 처음 손에 잡히는 순간
 const CUT = { ar: [0.4, 0.36], ak: [0.39, 0.36], smg: [0.26, 0.32], pump: [0.37, 0.42], auto: [0.4, 0.38], pis: [0.17, 0.24], optic: [0, 0.27], supp: [0, 0.24], stock: [0, 0.29], spring: [0, 0.3], vest: [0, 0.3], cash: [0, 0.3], glove: [0, 0.26], boot: [0, 0.26], med: [0.02, 0.3], samp: [0, 0.26], scout: [0, 0.24], rover: [0, 0.24], tool: [0, 0.27], note: [0.1, 0.28] }, C0 = [0, 0.23];
 
-const GN = { ar: 1.29, glove: 1.29, knee: 1.29, ak: 1.59, smg: 1.70, pump: 1.55, auto: 1.48, pis: 1.55, optic: 1.12, supp: 0.88, muz: 1.15, brl: 0.83, rail: 1.20, laser: 1.14, spring: 1.22, akm: 0.84, smgm: 1.12, pism: 1.23, hull: 0.90, flash: 1.33, charge: 0.81, vest: 0.97, plate: 1.08, helm: 1.19, boot: 1.04, med: 0.82, crate: 0.75, pill: 1.36, samp: 1.35, cash: 1.36, watch: 1.62, chip: 1.12, note: 1.36, evid: 1.24, scout: 1.08, fpv: 1.15 }; // 게임 안에서 잰 크기로 맞춘 갈래별 음량. 총과 방어구는 몸집만큼 2dB 남짓 크다
+const GN = { ar: 1.29, glove: 1.29, knee: 1.29, ak: 1.59, smg: 1.70, pump: 1.55, auto: 1.48, pis: 1.55, optic: 1.12, supp: 0.88, muz: 1.15, brl: 0.83, rail: 1.20, laser: 1.14, spring: 1.22, akm: 0.84, smgm: 1.12, pism: 1.23, hull: 0.90, flash: 1.03, charge: 0.81, vest: 0.97, plate: 1.08, helm: 1.19, boot: 1.04, med: 0.82, crate: 0.75, pill: 1.36, samp: 1.35, cash: 1.36, watch: 1.62, chip: 1.12, note: 1.36, evid: 1.24, scout: 1.08, fpv: 1.15 }; // 게임 안에서 잰 크기로 맞춘 갈래별 음량. 총과 방어구는 몸집만큼 2dB 남짓 크다
 const POCKET = ['f:rum-1', 'f:rum-2']; // 주머니를 뒤지는 가벼운 천 소리만(여행 가방 녹음은 저음이 재질을 덮는다)
 
 const BARE = { '': 1, std: 1, none: 1, iron: 1 }; // 따로 달린 것이 없는 상태

@@ -8,7 +8,9 @@ const list = (g, n) => Array.from({ length: n }, (_, i) => `${g}-${i + 1}`), F =
 export const foleyList = (B) => [...Object.keys(OWN).flatMap((g) => list(g, OWN[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/own/${n}.ogg` }))), ...Object.keys(FO).flatMap((g) => list(g, FO[g]).map((n) => ({ name: 'f:' + n, url: `${B}audio/fo/${n}.ogg` })))];
 
 // 총마다: 소리 갈래, 세기, 노리쇠, 노리쇠 세기, 윗소리(dB), 첫 타격 비율, 몸통층(가슴을 치는 저역과 20~200ms 몸통), 꼬리 비율
-const GUN = { mk18: ['r', 0.84, 'r', 0.2, 1, 0.76, 1.554, 0.8], hk416: ['r', 0.84, 'hk', 0.28, -0.5, 1, 2.183, 0.9], marsl: ['r', 0.9, 'r', 0.17, 2, 0.8, 1.204, 1.15], ak: ['r', 0.86, 'ak', 0.3, -0.5, 1, 0.997, 1], mpx: ['p', 0.72, 's', 0.22, 0, 0.76, 1.633, 0.3], uzi: ['p', 0.7, 's', 0.24, -4, 0.82, 0.924, 0.5], g19: ['p', 0.76, 'p', 0.2, 2.5, 0.74, 1.591, 0.4], mp7: ['p', 0.5, 's', 0.42], m870: ['s', 0.96, null, 0, -3.5, 1, 1.576, 1.2], m1014: ['s', 0.92, 'sg', 0.22, 1.5, 1, 3.754, 1] };
+const GUN = { mk18: ['r', 0.84, 'r', 0.2, 1, 0.76, 1.554, 0.8], hk416: ['r', 0.84, 'hk', 0.28, -0.5, 1, 2.183, 0.9], marsl: ['r', 0.9, 'r', 0.17, 2, 0.8, 1.204, 1.15], ak: ['r', 0.86, 'ak', 0.3, -0.5, 1, 0.997, 1], mpx: ['p', 0.72, 's', 0.22, 0, 0.76, 1.633, 0.3], uzi: ['p', 0.7, 's', 0.24, -4, 0.82, 0.924, 0.5], g19: ['p', 0.76, 'p', 0.2, 2.5, 0.74, 1.591, 0.4], mp7: ['p', 0.5, 's', 0.42], m870: ['s', 0.96, null, 0, -3.5, 1, 1.576, 1.2], m1014: ['s', 0.92, 'sg', 0.22, 1.5, 1, 3.754, 1],
+  // 5.45mm 신형 AK: 7.62mm 녹음을 바탕으로 가볍고 날카롭게. 끝의 둘은 바탕 녹음과 높이
+  ak74m: ['r', 0.84, 'ak', 0.28, 1.4, 0.94, 0.95, 1, 'ak', 1.08], ak105: ['r', 0.86, 'ak', 0.28, 2.2, 0.92, 0.92, 1.05, 'ak', 1.13], ak12: ['r', 0.82, 'ak', 0.22, 0.8, 0.9, 1.05, 0.95, 'ak', 1.05], aksu: ['r', 0.92, 'ak', 0.3, 3, 0.96, 0.88, 1.15, 'ak', 1.18] };
 const ROOM = { in: { tail: 0.75, body: 1, lp: 1900, rec: 0.2, rev: 0.05, sub: 0.55, let: 0.09 }, out: { tail: 1.15, body: 1.15, lp: 3600, rec: 0.15, rev: 0, sub: 0.8, let: 0.5 }, hb: { tail: 1.15, body: 1.15, lp: 3600, rec: 0.15, rev: 0, sub: 0.8, let: 0.6 } };
 // 머리를 가운데 둔 자리(오른쪽 x, 위 y, 뒤 z, 단위 m)
 const SEAT = { footL: [-0.24, -1.4, -0.1], footR: [0.24, -1.4, -0.1], gun: [0.3, -0.3, -0.42], mag: [-0.12, -0.42, -0.42], belt: [-0.42, -0.72, -0.06], vestL: [-0.3, -0.4, -0.12], vestR: [0.3, -0.4, -0.12], bag: [0.22, -0.22, 0.4], hand: [0.05, -0.4, -0.4] };
@@ -48,10 +50,10 @@ export function installFoley(A) {
   sfx.shot = safe((w, vol = 1, o = {}) => {
     const D = GUN[w.id]; if (!o.own || !D || !ready()) { if (ready()) { const n = net(), t = n.c.currentTime; if (vol > 0.45 && !w.sup && w.id !== 'mp7') loud(vol * 0.7 * (o.muffled ? 0.4 : 1)); if (t - lastT < 0.12) vol *= 0.8; if (!o.own) { o = { ...o, bus: n.mate }; roll(w, vol, o, n, t); } } return O.shot(w, vol, o); }
     const n = net(), c = n.c, t = c.currentTime, sup = w.id === 'mp7' || !!w.sup, cls = D[0], gap = t - lastT; cnt = last === w.id && gap < 0.24 ? cnt + 1 : 0; last = w.id; lastT = t; pellets = !!w.pellets;
-    const g = sup ? (cls === 'p' ? 'own-supm' : 'own-supr') : 'own-' + w.id, lv = D[1] * (sup ? (w.id === 'mp7' ? 0.42 : 0.46) : 1) * (cnt ? 0.86 + R() * 0.1 : 1);
+    const g = sup ? (cls === 'p' ? 'own-supm' : 'own-supr') : 'own-' + (D[8] || w.id), pr = D[9] || 1, lv = D[1] * (sup ? (w.id === 'mp7' ? 0.42 : 0.46) : 1) * (cnt ? 0.86 + R() * 0.1 : 1);
     const h = c.createBiquadFilter(); h.type = 'highshelf'; h.frequency.value = 3200; h.gain.value = (D[4] || 0) + (cnt ? R() * 3 - 1.8 : 0.6); h.connect(n.own); // 연사 때 발마다 밝기·높이·세기가 조금씩 다르다
-    play(F[g], lv * (sup ? 1 : D[5]), 1 + (R() - 0.5) * 0.03, { dest: h, rev: 0, exact: true });
-    if (bodG) bodG.gain.setTargetAtTime(0, t, 0.012); /* 연사 때 앞 발의 몸통은 비켜 주어 발마다 또렷하다 */ if (!sup) { const bg = c.createGain(); if (cnt) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = 0.5; bg.connect(lp).connect(h); } else bg.connect(h); bodG = bg; n.talk.gain.setTargetAtTime(A.voiceOn() ? -7 : 0, t, 0.02); play(F['bod-' + w.id], D[6] * lv * room.body * (cnt ? 0.9 : 1), 1 + (R() - 0.5) * 0.04, { dest: bg, rev: 0, exact: true }); } else bodG = null;
+    play(F[g], lv * (sup ? 1 : D[5]), (sup ? 1 : pr) + (R() - 0.5) * 0.03, { dest: h, rev: 0, exact: true });
+    if (bodG) bodG.gain.setTargetAtTime(0, t, 0.012); /* 연사 때 앞 발의 몸통은 비켜 주어 발마다 또렷하다 */ if (!sup) { const bg = c.createGain(); if (cnt) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000; lp.Q.value = 0.5; bg.connect(lp).connect(h); } else bg.connect(h); bodG = bg; n.talk.gain.setTargetAtTime(A.voiceOn() ? -7 : 0, t, 0.02); play(F['bod-' + (D[8] || w.id)], D[6] * lv * room.body * (cnt ? 0.9 : 1), pr + (R() - 0.5) * 0.04, { dest: bg, rev: 0, exact: true }); } else bodG = null;
     if (!sup) play(F['sub-' + cls], room.sub * lv * (cls === 's' ? 0.4 : 1) * (cnt ? 0.55 : 1), 1 + (R() - 0.5) * 0.05, { dest: n.subG, rev: 0, exact: true }); // 가슴을 치는 저역
     if (D[2]) play(F['cyc-' + D[2]], D[3] * (sup ? (w.id === 'mp7' ? 0.75 : 1.4) : cnt ? 0.85 : 1) * (0.85 + R() * 0.3), 0.97 + R() * 0.06, { dest: sup ? n.own : n.seat.gun, rev: 0, exact: true, pan: sup ? 0.18 : 0 });
     if (tailG) tailG.gain.setTargetAtTime(0, t, cnt ? (room === ROOM.in ? 0.035 : 0.075) : room.let); const tg = c.createGain(); tg.gain.value = 1; tg.connect(n.own); tailG = tg; const key = room === ROOM.in ? 'in' : room === ROOM.out ? 'out' : 'hb';
@@ -61,7 +63,7 @@ export function installFoley(A) {
   for (const k of ['boom', 'bang']) sfx[k] = safe((o = {}) => { if (ready()) loud(clamp(1.1 - (o.d ?? 5) / 30, 0.2, 1)); O[k](o); });
 
   // ── 총 다루기 ──
-  const KIND = { ak: 'k', g19: 'p', mp7: 's', mpx: 's', uzi: 's' };
+  const KIND = { ak: 'k', ak74m: 'k', ak105: 'k', ak12: 'k', aksu: 'k', g19: 'p', mp7: 's', mpx: 's', uzi: 's' };
   sfx.foley = safe((n, wid, vol = 0.6, o = {}) => {
     if (!own(o, vol)) return O.foley(n, wid, vol, o); const k = KIND[wid] || 'r', v = vol * 0.95 * calm(0.8);
     if (n === 'magout' || n === 'magdrop') { P(F['mg-out-' + k], v, 1, 'mag'); at(60, () => P(F.grip, v * 0.5, 1, 'mag')); }
