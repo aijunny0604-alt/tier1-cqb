@@ -16,7 +16,7 @@ const CARS = [['car_sedan', 13, 30.4, PI / 2 + 0.06, 0], ['car_suv', 20.6, 34.2,
   ['car_hatch', 22.2, 41.6, 0.02, 5], ['covered_car', 25.4, 41.6, 0, null], ['car_wagon', 31.8, 41.7, -0.03, 0], ['car_pickup', 22.4, 57.2, 0.04, 2], ['car_sedan', 31.5, 23.4, PI / 2, 3], ['car_suv', 36.2, 6.6, 0.05, 2], ['car_sedan', 67.6, 24.6, 0.4, 4], ['van', 33.4, 13, 0, null]];
 const DIM = { car_sedan: [1.9, 4.4], car_suv: [2.0, 4.7], car_wagon: [1.9, 4.7], car_pickup: [2.0, 5.2], car_minivan: [1.95, 4.8], car_hatch: [1.85, 4.1], covered_car: [1.8, 4.4], van: [2.5, 6.2], barrier: [1.56, 0.6], utility_box_01: [0.6, 0.6], table: [1.7, 0.9], hedge: [2, 0.7] };
 const BAR = [[2.4, 29.6, PI / 2], [2.7, 31.2, PI / 2 + 0.1], [2.4, 34.4, PI / 2], [85.4, 30, PI / 2], [85.1, 33.4, PI / 2 - 0.1], [85.4, 35, PI / 2], [41.8, 2.4, 0], [43.4, 2.2, 0.08], [46.6, 2.4, 0], [41.8, 61.4, 0], [45, 61.6, 0.06], [46.8, 61.2, 0], [35.4, 29.6, 0.2], [37.1, 30.1, 0.3], [52.5, 34.4, -0.25], [30.4, 18.2, 0], [32, 18.2, 0]];
-const BOOM = [[17.5, 33.5], [36.5, 35.5], [50.5, 29.5], [66.5, 30.5], [28.5, 47.5], [20.5, 50.5], [29.5, 8.5], [68.5, 11.5], [44.5, 36.5], [44.5, 24.5], [75.5, 29.5], [66.5, 46.5]];
+const BOOM = [[17.5, 33.5], [36.5, 35.5], [50.5, 29.5], [66.5, 30.5], [22.5, 46.5], [20.5, 50.5], [29.5, 8.5], [68.5, 11.5], [44.5, 36.5], [44.5, 24.5], [75.5, 29.5], [66.5, 46.5]];
 const HEDGE = []; for (let x = 52; x < 66; x += 2) { if (x !== 58) HEDGE.push([x + 1, 40.5, 0], [x + 1, 58.5, 0]); } for (let z = 42; z < 58; z += 2) if (z !== 48 && z !== 50) HEDGE.push([51.5, z + 0.5, PI / 2], [65.5, z + 0.5, PI / 2]);
 const inRect = (px, pz, x, z, a, w, l, pad) => { const dx = px - x, dz = pz - z, c = Math.cos(a), s = Math.sin(a); return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < l / 2 + pad; };
 function layout() {
@@ -36,7 +36,9 @@ function layout() {
   house(70, 6, 84, 22); fill(71, 13, 83, 13, '#'); fill(77, 7, 77, 12, '#'); put([[74, 13], [80, 13], [70, 17]], 'D'); t[22][77] = 'O'; put([[72, 16], [73, 16], [72, 19], [73, 19], [80, 16], [81, 16], [82, 20], [71, 7], [75, 7], [83, 7], [83, 10], [79, 7]], 'c');
   // 정비소
   house(5, 42, 18, 56); fill(6, 46, 17, 46, '#'); fill(12, 43, 12, 45, '#'); put([[9, 46], [15, 46], [8, 42]], 'D'); t[48][18] = 'O'; t[53][18] = 'O'; put([[6, 48], [6, 49], [6, 55], [7, 55], [12, 55], [13, 55], [10, 51], [11, 51], [6, 45], [17, 43]], 'c');
-  fill(27, 49, 34, 56, 'B', 0);
+  // 은신처: 낡은 차고. 왼쪽 홀(게시판·탁자·보급) + 오른쪽 무기고, 문은 주차장 쪽과 큰길 쪽
+  house(24, 47, 38, 59); fill(32, 48, 32, 58, '#'); put([[24, 53], [32, 53], [38, 53]], 'D');
+  put([[28, 51], [29, 51], [25, 48], [26, 48], [30, 55], [30, 56], [30, 57], [31, 55], [31, 56], [31, 57], [25, 56], [25, 57], [25, 50], [34, 48], [35, 48], [36, 48], [37, 50], [37, 51], [33, 57], [34, 57], [37, 56], [37, 57], [36, 57]], 'c');
   // 주택 두 채
   house(69, 40, 84, 49); fill(76, 41, 76, 48, '#'); fill(77, 45, 83, 45, '#'); put([[69, 44], [76, 43], [76, 47]], 'D'); put([[71, 41], [72, 41], [75, 45], [74, 41], [82, 41], [79, 48], [80, 48]], 'c');
   house(69, 52, 84, 60); fill(76, 53, 76, 59, '#'); put([[69, 56], [76, 56]], 'D'); put([[71, 53], [72, 53], [71, 59], [74, 59], [82, 53], [83, 53], [79, 59]], 'c');
@@ -48,10 +50,10 @@ function layout() {
 export const TOWN = { W, H, ...layout(), van: { x: 33.4, z: 13 }, BOOM };
 // 방 이름·바닥·가구 종류 (칸 좌표로 찾는다)
 const ROOMS = [[8, 8, '경찰서', 'tile-floor', 2], [15, 8, '경찰서', 'wood-floor', 2], [22, 8, '경찰서', 'tile-floor', 0], [10, 12, '경찰서', 'tile-floor', 0], [9, 18, '경찰서', 'tile-floor', 1], [23, 18, '경찰서', 'wood-floor', 2], [56, 20, '약국', 'tile-floor', 2], [54, 12, '약국', 'tile-floor', 0], [62, 12, '약국', 'tile-floor', 0], [76, 20, '전파상', 'wood-floor', 1], [73, 10, '전파상', 'concrete-floor', 0], [80, 10, '전파상', 'concrete-floor', 0],
-  [12, 53, '정비소', 'concrete-floor', 0], [8, 44, '정비소', 'wood-floor', 2], [15, 44, '정비소', 'concrete-floor', 0], [72, 45, '주택', 'wood-floor', 1], [80, 42, '주택', 'carpet', 3], [80, 47, '주택', 'tile-floor', 3], [72, 56, '주택', 'wood-floor', 1], [80, 56, '주택', 'carpet', 3]];
+  [12, 53, '정비소', 'concrete-floor', 0], [8, 44, '정비소', 'wood-floor', 2], [15, 44, '정비소', 'concrete-floor', 0], [72, 45, '주택', 'wood-floor', 1], [80, 42, '주택', 'carpet', 3], [80, 47, '주택', 'tile-floor', 3], [72, 56, '주택', 'wood-floor', 1], [80, 56, '주택', 'carpet', 3], [28, 54, '은신처', 'wood-floor', 0], [35, 53, '은신처 무기고', 'tile-floor', 0]];
 export function townRooms(G) {
   G.town = TOWN; G.big = TOWN.big; const o = G.roomAt(7.5, 32.5); o.outdoor = o.corridor = o.revealed = o.cleared = true; o.name = '거리';
-  for (const [x, z, name, floor, theme] of ROOMS) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, floor, theme }); }
+  for (const [x, z, name, floor, theme] of ROOMS) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, floor, theme, hq: /^은신처/.test(name) }); }
 }
 // 찾아야 할 물건이 놓일 수 있는 자리
 export const SITES = { fuel: [[15, 48, '정비소'], [8, 54, '정비소'], [15, 45, '정비소']], gen: [[80, 11, '전파상'], [73, 9, '전파상'], [82, 57, '주택']], radio: [[23, 8, '경찰서'], [16, 8, '경찰서'], [82, 43, '주택']], med: [[56, 11, '약국'], [62, 11, '약국']] };
@@ -137,7 +139,7 @@ export function buildTown(scene, G) {
     for (const [a, b] of [[-34, 38], [51, W + 34]]) for (const d of [-0.16, 0.06]) q(a, 32.5 + d, b, 32.6 + d, Y); for (const [a, b] of [[-34, 26], [39, H + 34]]) for (const d of [-0.16, 0.06]) q(44.5 + d, a, 44.6 + d, b, Y);
     for (let i = 0; i < 7; i++) { q(37.6, 29.2 + i, 39.8, 29.75 + i); q(49.2, 29.2 + i, 51.4, 29.75 + i); q(41.2 + i, 25.6, 41.75 + i, 27.8); q(41.2 + i, 37.2, 41.75 + i, 39.4); }
     q(36.7, 32.8, 37, 35.8); q(52, 29.2, 52.3, 32.2); q(41.2, 24.6, 44.2, 24.9); q(44.8, 40.1, 47.8, 40.4);
-    for (let i = 0; i < 6; i++) { q(20.6 + i * 3.2, 39.2, 20.7 + i * 3.2, 44); q(20.6 + i * 3.2, 57, 20.7 + i * 3.2, 60.6); } for (let i = 0; i < 4; i++) q(29.2 + i * 3, 3.6, 29.3 + i * 3, 9);
+    for (let i = 0; i < 6; i++) { q(20.6 + i * 3.2, 39.2, 20.7 + i * 3.2, 44); if (i < 1 || i > 5) q(20.6 + i * 3.2, 57, 20.7 + i * 3.2, 60.6); } for (let i = 0; i < 4; i++) q(29.2 + i * 3, 3.6, 29.3 + i * 3, 9);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const m = new THREE.Mesh(g, paint(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); m.receiveShadow = true; add(m); }
   // 연석
   { const L = [], gr = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? 0 : T.g[x + z * W]); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (gr(x, z) === 1) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (gr(x + a, z + b) > 1) L.push([x + 0.5 + a * 0.57, z + 0.5 + b * 0.57, a]);

@@ -269,3 +269,13 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 #itip{position:fixed;z-index:59;display:none;width:268px;padding:12px 13px 11px;border:1px solid var(--ln2);border-radius:4px;background:rgba(10,12,14,.97);box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none;font-size:13px;color:#c9cdca}#itip header{padding-left:9px;border-left:3px solid var(--q)}#itip header b{display:block;font-size:15px;color:#fff}#itip header small{color:var(--q)}#itip p{margin:8px 0 0;line-height:1.45}#itip .d{color:var(--mut)}#itip .n{color:var(--amb);font-size:12px}
 #itip .st{margin-top:9px;padding-top:8px;border-top:1px solid var(--ln)}#itip .st div{display:grid;grid-template-columns:1fr auto 46px;gap:6px;line-height:1.55}#itip .st span{color:var(--mut)}#itip .st b{font:600 15px/1.35 var(--n);color:#fff}#itip .st em{font:600 14px/1.5 var(--n);text-align:right}#itip .up{color:#8cc09d}#itip .dn{color:#e4796c}#itip footer{display:flex;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:1px solid var(--ln);color:var(--mut)}#itip .k{display:block;margin-top:6px;font-size:11.5px;color:var(--dim)}
 #hud.bagon>#marks,#hud.bagon>#tags,#hud.bagon>#thr,#hud.bagon>#cmp,#hud.bagon>#hint,#hud.bagon>#hm,#hud.bagon>#door,#hud.bagon>#mode,#hud.bagon>#banner,#hud.bagon>#tl{visibility:hidden}
+/* ───── 은신처 화면 · 후송 ───── */
+#hq{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:rgba(7,9,10,.72)}#hq.h-gear{background:none}
+#hq .base{inset:0;width:min(1500px,96%);height:800px;margin:auto}#hq .btabs{gap:18px;margin-bottom:14px;position:relative;z-index:2}#hq .btabs h1{margin:0;font-size:24px;font-weight:700}#hq .btabs .lk2{height:auto;font-size:13px}
+#hq .bp{background:rgba(12,15,17,.95)}#hq .bg4>section{position:relative;z-index:1}#hq .bg4>.dl{z-index:0;box-shadow:0 0 0 4000px rgba(7,9,10,.72)}
+#doll.pic{background:rgb(12,15,17) center 90%/auto 92% no-repeat}.cta.off2{background:none;border:1px solid var(--ln2);color:var(--mut);font-size:16px}.cta.off2:hover{background:rgba(255,255,255,.05);color:var(--tx)}
+.fade{position:fixed;inset:0;z-index:19;background:#07090a;opacity:0;transition:opacity .8s;pointer-events:none}.fade.on{opacity:1;transition:opacity 1.7s .5s}
+#hud.hqon>*{visibility:hidden}
+#obj small{color:var(--dim);font-size:11.5px}
+.fade div{position:absolute;left:0;right:0;top:44%;text-align:center;color:#e9e6dd}.fade b{display:block;font-size:34px}.fade span{color:#9aa09c;font-size:15px}
+.fade{z-index:45}

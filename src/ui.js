@@ -53,7 +53,7 @@ export const hud = {
     if (el._id !== o.id) { el._id = o.id; el.innerHTML = `<img class="wi" src="${UI}w_${o.id}.webp" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`;
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
-    el.querySelector('.gr').innerHTML = '<div>' + [['bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
+    el.querySelector('.gr').innerHTML = '<div>' + [[o.frag ? 'frag' : 'bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
   },
   perk(o) { // 강화 선택: 문 명령 줄 자리를 함께 쓴다
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
@@ -62,7 +62,7 @@ export const hud = {
   door(d, mode) {
     if (hud._pk) return; const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
     el.style.display = 'flex';
-    const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
+    if (d.home) { if (el.dataset.k !== 'h' + d.open) { el.dataset.k = 'h' + d.open; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.open ? '문 닫기' : '문 열기'}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
       <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>T</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
@@ -72,7 +72,7 @@ export const hud = {
     m.className = o ? (o.bad ? 'bad' : o.done ? 'od ok' : 'od') : ''; if (!o) { m.textContent = k; return; } if (o.bad) { m.innerHTML = `<b>실행 불가</b>${o.bad}`; return; }
     m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
-  pause(v) { $('#pause').style.display = v ? 'flex' : 'none'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
+  pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 전술 미니맵: 확인된 구역만 표시
   mini(G, S) {
@@ -82,7 +82,7 @@ export const hud = {
       for (const r of G.rooms) { if (!r.revealed) { if (G.town) { y.fillStyle = '#3a4245'; for (const c of r.cells) y.fillRect(ox + c.x * s, oy + c.z * s, s + 0.4, s + 0.4); } continue; } for (const c of r.cells) { y.fillStyle = r.outdoor ? (G.t[c.x + c.z * G.W] ? '#4a5355' : ['#22282b', '#2a3133', '#26332b', '#262c2e'][G.town.g[c.x + c.z * G.W] - 1]) : r.cleared ? '#2b3733' : '#22282b'; y.fillRect(ox + c.x * s, oy + c.z * s, s + 0.4, s + 0.4); } } } x.drawImage(b, 0, 0); }
     for (const d of G.doors) { if (!G.town && !d.rooms.some((id) => id >= 0 && G.rooms[id].revealed)) continue; x.fillStyle = d.gone || d.open ? '#59625f' : d.locked ? '#e4594c' : '#e9e6dd'; x.fillRect(ox + d.x * s, oy + d.z * s, s + 0.4, s + 0.4); }
     const dot = (u, c, r) => { x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
-    for (const u of S.units) { if (u.team === 'blue' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#e0554a', 2.4); }
+    for (const u of S.units) { if (u.team === 'blue' || u.team === 'npc' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#e0554a', 2.4); }
     if (S.recon) { x.strokeStyle = '#e0554a'; x.lineWidth = 1.3; for (const e of S.recon) { if (e.r && e.r.revealed) continue; const a = ox + e.x * s, b = oy + e.z * s, q = e.h ? 4 : 2.8; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.stroke(); } } // 적 배치도: 진입 전 위치
     if (S.z) S.z.mini(x, s, ox, oy); if (S.fd) S.fd.mini(x, s, ox, oy); miniMarks(x, s, ox, oy, S);
     for (const bm of (S.obj && S.obj.bombs) || []) if (bm.hint && !bm.done) { x.strokeStyle = `rgba(255,90,60,${0.45 + 0.4 * Math.sin(S.time * 5)})`; x.lineWidth = 1.5; x.beginPath(); x.arc(ox + bm.hint.x * s, oy + bm.hint.z * s, 4 * s, 0, 7); x.stroke(); }
@@ -145,11 +145,10 @@ function drawMap(cv, rows, small, foes, bare) {
   if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
   let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); x.moveTo(a, b - 9); x.lineTo(a + 8, b + 7); x.lineTo(a, b + 3); x.lineTo(a - 8, b + 7); x.fill(); x.font = '600 12px "Pretendard Variable",sans-serif'; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12, b - 9, w + 10, 18); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 17, b + 4.5); }
 }
-import { baseHTML, baseClick, baseBind, drawQMap } from './base.js';
 let menuKey = null, booted = false;
 // 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
 export function objectivesOf(m) {
-  if (m.field) return [['target', m.name, m.field.z ? '감염 구역' : '무장 조직 · 투항자는 체포'], ['arrow', '살아서 복귀', '출발한 자리로 돌아와 F']];
+  if (m.field) return [['doc', '의뢰 게시판', '일감을 고르고 장비를 맞춘다'], ['target', '도시 순찰', '무전으로 들어오는 사건, 갈지 말지는 자유'], ['arrow', '은신처로 복귀', '주운 물건이 저장되고 모두 회복한다']];
   if (m.zombie) return [['star', '물자 세 가지 확보', '연료통 · 발전기 · 무전기 (순서 자유)'], ['target', '장갑 밴 방어', '예열 60초 동안 무리를 막아라'], ['arrow', '전원 탈출', '밴에 모여 탑승']];
   const c = (ch) => m.rows.join('').split(ch).length - 1, ex = m.extra || [], o = [];
   if (c('H')) o.push(['hostage', '인질 구출', `인질 ${c('H')}명 확보 후 안전 확보`]);
@@ -166,7 +165,7 @@ const LTAG = { safehouse: '새벽 급습', terminal: '화물 구역 소탕', war
 export function loading(m, save) { // 배치 화면: 작전 현장 그림 위로 목표·투입 대원·진행 상황. 돌려주는 값: { shown, done(f) }
   const el = $('#load'), id = m.field ? 'outbreak' : m.id.replace('_h', ''), sq = save ? squadOf(save, m) : [], t0 = performance.now(), nm = m.name.replace(/^작전 \d+ — /, '');
   el.innerHTML = `<div class="lda" style="background-image:url(assets/ui/load/${id}.webp)"></div><div class="lds"></div>
-    <div class="ldc"><em>${m.field ? m.field.who + ' 의뢰' : LTAG[id] || '작전 배치'}</em><h1>${nm}</h1><p>${m.brief}</p>${obl(objectivesOf(m))}</div>
+    <div class="ldc"><em>${m.field ? '열린 도시' : LTAG[id] || '작전 배치'}</em><h1>${nm}</h1><p>${m.brief}</p>${obl(objectivesOf(m))}</div>
     <div class="ldq">${sq.map((i) => { const o = save.ops[i]; return `<div>${himg(i)}<b>${o.name}</b><small>${o.role}</small></div>`; }).join('')}</div>
     <div class="ldf"><span class="ltip">${TIPS[(Math.random() * TIPS.length) | 0]}</span><span class="ldn"><b id="ldst">장비 점검</b><i id="ldpc">0%</i></span></div><div class="ldb"><i></i></div>`;
   el.style.display = 'block'; el.classList.remove('out'); const bar = el.querySelector('.ldb i'); let tgt = 0.12, cur = 0, on = true;
@@ -180,12 +179,12 @@ let last = null; // 직전 작전: 실패했거나 다시 한 작전이면 그�
 export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
   let sel = 0, mi = 0, gv = false, gsl = null, scr = booted || location.search.includes('bot') ? 'ops' : 'title', prev = 'team'; booted = true;
-  if (last && last.base) { scr = 'base'; last = null; } if (last && !last.first) mi = Math.max(0, missions.findIndex((m) => m.id === last.id)); else if (last && !save.best[last.id]) mi = missions.findIndex((m) => m.id === last.id); else { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
+  if (last && last.base) { scr = 'title'; last = null; } if (last && !last.first) mi = Math.max(0, missions.findIndex((m) => m.id === last.id)); else if (last && !save.best[last.id]) mi = missions.findIndex((m) => m.id === last.id); else { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
   const pxOn = () => !!(hooks.px && hooks.px.get());
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
   const locked = (i) => i > 0 && !missions[i].open && !save.best[missions[i - 1].id];
   const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / save.ops.length).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
-  const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'base' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
+  const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
   const gvSync = () => { const o = save.ops[sel]; hooks.gunView && hooks.gunView(gv, o.weapon, modsOf(o, o.weapon), gsl); };
   const nav = (meta = '') => `<div class="tnav"><div class="tlg">TIER ONE</div>
     <div class="ttabs">${[['base', '도시 임무'], ['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
@@ -270,8 +269,8 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     const tick = () => { if (!ln.isConnected) return; const A = hooks.anchors && hooks.anchors(ks); if (A) ln.innerHTML = co.map((c, i) => { const p = A[ks[i]]; if (!p) return ''; const r = c.getBoundingClientRect(), t = r.top < innerHeight / 2, x = r.left + r.width / 2, y = t ? r.bottom : r.top, my = y + (t ? 16 : -16), on = gsl === ks[i]; return `<path class="${on ? 'on' : ''}" d="M${x} ${y}V${my}L${p[0].toFixed(1)} ${p[1].toFixed(1)}"/><circle class="${on ? 'on' : ''}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 4 : 3}"/>`; }).join(''); requestAnimationFrame(tick); }; tick();
   };
   const draw = () => { const st = [...el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls')].map((x) => x.scrollTop), ps = el._s === scr; el._s = scr;
-    if (scr !== 'base' && hooks.dress) hooks.dress(null); el.className = 'lobby s-' + scr + (gv ? ' gvmode' : '');
-    ({ base: () => { el.innerHTML = nav() + baseHTML(save); drawQMap($('#qmap')); baseBind(save, () => { onChange && onChange(); draw(); }, hooks.dress); }, title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls').forEach((x, i) => { x.scrollTop = st[i] || 0; });
+    el.className = 'lobby s-' + scr + (gv ? ' gvmode' : '');
+    ({ title: drawTitle, ops: drawOps, team: drawTeam, armory: drawGV, settings: drawSettings, credits: drawCredits })[scr](); if (ps) el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls').forEach((x, i) => { x.scrollTop = st[i] || 0; });
   };
   const close = () => { el.style.display = 'none'; el.className = ''; removeEventListener('keydown', menuKey); };
   const pick = (i) => { sfx.click(); sel = i; hooks.focus && hooks.focus(i); if (gv) gvSync(); draw(); };
@@ -279,7 +278,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const start = (i) => { if (locked(i)) return; last = { id: missions[i].id, first: !save.best[missions[i].id] }; close(); onStart(i); };
   el.onclick = (e) => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset, o = save.ops[sel];
-    if (d.b) { const r = baseClick(save, d, e); if (r && r.id) { last = { base: 1 }; close(); return onStart(r); } onChange && onChange(); return draw(); }
+    if (d.go === 'base') { last = { base: 1 }; sfx.confirm(); close(); return onStart('world'); }
     if (d.start !== undefined) { if (locked(+d.start)) sfx.fx('err'); } else if (d.go !== undefined) sfx.fx(d.go === 'title' || /back|bk/.test(t.className) ? 'back' : 'click'); else if (d.up) sfx.fx(o.sp > 0 ? 'level' : 'err'); else if (d.w) sfx.foley('draw', d.w, 0.7); else if (d.a) { sfx.kit('pouch', 0.4); sfx.kit('kneel', 0.35); } else if (d.op !== undefined || d.hard || d.greset) sfx.click();
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }

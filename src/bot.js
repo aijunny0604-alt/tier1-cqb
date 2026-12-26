@@ -1,4 +1,5 @@
 // 플레이테스트 봇 (?bot 로 접속했을 때만 로드). window.__bot.run({mission, arrest}) → window.__bot.rep()
+import { QUESTS as Q } from './rpg.js';
 const c = () => window.__cqb, key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
 const B = window.__bot = { err: [], log: [], timer: 0, fps: [], opts: {} };
 addEventListener('error', (e) => B.err.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -11,7 +12,7 @@ B.run = async (opts = {}) => {
   await new Promise((r) => setTimeout(r, 200)); document.querySelector('.deploy').click();
   c().manual = true; clearInterval(B.sim); let n = 0; B.sim = setInterval(() => { for (let k = 0; k < (B.opts.speed || 2); k++) { c().step(1 / 60); if (++n % 6 === 0) step(); } }, 1000 / 60); return 'started'; // 고정 시간 간격 시뮬레이션
 };
-B.field = async (q, opts = {}) => { B.opts = opts; clearInterval(B.sim); B.stuck = 0; B.lastPos = null; B.gl = null; B.cmdT = 0; B.shoutT = 0; const w = (t) => new Promise((r) => setTimeout(r, t)); document.querySelector('[data-go=base]').click(); await w(200); document.querySelector('[data-b=tab][data-v=quest]').click(); await w(100); document.querySelector(`[data-b=q][data-v="${q}"]`).click(); await w(100); const g = document.querySelector('[data-b=go]'); if (!g) return 'locked'; g.click(); for (let i = 0; i < 400 && !(c().S && c().S.fd && c().S.fd.goal); i++) await w(100); c().manual = true; let n = 0; B.sim = setInterval(() => { for (let k = 0; k < (opts.speed || 2); k++) { c().step(1 / 60); if (++n % 6 === 0) step(); } }, 1000 / 60); return 'started'; };
+B.field = async (q, opts = {}) => { B.opts = opts; clearInterval(B.sim); B.stuck = 0; B.lastPos = null; B.gl = null; B.cmdT = 0; B.shoutT = 0; const w = (t) => new Promise((r) => setTimeout(r, t)); if (!(c().S && c().S.fd && c().S.fd.goal)) { document.querySelector('[data-go=base]').click(); for (let i = 0; i < 600 && !(c().S && c().S.fd && c().S.fd.goal && !c().S.hold && !c().S.ldHold); i++) await w(100); } if (q !== undefined && q !== null) c().S.fd.accept(Q[q]); c().manual = true; let n = 0; B.sim = setInterval(() => { for (let k = 0; k < (opts.speed || 2); k++) { c().step(1 / 60); if (++n % 6 === 0) step(); } }, 1000 / 60); return 'started'; };
 function step() {
   const { S, G, keys: K, mouse } = c(); if (!S || S.state !== 'play') return;
   const p = S.player, now = performance.now(), Zm = S.z; if (Zm && Zm.offer) key('Digit' + (1 + (Math.random() * 3 | 0))); K.KeyW = K.KeyA = K.KeyS = K.KeyD = false; mouse.down = false;
@@ -22,8 +23,8 @@ function step() {
   const items = O.intel.filter((i) => !i.got).map((i) => ({ x: i.x, z: i.z, item: true, hid: unseen(i) })); if (bomb) items.push({ x: bomb.x, z: bomb.z, item: true, hid: unseen(bomb) });
   if (Zm) { const g = Zm.goal(); items.push({ x: g.x, z: g.z, item: true, hid: false }); if (Zm.phase === 'hold' && Math.hypot(g.x - p.x, g.z - p.z) < 5 && !vis.length) return; }
   const units = S.units.filter((u) => u.team !== 'blue' && u.alive && !u.cuffed), byD = (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z);
-  let goal = (bomb && bomb.armed && (!unseen(bomb) || bomb.hint) ? items[items.length - 1] : null) || units.concat(items.filter((i) => !i.hid)).sort(byD)[0] || items.sort(byD)[0]; if (!goal) return;
-  const fd = S.fd; if (fd) { const it = fd.near(2)[0]; if (it && !B.opts.nopick && fd.load() < fd.maxW() && !vis.length) { fd.pick(it); } const g = fd.goal(), end = fd.ev[0].state !== 'open'; if (end && Math.hypot(g.x - p.x, g.z - p.z) < 1.8) { key('KeyF'); return; } goal = g; }
+  let goal = (bomb && bomb.armed && (!unseen(bomb) || bomb.hint) ? items[items.length - 1] : null) || units.concat(items.filter((i) => !i.hid)).sort(byD)[0] || items.sort(byD)[0]; if (!goal && !S.fd) return;
+  const fd = S.fd; if (fd) { const it = fd.near(2)[0]; if (it && !B.opts.nopick && fd.load() < fd.maxW() && !vis.length) { fd.pick(it); } const g = fd.goal(); goal = g; if (g === fd.HQ && fd.inBase && !fd.main()) { B.home = true; if (B.opts.auto) { const R = S.save.rpg, q = Q.find((x) => !R.done[x.id] && S.save.ops[0].lvl >= x.lv) || Q[(Math.random() * 3) | 0]; fd.accept(q); } return; } B.home = false; }
   // 목표 고정: 두 목표 사이를 왕복하지 않도록 살아 있는 유닛 목표는 20초간 유지
   if (!fd && B.gl && B.gl.alive && !B.gl.cuffed && B.gl.team && S.units.includes(B.gl) && S.time - B.glT < 20 && goal.team) goal = B.gl; else { B.gl = goal; B.glT = S.time; }
   if (S.canExfil && (B.exT = B.exT || S.time) && S.time - B.exT > 90) { key('Enter'); return; } // 증거물을 못 찾으면 철수
@@ -47,7 +48,7 @@ function step() {
   }
   if (!path || !path.length) return;
   const wp = path[0], d = G.doorAt(wp.x, wp.z);
-  if (d && !d.open && !d.gone && Math.hypot(wp.x - p.x, wp.z - p.z) < 1.6) { if (now - B.cmdT > 8000) { B.cmdT = now; key(!S.mates.some((m) => !m.down) ? (d.locked ? 'Digit4' : 'KeyF') : B.opts.cmd || 'Digit3'); } return; }
+  if (d && !d.open && !d.gone && Math.hypot(wp.x - p.x, wp.z - p.z) < 1.6) { if (now - B.cmdT > (d.home ? 700 : fd ? 16000 / (B.opts.speed || 2) : 8000)) { B.cmdT = now; key(d.home ? 'KeyF' : !S.mates.some((m) => !m.down) ? (d.locked ? 'Digit4' : 'KeyF') : B.opts.cmd || 'Digit3'); } return; }
   if (Math.hypot(goal.x - p.x, goal.z - p.z) < 1.4 && (goal.item || goal.team === 'civ' || goal.state === 'surrender')) { key('KeyF'); return; }
   const dx = wp.x - p.x, dz = wp.z - p.z; if (dx > 0.15) K.KeyD = true; if (dx < -0.15) K.KeyA = true; if (dz > 0.15) K.KeyS = true; if (dz < -0.15) K.KeyW = true;
 }

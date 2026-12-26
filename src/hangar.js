@@ -18,6 +18,7 @@ function norm(s, n) { // 바닥 중심을 원점으로, 긴 변을 실제 크기
   h.rotation.y = (DEF[n][1] * PI) / 180; w.updateMatrixWorld(true); let b = new THREE.Box3().setFromObject(w, true); const z = b.getSize(V(0, 0, 0)); h.scale.setScalar(DEF[n][0] / Math.max(z.x, z.y, z.z)); w.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(w, true); const c = b.getCenter(V(0, 0, 0)); h.position.set(-c.x, -b.min.y, -c.z); w.userData.size = b.getSize(V(0, 0, 0)); return w;
 }
 const TINT = { pack: 0x6d6650, crate: 0x7d7d78, truck: 0xa9a89c, bench: 0xb0aca4 };
+export const hangarProp = (n) => inst(n);
 const inst = (n) => (M[n] ? M[n].clone(true) : null);
 function rib(w, h, pitch = 0.3, d = 0.045) { // 골판 벽
   const n = Math.round(w / pitch), P = [], I = [], U = [], N = [], prof = [[0, 0], [0.3, 0], [0.42, 1], [0.88, 1], [1, 0]];
