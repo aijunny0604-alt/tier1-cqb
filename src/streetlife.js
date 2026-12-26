@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A } from './assets.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { leafy } from './surf.js';
 const PI = Math.PI, W = 158, H = 64;
 let sd = 7; const rr = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); }; // 매번 같은 거리가 나오도록 씨앗을 고정한다
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -254,7 +255,7 @@ export function streetLife(G, add, X) { // X: { T: TOWN, CARS, TREE }
   add(l.done()); add(hl.done());
 
   // 3. 바닥 자국
-  { const D = quads(decalTex(), { roughness: 0.88 }), g = (x, z) => T.g[Math.floor(x) + Math.floor(z) * W], ok = (x, z) => x > 0 && z > 0 && x < W && z < H && free(Math.floor(x), Math.floor(z)), T2 = 0xb8b8b8;
+  { const D = leafy(quads(decalTex(), { roughness: 0.88 })), g = (x, z) => T.g[Math.floor(x) + Math.floor(z) * W], ok = (x, z) => x > 0 && z > 0 && x < W && z < H && free(Math.floor(x), Math.floor(z)), T2 = 0xb8b8b8;
     // 급브레이크 자국: 휜 길을 따라 짧은 조각을 잇는다
     const skid = (x, z, a, len, bend, w = 1.5) => { const n = Math.ceil(len / 0.5); for (let i = 0; i < n; i++) { D.put('skid', x, z, 0.52, w, a, 0.008); x += Math.cos(a) * 0.5; z -= Math.sin(a) * 0.5; a += bend / n; } };
     skid(34, 30.6, -0.1, 7, 0.5); skid(44, 24, -PI / 2, 6, -0.5); skid(64.5, 34.4, 0.05, 5.5, 0.35); skid(47, 39, PI / 2 + 0.2, 6, 0.4); skid(9, 34, 0.05, 4.5, 0.3); skid(100.5, 31, 0.02, 7, -0.35); skid(117, 33.6, 0.1, 6, 0.45); skid(104, 38.6, 0.1, 5, 0.6); skid(136.5, 25, -PI / 2, 5, 0.3); skid(26, 43, -PI / 2 + 0.2, 3.6, 0.7);

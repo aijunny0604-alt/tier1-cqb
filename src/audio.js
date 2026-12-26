@@ -1,4 +1,5 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
+import { installFoley } from './foley.js';
 let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null;
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
 export const getVolume = () => vol0;
@@ -56,7 +57,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.4; node.connect(f); node = f; }
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node.connect(p); node = p; }
   node.connect(g); g.connect(o.dest || master);
-  if (o.rev !== 0 && (!o.dest || o.dest === gun)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
+  if (o.rev !== 0 && (!o.dest || o.dest === gun || o.wet)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
   s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
@@ -144,8 +145,8 @@ export const sfx = {
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
     const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
-    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, w.id === 'ak' || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: gun, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, w.id === 'ak' || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: o.bus || gun, wet: true, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
   foley: safe((n, wid, vol = 0.6, o = {}) => {
@@ -275,4 +276,6 @@ export const music = {
 // 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨우고 대기 중인 곡을 시작
 const wake = () => { try { ac(); const w = wantM; if (w) { curM = null; music.set(w); } if (amb) music.ambience(true); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
+installFoley({ sfx, play, has, SS, ac, safe, voiceOn: () => vBusy, nodes: () => ({ out, deaf, duckG, voG, gun, rev }) }); // 내 총·장비·발·맞힌 소리는 foley.js 가 이어받는다
+if (/[?&]bot/.test(location.search)) { window.__sfx = sfx; window.__voice = voice; }
 export const audioDebug = () => ({ tracks: Object.keys(tracks), els: Object.keys(els).map((k) => k + ':' + els[k].a.readyState + (els[k].a.paused ? 'p' : 'r') + (els[k].a.error ? 'E' + els[k].a.error.code : '')), curM, wantM, ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });

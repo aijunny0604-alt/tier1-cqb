@@ -7,6 +7,7 @@ import { squadOf, roleGun, WEAPONS, ARMORS } from './data.js';
 import { openEod, bombModel } from './eod.js';
 import { Grid } from './map.js';
 import { sfx, music, voice, audioDebug } from './audio.js';
+import { streetSurf, isSoft } from './surf.js';
 import { VO } from './vo.js';
 import { hud } from './ui.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -271,7 +272,7 @@ function buildWorld() {
     const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthTest: false })); line.frustumCulled = false; line.renderOrder = 30; line.visible = false;
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.42, 4.5, 64), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.renderOrder = 30; ring.visible = false;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), ring.material); ring.add(dot); scene.add(line, ring); S.thr = { line, ring }; }
-  S.FX = createFX(scene); S.blood = makeBlood({ scene, G, wallN, smoke: (o) => S.FX.smoke(o) }); S.FX.gun.soft = (x, z) => surfAt(x, z) === 'carpet';
+  S.FX = createFX(scene); S.blood = makeBlood({ scene, G, wallN, smoke: (o) => S.FX.smoke(o) }); S.FX.gun.soft = (x, z) => isSoft(surfAt(x, z));
   S.flashLight = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); S.flashLight.position.y = 1.3; S.mzl = []; S.mzS = 0; // 장면에 넣지 않고 조명맵(gi.js)이 읽는다 → 벽을 통과하지 않음
 }
 // 미확인 방: 새까만 구멍 대신, 벽 가까이는 바닥이 비치고 안쪽으로 갈수록 어두워지는 장막
@@ -490,7 +491,7 @@ export function stopMission() { sfx.suspend(false); sfx.loop(null); if (S && S.z
 
 const radio = (who, msg, key) => { hud.radio(who, msg); voice(key || VO[msg], who, who === '본부'); };
 const onRug = (x, z) => { for (const g of G.rugs || []) { const dx = x - g.x, dz = z - g.z, c = Math.cos(g.a), s = Math.sin(g.a); if (Math.abs(dx * c - dz * s) < g.w && Math.abs(dx * s + dz * c) < g.h) return true; } return false; };
-const surfAt = (x, z) => { if (onRug(x, z)) return 'carpet'; const r = G.roomAt(x, z); if (r && r.outdoor) return TOWN.g[Math.floor(x) + Math.floor(z) * G.W] === 3 ? 'carpet' : 'concrete'; if (r && r.floor) return { 'wood-floor': 'wood', parquet: 'wood', 'tile-floor': 'tile', vinyl: 'tile', vinyl2: 'tile', epoxy: 'tile', raised: 'tile', granite: 'tile', slab: 'tile', carpet: 'carpet' }[r.floor] || 'concrete'; return !r || r.corridor ? 'concrete' : ['wood', 'carpet', 'tile'][G.rooms.indexOf(r) % 3]; }; // 바닥 재질(발소리·탄피 소리용)
+const surfAt = (x, z) => { if (onRug(x, z)) return 'carpet'; const r = G.roomAt(x, z); if (r && r.outdoor) return G.town ? streetSurf(x, z) : S.mission.id === 'terminal' ? 'wet' : 'concrete'; if (r && r.floor) return { 'wood-floor': 'wood', parquet: 'wood', 'tile-floor': 'tile', vinyl: 'tile', vinyl2: 'tile', epoxy: 'tile', raised: 'tile', granite: 'tile', slab: 'tile', carpet: 'carpet' }[r.floor] || 'concrete'; return !r || r.corridor ? 'concrete' : ['wood', 'carpet', 'tile'][G.rooms.indexOf(r) % 3]; }; // 바닥 재질(발소리·탄피 소리용)
 
 // ───────────────────────── 이동 ─────────────────────────
 function move(u, dx, dz) {
@@ -502,7 +503,7 @@ function footfall(u, sp) {
   const p = S.player; if (!p) return; const own = u.isPlayer, d = own ? 0 : dist(u, p); if (d > 12) return; u.rsT = S.time;
   const los = own || G.los(u.x, u.z, p.x, p.z), run = Math.min(1, Math.max(0, (sp - 2.2) / 1.6)), fall = own ? 1 : (u.team === 'blue' ? 0.62 : 0.95) * Math.pow(1 - d / 13, 1.6) * (los ? 1 : 0.55);
   let grit = !G.roomAt(u.x, u.z) || G.roomAt(u.x, u.z).corridor ? 0.3 : 0.1; for (const o of G.doors) if (o.gone && !o.free && Math.hypot(o.x + 0.5 - u.x, o.z + 0.5 - u.z) < 1.9) grit = 1; // 부서진 문 주변은 파편을 밟는다
-  sfx.step((sp < 0 ? 0.13 : 0.15 + 0.15 * run) * fall, surfAt(u.x, u.z), { run, scuff: sp < 0, shoe: u.team !== 'blue', grit, kit: u.team === 'blue' ? 1 : u.team === 'red' ? 0.5 : 0, lp: los ? 0 : 750, pan: own ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - p.x) / 7)) });
+  const rg = u.mesh.userData.rig, sf = rg && rg.sf || 'L', fp = rg && rg.feet && rg.feet[sf], fx = fp ? fp.p.x : u.x, fz = fp ? fp.p.z : u.z; sfx.step((sp < 0 ? 0.13 : 0.15 + 0.15 * run) * fall, surfAt(fx, fz), { own, foot: sf, run, scuff: sp < 0, shoe: u.team !== 'blue', grit, kit: u.team === 'blue' ? 1 : u.team === 'red' ? 0.5 : 0, lp: los ? 0 : 750, pan: own ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - p.x) / 7)) });
   const rig = u.mesh.userData.rig, f = rig && rig.feet && rig.feet[rig.sf || 'L'], n = f ? S.FX.gun.tread(f.p.x, f.p.z, f.y) : 0; if (n) sfx.brass(n, (0.13 + 0.1 * run) * fall, surfAt(u.x, u.z), { lp: los ? 0 : 750, pan: own ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - p.x) / 7)) }); // 바닥의 탄피를 밟는다
 }
 function brassFeet(rig, dt) { // 낮게 지나가는 발이 바닥의 탄피·탄창을 찬다: 발 위치의 실제 이동 속도를 쓴다
@@ -510,6 +511,7 @@ function brassFeet(rig, dt) { // 낮게 지나가는 발이 바닥의 탄피·�
 }
 function kitSound(u, dt) { // 몸을 돌리거나 멈추거나 무릎을 꿇을 때 장구류가 흔들리는 소리
   const p = S.player, own = u.isPlayer, d = own ? 0 : dist(u, p), a = u.va ?? u.ang, sp = Math.hypot(u.svx || 0, u.svz || 0), v = own ? 0.2 : d < 7 && G.los(u.x, u.z, p.x, p.z) ? 0.13 * (1 - d / 8) : 0, o = { pan: own ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - p.x) / 7)) };
+  if (own) { const r = G.roomAt(u.x, u.z); sfx.place(r && r.outdoor ? (G.town && u.x > 88 ? 'hb' : 'out') : 'in', r && r.cells.length > 90 ? 1 : 0); }
   u.kTurn = Math.max(0, (u.kTurn || 0) - 1.1 * dt) + Math.abs(angDiff(a, u.kA ?? a)); u.kA = a; const t = u.kT || 0;
   if (v && S.time > t) { let n = null; if (!!u.kn !== !!u.kKn) n = 'kneel'; else if ((u.kSp || 0) > 3 && sp < 2) n = 'stop'; else if (u.kTurn > 1.1) n = 'turn'; if (n) { sfx.kit(n, v, o); u.kT = S.time + (n === 'turn' ? 0.45 : 0.8); u.kTurn = 0; } }
   u.kKn = u.kn; u.kSp = Math.max(sp, (u.kSp || 0) - 9 * dt);
@@ -752,7 +754,7 @@ const HEAL_T = 2.4, hasMedic = () => S.blues.some((b) => !b.down && b.role === '
 function useKit() {
   const p = S.player; if (p.heal) { p.heal = null; hud.banner('', '치료 중단'); return; } if (p.act || p.th != null || p.swT > 0) return;
   const m = p.hp < p.maxHp - 3 ? p : nearest(S.mates.filter((q) => !q.down && q.hp < q.maxHp - 3).sort((a, b) => a.hp - b.hp), p, 1.9); if (!m) { hud.banner('', '치료할 부상이 없습니다'); return; }
-  if (S.medkits <= 0) { sfx.fx('err'); hud.banner('', '구급 키트 없음'); return; } if (p.reload > 0) { p.reload = 0; p.slots[p.slot].mags++; } p.heal = { t: 0, who: m }; sfx.kit('pouch', 0.35); if (S.ct && S.time - S.ct.t < 12) radio(p.call, '치료 중. 엄호 바람.');
+  if (S.medkits <= 0) { sfx.fx('err'); hud.banner('', '구급 키트 없음'); return; } if (p.reload > 0) { p.reload = 0; p.slots[p.slot].mags++; } p.heal = { t: 0, who: m }; sfx.kit('med', 0.35); if (S.ct && S.time - S.ct.t < 12) radio(p.call, '치료 중. 엄호 바람.');
 }
 function usePill() {
   const p = S.player; if (S.pills <= 0) { hud.banner('', '진통제 없음'); return; } if (p.pillT > S.time) return; if (p.hp >= p.maxHp - 3) { hud.banner('', '체력이 충분합니다'); return; }
@@ -761,7 +763,7 @@ function usePill() {
 function stepAid(dt) {
   const p = S.player, h = p.heal, rg = teamSk('regen'), cap = rg ? 1 : hasMedic() ? 0.85 : 0.65, HT = teamSk('hands') ? 1.5 : HEAL_T;
   for (const b of S.blues) { if (b.down) continue; if (S.time - (b.hurtT ?? -99) > 5 && b.hp < b.maxHp * cap) b.hp = Math.min(b.maxHp * cap, b.hp + dt * (rg ? 10 : 5)); if (b.pillH > 0) { const g = Math.min(b.pillH, dt * 10); b.pillH -= g; b.hp = Math.min(b.maxHp, b.hp + g); } }
-  if (h) { if (p.down || p.act || p.reload > 0 || p.swT > 0 || p.th != null || mouse.down || h.who.down || (h.who !== p && dist(h.who, p) > 2.6)) { p.heal = null; hud.banner('', '치료 중단'); } else { const a = h.t; h.t += dt / HT; p.fireCd = Math.max(p.fireCd, 0.12); if (a < 0.4 && h.t >= 0.4) sfx.kit('turn', 0.3); if (a < 0.7 && h.t >= 0.7) sfx.kit('pouch', 0.25);
+  if (h) { if (p.down || p.act || p.reload > 0 || p.swT > 0 || p.th != null || mouse.down || h.who.down || (h.who !== p && dist(h.who, p) > 2.6)) { p.heal = null; hud.banner('', '치료 중단'); } else { const a = h.t; h.t += dt / HT; p.fireCd = Math.max(p.fireCd, 0.12); if (a < 0.4 && h.t >= 0.4) sfx.kit('band', 0.32); if (a < 0.72 && h.t >= 0.72) sfx.kit('band', 0.28);
     if (h.t >= 1) { S.medkits--; h.who.hp = Math.min(h.who.maxHp, h.who.hp + (hasMedic() ? 90 : 75) + (teamSk('band') ? 40 : 0)); p.heal = null; hud.banner('', h.who === p ? '치료 완료' : `${h.who.call} 치료 완료`); } } }
   for (const it of S.sup) { if (it.got) continue; const d = dist(it, p); if (it.mesh.visible) { if (d < 0.7) takeSup(it); } }
 }
@@ -771,7 +773,7 @@ function takeSup(it) {
   const p = S.player; if (it.kind === 'plate') { const u = [p, ...liveMates()].filter((b) => b.armor < b.maxArmor - 5).sort((a, b) => (a === p ? -1 : b === p ? 1 : a.armor / a.maxArmor - b.armor / b.maxArmor))[0]; if (!u) { if (!(it.sayT > S.time)) { it.sayT = S.time + 4; hud.banner('', '방탄판이 온전합니다'); } return; } u.armor = Math.min(u.maxArmor, u.armor + 80); hud.banner('', u === p ? '방탄판 교체' : `${u.call} 방탄판 교체`); }
   else if (it.kind === 'ammo') { p.slots[0].mags = Math.min(14, p.slots[0].mags + 2); p.slots[1].mags = Math.min(9, p.slots[1].mags + 1); hud.banner('', '탄창 +2'); } else if (it.kind === 'nade') { S.bangCount += 2; hud.banner('', '수류탄 +2 · G'); }
   else { if (it.kind === 'med') S.medkits++; else S.pills += 2; hud.banner('', it.kind === 'med' ? '구급상자 확보 · H' : '진통제 확보 · Z'); }
-  it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; gest(p, 'grab'); sfx.kit('pouch', 0.35); sfx.foley('grab', null, 0.4);
+  it.got = true; it.mesh.visible = false; it.mesh.userData.gone = true; gest(p, 'grab'); sfx.pick(it.kind === 'ammo' ? 'am:' + (p.slots[0].w.pellets ? 'shot' : 'rifle') : it.kind === 'nade' ? 'fr' : it.kind);
 }
 const supTex = {}; const supFace = (k) => supTex[k] || (supTex[k] = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); // 겉면 인쇄 (국제 표준 안전 표지: 초록 바탕 흰 십자)
   x.fillStyle = k === 'med' ? '#2f5a45' : k === 'pill' ? '#d9d6cc' : '#33352f'; x.fillRect(0, 0, 256, 192); if (k === 'med') { x.fillStyle = '#e8e6dd'; x.fillRect(110, 30, 36, 100); x.fillRect(78, 62, 100, 36); x.font = '700 30px sans-serif'; x.textAlign = 'center'; x.fillText('구급상자', 128, 172); } else if (k === 'pill') { x.fillStyle = '#1f3f63'; x.fillRect(0, 0, 256, 54); x.fillStyle = '#e8e6dd'; x.font = '700 34px sans-serif'; x.textAlign = 'center'; x.fillText('진통제', 128, 40); x.fillStyle = '#4a4c4e'; for (let i = 0; i < 5; i++) x.fillRect(28, 78 + i * 20, 200 - i * 22, 6); } else if (k === 'ammo' || k === 'nade') { x.fillStyle = k === 'ammo' ? '#4d5136' : '#3d4438'; x.fillRect(0, 0, 256, 192); x.fillStyle = '#c9a94e'; x.font = '800 46px sans-serif'; x.textAlign = 'center'; x.fillText(SUPN[k], 128, 92); x.font = '600 24px sans-serif'; x.fillText(k === 'ammo' ? '5.56 · 탄창 2' : '세열 · 2발', 128, 134); x.strokeStyle = '#c9a94e'; x.lineWidth = 4; x.strokeRect(16, 16, 224, 160); } else { x.strokeStyle = '#55584e'; x.lineWidth = 6; x.strokeRect(14, 14, 228, 164); x.fillStyle = '#b9b59f'; x.font = '700 32px sans-serif'; x.textAlign = 'center'; x.fillText('방탄판', 128, 84); x.font = '600 22px sans-serif'; x.fillText('레벨 IV · 착탄면', 128, 122); }
