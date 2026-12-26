@@ -258,3 +258,18 @@ https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ 
 
 == 작전 지도 사진(ui/map_a, map_b) ==
 - 게임 속 도시를 위에서 찍은 자체 제작 그림
+
+== 드론·로봇 (2026-12-26) ==
+- models/tech/scout.glb, rover.glb, fpv.glb: 직접 제작(Blender 코드 모델링, 질감도 직접 생성). 이름·생김새 모두 창작.
+- audio/tech/*.ogg: 직접 합성 + 아래 CC0 1.0 녹음을 잘라 섞음(FSD50K 수록, https://huggingface.co/datasets/Fhrozen/FSD50k)
+  - scout-loop: "Hairdryer" by organicmanpl — https://freesound.org/s/405525/ (CC0 1.0)
+  - fpv-loop: "JR HairDrier (short).wav" by jameswrowles — https://freesound.org/s/342133/ (CC0 1.0)
+  - fpv-loop, rover-loop: "Contact Microphone on an Electric Razor 1" by JavierZumer — https://freesound.org/s/418458/ (CC0 1.0)
+  - rover-loop, rover-throw, rover-land: "Toy car rolling in.wav" by domestophonics — https://freesound.org/s/420402/ (CC0 1.0)
+  - land, crash, rover-land: "Rubber Metal Wood Impact Collision Bang" by qubodup — https://freesound.org/s/54850/ (CC0 1.0)
+  - land, crash, rover-land: "lego 01.wav" by Anthousai — https://freesound.org/s/398509/ (CC0 1.0)
+  - crash: "lego 04.wav" by Anthousai — https://freesound.org/s/398515/ (CC0 1.0)
+  - crash: "stick snap.wav" by payattention — https://freesound.org/s/82802/ (CC0 1.0)
+  - launch, rover-throw: "Canon G9.wav" by Sempoo — https://freesound.org/s/124032/ (CC0 1.0)
+  - rover-throw: "Woosh_High_Short_01.wav" by moogy73 — https://freesound.org/s/425694/ (CC0 1.0)
+  - static-loop, batt: 전부 직접 합성

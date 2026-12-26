@@ -204,6 +204,7 @@ export function carPaint(src, color) { // 원래 그림의 색은 빼고 밝기�
 }
 
 // ───────── 거리 전체 ─────────
+export const WINS = []; // 안이 들여다보이는 창 [x, z, 너비, 방향] — 정찰 드론이 쓴다
 export function streetLife(G, add, X) { // X: { T: TOWN, CARS, TREE }
   const T = X.T, info = { on: 0, off: [] }; sd = 7; const idx = (x, z) => x + z * W, free = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[idx(x, z)] === 0;
   const KEEP = [[40.6, 51.5], [60.5, 39.5], [67.5, 25.5], [30.5, 24.5], [101, 45.5], [133, 38.5], [7.5, 32.5], [12.5, 21.5], [37.4, 24.3], [51.7, 25.2], [20.4, 26.2], [33.4, 17]]; // 부탁하는 시민, 시작 자리, 불 드럼통, 장갑 밴 앞
@@ -214,7 +215,8 @@ export function streetLife(G, add, X) { // X: { T: TOWN, CARS, TREE }
   const put = (k, cells, x, z, a = 0, ...o) => { if (cells && !claim(k, cells)) return false; const q = x > 88 ? hl : l; q.at(x, z, a); K[k](q, ...o); return true; }, one = (k, cx, cz, a = 0, ...o) => put(k, [[cx, cz]], cx + 0.5, cz + 0.5, a, ...o);
   // 간판: 바깥벽 위 끝에 비스듬히 기대어 위에서도 읽힌다. y0 는 아래 끝 높이
   const sign = (k, x, z, w, a = 0, y0 = 1.5, tilt = 0.95) => { const q = x > 88 ? hl : l, h = w / 4; q.at(x, z, a); const y = y0 + h / 2 * Math.cos(tilt), zz = y0 > 1.6 ? 0.06 + h / 2 * Math.sin(tilt) : 0.08 - h / 2 * Math.sin(tilt); q.p('met', box(w + 0.1, h + 0.1, 0.07), 0x2a2d2c, 0, y, zz, -tilt).p('lit', new THREE.PlaneGeometry(w, h), k, 0, y + 0.037 * Math.sin(tilt), zz + 0.037 * Math.cos(tilt), -tilt); };
-  const win = (k, x, z, w, a = 0, y = 0.78, h = 0.8) => { const q = x > 88 ? hl : l; q.at(x, z, a); q.p('met', box(w + 0.12, h + 0.12, 0.05), 0x2b2723, 0, y, 0.02).p(k === 'shut' ? 'sign' : 'lit', new THREE.PlaneGeometry(w, h), k, 0, y, 0.048).p('met', box(0.03, h, 0.02), 0x2b2723, 0, y, 0.055).p('mat', box(w + 0.2, 0.05, 0.12), 0x6d6a62, 0, y - h / 2 - 0.05, 0.06); };
+  WINS.length = 0;
+  const win = (k, x, z, w, a = 0, y = 0.78, h = 0.8) => { if (k !== 'shut') WINS.push([x, z, w, a]); const q = x > 88 ? hl : l; q.at(x, z, a); q.p('met', box(w + 0.12, h + 0.12, 0.05), 0x2b2723, 0, y, 0.02).p(k === 'shut' ? 'sign' : 'lit', new THREE.PlaneGeometry(w, h), k, 0, y, 0.048).p('met', box(0.03, h, 0.02), 0x2b2723, 0, y, 0.055).p('mat', box(w + 0.2, 0.05, 0.12), 0x6d6a62, 0, y - h / 2 - 0.05, 0.06); };
   const awn = (x, z, w, c1, c2, y = 1.42, d = 0.72) => { l.at(x, z); const n = Math.round(w / 0.24), s = w / n, t = 0.42; for (let i = 0; i < n; i++) { const X0 = -w / 2 + (i + 0.5) * s, c = i % 2 ? c1 : c2; l.p('mat', box(s, 0.014, d), c, X0, y - Math.sin(t) * d / 2, Math.cos(t) * d / 2, t).p('mat', box(s, 0.1, 0.012), c, X0, y - Math.sin(t) * d - 0.05, Math.cos(t) * d); } for (const s2 of [-1, 1]) l.p('met', cyl(0.012, 0.012, d, 5), IRON, s2 * (w / 2 - 0.05), y - 0.3, d / 2, PI / 2 - 0.25); };
 
   // 1. 가게 앞: 약국 · 전파사
