@@ -11,7 +11,7 @@ import { hud } from './ui.js';
 import { Feed, noseKit, lensOut } from './dronecam.js';
 import { GFX, postScene } from './post.js';
 import { makeMates } from './drone_mate.js';
-import { Dog, loadBot } from './robot_rig.js';
+import { Dog, Ugv, loadBot } from './robot_rig.js';
 const PI = Math.PI, B = import.meta.env.BASE_URL + 'assets/', hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const WH = 1.5, BIG = 3.3, ROOF = 1.5; // 벽·둘레 건물·지붕 높이(게임 건물은 허리 위를 잘라 보여 준다)
 const FD = {}, feedOf = (k) => FD[k] || (FD[k] = new Feed(k)); // 조종 화면 영상은 기종마다 하나를 두고두고 쓴다
@@ -346,7 +346,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; };
   T.dispose = () => { T.off = 1; T.mateReset(1); document.removeEventListener('keyup', T.kup); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
   T.chips = () => TECHK.map((k) => [k, n(k)]).filter(([, c]) => c > 0);
-  T.dbg = { Dog, loadBot, Feed, feedOf, see, hitAt, covered, WIN, wreck, blow, start, add };
+  T.dbg = { Dog, Ugv, loadBot, Feed, feedOf, see, hitAt, covered, WIN, wreck, blow, start, add };
   makeMates(T, X, { hitAt, covered, see, WIN, foes, add, drop, stow, snd, seat, step, signal, look, bang, loose, set, cabin, nearB, ghost, unghost, ring: ringAt, ringO: () => ring });
   UI.reset(); return T;
 }

@@ -75,3 +75,29 @@ export class Dog {
   head(v) { return v.set(0, 0.08, 0.49).applyMatrix4(this.B.body.matrixWorld); }
   dispose() { this.sk.dispose(); }
 }
+
+// ───────── 무장 로봇: 궤도 판을 바퀴 둘레 길에 하나씩 늘어놓고, 간 거리만큼 돌린다 ─────────
+const TX = 0.262, WZ = [-0.225, -0.075, 0.075, 0.225]; let TRK = null;
+function trackPath() { // 바퀴들을 감싸는 볼록한 길을 같은 간격으로 나눈다
+  if (TRK) return TRK; const P = []; for (const [z, y, r] of [[-0.36, 0.152, 0.08], [0.36, 0.152, 0.08], ...WZ.map((z) => [z, 0.072, 0.064])]) for (let i = 0; i < 96; i++) { const a = i * PI / 48; P.push([z + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (Q) => { const h = []; for (const p of Q) { while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }, C = [...half(P), ...half(P.slice().reverse())]; C.push(C[0]); let L = 0; const S = C.map((p, i) => (i ? (L += hyp(p[0] - C[i - 1][0], p[1] - C[i - 1][1])) : 0)), n = Math.round(L / 0.042);
+  return (TRK = { L, n, at: (s) => { s = ((s % L) + L) % L; let i = 1; while (S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), a = C[i - 1], b = C[i], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [mix(a[0], b[0], k), mix(a[1], b[1], k), (b[0] - a[0]) / l, (b[1] - a[1]) / l]; } });
+}
+export class Ugv {
+  constructor() {
+    this.g = new THREE.Group(); const defs = [['body', 'body'], ['turP', 'turP'], ['turT', 'turT'], ['gunR', 'gunR']]; [1, -1].forEach((s, k) => { defs.push(['idle' + k, 'idle'], ['sprk' + k, 'sprk']); WZ.forEach((z, i) => defs.push(['road' + k + i, 'road'])); }); Object.assign(this, skin('ugv', 'all', defs, this.g)); const B = this.B; this.g.add(B.body); B.body.add(B.turP); B.turP.position.set(0, 0.308, 0.045); B.turP.add(B.turT); B.turT.position.set(0, 0.192, 0); B.turT.add(B.gunR); [1, -1].forEach((s, k) => { const P = (n, y, z) => { B[n].position.set(s * TX, y, z); this.g.add(B[n]); }; P('idle' + k, 0.152, -0.36); P('sprk' + k, 0.152, 0.36); WZ.forEach((z, i) => P('road' + k + i, 0.072, z)); });
+    const T = trackPath(); this.T = [0, 0]; this.I = weld('ugv', 'link', [['l', 'link']]).map(([m, g]) => { const o = new THREE.InstancedMesh(g, m, T.n * 2); o.castShadow = o.receiveShadow = true; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.2, 0), 0.8); this.g.add(o); return o; }); this.tracks(); this.rc = new Spring(34, 0.5); this.pt = new Spring(11, 0.45); this.sw = new Spring(12, 0.4); this.ty = 0; this.tp = 0; this.dk = 0; this.t = Math.random() * 9;
+  }
+  tracks() { const T = trackPath(), e = _m.elements; for (let k = 0; k < 2; k++) for (let i = 0; i < T.n; i++) { const [z, y, tz, ty] = T.at((i + 0.5) * T.L / T.n - this.T[k]); /* 아래쪽 판이 뒤로 흐른다 */ e[0] = 1; e[1] = e[2] = e[3] = 0; e[4] = 0; e[5] = -tz; e[6] = ty; e[7] = 0; e[8] = 0; e[9] = ty; e[10] = tz; e[11] = 0; e[12] = (k ? -1 : 1) * TX; e[13] = y; e[14] = z; e[15] = 1; for (const o of this.I) o.setMatrixAt(k * T.n + i, _m); } for (const o of this.I) o.instanceMatrix.needsUpdate = true; }
+  hit(ax, az, k = 1) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.sw.v += (ax * c - az * s) * 0.9 * k; this.pt.v += (ax * s + az * c) * 0.7 * k; }
+  kick() { this.rc.v = -1.7; this.pt.v -= 0.16; }
+  update(dt, st) {
+    this.t += dt; if (this.x == null || hyp(st.x - this.x, st.z - this.z) > 1.2) { this.x = st.x; this.z = st.z; this.yaw = st.yaw; this.v = 0; this.ty = st.yaw; } const ix = 1 / Math.max(dt, 1e-3), dx = st.x - this.x, dz = st.z - this.z, w = wrap(st.yaw - this.yaw), d = dx * Math.sin(st.yaw) + dz * Math.cos(st.yaw), v0 = this.v; this.v += (d * ix - this.v) * ease(8, dt); this.x = st.x; this.z = st.z; this.yaw = st.yaw; const dead = st.pose === 'dead'; this.dk += ((dead ? 1 : 0) - this.dk) * ease(5, dt);
+    const go = [d - w * TX, d + w * TX]; if (Math.abs(go[0]) + Math.abs(go[1]) > 1e-5) { for (let k = 0; k < 2; k++) { this.T[k] += go[k]; const a = this.T[k], B = this.B; B['idle' + k].rotation.x = B['sprk' + k].rotation.x = a / 0.08; for (let i = 0; i < 4; i++) B['road' + k + i].rotation.x = a / 0.064; } if (this.g.visible) this.tracks(); }
+    const jog = Math.min(1, Math.abs(this.v) + Math.abs(w * ix) * 0.4), p = this.pt.step(dt, clamp((this.v - v0) * ix, -4, 4) * -0.006), s = this.sw.step(dt), B = this.B; this.g.position.set(st.x, 0.011, st.z); this.g.rotation.y = st.yaw; B.body.position.y = (Math.sin(this.t * 31) * 0.0011 + Math.sin(this.t * 19.3) * 0.0014) * jog - this.dk * 0.02; B.body.rotation.set(p * 0.5 + this.dk * 0.05, 0, s * 0.1 + this.dk * 0.07);
+    const a = st.aim, ty = dead ? this.ty : a ? a[0] : st.yaw, tp = dead ? -0.3 : a ? a[1] : 0; this.ty = wrap(this.ty + clamp(wrap(ty - this.ty), -2.6 * dt, 2.6 * dt)); this.tp += clamp(tp - this.tp, -1.4 * dt, 1.4 * dt); B.turP.rotation.y = wrap(this.ty - st.yaw) + this.dk * 0.25; B.turT.rotation.x = -this.tp; B.gunR.position.z = clamp(this.rc.step(dt), -0.03, 0.004);
+  }
+  muzzle(v) { return v.set(0, 0.006, 0.66).applyMatrix4(this.B.gunR.matrixWorld); }
+  head(v) { return v.set(-0.096, 0.022, 0.13).applyMatrix4(this.B.turT.matrixWorld); }
+  dispose() { this.sk.dispose(); for (const o of this.I) o.dispose(); }
+}
