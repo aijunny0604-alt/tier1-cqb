@@ -364,11 +364,11 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   B = T.bot = makeBots(T, X, { hitAt, covered, see, foes, snd, step, loose, signal, add, seat });
   makeMates(T, X, { hitAt, covered, see, WIN, foes, add, drop, stow, snd, seat, step, signal, look, bang, loose, set, cabin, nearB, ghost, unghost, ring: ringAt, ringO: () => ring });
   // 적 드론: 재질과 그림을 나눠 올려 처음 나타날 때 멈칫하지 않게 한다
-  const extra = async (k, L) => { await extraLoad(k, L); if (!M[k] || T.off) return; const Q = new Set(); M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); for (const t of Q) { if (T.off) return; X.R.initTexture(t); await new Promise((r) => setTimeout(r, 40)); } prep(k); await new Promise((r) => setTimeout(r, 700)); }, skill = (id) => S.blues.some((b) => !b.down && b.sk && b.sk[id]);
+  const extra = async (k, L, own) => { await extraLoad(k, L); if (!M[k] || T.off) return; const Q = new Set(); M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); for (const t of Q) { if (T.off) return; X.R.initTexture(t); await new Promise((r) => setTimeout(r, 40)); } if (own) return; prep(k); await new Promise((r) => setTimeout(r, 700)); }, skill = (id) => S.blues.some((b) => !b.down && b.sk && b.sk[id]);
   const compile = (g) => { const R = X.R, o = R.getRenderTarget(); prT = prT || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); let q = null; try { R.setRenderTarget(prT); q = R.compileAsync(g, X.camera(), scene).catch(() => {}); } catch (e) { /* 처음 들 때 만든다 */ } R.setRenderTarget(o); const L = new Set(); g.traverse((m) => { if (m.isMesh) for (const i in m.material) if (m.material[i] && m.material[i].isTexture && m.material[i].image) L.add(m.material[i]); }); for (const t of L) R.initTexture(t); return q; };
   T.bk = T.nk = T.dk = 1; let bkT = 0; const boost = () => { T.bk = (skill('dbat') ? 1.3 : 1) * (S.blues.some((b) => b.role === '드론병') ? 1.25 : 1); T.nk = skill('dhush') ? 0.65 : 1; T.dk = skill('dhard') ? 0.6 : 1; T.mk = skill('dmark') ? 10 : TECH.mark; };
   T.therm = makeThermal(T, X, { compile });
   T.hand = makeHand(T, X, { extra, compile, techMesh, skill });
-  T.ed = makeEnemyDrones(T, X, { hitAt, covered, see, step, body, extra, skill }); { const bb = T.bblast; T.bblast = (x, z, R, d) => { bb(x, z, R, d); if (T.ed.n) T.ed.blast(x, z, R, d); }; }
+  T.ed = makeEnemyDrones(T, X, { hitAt, covered, see, step, body, extra, skill, compile }); { const bb = T.bblast; T.bblast = (x, z, R, d) => { bb(x, z, R, d); if (T.ed.n) T.ed.blast(x, z, R, d); }; }
   UI.reset(); return T;
 }
