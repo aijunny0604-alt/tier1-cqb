@@ -90,10 +90,12 @@ function drawSite(cv) {
   const fz = cvFont(cv, 0) * dpr; x.font = `500 ${fz}px "Pretendard Variable",sans-serif`; let lx = 12 * ds; for (const [c, n] of [['#8cc09d', out ? '거점' : '문 · 거점'], ...(out ? [] : [['#6fa3b5', '창']]), ['#ec6f3e', '의뢰 장소']]) { x.fillStyle = c; x.fillRect(lx, h - 11 * ds - fz * 0.75, fz * 0.75, fz * 0.75); x.fillStyle = '#c3c8c4'; x.textAlign = 'left'; x.fillText(n, lx + fz * 1.2, h - 11 * ds); lx += x.measureText(n).width + fz * 2.5; }
 }
 const opTabs = (save) => `<div class="ops8">${save.ops.map((o, i) => `<button class="${who === i ? 'on' : ''}" data-b="who" data-v="${i}" title="${o.name}"><img data-pt="hd${i}" src="${pic('hd', i)}" alt=""><small>${o.name}</small></button>`).join('')}</div>`;
+// 보관함 → 가방. 첨단 장비는 들 수 있는 대수까지만 옮기고 까닭을 한 줄로 알린다
+function toBag(R, x, all) { const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k) : 1e9, n = Math.min(m, all ? x.n : 1); if (T && (m < 1 || n < (all ? x.n : 1))) got = `${T.n}: 가방에는 최대 ${T.cap}대까지 넣는다`; if (n < 1) return false; add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); return true; }
 function gear(save, R) {
   const e = R.eq[who], o = save.ops[who], g = e.gun.w, mark = (x) => { const [t, a] = x.k.split(':'); return { on: !who && x.k === ammoKey(g, e.am), dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, x.k)) }; }; DOLL.who = who;
   return `<div class="bg4" id="gearv"><section class="bp" data-z="st"><div class="ph"><b>보관함</b><span>${R.stash.length}종</span></div>${chips(R.stash, 'st')}<div class="ls">${R.stash.length ? grid(R.stash, 'st', mark) : '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
-    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div>${chips(R.bag, 'bag')}<div class="ls">${grid(R.bag, 'bag', mark)}</div><div class="ft">Shift와 함께 누르면 묶음 전부</div></section>
+    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div>${chips(R.bag, 'bag')}<div class="ls">${grid(R.bag, 'bag', mark)}</div><div class="ft">${got || 'Shift와 함께 누르면 묶음 전부'}</div></section>
     ${dollPanel(o, e, who ? null : R.bag, null, opTabs(save)).replace('class="dl"', 'class="bp dl"')}
     <section class="bp wp"><div class="ph"><b>무기</b></div><div class="ls">${gunPanel(e, R.bag, who > 0)}</div></section></div>`;
 }
@@ -155,10 +157,10 @@ function baseClick(save, d, ev) {
   else if (d.b === 'st') { const x = R.stash[+v]; if (!x) return true; const [t, a, b, c0] = x.k.split(':');
     if (t === 'gun') { R.stash.splice(+v, 1); R.stash.push(e.gun); e.gun = x; delete x.a; const have = AMMOS[CLS[x.w]].find((q) => cnt(R.bag, ammoKey(x.w, q))); e.am = who ? 'std' : have || 'std'; sfx.foley('draw', x.w, 0.7); } else if (isGear(x.k)) { take(R.stash, x); if (e[t]) add(R.stash, { k: `${t}:${e[t]}`, n: 1 }); e[t] = x.k.slice(t.length + 1); sfx.kit('kneel', 0.4); }
     else if (t === 'p') { if (!fits(e.gun.w, x.k)) return err(); take(R.stash, x); const c = e.gun.m[a]; if (c && !plain[c]) add(R.stash, { k: partKey(e.gun, a), n: 1 }); setPart(e.gun, a, b, c0); sfx.fx('perk'); }
-    else { const n = all ? x.n : 1; add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); } }
+    else if (!toBag(R, x, all)) return err(); }
   else if (d.b === 'sk') { const [i, id] = v.split(':'); if (!pickSkill(save.ops[who], +i, id)) return err(); sfx.fx('perk'); } else if (d.b === 'auto') { R.man = R.man || {}; R.man[who] = !R.man[who]; if (!R.man[who]) growAll(save, sq0(save)); sfx.click(); } else if (d.b === 'qf') { qf = v; sfx.click(); }
   else if (d.b === 'fs') { fs = v; sfx.click(); } else if (d.b === 'no') return err(); else if (d.b === 'forge') { if (!upgrade(R)) return err(); sfx.foley('draw', 'mk18', 0.6); sfx.fx('level'); }
-  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k) : 99; if (m <= 0) return err(); const n = Math.min(m, all ? x.n : 1); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); } else add(R.bag, { ...take(R.stash, x, n), f: 0 }); sfx.kit('pouch', 0.3); }
+  else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); sfx.kit('pouch', 0.3); } else if (!toBag(R, x, all)) return err(); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { add(R.stash, { k: partKey(e.gun, v), n: 1 }); setPart(e.gun, v); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); sfx.kit('pouch', 0.3); } }
   else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); sfx.fx('perk'); const T = TECH[x.k]; got = `<b>${info(x).n}</b> — 보관함에 넣음${T ? ` · 가방 ${cnt(R.bag, x.k)}/${T.cap}대, 보관함 ${cnt(R.stash, x.k)}대` : ''}`; }

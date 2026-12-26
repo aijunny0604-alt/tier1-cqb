@@ -1,6 +1,7 @@
 // 실전 파지: 총 모양을 잘라 단면을 재고, 손바닥·손가락 마디·엄지가 그 표면에 닿는 각도를 계산한다 (총별 하드코딩 없음)
 // 총 좌표: +Z 총구, +X 왼쪽, +Y 위, 원점 = 권총손잡이. 결과는 (손 뼈대 × 총 × 부착물)마다 한 번만 계산해 둔다
 import * as THREE from 'three';
+import { FAM } from './gunkit.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), N = (x, y, z) => v3(x, y, z).normalize();
 const _v = v3(), _w = v3(), _x = v3(), _y = v3(), _z = v3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
 const basis = (d, p, out) => { _x.copy(d).normalize(); _y.copy(p).addScaledVector(_x, -_x.dot(p)).normalize(); _z.crossVectors(_x, _y); return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
@@ -103,7 +104,7 @@ function solve(rig, HL, HR, gun, wid, style) {
   const ud = gun.userData, sl = ud.slots || {}, T = tris(gun, [...(sl.laser || []), ...(sl.optic || []), ...(sl.muzzle || []), ...(sl.grip || [])]), TG = sl.grip && sl.grip.length ? sl.grip : null, out = {}; const qL = rig.R.q.haL, qR = rig.R.q.haR;
   const bbZ = (L) => { let a = 9, b = -9; const inv = gun.matrixWorld.clone().invert(); for (const g of L || []) g.traverse((o) => { if (!o.isMesh) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(_m.copy(inv).multiply(o.matrixWorld)); a = Math.min(a, bb.min.z); b = Math.max(b, bb.max.z); }); return [a, b]; };
   // ── 오른손: 권총손잡이를 높이 잡는다 ──
-  const pistol = (ud.mz || 0.5) < 0.25, tl = N(0, -1, -0.32), gu = X, gw = v3().crossVectors(tl, gu).normalize(), go = v3(0, 0, 0); if (gw.z < 0) gw.negate();
+  const pistol = FAM[wid] ? FAM[wid] === 'pi' : (ud.mz || 0.5) < 0.25, tl = N(0, -1, -0.32), gu = X, gw = v3().crossVectors(tl, gu).normalize(), go = v3(0, 0, 0); if (gw.z < 0) gw.negate();
   let gh = slice(T, go, tl, gu, gw, [0.0, 0.015, 0.03, 0.045], (x, y) => Math.abs(x) < 0.03 && y > -0.055 && y < 0.05, pistol); const w0 = gh && Math.max(...gh.map((p) => p[1])) - Math.min(...gh.map((p) => p[1])); if (!gh || w0 < 0.02 || w0 > 0.085) gh = boxH(-0.0155, 0.0155, -0.028, 0.024);
   const GP = prism(gh, go, tl, gu, gw), rf = N(0.14, -0.3, 0.94), rp = N(1, 0, 0.12), rK = v3(0, 0.03, 0).addScaledVector(gw, (Math.min(...gh.map((p) => p[1])) + Math.max(...gh.map((p) => p[1]))) / 2 - 0.004); rK.x = Math.min(...gh.map((p) => p[0]));
   { const at = seat(HR, GP.sd, rK, rf, rp, qR, 0.002, 0.8), q = HQ.clone(), f = [null]; for (let i = 1; i < 5; i++) f.push(wrap(HR.F[i], GP.sd, q, at, 0)); // 가운데·약지·새끼는 손잡이를 감고, 검지는 따로

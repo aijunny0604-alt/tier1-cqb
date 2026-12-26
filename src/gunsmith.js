@@ -74,7 +74,7 @@ export function gunsmith(C) { // C: { el, save, sel(), nav(), prev(), himg, wimg
     el.innerHTML = `<div class="gv-drag"></div><svg class="gln"></svg>` + C.nav() + `
     <section class="pn left gvl"><div class="ph"><b>${o.name}<small>${o.role}</small></b></div><div class="gops">${save.ops.map((p, i) => `<button class="${i === C.sel() ? 'on' : ''}" data-op="${i}" aria-label="${p.name}">${C.himg(i)}</button>`).join('')}</div>
       <div class="gvw">${GUNS.map((id) => { const lk = w !== id && o.weapon !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="${w === id ? 'on' : ''}${lk ? ' lock' : ''}" ${lk ? `disabled title="레벨 ${UNLOCK[id]}에 해금"` : `data-w="${id}"`}>${C.wimg(id)}<span>${gname(id)}</span>${lk ? `<em>레벨 ${UNLOCK[id]}</em>` : ''}</button>`; }).join('')}<button class="${gpi ? 'on' : ''}" data-pi="1">${C.wimg('g19')}<span>${WEAPONS.g19.name}</span></button></div>
-      <h2>${WEAPONS[w].name}</h2><p class="gde">${WEAPONS[w].desc || ''}</p><div class="gsts"></div></section>
+      <h2>${WEAPONS[w].name}</h2><p class="gde">${WEAPONS[w].desc || ''}</p><div class="gsts"></div><p class="gde" style="margin-top:.75rem">도시 임무에서는 가방에서 고른 총을 쓴다</p></section>
     <div class="gcs top">${row(TOP)}</div><div class="gcs bot">${row(BOT)}<button class="gco${slot === 'color' ? ' on' : ''}${md.color !== 'black' || md.cols || md.pcolor !== 'orig' ? ' md' : ''}" data-slot="color"><span class="noi"><i class="swc c-${md.color}"></i></span><span>색</span></button></div>
     <section class="pn right gvr${still ? ' still' : ''}">${slot === 'color' ? colorHTML(md, w) : S ? partsHTML(S, md, w) : setHTML(md, w)}</section>
     <div class="gbar"><button data-go="${C.prev()}"><kbd>Esc</kbd>돌아가기</button><span>끌어서 돌리기 · 휠로 확대 · 부위를 눌러 고르기</span></div>`;
