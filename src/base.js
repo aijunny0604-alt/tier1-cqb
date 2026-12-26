@@ -91,6 +91,9 @@ function drawSite(cv) {
 }
 const opTabs = (save) => `<div class="ops8">${save.ops.map((o, i) => `<button class="${who === i ? 'on' : ''}" data-b="who" data-v="${i}" title="${o.name}"><img data-pt="hd${i}" src="${pic('hd', i)}" alt=""><small>${o.name}</small></button>`).join('')}</div>`;
 // 보관함 → 가방. 첨단 장비는 들 수 있는 대수까지만 옮기고 까닭을 한 줄로 알린다
+// 고장 난 로봇 수리: 돈과 부품 하나
+const broke = (R) => ['dog', 'ugv'].filter((k) => cnt(R.stash, k + 'x') + cnt(R.bag, k + 'x') > 0), fixRows = (R) => { const L = broke(R); return L.length ? `<div class="ls" style="flex:none">${L.map((k) => { const [m, p] = TECH[k].fix, h = cnt(R.stash, p) + cnt(R.bag, p); return row({ k: k + 'x', n: cnt(R.stash, k + 'x') + cnt(R.bag, k + 'x') }, `data-b="mend" data-v="${k}"`, `수리 ${won(m)}`, { cls: R.money < m || !h ? 'dim' : 'hot', sub: `${info({ k: p }).n} 1개 필요 (${h}개 있음)` }); }).join('')}</div>` : ''; };
+function mend(R, k) { const [m, p] = TECH[k].fix, x = { k: k + 'x' }, A = [R.stash, R.bag].find((q) => cnt(q, x.k)), C = [R.stash, R.bag].find((q) => cnt(q, p)); if (!A || !C || R.money < m) return false; R.money -= m; take(A, x, 1); take(C, { k: p }, 1); add(R.stash, { k, n: 1 }); got = `<b>${TECH[k].n}</b> — 수리해서 보관함에 넣음`; return true; }
 function toBag(R, x, all) { const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k) : 1e9, n = Math.min(m, all ? x.n : 1); if (T && (m < 1 || n < (all ? x.n : 1))) got = `${T.n}: 가방에는 최대 ${T.cap}대까지 넣는다`; if (n < 1) return false; add(R.bag, { ...take(R.stash, x, n), f: 0 }); hand(x, 'move'); return true; }
 function gear(save, R) {
   const e = R.eq[who], o = save.ops[who], g = e.gun.w, mark = (x) => { const [t, a] = x.k.split(':'); return { on: !who && x.k === ammoKey(g, e.am), dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, x.k)) }; }; DOLL.who = who;
@@ -135,7 +138,7 @@ function baseBind(save, redraw) {
 function store(save, R, sq, lead) {
   const say = KEEP[at][1][chapOf(R)];
   const L = shop(R, lead.lvl);
-  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">${got || `“${say}”`}</p><div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '', sub: TECH[x.k] && TECH[x.k].b }); })}</div></section>
+  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">${got || `“${say}”`}</p>${fixRows(R)}<div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '', sub: TECH[x.k] && TECH[x.k].b }); })}</div></section>
     <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div><div class="ft">보관함에 있는 물건만 팔 수 있습니다</div></section></div>`;
 }
 function team(save, R) {
@@ -166,6 +169,7 @@ function baseClick(save, d, ev) {
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { const x = { k: partKey(e.gun, v), n: 1 }; add(R.stash, x); setPart(e.gun, v); hand(x, 'off'); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); hand(x, 'move'); } }
   else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); hand(it, 'buy'); const T = TECH[x.k]; got = `<b>${info(x).n}</b> — 보관함에 넣음${T ? ` · 가방 ${cnt(R.bag, x.k)}/${T.cap}대, 보관함 ${cnt(R.stash, x.k)}대` : ''}`; }
+  else if (d.b === 'mend') { if (!mend(R, v)) return err(); sfx.fx('perk'); }
   else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; hand(o, 'sell'); }
   else if (d.b === 'sellv') { const o = R.stash.find((x) => info(x).cat === 'val'); if (o) hand(o, 'sell'); for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } }
   return true;

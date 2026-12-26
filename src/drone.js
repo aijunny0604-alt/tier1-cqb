@@ -11,7 +11,8 @@ import { hud } from './ui.js';
 import { Feed, noseKit, lensOut } from './dronecam.js';
 import { GFX, postScene } from './post.js';
 import { makeMates } from './drone_mate.js';
-import { Dog, Ugv, loadBot } from './robot_rig.js';
+import { Dog, Ugv, loadBot, botReady } from './robot_rig.js';
+import { makeBots } from './robot.js';
 const PI = Math.PI, B = import.meta.env.BASE_URL + 'assets/', hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const WH = 1.5, BIG = 3.3, ROOF = 1.5; // 벽·둘레 건물·지붕 높이(게임 건물은 허리 위를 잘라 보여 준다)
 const FD = {}, feedOf = (k) => FD[k] || (FD[k] = new Feed(k)); // 조종 화면 영상은 기종마다 하나를 두고두고 쓴다
@@ -19,11 +20,11 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ───────── 모델과 소리: 작전에 처음 들어갈 때 뒤에서 불러온다. 없으면 임시 모양으로 돈다 ─────────
 const M = {}; let asked = null;
-const SND = ['scout-loop', 'fpv-loop', 'rover-loop', 'launch', 'land', 'crash', 'rover-throw', 'rover-land', 'static-loop', 'batt'];
+const SND = ['scout-loop', 'fpv-loop', 'rover-loop', 'launch', 'land', 'crash', 'rover-throw', 'rover-land', 'static-loop', 'batt', 'dog-loop', 'ugv-loop', 'dog-step1', 'dog-step2', 'dog-step3', 'dog-pop', 'dog-arm', 'dog-fall'];
 export function loadTech() {
   if (asked) return asked; const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const one = (k) => fetch(`${B}models/tech/${k}.glb`).then((r) => (r.ok && !/html/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && gl.parseAsync(b, '')).then((g) => { if (g) { g.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); M[k] = g.scene; } }).catch(() => {});
-  asked = Promise.all([...TECHK.map(one), loadSounds(SND.map((n) => ({ name: 't:' + n, url: `${B}audio/tech/${n}.ogg` })))]); return asked;
+  asked = Promise.all([...TECHK.filter((k) => !TECH[k].bot).map(one), loadSounds(SND.map((n) => ({ name: 't:' + n, url: `${B}audio/tech/${n}.ogg` })))]); return asked;
 }
 const std = (c, r = 0.6, m = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const FB = { // 임시 모양(모델 파일이 없을 때만)
@@ -31,7 +32,7 @@ const FB = { // 임시 모양(모델 파일이 없을 때만)
   fpv() { const g = FB.scout(), o = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.13, 6, 14).rotateX(PI / 2), std(0x5a5a34, 0.7, 0.1)); o.position.set(0, 0.01, 0.03); o.castShadow = true; g.add(o); return g; },
   rover() { const g = new THREE.Group(), a = (geo, m, x, y, z, n) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (n) o.name = n; o.castShadow = true; g.add(o); }, D = std(0x2a2e2c), T = std(0x111213, 0.95, 0); a(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 20).rotateZ(PI / 2), D, 0, 0.06, 0); a(new THREE.BoxGeometry(0.05, 0.03, 0.02), std(0x0c0d0e, 0.2, 0.5), 0, 0.075, 0.035, 'cam'); for (const [x, n] of [[-0.1, 'wheelR'], [0.1, 'wheelL']]) a(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 26).rotateZ(PI / 2), T, x, 0.06, 0, n); return g; },
 };
-export const techMesh = (k) => { const g = (M[k] || FB[k]()).clone(true); if (!M[k]) loadTech(); return g; };
+export const techMesh = (k) => { if (TECH[k].bot) { if (!botReady(k)) { loadBot(k); return FB.rover(); } const b = k === 'dog' ? new Dog('') : new Ugv(); b.update(0.016, { x: 0, z: 0, yaw: 0, pose: 'lie' }); for (let i = 0; i < 90 && k === 'dog'; i++) b.update(0.03, { x: 0, z: 0, yaw: 0, pose: 'lie' }); return b.g; } const g = (M[k] || FB[k]()).clone(true); if (!M[k]) loadTech(); return g; };
 // 회전 날개가 도는 원판: 가장자리로 갈수록 옅은 줄무늬
 let discT = null; function discTex() {
   if (discT) return discT; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), im = x.createImageData(128, 128);
@@ -48,12 +49,13 @@ function body(k) {
 }
 
 export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, canvas, radio, gest, hear, noise, damage, destroyDoor, blast, decal, shootAt, throwAim, secure, walls, label }
-  const { S, G, scene } = X, W = G.W, H = G.H, town = !!S.town, T = { list: [], ctl: null, pick: false, aim: null, bat: {}, eye: null, axes: [], sig: 0, fin: null, have: { ...TECH_KIT[S.mission.world ? 'world' : S.mission.zombie ? 'zombie' : 'room'] }, spots: 0 };
+  const { S, G, scene } = X, W = G.W, H = G.H, town = !!S.town, T = { list: [], ctl: null, pick: false, aim: null, bat: {}, eye: null, axes: [], sig: 0, fin: null, have: { ...TECH_KIT[S.mission.world ? 'world' : S.mission.zombie ? 'zombie' : 'room'] }, lv: S.save && S.save.ops ? S.save.ops[0].lvl : 1, spots: 0 };
+  for (const k of TECHK) if ((TECH[k].lv || 0) > T.lv) T.have[k] = 0; let B = null;
   const P = () => S.player, own = (u) => u.by || S.player, inB = (x, z) => x >= 0 && z >= 0 && x < W && z < H, cell = (x, z) => Math.floor(x) + Math.floor(z) * W, covered = (x, z) => { if (!town || !inB(x, z)) return false; const r = G.roomAt(x, z); if (r) return !r.outdoor; const d = G.doorAt(x, z); return !!d && !d.rooms.some((id) => id >= 0 && G.rooms[id].outdoor); };
   // 기체 재질의 셰이더를 뒤에서 미리 만든다. 장면과 같은 조명·그리기 대상으로 맞춰야 나중에 다시 만들지 않는다
   let prT = null; const prep = (k) => { const R = X.R, o = R.getRenderTarget(), g = body(k).g; if (k === 'fpv') g.add(noseKit()); prT = prT || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); try { R.setRenderTarget(prT); R.compileAsync(g, X.camera(), scene).catch(() => {}); } catch (e) { /* 못 만들면 처음 꺼낼 때 만든다 */ } R.setRenderTarget(o); };
   // 첫 기체를 꺼낼 때 멈칫하지 않게 그림을 한 장씩 나눠 미리 올린다
-  loadTech().then(() => { const Q = new Set(); for (const k of TECHK) if (M[k]) M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); const L = [...Q], go = () => { const t = !T.off && L.shift(); if (!t) return; X.R.initTexture(t); setTimeout(go, 90); }; go(); let i = 0; const wm = () => { if (T.off || i >= TECHK.length) return; if (!T.ctl) { const k = TECHK[i++]; feedOf(k).warm(X.R); prep(k); } setTimeout(wm, 700); }; setTimeout(wm, 1500); });
+  loadTech().then(() => { const Q = new Set(); for (const k of TECHK) if (M[k]) M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); const L = [...Q], go = () => { const t = !T.off && L.shift(); if (!t) return; X.R.initTexture(t); setTimeout(go, 90); }; go(); let i = 0; const wm = () => { if (T.off || i >= TECHK.length) return; if (!T.ctl) { const k = TECHK[i++]; if (!TECH[k].bot) { feedOf(k).warm(X.R); prep(k); } else if (T.count(k) > 0) { feedOf(k).warm(X.R); T.botWarm(); } } setTimeout(wm, 700); }; setTimeout(wm, 1500); });
   // 창문: 창이 붙은 벽 칸은 창 높이에서 들여다볼 수 있다
   const WIN = new Map(); if (town) for (const [x, z, w, a] of S.town.wins || []) { if (a) continue; for (let i = Math.floor(x - w / 2 + 0.3); i <= Math.floor(x + w / 2 - 0.3); i++) { const c = i + (Math.round(z) - 1) * W; if (G.t[c] === 1 && !(G.big && G.big[c])) WIN.set(c, { x: i + 0.5, z: Math.round(z), in: G.room[c - W] }); } }
 
@@ -62,7 +64,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.count = n; T.total = (k) => n(k) + T.list.filter((u) => u.k === k && u.mode !== 'dead').length;
   T.room = (k) => T.total(k) < TECH[k].cap;
   // ───────── 막힘과 시선 ─────────
-  const wallH = (x, z) => { if (!inB(x, z)) return 99; const i = cell(x, z); if (G.t[i] === 1) return town && G.big[i] ? BIG : town ? WH : 99; const d = G.door[i]; if (d >= 0) { const D = G.doors[d]; if (!D.open && !D.gone) return town ? WH : 99; } return 0; };
+  const wallH = (x, z) => { if (!inB(x, z)) return 99; const i = cell(x, z); if (G.t[i] === 1) return town && G.big[i] ? BIG : town ? WH : 99; const d = G.door[i]; if (d >= 0) { const D = G.doors[d]; if (!D.open && !D.gone && !T.thru) return town ? WH : 99; } return 0; };
   const coverH = (x, z) => { if (!inB(x, z)) return 0; const i = cell(x, z); if (G.t[i] !== 2) return 0; return town && S.town.carAt && S.town.carAt(i) >= 0 ? 1.4 : 0.82; };
   function hitAt(x, z, y, r, fly) { // 기체가 이 자리에 있을 수 없으면 까닭을 돌려준다
     for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++) for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++) { const cx = i + 0.5, cz = j + 0.5, h = wallH(cx, cz); if (y < h + (fly ? 0.12 : 0)) return 'wall'; if (y < coverH(cx, cz)) return 'cover'; if (fly && covered(cx, cz) && y > ROOF - 0.14 && y < ROOF + 0.2) return 'roof'; }
@@ -78,25 +80,25 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   }
   const _v = new THREE.Vector3(), onCam = (x, y, z, m = 1.02, c = X.camera(), k = T.ctl && T.ctl.k) => { _v.set(x, y, z).project(c); if (_v.z >= 1) return false; const q = k ? lensOut(k, _v.x, _v.y) : [_v.x, _v.y]; return Math.abs(q[0]) < m && Math.abs(q[1]) < m; };
   // ───────── 고르기 ─────────
-  const why = (k) => { const u = out(k); if (!u && !(n(k) > 0) && T.list.some((q) => q.k === k && q.by && q.mode !== 'dead')) return '대원이 조종 중'; if (u) return u.mode === 'back' ? '돌아오는 중' : ''; if (!(n(k) > 0)) return S.mission.world ? '없음 — 상점에서 구입' : '다 썼다'; if ((T.bat[k] ?? 1) < 0.15) return '충전 중'; return ''; };
-  T.open = (x, y, w) => { if (T.ctl) return; const p = P(); if (S.state !== 'play' || p.down || p.act) return; T.aim = null; T.pick = true; X.mouse.down = false; UI.pick(TECHK.map((k) => ({ k, ...TECH[k], c: n(k), re: !!out(k), no: why(k), bat: out(k) ? out(k).bat : T.bat[k] ?? 1, mno: n(k) > 0 ? T.mateNo() : '가진 것 없음' })), x, y, { choose: T.choose, cancel: T.cancel }); sfx.kit('pouch', 0.4); };
+  const why = (k) => { const u = out(k); if (!u && !(n(k) > 0) && T.list.some((q) => q.k === k && q.by && q.mode !== 'dead')) return '대원이 조종 중'; if (u) return u.mode === 'back' ? '돌아오는 중' : ''; if (TECH[k].bot && n(k) > 0 && B.no(k)) return B.no(k); if (!(n(k) > 0)) return S.mission.world ? '없음 — 상점에서 구입' : '다 썼다'; if ((T.bat[k] ?? 1) < 0.15) return '충전 중'; return ''; };
+  T.open = (x, y, w) => { if (T.ctl) return; const p = P(); if (S.state !== 'play' || p.down || p.act) return; T.aim = null; T.pick = true; X.mouse.down = false; T.botWarm(); UI.pick(TECHK.filter((k) => !TECH[k].lv || TECH[k].lv <= T.lv || T.total(k) > 0).map((k) => ({ k, att: k === 'dog' ? T.att() : '', lock: k === 'dog' && !!out(k), ...TECH[k], c: n(k), re: !!out(k), no: why(k), bat: out(k) ? out(k).bat : T.bat[k] ?? 1, mno: n(k) > 0 || (TECH[k].bot && out(k)) ? (TECH[k].bot && why(k)) || T.mateNo() : '가진 것 없음' })), x, y, { choose: T.choose, cancel: T.cancel, att: T.att }); sfx.kit('pouch', 0.4); };
   T.cancel = () => { T.pick = false; UI.pick(null); if (T.aim) { T.aim = null; line(false); hud.banner('', '던지기 취소'); } };
   T.choose = (k, mate) => {
     held = null; T.pick = false; UI.pick(null); const p = P(); if (S.state !== 'play' || S.paused || p.down || p.act || T.ctl) return false; const w = why(k); if (w) { sfx.fx('err'); hud.banner('', `${TECH[k].n} · ${w}`); return false; }
-    if (mate) { if (!(n(k) > 0)) { sfx.fx('err'); return false; } return T.sendAim(k); }
+    if (mate) { if (!(n(k) > 0) && !(TECH[k].bot && out(k))) { sfx.fx('err'); return false; } return T.sendAim(k); }
     const u = out(k); if (u) { if (u.bat <= 0.02) { hud.banner('', '배터리가 떨어졌다 — 가서 F 로 회수'); return false; } start(u); return true; }
     if (k === 'rover') { T.aim = { k }; UI.tip('왼쪽 누르기 던지기 · 오른쪽 누르기 취소'); return true; }
-    const a = p.ang, q = seat(p, a), u2 = add(k, q.x, 1.25, q.z, a); set(k, n(k) - 1); X.gest(p, 'grab'); snd('launch', u2, 0.7); start(u2); return true;
+    const a = p.ang, q = seat(p, a, TECH[k].bot ? 0 : 1.25), u2 = add(k, q.x, TECH[k].bot ? 0 : 1.25, q.z, a); set(k, n(k) - 1); if (u2.D.bot) { X.gest(p, 'grab'); snd('dog-arm', u2, 0.5); start(u2); return true; } X.gest(p, 'grab'); snd('launch', u2, 0.7); start(u2); return true;
   };
   // 띄울 자리: 앞쪽 빈 곳 가운데 대원과 겹치지 않고 앞이 트인 데를 고른다
-  function seat(p, a) {
+  function seat(p, a, y = 1.25) {
     let b = { x: p.x, z: p.z }, bs = -1e9; const L = S.units.filter((m) => m.alive && !m.isPlayer && m.mesh.visible), fx = Math.sin(a), fz = Math.cos(a);
-    for (const w of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) for (const d of [0.45, 0.8, 1.2]) { const x = p.x + Math.sin(a + w) * d, z = p.z + Math.cos(a + w) * d; if (hitAt(x, z, 1.25, 0.18, true) || !G.los(p.x, p.z, x, z)) continue; let s = -Math.abs(w) * 0.5 - d * 0.2; for (const t of [0, 0.5, 1, 1.5]) if (coverH(x + fx * t, z + fz * t)) s -= 0.7; for (const m of L) { const mx = m.x - x, mz = m.z - z, q = hyp(mx, mz), f = mx * fx + mz * fz, l = Math.abs(mx * fz - mz * fx); if (q < 0.85) s -= 1 + 4 * (0.85 - q); if (f > 0 && f < 2.4 && l < 0.35 + f * 0.45) s -= 1.6 * (1 - f / 3); } if (s > bs) { bs = s; b = { x, z }; } }
+    for (const w of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) for (const d of [0.45, 0.8, 1.2]) { const x = p.x + Math.sin(a + w) * d, z = p.z + Math.cos(a + w) * d; if (hitAt(x, z, y, y ? 0.18 : 0.24, !!y) || !G.los(p.x, p.z, x, z)) continue; let s = -Math.abs(w) * 0.5 - d * 0.2; for (const t of [0, 0.5, 1, 1.5]) if (coverH(x + fx * t, z + fz * t)) s -= 0.7; for (const m of L) { const mx = m.x - x, mz = m.z - z, q = hyp(mx, mz), f = mx * fx + mz * fz, l = Math.abs(mx * fz - mz * fx); if (q < 0.85) s -= 1 + 4 * (0.85 - q); if (f > 0 && f < 2.4 && l < 0.35 + f * 0.45) s -= 1.6 * (1 - f / 3); } if (s > bs) { bs = s; b = { x, z }; } }
     return b;
   }
-  function add(k, x, y, z, yaw) { const b = body(k), D = TECH[k], u = { k, D, x, y, z, yaw, pitch: k === 'scout' ? -0.35 : 0, vx: 0, vy: 0, vz: 0, roll: 0, bat: T.bat[k] ?? 1, hp: D.hp, mode: 'air', b, wantY: k === 'scout' ? (covered(x, z) || !town ? 1.12 : 5) : 1.3, t0: S.time, ns: 0, ev: {} }; b.g.position.set(x, y, z); b.g.rotation.y = yaw; scene.add(b.g); T.list.push(u); return u; }
-  function drop(u) { scene.remove(u.b.g); if (u.kit) { scene.remove(u.kit); u.kit.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); u.kit = null; } const i = T.list.indexOf(u); if (i >= 0) T.list.splice(i, 1); techLoop('t:' + u.k + '-loop', 0); }
-  function stow(u) { T.bat[u.k] = u.bat; drop(u); set(u.k, n(u.k) + 1); sfx.pick({ k: u.k }, 0.4); }
+  function add(k, x, y, z, yaw) { const b = TECH[k].bot ? B.body(k) : body(k), D = TECH[k], u = { k, D, x, y, z, yaw, pitch: k === 'scout' ? -0.35 : 0, vx: 0, vy: 0, vz: 0, roll: 0, bat: T.bat[k] ?? 1, hp: D.hp, mode: 'air', b, wantY: k === 'scout' ? (covered(x, z) || !town ? 1.12 : 5) : 1.3, t0: S.time, ns: 0, ev: {} }; b.g.position.set(x, y, z); b.g.rotation.y = yaw; scene.add(b.g); T.list.push(u); return D.bot ? B.init(u) : u; }
+  function drop(u) { scene.remove(u.b.g); if (u.b.r) u.b.r.dispose(); if (u.kit) { scene.remove(u.kit); u.kit.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); u.kit = null; } const i = T.list.indexOf(u); if (i >= 0) T.list.splice(i, 1); techLoop('t:' + u.k + '-loop', 0); }
+  function stow(u) { T.bat[u.k] = u.bat; if (u.D.bot) B.stow(u); drop(u); set(u.k, n(u.k) + 1); sfx.pick({ k: u.k }, 0.4); }
   const snd = (nm, u, v = 0.6) => { const h = X.hear(u.x, u.z), own = T.ctl === u; sfx.any(['t:' + nm], own ? v : v * Math.max(0.04, 1 - h.d / 26), 1, own ? { rev: 0.05 } : { pan: h.pan, rev: 0.2, lp: h.los ? 0 : 1100 }); };
 
   // ───────── 던지기 (정찰 로봇) ─────────
@@ -110,8 +112,8 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   const nearB = new Map(), ghost = (m) => { const L = []; m.mesh.traverse((o) => { if (o.isMesh || o.isSprite) { L.push([o, o.layers.mask]); o.layers.mask = 0; } }); nearB.set(m, L); }, unghost = (m) => { for (const [o, k] of nearB.get(m)) o.layers.mask = k; nearB.delete(m); };
   const hid = new Set(); let lockT = 0, lk = false, capB = null, tops = null, spotN = null;
   function start(u) {
-    const p = P(); if (u.k !== 'rover') { if (u.y < 0.5) u.vy = 2.4; u.y = Math.max(u.y, 0.35); u.wantY = Math.max(u.wantY, 1.12); } u.land = null; u.push = 0; loose(u, u.k === 'rover' ? 0.14 : 0.18, u.k !== 'rover'); T.ctl = u; u.mode = 'ctl'; u.t0 = S.time; u.hurt = p.hurtT ?? -99; spotN = new Set(); X.freeze(); p.gCh = null; p.heal = null; endT = 0; if (!p.fp) { p.fp = { ...X.tac().nook(p, 1.7), t: 0, cr: p.cr, pr: p.pr }; p.cr = true; p.pr = false; sfx.kit('kneel', 0.4); } T.mx = T.my = 0; T.edge = null; lk = false; T.wantMark = 0;
-    T.eye = { x: u.x, z: u.z, ang: u.yaw, down: false, isPlayer: true, tech: 1 }; finEnd(); { const f = feedOf(u.k); f.first = true; f.end = null; f.jolt = 0; f.lastO = -1; f.t = Math.random() * 20; } u.zoom = u.zm = 1; u.vy2 = u.yaw; u.vp2 = u.pitch; u.lean = u.k === 'fpv' ? 0.14 : 0; u.alt2 = !!(u.k === 'rover' && (S.mission.night || S.mission.zombie || town)); u.say = null; u.wn = null; document.getElementById('hud').classList.add('tech'); UI.show(u.k, u.D); X.canvas.style.cursor = 'none';
+    const p = P(); if (!u.D.gnd) { if (u.y < 0.5) u.vy = 2.4; u.y = Math.max(u.y, 0.35); u.wantY = Math.max(u.wantY, 1.12); } u.land = null; u.push = 0; loose(u, u.D.bot ? 0.2 : u.D.gnd ? 0.14 : 0.18, !u.D.gnd); if (u.D.bot) { u.fol = 0; u.post = 1; u.lie = false; u.wk = null; u.vh = null; } T.ctl = u; u.mode = 'ctl'; u.t0 = S.time; u.hurt = p.hurtT ?? -99; spotN = new Set(); X.freeze(); p.gCh = null; p.heal = null; endT = 0; if (!p.fp) { p.fp = { ...X.tac().nook(p, 1.7), t: 0, cr: p.cr, pr: p.pr }; p.cr = true; p.pr = false; sfx.kit('kneel', 0.4); } T.mx = T.my = 0; T.edge = null; lk = false; T.wantMark = 0;
+    T.eye = { x: u.x, z: u.z, ang: u.yaw, down: false, isPlayer: true, tech: 1 }; finEnd(); { const f = feedOf(u.k); f.first = true; f.end = null; f.jolt = 0; f.lastO = -1; f.t = Math.random() * 20; } u.zoom = u.zm = 1; u.vy2 = u.yaw; u.vp2 = u.pitch; u.lean = u.k === 'fpv' ? 0.14 : 0; u.alt2 = !!(u.D.gnd && (S.mission.night || S.mission.zombie || town)); u.say = null; u.wn = null; document.getElementById('hud').classList.add('tech'); UI.show(u.k, u.D, u.att); X.canvas.style.cursor = 'none';
     try { const q = X.canvas.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* 잠금이 안 되면 마우스 이동만으로 조종한다 */ }
     lockT = performance.now(); sfx.fx('nvon'); u.cnt = counts();
   }
@@ -136,14 +138,14 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   let held = null; document.addEventListener('keyup', T.kup = (e) => { if (!held || e.code !== held.c) return; const h = held; held = null; if (T.pick && !h.done) UI.choose(h.i); });
   T.key = (c) => {
     if (c === 'KeyK' && !T.pick && !T.aim && S.state === 'play' && !(S.fd && (S.fd.open || S.fd.hq))) return T.camKey();
-    if (T.pick) { if (c === 'Escape' || c === 'KeyC') T.cancel(); else if (/^Digit[123]$/.test(c)) { if (!held) held = { c, i: +c[5] - 1, t: performance.now() }; } else if (c === 'Tab' || c === 'KeyM' || c === 'KeyI') { T.cancel(); return false; } return !/^Key[WASD]$|^Shift/.test(c); }
+    if (T.pick) { if (c === 'Escape' || c === 'KeyC') T.cancel(); else if (/^Digit[12345]$/.test(c)) { if (!held) held = { c, i: +c[5] - 1, t: performance.now() }; } else if (c === 'Tab' || c === 'KeyM' || c === 'KeyI') { T.cancel(); return false; } return !/^Key[WASD]$|^Shift/.test(c); }
     if (T.aim) { if (c === 'Escape') { T.cancel(); return true; } return false; }
     if (T.ctl) { if (c === 'Escape') { stop(); return true; } if (c === 'Tab' || c === 'KeyM' || c === 'KeyI') { stop(); return false; } if (c === 'KeyN' && T.ctl.k !== 'fpv') { T.ctl.alt2 = !T.ctl.alt2; feedOf(T.ctl.k).first = true; sfx.fx('nvon'); return true; } if (!/^Key[WASD]$|^Shift|^Space$/.test(c)) return true; X.keys[c] = true; return true; }
     return c === 'Escape' && performance.now() - endT < 260;
   };
   T.move = (e) => { if (!T.ctl) return false; if (performance.now() - lockT > 60) { T.mx += clamp(e.movementX || 0, -260, 260); T.my += clamp(e.movementY || 0, -260, 260); } T.edge = lk ? null : [e.clientX / innerWidth, e.clientY / innerHeight]; X.mouse.rx = X.mouse.rx ?? e.clientX; return true; };
-  T.down = (e) => { if (T.pick) { if (e.button === 2) T.cancel(); return true; } if (T.aim) { if (e.button === 0) { if (T.aim.m) T.send(); else toss(); } else if (e.button === 2) T.cancel(); return e.button !== 1; } if (T.ctl) { if (e.button === 2) stop(); else if (e.button === 0 && T.ctl.k === 'fpv') blow(T.ctl, true); return true; } return !!T.fin; };
-  T.wheel = (e) => { const u = T.ctl; if (!u) return T.pick; if (u.k === 'scout') u.zoom = clamp(u.zoom * (e.deltaY < 0 ? 1.25 : 0.8), 1, 8); return true; };
+  T.down = (e) => { if (T.pick) { if (e.button === 2) T.cancel(); return true; } if (T.aim) { if (e.button === 0) { if (T.aim.m) T.send(); else toss(); } else if (e.button === 2) T.cancel(); return e.button !== 1; } if (T.ctl) { if (e.button === 2) stop(); else if (e.button === 0 && T.ctl.D.bot) B.trigger(T.ctl); else if (e.button === 0 && T.ctl.k === 'fpv') blow(T.ctl, true); return true; } return !!T.fin; };
+  T.wheel = (e) => { const u = T.ctl; if (!u) { if (T.pick) UI.att(e.deltaY > 0 ? 1 : -1); return T.pick; } if (u.k === 'scout') u.zoom = clamp(u.zoom * (e.deltaY < 0 ? 1.25 : 0.8), 1, 8); return true; };
 
   // ───────── 비행과 주행 ─────────
   function step(u, dt, r, fly) { // 축마다 따로 움직여 벽을 따라 미끄러진다
@@ -205,7 +207,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   function bang(u, p) { // 폭발: p 는 터뜨린 사람
     const x = u.x, z = u.z, ht = S.time - (u.hT ?? -9) < 0.3, hx = ht ? u.hx : x, hz = ht ? u.hz : z;
     for (const d of G.doors) if (!d.gone && !d.free && !d.home && hyp(d.x + 0.5 - x, d.z + 0.5 - z) < 2.5 && !(S.z && S.z.safe && S.z.safe.has(d.id))) { X.destroyDoor(d, false); d.brT = S.time + 25; }
-    if (S.z) S.z.boom(x, z, R2, u.D.dmg, p); else {
+    T.bblast(x, z, R2, 260); if (S.z) S.z.boom(x, z, R2, u.D.dmg, p); else {
       X.blast(x, z, 0xffc27a, 2); sfx.boom(X.hear(x, z)); X.decal(x, z, 0x0c0b0a, 1.5); X.noise(x, z, 26, null);
       for (const e of S.units.slice()) { if (!e.alive || e.down) continue; const d = hyp(e.x - x, e.z - z); if (d > R2 || !G.los(x, z, e.x, e.z)) continue; e.imp = 6; e.hitA = Math.atan2(e.x - x, e.z - z); if (e.team === 'blue') { if (d < R2 * 0.75) X.damage(e, 42 * (1 - d / (R2 * 0.75)), p, 1); } else { e.stun = Math.max(e.stun, 1.6); X.damage(e, Math.min(150, u.D.dmg * 0.6) * (1 - 0.6 * d / R2), p, 1); } }
     }
@@ -226,10 +228,10 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   // ───────── 찾아낸 것 표시 ─────────
   const F2 = Math.cos(1.0); let lookT = 0, peekT = 0;
   function look(u, cam, lk) {
-    const cx = u.x, cy = u.y + (u.k === 'rover' ? 0.09 : 0.03), cz = u.z, T1 = S.time + TECH.mark, R = u.D.see;
+    const cx = u.x, cy = u.D.bot ? 0.6 : u.y + (u.k === 'rover' ? 0.09 : 0.03), cz = u.z, T1 = S.time + TECH.mark, R = u.D.see;
     // 열린 문·창 너머 방: 가까이서 들여다보면 그 방을 본 것으로 친다
     const pk = (id) => { const r = id >= 0 && G.rooms[id]; if (!r || r.outdoor || r.revealed) return; if (!(r.peek > S.time) && r.props) for (const m of r.props) m.visible = true; r.peek = S.time + TECH.mark; if (!town) r.fog.material.opacity = 0; };
-    const own = G.roomAt(u.x, u.z); if (own && (u.in || u.k === 'rover')) pk(own.id);
+    const own = G.roomAt(u.x, u.z); if (own && (u.in || u.D.gnd)) pk(own.id);
     if (u.y < ROOF) { for (const d of G.doors) { if (!(d.open || d.gone)) continue; const x = d.x + 0.5, z = d.z + 0.5, q = hyp(x - cx, z - cz); if (q < 10 && (q < 1 || (onCam(x, 0.8, z, 1.1, cam, lk) && see(cx, cy, cz, x, 0.8, z)))) for (const id of d.rooms) pk(id); } for (const w of WIN.values()) { const q = hyp(w.x - cx, w.z - cz); if (q < 6 && cz > w.z && onCam(w.x, 0.8, w.z, 1.1, cam, lk) && see(cx, cy, cz, w.x, 0.8, w.z + 0.05)) { pk(w.in); T.win = S.time; } } }
     const hit = (e) => { const d = hyp(e.x - cx, e.z - cz, 1 - cy); return d < R && onCam(e.x, 1, e.z, 1.02, cam, lk) && (see(cx, cy, cz, e.x, 1.2, e.z) || see(cx, cy, cz, e.x, 0.6, e.z)); };
     for (const e of S.units) { if (e.team === 'blue' || e.team === 'npc' || !e.alive || !hit(e)) continue; if (!(e.spot > S.time)) { e.popT = S.time; if (e.team === 'red' && T.ctl === u) sfx.beep(0.1); } e.eyT = S.time; e.spot = Math.max(e.spot || 0, T1); e.tk1 = 1; e.sx = e.kx = e.x; e.sz = e.kz = e.z; e.kT = S.time; const N = u.seen || spotN; if (N && !N.has(e)) { N.add(e); if (u.by) T.found(u, e); } }
@@ -248,6 +250,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
 
   // ───────── 적의 반응: 소리를 듣고, 보이면 쏜다 ─────────
   function threats(u, dt) {
+    if (u.D.bot) return;
     const on = u.mode === 'ctl' || u.mode === 'back' || u.mode === 'auto', mv = hyp(u.vx, u.vz) > 0.4; if ((u.ns -= dt) <= 0 && on) { u.ns = 0.8; const v = u.k === 'rover' ? (mv ? u.D.noise : 0) : Math.max(2, u.D.noise - Math.max(0, u.y - 1.5) * 1.1); if (v) X.noise(u.x, u.z, v, u); }
     if (!on && u.k !== 'rover') return; for (const e of S.reds) { if (!e.alive || e.zed || e.state === 'surrender' || e.cuffed || e.stun > 0 || e.sees) continue; const d = hyp(e.x - u.x, e.z - u.z, u.y - 1.3); if (d > 17 || e.state === 'idle') continue;
       const vis = (u.k !== 'rover' || mv || d < 3) && see(e.x, 1.45, e.z, u.x, u.y + 0.06, u.z); if (!vis) { e.dvT = Math.max(0, (e.dvT || 0) - dt); continue; } e.dvT = (e.dvT || 0) + dt; e.lkx = u.x; e.lkz = u.z; e.goal = null; if (e.dvT < (u.k === 'rover' ? 1.5 : 1)) continue; if ((e.dvC = (e.dvC || 0) - dt) > 0 || e.reload > 0) continue;
@@ -274,6 +277,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0);
   // 기체 상태로 카메라를 놓는다: 자폭 드론은 위로 기운 카메라(속도를 내면 고개가 숙는다), 정찰 드론은 수평을 지키는 짐벌, 로봇은 덜컹거리는 바닥 시점
   T.view = (u, c, dt, F = feedOf(u.k), nb) => {
+    if (u.D.bot) return B.view(u, c, dt, F);
     const o = u.b.cam, rv = u.k === 'rover', sc = u.k === 'scout', sy = Math.sin(u.yaw), cy = Math.cos(u.yaw), e = (r) => 1 - Math.exp(-dt * r), t = S.time; let pit = u.pitch, yaw = u.yaw, rol = u.roll, yo = u.y + 0.03;
     if (sc) { u.vy2 += wrap(u.yaw - u.vy2) * e(11); u.vp2 += (u.pitch - u.vp2) * e(11); yaw = u.vy2; pit = u.vp2; rol = 0; yo += Math.sin(t * 1.3) * 0.006; u.zm += (u.zoom - u.zm) * e(9); u.thr = 0.4; }
     else if (rv) { const s = Math.min(1, Math.abs(u.sp || 0) / 1.6), r = u.run || 0, n = (a, b) => Math.sin(r * a) * 0.6 + Math.sin(r * a * 2.3 + b) * 0.4; u.sv = (u.sv || 0) + ((u.sp || 0) - (u.sv || 0)) * e(4); const kick = clamp(((u.sp || 0) - u.sv) * 0.05, -0.07, 0.07); pit += n(17, 1) * 0.011 * s + kick; u.rl = n(13, 4) * 0.012 * s; rol = u.rl; yo = Math.max(0.13, o.y) + u.y + n(23, 2) * 0.0035 * s; }
@@ -285,21 +289,22 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   };
   T.cam = (dt) => { // 화면 계산의 맨 끝에서 부른다
     T.pads(dt);
-    const u = T.ctl; if (!u) return; const c = X.camera(); T.view(u, c, dt); { const l = !town && G.los(P().x, P().z, u.x, u.z) ? 1 : town && u.y > 2 ? 1 : G.los(P().x, P().z, u.x, u.z) ? 1 : 0.86; u.fade = (u.fade ?? 1) + (l - (u.fade ?? 1)) * (1 - Math.exp(-dt * 2)); } X.camT.set(u.x, 0, u.z); cabin((u.k === 'rover' || u.in) && (!town || covered(u.x, u.z))); clean(); S.doorMark.set(null);
+    const u = T.ctl; if (!u) return; const c = X.camera(); T.view(u, c, dt); { const l = !town && G.los(P().x, P().z, u.x, u.z) ? 1 : town && u.y > 2 ? 1 : G.los(P().x, P().z, u.x, u.z) ? 1 : 0.86; u.fade = (u.fade ?? 1) + (l - (u.fade ?? 1)) * (1 - Math.exp(-dt * 2)); } X.camT.set(u.x, 0, u.z); cabin((u.D.gnd || u.in) && (!town || covered(u.x, u.z))); clean(); S.doorMark.set(null);
   };
   T.reach = () => (T.ctl ? 2.2 : 1);
 
   function pose(u, dt) {
+    if (u.D.bot) return B.pose(u, dt);
     const g = u.b.g, on = u.k !== 'rover' && /air|ctl|back|fall|auto/.test(u.mode); g.visible = T.ctl !== u; g.position.set(u.x, u.y + (u.y < 0.3 ? u.b.lift : 0), u.z); if (u.k === 'rover') { for (const w of u.b.Wh) w.rotation.x = (u.run || 0) / u.b.wr; g.rotation.set(u.mode === 'dead' ? 0.3 : 0, u.yaw, u.mode === 'dead' ? 1.2 : 0); } else { const f = (u.vx * Math.sin(u.yaw) + u.vz * Math.cos(u.yaw)) * 0.03; g.rotation.order = 'YXZ'; g.rotation.set(clamp(f, -0.35, 0.45), u.yaw, -u.roll); }
     u.b.spin += ((on ? 1 : 0) - u.b.spin) * (1 - Math.exp(-dt * 4)); const s = u.b.spin; if (u.b.dm) { u.b.dm.opacity = s; for (const m of u.b.bm) m.opacity = 1 - 0.72 * s; for (const r of u.b.R) { r.rotation.y += r.userData.dir * dt * 46 * s; r.userData.disc.rotation.y += r.userData.dir * dt * 9; r.userData.disc.visible = s > 0.05; } }
   }
-  const LV = {}; function sound(u) { const on = u.mode === 'ctl' || u.mode === 'auto' || u.mode === 'back' || (u.mode === 'fall' && u.k !== 'rover'), own = T.ctl === u, sp = hyp(u.vx, u.vy, u.vz), h = own ? null : X.hear(u.x, u.z), v = !on ? 0 : u.k === 'rover' ? Math.min(1, sp) * (own ? 0.34 : 0.3 * Math.max(0, 1 - h.d / 9)) : own ? 0.3 : 0.42 * Math.max(0, 1 - hyp(h.d, u.y) / 26); const o = LV[u.k]; if (o && o[0] >= v) return; LV[u.k] = [v, u.k === 'rover' ? 0.8 + sp * 0.12 : 0.92 + Math.min(0.32, sp * 0.02) + Math.min(0.1, Math.max(0, u.vy) * 0.04)]; }
+  const LV = {}; function sound(u) { if (u.D.bot) return B.sound(u, LV); const on = u.mode === 'ctl' || u.mode === 'auto' || u.mode === 'back' || (u.mode === 'fall' && u.k !== 'rover'), own = T.ctl === u, sp = hyp(u.vx, u.vy, u.vz), h = own ? null : X.hear(u.x, u.z), v = !on ? 0 : u.k === 'rover' ? Math.min(1, sp) * (own ? 0.34 : 0.3 * Math.max(0, 1 - h.d / 9)) : own ? 0.3 : 0.42 * Math.max(0, 1 - hyp(h.d, u.y) / 26); const o = LV[u.k]; if (o && o[0] >= v) return; LV[u.k] = [v, u.k === 'rover' ? 0.8 + sp * 0.12 : 0.92 + Math.min(0.32, sp * 0.02) + Math.min(0.1, Math.max(0, u.vy) * 0.04)]; }
   const counts = () => { const L = spotN ? [...spotN].filter((e) => spotted(e)) : []; return { red: L.filter((e) => e.team === 'red' && !e.zed && !e.cuffed).length, civ: L.filter((e) => e.team === 'civ').length, zed: L.filter((e) => e.zed).length }; };
   // 조종하는 동안 내 몸 가까이에 온 적: 화면은 드론이지만 몸은 여기 있다
   function alarm() { const p = P(); let b = null; for (const e of foes()) { const d = hyp(e.x - p.x, e.z - p.z); if (d < 7 && (e.zed || e.mesh?.visible || !e.mesh) && G.los(p.x, p.z, e.x, e.z)) { if (!b || d < b[1]) b = [e, d]; } } if (b) return [1, `내 몸 ${X.tac().relN(p, b[0])} ${Math.round(b[1])}m — 적 접근`]; return S.gd && S.gd.bad ? [1, '버티기 어렵다 — 자리를 옮긴다'] : null; }
   // 화면에 얹을 기체 상태. 조종 중인 기체와 대원이 날리는 기체가 같은 값을 쓴다(c = 그 기체의 카메라)
   T.tele = (u, c, k = GFX.dnz) => {
-    const p = own(u), dx = p.x - u.x, dz = p.z - u.z, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw), d = hyp(dx, dz), thr = u.thr ?? 0.4, cell = 3.36 + 0.82 * Math.pow(u.bat, 0.8) - 0.17 * (thr - 0.3), o = { ...(u.cnt || {}), hs: S.mission.world ? '' : '인질', name: u.D.n, bat: u.bat, lq: clamp((u.by ? u.sg ?? 1 : u.q ?? 1) * (u.fade ?? 1), 0, 1), cell, volt: cell * 6, amp: u.k === 'fpv' ? 5 + thr * thr * 92 : 9, mah: (1 - u.bat) * 1500, ft: S.time - u.t0, d, home: Math.atan2(-dx * cy + dz * sy, dx * sy + dz * cy), alt: u.y, sp: hyp(u.vx, u.vy, u.vz), thr, hd: Math.atan2(sy, -cy), pitch: u.pitch + (u.lean || 0), roll: u.roll + (u.rl || 0), gim: u.pitch, zoom: u.zm || 1, me: p.hp / p.maxHp, gain: k, vib: u.k === 'fpv' ? 0.3 + thr : 0, warn: u.say && u.say[1] > S.time ? [1, u.say[0]] : u.wn, arm: u.k === 'fpv' ? (u.by ? (u.q && u.q[0] && u.q[0].op === 'dive' && u.q[0].on ? 1 : 0) : d < u.D.arm ? 0 : 1) : null, ir: u.k === 'rover' && u.alt2, therm: u.k === 'scout' && u.alt2 };
+    const p = own(u), dx = p.x - u.x, dz = p.z - u.z, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw), d = hyp(dx, dz), thr = u.thr ?? 0.4, cell = 3.36 + 0.82 * Math.pow(u.bat, 0.8) - 0.17 * (thr - 0.3), o = { ...(u.cnt || {}), hs: S.mission.world ? '' : '인질', name: u.D.n, bat: u.bat, lq: clamp((u.by ? u.sg ?? 1 : u.q ?? 1) * (u.fade ?? 1), 0, 1), cell, volt: cell * 6, amp: u.k === 'fpv' ? 5 + thr * thr * 92 : 9, mah: (1 - u.bat) * 1500, ft: S.time - u.t0, d, home: Math.atan2(-dx * cy + dz * sy, dx * sy + dz * cy), alt: u.y, sp: hyp(u.vx, u.vy, u.vz), thr, hd: Math.atan2(sy, -cy), pitch: u.pitch + (u.lean || 0), roll: u.roll + (u.rl || 0), gim: u.pitch, zoom: u.zm || 1, me: p.hp / p.maxHp, gain: k, vib: u.k === 'fpv' ? 0.3 + thr : 0, warn: u.say && u.say[1] > S.time ? [1, u.say[0]] : u.wn, arm: u.k === 'fpv' ? (u.by ? (u.q && u.q[0] && u.q[0].op === 'dive' && u.q[0].on ? 1 : 0) : d < u.D.arm ? 0 : 1) : null, ir: u.k === 'rover' && u.alt2, therm: u.k === 'scout' && u.alt2 }; if (u.D.bot) T.bot.tele(u, o);
     if (u.k === 'fpv') return o; const at = (x, y, z) => { _v.set(x, y, z).project(c); if (_v.z >= 1) return null; return lensOut(u.k, _v.x, _v.y); }, B = (o.boxes = []); for (const e of S.units.concat(S.z ? S.z.list : [])) { if ((e.team !== 'red' && e.team !== 'civ' && !e.zed) || !spotted(e) || e.cuffed || B.length > 19 || B.some((b) => b.e === e)) continue; const h = 1.82 * (e.sc || 1) * (e.cr ? 0.72 : 1), cd = Math.max(0.5, hyp(u.x - e.x, u.z - e.z)), nf = 0.32 / cd, a = at(e.x + (u.x - e.x) * nf, 0, e.z + (u.z - e.z) * nf), b = a && at(e.x, h, e.z); /* 아래쪽은 카메라 쪽으로 내디딘 발까지 감싼다 */ if (!b || Math.abs(b[0]) > 1 || (a[1] + b[1]) / 2 > 1 || (a[1] + b[1]) / 2 < -1) continue; const q = hyp(b[0] - a[0], b[1] - a[1]) / 2 + 0.008; B.push({ e, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, h: q, w: q * 0.27, see: S.time - (e.eyT ?? -9) < 0.3, c: e.team === 'civ', n: e.zed ? '감염자' : e.team === 'civ' ? (S.mission.world ? '민간인' : '인질') : '무장', d: Math.round(hyp(e.x - u.x, e.z - u.z, u.y - 1)), a: Math.min(1, (e.spot - S.time) / 1.5) }); }
     if (u.k === 'scout') { const cp2 = Math.cos(u.pitch), ax = sy * cp2, ay = Math.sin(u.pitch), az = cy * cp2; let t = 0.3; while (t < 60) { const y = u.y + ay * t; if (y < 0.03 || hitAt(u.x + ax * t, u.z + az * t, y, 0.02, true)) break; t += 0.15; } o.rng = t < 60 ? t : 0; } return o;
   };
@@ -317,17 +322,18 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     for (const k of TECHK) if (T.bat[k] < 1) T.bat[k] = Math.min(1, T.bat[k] + dt / 75);
     if (u) {
       if ((p.hurtT ?? -99) > u.hurt) { stop('hit'); }
-      else { let mz = 0.0022 / (u.zm || 1), mx = T.mx * mz, my = T.my * mz; T.mx = T.my = 0; if (T.edge) { const [a, b] = T.edge, q = (v) => (v < 0.1 ? (v - 0.1) * 10 : v > 0.9 ? (v - 0.9) * 10 : 0); mx += q(a) * dt * 2.4; my += q(b) * dt * 1.2; } u.yaw = wrap(u.yaw - mx); T.yv = (T.yv || 0) + (mx / Math.max(dt, 0.004) - (T.yv || 0)) * (1 - Math.exp(-dt * 8)); u.pitch = clamp(u.pitch - my, u.D.pit[0], u.D.pit[1]); if (u.k === 'rover') drive(u, dt); else fly(u, dt); }
+      else { let mz = 0.0022 / (u.zm || 1), mx = T.mx * mz, my = T.my * mz; T.mx = T.my = 0; if (T.edge) { const [a, b] = T.edge, q = (v) => (v < 0.1 ? (v - 0.1) * 10 : v > 0.9 ? (v - 0.9) * 10 : 0); mx += q(a) * dt * 2.4; my += q(b) * dt * 1.2; } u.yaw = wrap(u.yaw - mx); T.yv = (T.yv || 0) + (mx / Math.max(dt, 0.004) - (T.yv || 0)) * (1 - Math.exp(-dt * 8)); u.pitch = clamp(u.pitch - my, u.D.pit[0], u.D.pit[1]); if (u.D.bot) B.drive(u, dt); else if (u.k === 'rover') drive(u, dt); else fly(u, dt); }
     }
     for (const q of T.list.slice()) {
+      if (q.D.bot) { B.step(q, dt); if (T.list.includes(q)) { sound(q); pose(q, dt); } continue; }
       if (q.mode === 'toss') { const f = q.f; f[5] += dt; const t = Math.min(1, f[5] / 0.62), b = t < 0.72 ? t / 0.72 : 1, c = t < 0.72 ? 0 : (t - 0.72) / 0.28; q.x = f[0] + (f[3] - f[0]) * (t < 0.72 ? b * 0.86 : 0.86 + c * 0.14); q.z = f[2] + (f[4] - f[2]) * (t < 0.72 ? b * 0.86 : 0.86 + c * 0.14); q.y = t < 0.72 ? f[1] * (1 - b) + Math.sin(b * PI) * 0.5 * (1 - b * 0.4) : Math.sin(c * PI) * 0.18; q.run = (q.run || 0) + dt * 2; if (t >= 0.72 && !q.b1) { q.b1 = 1; snd('rover-land', q, 0.6); X.noise(q.x, q.z, 5, null); } if (t >= 1) { q.y = 0; q.mode = 'idle'; if (q.by) T.landed(q); else if (!p.down && !p.act && !T.ctl && !T.pick) start(q); } }
       else if (q.mode === 'auto') T.auto(q, dt); else if (q.mode === 'back') back(q, dt); else if (q.mode === 'fall') fall(q, dt); else if (q.mode === 'dead') wreckFall(q, dt); else if (q.mode === 'air') q.mode = 'idle';
       if (!T.list.includes(q)) continue; if (q.mode !== 'dead') threats(q, dt); if (!T.list.includes(q)) continue; sound(q); pose(q, dt); if (q.k === 'rover' && q.mode === 'idle' && q.bat > 0) q.bat = Math.max(0, q.bat - dt / q.D.bat * 0.12);
     }
     for (const k of TECHK) if (LV[k]) techLoop('t:' + k + '-loop', LV[k][0], LV[k][1]);
     const c = T.ctl; if (c) { Object.assign(T.eye, { x: c.x, z: c.z, ang: c.yaw }); T.bz = (T.bz || 0) - dt; if (c.bat < 0.22 && T.bz <= 0) { T.bz = 1.3; sfx.any(['t:batt'], 0.4, 1, { rev: 0 }); } techLoop('t:static-loop', 0.02 + 0.3 * Math.pow(1 - (c.q ?? 1), 1.5)); if ((T.st = (T.st || 0) - dt) <= 0) { T.st = 0.1; c.cnt = counts(); const w = c.k === 'fpv' ? danger(c) : null; c.wn = w || alarm(); if (w && w[0] === 2 && S.time > (T.wb || 0)) { T.wb = S.time + 0.45; sfx.beep(0.28); } } }
-    if ((lookT -= dt) <= 0) { lookT = 0.12; for (const q of T.list) if (q.by) T.mateSee(q); else if (q === c || (q.k === 'rover' && q.mode === 'idle' && q.bat > 0 && S.time - (q.lt || 0) > 0.9 && (q.lt = S.time))) { if (q === c) look(q); else { const own = G.roomAt(q.x, q.z); for (const e of S.units) if (e.alive && (e.team === 'red' || e.team === 'civ') && G.roomAt(e.x, e.z) === own && hyp(e.x - q.x, e.z - q.z) < 7 && G.los(q.x, q.z, e.x, e.z)) { e.spot = Math.max(e.spot || 0, S.time + 1.6); e.tk1 = 1; } } } }
-    if ((peekT -= dt) <= 0) { peekT = 0.4; guide(); const sr = S.fd && S.save && S.save.rpg; if (sr && !sr.th && !T.ctl && S.fd.outT > 20 && P().still > 1 && !S.mates.some((m) => m.target) && TECHK.some((k) => n(k))) { if (T.list.length) sr.th = 1; else { sr.th = 1; hud.hint('C 길게 → 장비 — 정찰 드론과 로봇으로 먼저 살펴볼 수 있다'); } } const i = !T.ctl && near(); if (i && S.time > (i.tip || 0)) { i.tip = S.time + 6; hud.hint(`F ${i.D.n} 회수`); } }
+    if ((lookT -= dt) <= 0) { lookT = 0.12; for (const q of T.list) if (q.by) T.mateSee(q); else if (q === c || (q.D.gnd && q.mode === 'idle' && q.bat > 0 && S.time - (q.lt || 0) > 0.9 && (q.lt = S.time))) { if (q === c) look(q); else { const own = G.roomAt(q.x, q.z); for (const e of S.units) if (e.alive && (e.team === 'red' || e.team === 'civ') && G.roomAt(e.x, e.z) === own && hyp(e.x - q.x, e.z - q.z) < 7 && G.los(q.x, q.z, e.x, e.z)) { e.spot = Math.max(e.spot || 0, S.time + 1.6); e.tk1 = 1; } } } }
+    if ((peekT -= dt) <= 0) { peekT = 0.4; guide(); const sr = S.fd && S.save && S.save.rpg; if (sr && !sr.th && !T.ctl && S.fd.outT > 20 && P().still > 1 && !S.mates.some((m) => m.target) && TECHK.some((k) => n(k))) { if (T.list.length) sr.th = 1; else { sr.th = 1; hud.hint('C 길게 → 장비 — 정찰 드론과 로봇으로 먼저 살펴볼 수 있다'); } } const i = !T.ctl && (B.pickable() || near()); if (i && S.time > (i.tip || 0)) { i.tip = S.time + 6; hud.hint(`F ${i.D.n}${i.mode === 'dead' ? ' 잔해' : ''} 회수`); } }
     if (T.wk) for (const w of T.wk) if (S.time < w.t && (w.s -= dt) <= 0) { w.s = 0.16; const f = (w.t - S.time) / 26; S.FX.puff(w.x + rnd(-0.6, 0.6), 1 + Math.random() * 0.5, w.z + rnd(-0.9, 0.9), 0x1a1816, 1.2 + f, 1.4 + f); }
     marks();
   };
@@ -340,13 +346,14 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     if (T.ctl) { const p = P(); x.beginPath(); x.arc(ox + p.x * s, oy + p.z * s, 5, 0, 7); x.fillStyle = 'rgba(5,8,10,.9)'; x.fill(); x.beginPath(); x.arc(ox + p.x * s, oy + p.z * s, 3.6, 0, 7); x.fillStyle = '#fff'; x.fill(); }
   };
   T.spotsAt = () => [...S.reds.filter((e) => !e.zed && spotted(e)), ...(S.z ? S.z.list.filter(spotted) : [])].map((e) => ({ x: e.x, z: e.z, z0: !!e.zed || !S.reds.includes(e) }));
-  const near = () => { const p = P(); return p.down ? null : T.list.find((u) => u.mode === 'idle' && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
-  T.use = () => { const u = near(); if (!u) return false; X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
-  T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } };
-  T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; };
-  T.dispose = () => { T.off = 1; T.mateReset(1); document.removeEventListener('keyup', T.kup); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
+  const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && u.mode === 'idle' && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
+  T.use = () => { const u = B.pickable() || near(); if (!u) return false; if (u.mode === 'dead') { T.salvage(u, drop); return true; } X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
+  T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); };
+  T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; T.botReset(); };
+  T.dispose = () => { T.off = 1; T.mateReset(1); document.removeEventListener('keyup', T.kup); document.removeEventListener('mouseup', T.mup); for (const u of T.list) if (u.b.r) u.b.r.dispose(); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
   T.chips = () => TECHK.map((k) => [k, n(k)]).filter(([, c]) => c > 0);
   T.dbg = { Dog, Ugv, loadBot, Feed, feedOf, see, hitAt, covered, WIN, wreck, blow, start, add };
+  B = T.bot = makeBots(T, X, { hitAt, covered, see, foes, snd, step, loose, signal, add, seat });
   makeMates(T, X, { hitAt, covered, see, WIN, foes, add, drop, stow, snd, seat, step, signal, look, bang, loose, set, cabin, nearB, ghost, unghost, ring: ringAt, ringO: () => ring });
   UI.reset(); return T;
 }

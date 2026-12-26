@@ -36,10 +36,12 @@ export const TECH = {
   scout: { n: '정찰 드론 솔새', s: '띄워서 살피기', b: '최대 1대 · 지붕 위와 창 너머 보기', d: '지붕 위와 창 너머를 살핀다 · 본 적을 잠시 표시 · 소리가 나서 총에 맞을 수 있다 · 최대 1대', v: 650, w: 1.1, cap: 1, bat: 45, range: 46, sp: 8, slow: 2.6, top: 11, see: 24, noise: 13, hp: 3, fov: 66, pit: [-1.45, 0.35] },
   rover: { n: '정찰 로봇 굴렁쇠', s: '방 안에 던지기', b: '최대 2대 · 던져 넣는 바퀴 카메라', d: '문틈으로 던져 넣는 바퀴 달린 카메라 · 조용하다 · F 로 회수 · 최대 2대', v: 380, w: 0.8, cap: 2, bat: 90, range: 30, sp: 2.6, slow: 2.6, see: 13, noise: 3, hp: 3, fov: 74, pit: [-0.25, 0.6] },
   fpv: { n: '자폭 드론 땅벌', s: '날려서 부딪히기', b: '최대 2대 · 차량·진지·잠긴 문 파괴', d: '직접 몰아 부딪힌다 · 차량 · 진지 · 잠긴 문을 부순다 · 한 번 쓰면 사라진다 · 최대 2대', v: 420, w: 1.2, cap: 2, bat: 32, range: 62, sp: 14, slow: 5, top: 14, see: 22, noise: 19, hp: 2, fov: 88, pit: [-1.3, 1.1], blast: 4.4, dmg: 280, arm: 4 },
+  dog: { n: '네발 로봇 삽사리', s: '앞장세우기', b: '최대 1대 · 방탄판 · 섬광 발사기 · 문 여는 팔', d: '앞장서서 문으로 들어가 시선을 끌고 엄폐물이 된다 · 방탄판 · 섬광 발사기 · 문 여는 팔 가운데 하나를 단다 · 최대 1대', v: 1400, w: 3, cap: 1, bat: 260, range: 42, sp: 2.1, run: 3.5, slow: 2.1, see: 18, noise: 5, hp: 300, sh: 1100, fov: 74, pit: [-0.7, 0.6], gnd: 1, bot: 1, fix: [320, 'tool'] },
+  ugv: { n: '무장 로봇 불곰', s: '원격 사격', b: '최대 1대 · 확인한 표적만 원격 사격', d: '느리지만 튼튼한 원격 기관총 · 사선에 투항자 · 시민 · 인질 · 아군이 있으면 쏘지 않는다 · 최대 1대', v: 4200, w: 4, cap: 1, bat: 240, range: 46, sp: 1.35, run: 1.6, slow: 1.35, see: 24, noise: 10, hp: 900, sh: 0, fov: 66, pit: [-0.5, 0.45], gnd: 1, bot: 1, ammo: 60, lv: 9, fix: [900, 'chip'] },
 };
-TECH.mark = 6; // 찾아낸 것이 화면과 지도에 남는 시간(초)
-export const TECHK = ['scout', 'rover', 'fpv'];
-export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1 }, zombie: { scout: 1, rover: 1, fpv: 2 }, world: {} }; // 도시 밖 작전은 작전마다 지급
+TECH.rover.gnd = 1; TECH.mark = 6; // 찾아낸 것이 화면과 지도에 남는 시간(초)
+export const TECHK = ['scout', 'rover', 'fpv', 'dog', 'ugv'];
+export const TECH_KIT = { room: { scout: 1, rover: 1, fpv: 1, dog: 1, ugv: 1 }, zombie: { scout: 1, rover: 1, fpv: 2, dog: 1, ugv: 1 }, world: {} }; // 도시 밖 작전은 작전마다 지급
 export const ROLES = ['포인트맨', '브리처', '메딕', '지정사수', '지원사수']; // 팀 리더는 1번 대원 고정
 export function roleGun(w, role) { // 포지션이 총에 주는 보정 (applyMods 가 돌려준 사본을 고친다)
   if (role === '지정사수') { w.range *= 1.35; w.dmg = Math.round(w.dmg * 1.15); w.spread *= 0.75; } else if (role === '지원사수') { w.mag = Math.round(w.mag * 1.6); w.reload *= 1.15; } return w;
