@@ -5,10 +5,14 @@ import { loadAssets } from './assets.js';
 import { loadZ } from './town.js';
 import { loadTheme } from './theme.js';
 import { worldMission } from './field.js';
-import { MISSIONS, loadSave, saveGame, applyResult } from './data.js';
+import { MISSIONS, loadSave, saveGame, saveState, applyResult } from './data.js';
 
 init(document.getElementById('c'));
 const save = loadSave();
+function saveNote(t) { const e = document.createElement('div'); e.id = 'snote'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 9000); }
+if (saveState.from === 'bak') saveNote('저장 파일이 손상되어 이전 접속 때의 저장으로 이어갑니다.');
+if (saveState.from === 'lost') saveNote('저장 파일이 손상되어 읽지 못했습니다. 새로 시작합니다.');
+saveState.onErr = () => saveNote('저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.');
 function showMenu() {
   stopMission(); startLobby(save); snapAll(save);
   menu(save, MISSIONS, (i) => {

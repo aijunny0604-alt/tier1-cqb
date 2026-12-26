@@ -231,13 +231,25 @@ export const defaultSave = () => ({
   ],
   best: {},
 });
+// 저장: 본 저장 하나 + 직전 접속 때의 예비 하나. 본 저장이 깨지면 예비로 잇고, 깨진 원본은 따로 남긴다
+const BAK = KEY + '.bak', BAD = KEY + '.bad';
+export const saveState = { from: 'new', err: 0, onErr: null };
+const okSave = (s) => s && Array.isArray(s.ops) && s.ops.length >= 4 && s.ops.every((o) => o && o.lvl > 0);
+function readSave(k) { try { const raw = localStorage.getItem(k); if (!raw) return null; try { const s = JSON.parse(raw); return okSave(s) ? { s, raw } : { raw }; } catch (e) { return { raw }; } } catch (e) { return null; } }
+const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 export function loadSave() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.ops && s.ops.length >= 4) { if (!s.lz) { s.lz = 1; for (const o of s.ops) for (const m of Object.values(o.mods || {})) if (m.laser === 'none') delete m.laser; } /* 레이저가 기본 장착으로 바뀜 */ // 예비 대원이 없던 저장본: 현재 분대 평균 레벨로 합류
-    const L = Math.max(1, Math.round(s.ops.reduce((a, o) => a + o.lvl, 0) / s.ops.length)); for (const o of defaultSave().ops.slice(s.ops.length)) s.ops.push({ ...o, lvl: L, sp: L }); return s; } } catch (e) { /* 새로 시작 */ }
-  return defaultSave();
+  const a = readSave(KEY); let s = a && a.s;
+  if (s) { saveState.from = 'main'; put(BAK, a.raw); }
+  else { if (a) put(BAD, a.raw); const b = readSave(BAK); if (b && b.s) { s = b.s; saveState.from = 'bak'; } else if (a) saveState.from = 'lost'; }
+  if (!s) return defaultSave();
+  // 레이저가 기본 장착으로 바뀌기 전 저장본
+  if (!s.lz) { s.lz = 1; for (const o of s.ops) for (const m of Object.values(o.mods || {})) if (m.laser === 'none') delete m.laser; }
+  // 예비 대원이 없던 저장본: 현재 분대 평균 레벨로 합류
+  const L = Math.max(1, Math.round(s.ops.reduce((n, o) => n + o.lvl, 0) / s.ops.length)); for (const o of defaultSave().ops.slice(s.ops.length)) s.ops.push({ ...o, lvl: L, sp: L });
+  return s;
 }
-export const resetSave = () => localStorage.removeItem(KEY);
-export const saveGame = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+export const resetSave = () => { for (const k of [KEY, BAK, BAD]) localStorage.removeItem(k); };
+export const saveGame = (s) => { const ok = put(KEY, JSON.stringify(s)); if (!ok && !saveState.err++ && saveState.onErr) saveState.onErr(); return ok; };
 export const xpNeed = (lvl) => 150 + lvl * 100;
 
 // 임무 결과 → 경험치·레벨 반영
