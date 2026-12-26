@@ -18,7 +18,7 @@ async function pull(url, ms) { // ms 동안 한 조각도 오지 않으면 끊�
 const within = (p, ms) => { let w; return Promise.race([p, new Promise((_, no) => { w = setTimeout(() => no(new Error('응답 없음')), ms); })]).finally(() => clearTimeout(w)); };
 function need(k, url) { // 풀린 버퍼 또는 null. 음악은 32kHz 로 풀어 메모리를 아낀다. 실패하면 쉬었다가 다시 받는다
   const b = bank[k] || (bank[k] = { buf: null, t: 0, busy: false, bad: 0, at: 0 }); b.t = now(); if (b.buf || b.busy || b.t < b.at) return b.buf; b.busy = true;
-  pull(DIR + url + '.ogg', 10000).then((a) => within(new OfflineAudioContext(2, 1, 32000).decodeAudioData(a), 15000)).then((x) => { b.buf = x; b.busy = false; b.bad = 0; }).catch(() => { b.bad++; b.busy = false; b.at = now() + Math.min(30000, 500 * 2 ** b.bad); }); return null;
+  pull(DIR + url + '.ogg', /win|fail/.test(url) ? 40000 : 10000).then((a) => within(new OfflineAudioContext(2, 1, 32000).decodeAudioData(a), 15000)).then((x) => { b.buf = x; b.busy = false; b.bad = 0; }).catch(() => { b.bad++; b.busy = false; b.at = now() + Math.min(30000, 500 * 2 ** b.bad); }); return null;
 }
 const sweep = () => { const t = now(); keep(); for (const k in bank) if (bank[k].buf && t - bank[k].t > 90000) delete bank[k]; };
 
@@ -157,7 +157,7 @@ const A = { on: false, gun: 0, vo: 0, hush: 0, shotT: -1e9, bark: 0 }, tmp = new
 const rms = (an) => { an.getFloatTimeDomainData(tmp); let s = 0; for (let i = 0; i < 2048; i += 2) s += tmp[i] * tmp[i]; return Math.sqrt(s / 1024); };
 function duck(dt) {
   const b = core.bus, g = rms(b.gunA), v = core.talking() ? 1 : 0; A.gun = Math.max(g, A.gun * Math.exp(-dt / 0.3)); A.vo += (v - A.vo) * (v > A.vo ? 0.5 : 0.12); const k = smooth(0.02, 0.2, A.gun); if (k > 0.3) { A.shotT = now(); A.hush = Math.min(1, A.hush + dt * 2.4 * k); } else A.hush *= Math.exp(-dt / 4); // hush: 총소리 뒤에는 귀가 돌아오는 데 시간이 걸린다
-  const m = Math.max(0.5, (1 - 0.34 * k) * (1 - 0.32 * A.vo)), a = (1 - 0.6 * k) * (1 - 0.42 * A.vo) * (1 - 0.45 * A.hush); A.m = m; A.a = a; ramp(b.musD.gain, m, m < (A.lm ?? 1) ? 0.03 : 0.28); ramp(b.ambD.gain, a, a < (A.la ?? 1) ? 0.02 : 0.5); A.lm = m; A.la = a;
+  const m = Math.max(0.5, (1 - 0.34 * k) * (1 - 0.32 * A.vo)), a = Math.max(0.22, (1 - 0.6 * k) * (1 - 0.42 * A.vo) * (1 - 0.45 * A.hush)); A.m = m; A.a = a; ramp(b.musD.gain, m, m < (A.lm ?? 1) ? 0.03 : 0.28); ramp(b.ambD.gain, a, a < (A.la ?? 1) ? 0.02 : 0.5); A.lm = m; A.la = a;
 }
 
 // ───────── 박자 ─────────
