@@ -28,7 +28,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function bind() { link(S, 'medkits', () => 'med'); link(S, 'pills', () => 'pill'); link(S, 'bangCount', () => F.thr); link(S, 'charges', () => 'ch'); link(p.slots[0], 'mags', ak); }
   function bestAm() { const have = (t) => count(ammoKey(F.eq.gun.w, t)) > 0; if (!have(F.eq.am)) F.eq.am = Object.keys(AMMO).find(have) || 'std'; }
   function rearm(ammo) { const w = armed(F.eq, F.eq.am); w.id = F.eq.gun.w; const tr = TIERS[tierOf(save.ops[p.idx])]; p.slots[0].w = w; p.slots[0].ammo = Math.min(ammo, w.mag); if (p.slot === 0) { p.w = w; p.ammo = p.slots[0].ammo; } p.sp0 = arOf(F.eq).speed * w.mob * tr.mv; F.dirty = 1; }
-  function dress() { const A = arOf(F.eq), o = save.ops[p.idx], tr = TIERS[tierOf(o)], k = p.maxArmor ? p.armor / p.maxArmor : 1; p.maxArmor = A.armor; p.armor = A.armor * k; p.bite = A.zed; p.cut = A.cut; p.reloadMul = (1 - o.react * 0.04) * tr.rl * A.reload; p.spreadMul = (1.05 - o.aim * 0.07) * tr.sp * A.spread; }
+  function dress() { const A = arOf(F.eq), o = save.ops[p.idx], tr = TIERS[tierOf(o)], k = p.maxArmor ? p.armor / p.maxArmor : 1; p.maxArmor = A.armor; p.armor = A.armor * k; p.bite = A.zed; p.cut = A.cut; p.reloadMul = (1 - o.react * 0.04) * tr.rl * A.reload; p.spreadMul = (1.05 - o.aim * 0.07) * tr.sp * A.spread; X.wear(F.eq); }
   // 저장해 둔 장비를 몸에 갖춘다 (은신처를 나설 때의 상태)
   function gearUp() { F.bag = clone(R.bag); F.eq = clone(R.eq[0]); F.op = save.ops[p.idx]; X.syncSquad(fieldSquad(save)); p.slot = 0; p.reload = 0; p.th = p.gCh = null; bestAm(); rearm(999); p.slots[1].mags = 4; p.slots[1].ammo = p.slots[1].w.mag; X.setGun(p, F.eq.gun); dress(); for (const b of S.blues) heal(b); if (!count(F.thr)) F.thr = F.thr === 'fl' ? 'fr' : 'fl'; S.revived = 0; S.teamBangs = 2; }
   function heal(b) { b.down = false; b.hp = b.maxHp; b.armor = b.maxArmor; b.stun = 0; if (!b.isPlayer) { b.ammo = b.w.mag; b.mags = 8; } }
@@ -132,7 +132,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function quit() { if (F.open) toggle(false); if (F.hq) { hqUI.hide(); mapUI.hide(); S.hold = false; } bank(save, F); saveGame(save); }
   // ── 준비 ──
   function setup() {
-    warm(); F.base = buildHQ({ scene: X.scene, G, mesh: X.mesh }); F.keeper = X.npc(31.05, 56.4, -Math.PI / 2); X.npc(93.45, 47.5, Math.PI / 2); F.zone = p.x > FARX; for (const d of F.base.doors) d.home = true; for (const d of F.base.doors) if (d.rooms.some((id) => id >= 0 && G.rooms[id].outdoor)) S.z.safe.add(d.id); issue(R); F.eq = clone(R.eq[0]); F.bag = clone(R.bag); bestAm(); bind(); gearUp();
+    warm(); X.warmWorn(); F.base = buildHQ({ scene: X.scene, G, mesh: X.mesh }); F.keeper = X.npc(31.05, 56.4, -Math.PI / 2); X.npc(93.45, 47.5, Math.PI / 2); F.zone = p.x > FARX; for (const d of F.base.doors) d.home = true; for (const d of F.base.doors) if (d.rooms.some((id) => id >= 0 && G.rooms[id].outdoor)) S.z.safe.add(d.id); issue(R); F.eq = clone(R.eq[0]); F.bag = clone(R.bag); bestAm(); bind(); gearUp();
     for (const b in BLD) if (!BLD[b].out) refresh(b, false, true); else notes(b); if (R.cur) openQuest(true); else F.q.length = 0;
     const d = sideEv((F.at.i ? ['ware', 'cold', 'office'] : ['radio', 'pharm', 'north', 'south', 'garage']).filter((b) => !F.ev.some((s) => s.b === b)), Math.round(lv())); if (d) { F.lt = d.t; const s = addEv(d, true); s.call = 1; } F.next = 40; for (const k in F.last) F.last[k] = -999; music.set('menu');
   }

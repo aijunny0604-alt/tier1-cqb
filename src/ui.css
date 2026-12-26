@@ -306,3 +306,4 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 .fg .st>div{display:grid;grid-template-columns:1fr auto 64px;gap:10px;padding:5px 0;font-size:14px;color:var(--mut)}.fg .st b{color:var(--tx);font:600 16px var(--n)}.fg .st em{font:600 15px var(--n);text-align:right}.fg .st .up{color:#8cc09d}.fg .st .dn{color:#d8715a}.fg .st .nt b{color:#8cc09d;font:600 14px var(--f)}
 .need{display:grid;gap:6px}.need span{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid rgba(216,113,90,.4);border-radius:4px;font-size:14px}.need span.ok{border-color:rgba(140,192,157,.35)}.need img{width:36px;height:28px;object-fit:contain}.need b{margin-left:auto;font:600 16px var(--n);color:#d8715a}.need .ok b{color:#8cc09d}
 .need+.nt{margin-top:12px}
+.ds img{filter:brightness(1.45)}.tl.q3 img,.itip .q3 img{filter:brightness(1.35)}

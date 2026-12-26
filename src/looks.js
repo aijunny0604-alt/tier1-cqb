@@ -8,7 +8,7 @@ export const PAT = {
   tiger: ['호랑이 줄', 2, [0x6a6a49, 0x4c5236, 0x5a4a32, 0x191a15, 0x7d7a58]], splin: ['각진 조각', 4, [0x6b6a58, 0x47503c, 0x55432f, 0x2b2f28, 0x85826c]], snow: ['설원', 0, [0x9a9e9e, 0x898f90, 0x767c7e, 0x4c5356, 0xaeb1af]], night: ['야간 조각', 4, [0x2b2f34, 0x202327, 0x363b41, 0x15171a, 0x454a50]],
   green: ['레인저 그린', 3, [0x4a5040]], coyote: ['코요테', 3, [0x7d6a4e]], black: ['검정', 3, [0x26282a]], grey: ['늑대 회색', 3, [0x5c6064]], navy: ['남색', 3, [0x263043]],
 };
-const COL = { green: 0x3d4233, coyote: 0x73603f, black: 0x1f2123, grey: 0x55595c, tan: 0x8d7a58, multi: 0x5d5a45, navy: 0x222b3c, snow: 0x9da1a2 };
+const COL = { green: 0x3d4233, coyote: 0x73603f, black: 0x1f2123, grey: 0x55595c, tan: 0x8d7a58, multi: 0x5d5a45, navy: 0x222b3c, snow: 0x9da1a2, slate: 0x30393f };
 export const LOOK = {
   uni: { n: '전투복', o: Object.entries(PAT).map(([k, p]) => [k, p[0]]) },
   cut: { n: '상의', o: [['std', '야전 상의'], ['shirt', '컴뱃 셔츠'], ['roll', '걷은 소매'], ['shroll', '셔츠 · 걷은 소매']] },
