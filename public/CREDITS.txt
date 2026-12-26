@@ -228,3 +228,21 @@ Fonts:
 == 시민과 대원 얼굴 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
 https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명 + 대원 얼굴 8개)
 뼈 이름을 바꾸고 표정 뼈를 머리로 합쳤으며, 걷기 동작을 옮기고 텍스처를 줄임. MIT 전문: public/assets/models/v2/civ/LICENSE.txt
+
+== 상황별 배경음악 (2026-12-26) == Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+public/assets/audio/score. 마디에 맞춰 일부를 잘라 이음매를 겹쳐 반복하게 만들고 음량을 맞춤(원곡에서 바꿈)
+- menu.ogg — "Impact Prelude" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Impact%20Prelude.mp3
+- base.ogg — "Impact Andante" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Impact%20Andante.mp3
+- patrol.ogg — "Ossuary 7 - Resolve" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ossuary%207%20-%20Resolve.mp3
+- ops-a.ogg, ops-b.ogg — "The Complex" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Complex.mp3
+- city-a.ogg, city-b.ogg — "Industrial Cinematic" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Industrial%20Cinematic.mp3
+- horde.ogg — "Exit the Premises" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Exit%20the%20Premises.mp3
+- boss.ogg — "Hitman" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hitman.mp3
+- story.ogg — "Man Down" Kevin MacLeod (incompetech.com) — https://incompetech.com/music/royalty-free/mp3-royaltyfree/Man%20Down.mp3
+
+== 장소 환경음 (2026-12-26) == FSD50K 중 CC0 음원(https://creativecommons.org/publicdomain/zero/1.0/)을 자르고 이어 붙이고 음량을 맞춤. 이름 뒤 숫자는 Freesound 번호
+public/assets/audio/amb. b- 로 시작하는 것은 이어지는 소리, 나머지는 한 번씩 나는 소리
+- b-city: blaukreuz 212146 / b-alley: Walter_Odington 18619 / b-leaf: Iamgiorgio 371719, SierraHWills 368453 / b-wind: Equality_X12 350578 / b-marina: cliftonmcarlson 254130, Chernoby 275617 / b-hull: suonidigenova 55050 / b-vent: AlexanderChe 362431
+- b-fridge: p0lter 413566 / b-ac: mikemovies 273620 / b-buzz: jasonlee3071 394731 / b-wire: aerror 362443 / b-fire: 29chaza 418274 / b-coffee: TheNightingale 244797 / b-clock: devilqube 370337 / b-cricket: kvgarlic 134772
+- dog: Heigh-hoo 54545, hebrewsheol 317538 / siren: Tgruber 93110 / bell: ivolipa 266525 / train: postworkflow 360727, goinon 434714 / owl: Anthousai 398734, SamuelGremaud 429185 / gull: toiletrolltube 174892 / rig: aerror 181936 / sign: AslakHostaker 395041
+- car: robotjay 275164, Hupguy 138277, 13GPanska_Kubinova_Karolina 378258 / heli: doctor567 161579 / paper: StarTowerStudio 426815, 426816 / cup: tlcolbe 406716, RossBell 389432 / drip: jodybruchon 433887, singingmonk02 388506 / shipbell: Sojan 353233 / bag: dianser72 152983

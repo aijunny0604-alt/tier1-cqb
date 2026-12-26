@@ -1,5 +1,7 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
-let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null;
+import { music } from './atmos.js';
+export { music };
+let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null; const bus = { music: null, musD: null, amb: null, ambD: null, gunA: null };
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
 export const getVolume = () => vol0;
 export function setVolume(v) { vol0 = v; localStorage.setItem('tier1cqb.vol', v); if (out) out.gain.value = v; }
@@ -31,11 +33,11 @@ const ac = () => {
     out = ctx.createGain(); out.gain.value = vol0; deaf = ctx.createBiquadFilter(); deaf.type = 'lowpass'; deaf.frequency.value = 20000; deaf.Q.value = 0.3; duckG = ctx.createGain(); master.connect(duckG).connect(deaf).connect(out).connect(ctx.destination); /* deaf: 섬광탄·폭발 직후 먹먹해지는 귀 */
     rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 1.25, 3.2, 0.34); const rg = ctx.createGain(); rg.gain.value = 0.55; rev.connect(rg).connect(master);
     revL = ctx.createConvolver(); revL.buffer = impulse(ctx, 2.4, 2.4, 0.16); const rl = ctx.createGain(); rl.gain.value = 0.3; revL.connect(rl).connect(master); /* 총성 긴 꼬리(복도·건물 울림) */
-    musG = ctx.createGain(); musG.gain.value = mus0; musG.connect(out);
+    musG = ctx.createGain(); musG.gain.value = mus0; bus.music = musG; bus.musD = ctx.createGain(); musG.connect(bus.musD).connect(out); bus.amb = ctx.createGain(); bus.ambD = ctx.createGain(); bus.amb.connect(bus.ambD).connect(deaf); /* 음악과 환경음은 저마다 물러나는 손잡이(musD, ambD)를 거친다. atmos.js 가 움직인다 */
     // 총성 전용 버스: 마스터 컴프에 눌리지 않게 따로 보내고, 살짝 포화시켜 두껍게 + 벽 반사음(슬랩백) 2개
     gun = ctx.createGain(); gun.gain.value = 1; const sh = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; cv[i] = Math.tanh(x * 1.5) / Math.tanh(1.5); } sh.curve = cv; sh.oversample = '2x';
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 12; lim.attack.value = 0.001; lim.release.value = 0.09; const gg = ctx.createGain(); gg.gain.value = 0.8;
-    gun.connect(sh).connect(lim).connect(gg).connect(deaf);
+    bus.gunA = ctx.createAnalyser(); bus.gunA.fftSize = 512; gun.connect(bus.gunA); gun.connect(sh).connect(lim).connect(gg).connect(deaf);
     for (const [t, g, f] of [[0.047, 0.2, 2600], [0.109, 0.12, 1500]]) { const dl = ctx.createDelay(0.3), dg = ctx.createGain(), df = ctx.createBiquadFilter(); dl.delayTime.value = t; dg.gain.value = g; df.type = 'lowpass'; df.frequency.value = f; gun.connect(dl).connect(df).connect(dg).connect(deaf); }
     voG = ctx.createGain(); voG.gain.value = vo0; voG.connect(master);
     nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -88,7 +90,7 @@ function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelSc
 const loops = {}, GRN = Array.from({ length: 11 }, (_, i) => `z:groan-${i + 1}`);
 export const sfx = {
   any: safe((n, vol = 0.3, rate = 1, o = {}) => play(n, vol, rate, o)),
-  loop: safe((n, vol = 0) => { if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
+  loop: safe((n, vol = 0) => { if (n != null && /sea-loop|wind-loop/.test(n)) vol *= 0.5; if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(/engine|heli/.test(n) ? out : bus.amb); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
   // 전투·작전 효과음 묶음. o: { h: hear() 결과(거리·벽·방향), v 음량 }
   fx: safe((n, o = {}) => { const h = o.h, v = (o.v ?? 1) * (h ? Math.max(0.05, 1 - h.d / 26) * (h.los ? 1 : 0.6) : 1), lp = h && !h.los ? 850 : h && h.d > 10 ? 6000 : 0, P = (l, k, r = 1, t = 0, rev = 0.18) => { const f = () => { try { play(l, k * v, r, { rev, lp, pan: h ? h.pan : 0 }); } catch (e) { /* */ } }; if (t) setTimeout(f, t); else f(); }, X = (g, c) => SS('x:' + g, c), M = (g, c) => SS(g, c);
     switch (n) {
@@ -250,29 +252,10 @@ export const voice = safe((key, who, urgent) => {
   if (!vBusy) vNext(); return true;
 });
 
-// ── BGM / 환경음: 스트리밍 재생 + 크로스페이드. combat은 교전이 식으면 tension으로 복귀
-const tracks = {}, els = {}; let ambN = 'room-tone'; let curM = null, wantM = null, heatT = 0, amb = false;
-export function registerMusic(name, url) { tracks[name] = url; }
-function mEl(name) {
-  if (els[name] || !tracks[name]) return els[name];
-  const c = ac(), a = new Audio(tracks[name]); a.loop = !/^(win|fail)$/.test(name); a.preload = 'auto';
-  const g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g).connect(name === 'room-tone' ? out : musG); return (els[name] = { a, g, name });
-}
-const fade = (e, to, t = 1.6) => { const c = ac(); e.g.gain.cancelScheduledValues(c.currentTime); e.g.gain.setValueAtTime(e.g.gain.value, c.currentTime); e.g.gain.linearRampToValueAtTime(to, c.currentTime + t); };
-const GAIN = { menu: 0.55, tension: 1.0, combat: 0.6, win: 0.8, fail: 0.9 }; // 원본 음량 차이 보정
-export const music = {
-  set: safe((name) => {
-    wantM = name; ac();
-    if (curM === name) return;
-    if (curM && els[curM]) { const old = els[curM]; fade(old, 0, 1.4); setTimeout(() => { if (curM !== old.name) old.a.pause(); }, 1600); }
-    curM = name; const e = name && mEl(name); if (!e) return;
-    if (!e.a.loop) e.a.currentTime = 0; e.a.play().catch(() => {}); fade(e, GAIN[name] ?? 0.7, name === 'combat' ? 0.5 : 1.8);
-  }),
-  heat: safe(() => { heatT = performance.now(); if (curM === 'tension') music.set('combat'); }), // 교전 발생
-  tick: safe(() => { if (curM === 'combat' && performance.now() - heatT > 9000) music.set('tension'); }),
-  ambience: safe((on, name) => { if (on && typeof name === 'string') { if (name !== ambN && els[ambN]) { fade(els[ambN], 0, 1); const o = els[ambN]; setTimeout(() => o.a.pause(), 1100); } ambN = name; } amb = on; const e = mEl(ambN); if (!e) return; if (on) { e.a.play().catch(() => {}); fade(e, 0.35, 2); } else { fade(e, 0, 1); setTimeout(() => { if (!amb) e.a.pause(); }, 1100); } }),
-};
-// 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨우고 대기 중인 곡을 시작
-const wake = () => { try { ac(); const w = wantM; if (w) { curM = null; music.set(w); } if (amb) music.ambience(true); } catch (e) { /* 무시 */ } };
+// ── BGM / 환경음은 atmos.js 가 맡는다. 여기서는 버스와 재생 함수만 빌려 준다
+export function registerMusic() { /* 예전 목록(audio-index.json)의 음악·환경음: 필요한 것만 atmos.js 가 직접 받는다 */ }
+export const core = { ctx: ac, buf, bus, play, ready: () => !!ctx && ctx.state === 'running', held: () => held, talking: () => !!vCur };
+// 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨운다
+const wake = () => { try { ac(); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
-export const audioDebug = () => ({ tracks: Object.keys(tracks), els: Object.keys(els).map((k) => k + ':' + els[k].a.readyState + (els[k].a.paused ? 'p' : 'r') + (els[k].a.error ? 'E' + els[k].a.error.code : '')), curM, wantM, ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
+export const audioDebug = () => ({ ...music.debug(), ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
