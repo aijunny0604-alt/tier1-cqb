@@ -1,7 +1,7 @@
 // 후처리: HDR(16bit)+MSAA → 화면공간 주변광 차폐(AO) → 약한 블룸 → ACES 톤매핑·색보정·비네트·필름그레인
 import * as THREE from 'three';
 import { NV } from './nvg.js';
-export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1, flash: +(localStorage.getItem('tier1cqb.flash') ?? 1), shake: +(localStorage.getItem('tier1cqb.shake') ?? 0.6), gore: +(localStorage.getItem('tier1cqb.gore') ?? 1), auto: +(localStorage.getItem('tier1cqb.auto') ?? 1), foe: +(localStorage.getItem('tier1cqb.foe') ?? 1), bri: +(localStorage.getItem('tier1cqb.bri') ?? 1), txt: +(localStorage.getItem('tier1cqb.txt') ?? 1) }; export const setView = (k, v) => { GFX[k] = v; localStorage.setItem('tier1cqb.' + k, String(v)); }; export const setFlash = (v) => { GFX.flash = v; localStorage.setItem('tier1cqb.flash', String(v)); }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
+export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1, flash: +(localStorage.getItem('tier1cqb.flash') ?? 1), shake: +(localStorage.getItem('tier1cqb.shake') ?? 0.6), gore: +(localStorage.getItem('tier1cqb.gore') ?? 1), auto: +(localStorage.getItem('tier1cqb.auto') ?? 1), foe: +(localStorage.getItem('tier1cqb.foe') ?? 1), bri: +(localStorage.getItem('tier1cqb.bri') ?? 1), txt: +(localStorage.getItem('tier1cqb.txt') ?? 1), dnz: +(localStorage.getItem('tier1cqb.dnz') ?? 1) }; export const setView = (k, v) => { GFX[k] = v; localStorage.setItem('tier1cqb.' + k, String(v)); }; export const setFlash = (v) => { GFX.flash = v; localStorage.setItem('tier1cqb.flash', String(v)); }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
 export function setGfx(v) { GFX.q = v; GFX.scale = 1; GFX.s = 1; localStorage.setItem('tier1cqb.gfx', String(v)); GFX.changed = true; }
 const US = { value: 1 };
 export const WAVE = { w: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, fl: { value: 0 }, t: 9, p: new THREE.Vector3(), a: 0 };
@@ -60,6 +60,13 @@ function build(w, h, q) {
 }
 let q = null, cam = null;
 export function postTarget(renderer) { renderer.getDrawingBufferSize(sz); if (!P || P.w !== sz.x || P.h !== sz.y || P.q !== GFX.q) build(sz.x, sz.y, GFX.q); return P.C; } // 예열 때 같은 렌더 타깃으로 셰이더를 컴파일하기 위해 공개
+// 드론 영상용: 장면과 주변광 차폐까지만 그리고 마무리(톤·색보정)는 dronecam.js 가 한다
+export function postScene(renderer, scene, camera) {
+  postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
+  const s = GFX.s, vp = (t) => { t.viewport.set(0, 0, Math.ceil(t.width * s), Math.ceil(t.height * s)); t.scissor.copy(t.viewport); t.scissorTest = s < 1; }, run = (m, t) => { q.material = m; vp(t); renderer.setRenderTarget(t); renderer.render(q, cam); };
+  vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); P.mBL.uniforms.tA.value = P.a.texture; P.mBL.uniforms.uD.value.set(2 / P.w, 0); run(P.mBL, P.b); P.mBL.uniforms.tA.value = P.b.texture; P.mBL.uniforms.uD.value.set(0, 2 / P.h); run(P.mBL, P.a); }
+  return { c: P.C.texture, d: P.dt, ao: GFX.q > 1 ? P.a.texture : null, s, w: P.w, h: P.h, inv: camera.projectionMatrixInverse };
+}
 export function postRender(renderer, scene, camera) {
   if (GFX.q === 0) { renderer.render(scene, camera); return; }
   postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
