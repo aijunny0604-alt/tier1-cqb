@@ -1,6 +1,7 @@
 // 총기 작동부: 실물 모델에서 노리쇠·장전손잡이·슬라이드·펌프를 덩어리째 떼어 내 움직인다.
 // 상자는 총 좌표(x 왼쪽+, y 위, z 총구) mm: [x0,x1,y0,y1,z0,z1] — 부품 덩어리의 크기와 일치하는 것만 고른다
 import * as THREE from 'three';
+import { KMASS, KHOLD, KMZR, KGASJ, KGUN } from './gunkit.js';
 
 // tb·tc: 노리쇠·장전손잡이가 움직이는 거리(m), cy: 한 발 왕복 시간(초), open: 마지막 발에서 열린 채 멈춤, rack: 재장전 때 손으로 당기는 총
 export const ACT = {
@@ -10,6 +11,7 @@ export const ACT = {
   mpx: { bolt: [[-10, 10, 72, 87, 87, 157]], ch: [[4, 32, 85, 93, -47, -26], [-31, -3, 85, 93, -47, -26]], tb: 0.045, tc: 0.055, cy: 0.056, open: 1 },
   m1014: { bolt: [[-5, 3, 78, 104, 129, 208], [-29, -1, 78, 89, 179, 190]], tb: 0.07, cy: 0.09, open: 1 },
   ak: { bolt: [[-29, 9, 109, 129, 111, 206]], tb: 0.085, cy: 0.078, rack: 1 },
+  ak74m: { tb: 0.085, cy: 0.076, rack: 1 }, ak105: { tb: 0.085, cy: 0.074, rack: 1 }, ak12: { tb: 0.085, cy: 0.074, rack: 1 }, aksu: { tb: 0.08, cy: 0.07, rack: 1 },
   mp7: { ch: [[-20, 8, 95, 113, -148, -138]], tb: 0.04, tc: 0.055, cy: 0.05, open: 1, rack: 1 },
   uzi: { ch: [[-12, 9, 111, 133, 103, 124]], bolt: [[-17, 16, 81, 107, -17, 107]], tb: 0.05, tc: 0.07, cy: 0.075, rack: 1 },
   g19: { bolt: [[-11, 12, 57, 89, -31, 156], [-8, 8, 68, 83, -31, -21], [-8, 9, 88, 93, -23, -17], [-2, 2, 88, 94, 145, 152], [-11, -9, 81, 85, 34, 44], [-11, -10, 80, 85, 31, 34]], tb: 0.041, cy: 0.07, open: 1, rack: 1 },
@@ -57,9 +59,10 @@ const GUN = {
 const MZ = { comp: [0.84, 0.05, 0.58, 1], suppk: [0.86, 0.33, 0.86, 1.3], supp: [0.8, 0.5, 0.8, 1.55] }; // 총구 장치: 운동량 배수, 무게, 들림 배수, 관성 배수
 const MASS = { optic: { reddot: 0.14, holo: 0.3, holo3: 0.62, x25: 0.45, lpvo: 0.65 }, stock: { prs: 0.45, dd: 0.1, slim: -0.12 }, mag: { ext: 0.28 }, laser: { laser: 0.2, light: 0.13, combo: 0.33 }, hg: { ris: 0.12, mlok: -0.12 } };
 const HOLD = { grip: { vert: 1.22, angle: 1.1 }, stock: { sopmod: 1.08, prs: 1.12, dd: 1.06 }, pgrip: { ergo: 1.05, dd: 1.03 } }; // 버티는 힘
+Object.assign(GUN, KGUN); Object.assign(MZ, KMZR); for (const [A, B] of [[MASS, KMASS], [HOLD, KHOLD]]) for (const k in B) A[k] = { ...(A[k] || {}), ...B[k] };
 export function recoilOf(w) { // 총·부착물로 정해지는 한 발의 충격
   if (w.rc) return w.rc; const G = GUN[w.id] || GUN.mk18, M = w.mods || {}; let [J, m, h, I] = G, hold = 1, up = 1; const z = MZ[M.muzzle]; if (z) { J *= z[0]; m += z[1]; up *= z[2]; I *= z[3]; }
-  for (const k in MASS) m += MASS[k][M[k]] || 0; for (const k in HOLD) hold *= HOLD[k][M[k]] || 1; I *= m / G[1];
+  for (const k in MASS) m += MASS[k][M[k]] || 0; for (const k in HOLD) hold *= HOLD[k][M[k]] || 1; J *= KGASJ[M.gas] || 1; I *= m / G[1];
   return (w.rc = { J, m, v: (J / (w.id === 'g19' ? m + 0.75 : m)) * 1.45, up: (J * h / I) * up * 1.45, hold, pistol: w.id === 'g19' }); // 1.45: 위에서 내려다보는 거리에서 보이도록 키운 값
 }
 export function recoilHit(R, c) { const a = Math.random() * 2 - 1; R.vz += c.v; R.vp += c.up * (0.88 + Math.random() * 0.24); R.vy += c.up * (0.12 + 0.34 * a); R.vr += c.up * (0.25 + 0.5 * a); R.c = c; }

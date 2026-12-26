@@ -9,7 +9,7 @@ export const U = 'assets/ui/';
 export const iconOf = (e) => { const [t, a, b] = e.k.split(':'); if (t === 'gun') return `${U}w_${e.w}.webp`; if (t === 'note') return `${U}i_note.webp`; if (t === 'p') { const im = info(e).im; return im && !/std|^fh$|^mbusr$/.test(im) ? `${U}p_${im === 'pmag40' ? 'pmag' : im}.webp` : `${U}i_p.webp`; } return `${U}i_${isGear(e.k) ? `${t}_${a}` : e.k.replace(/:/g, '_')}.webp`; };
 export const CATN = { gun: '총', am: '탄창', use: '소모품', part: '부품', ar: '방호구', mat: '강화 재료', val: '팔 물건', quest: '의뢰 물품' }, ORD = Object.keys(CATN);
 export const sorted = (L) => L.map((e, i) => [e, i]).sort((a, b) => ORD.indexOf(info(a[0]).cat) - ORD.indexOf(info(b[0]).cat) || (info(b[0]).q || 0) - (info(a[0]).q || 0));
-const noPart = (w) => CLS[w] === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);
+const noPart = (w) => w === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);
 const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 풍선용)
 const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
 export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>사용 중</em>' : ''}</button>`; }
@@ -17,7 +17,7 @@ export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; retur
 export const FL = { bag: '', st: '', n: 0 };
 const FLT = [['gun', '총'], ['am', '탄창'], ['use', '소모품'], ['ar', '방어구'], ['part', '부품'], ['etc', '재료·기타']], catOf = (e) => { const c = info(e).cat; return FLT.some(([k]) => k === c) ? c : 'etc'; };
 export const chips = (L, src) => { const n = {}; for (const e of L) { const c = catOf(e); n[c] = (n[c] || 0) + 1; } if (FL[src] && !n[FL[src]]) FL[src] = ''; return `<div class="fls">${[['', '전체'], ...FLT].map(([k, t]) => `<button class="${FL[src] === k ? 'on' : ''}${k && !n[k] ? ' no' : ''}" data-fl="${k}" data-fs="${src}">${t}${k && n[k] ? `<i>${n[k]}</i>` : ''}</button>`).join('')}</div>`; };
-const slotI = (e) => { const [t, a] = e.k.split(':'); return isGear(e.k) ? GSLOT.indexOf(t) : t === 'p' ? ['optic', 'muzzle', 'hg', 'grip', 'laser', 'mag', 'pgrip', 'stock'].indexOf(a) : 0; };
+const slotI = (e) => { const [t, a] = e.k.split(':'); return isGear(e.k) ? GSLOT.indexOf(t) : t === 'p' ? ['optic', 'cover', 'muzzle', 'brl', 'hg', 'grip', 'laser', 'mag', 'pgrip', 'trig', 'gas', 'stock'].indexOf(a) : 0; };
 export const grid = (L, src, o = () => ({})) => {
   const G = {}; for (const [e, i] of sorted(L)) { const c = catOf(e); (G[c] = G[c] || []).push([e, i]); } if (G.ar) G.ar.sort((a, b) => slotI(a[0]) - slotI(b[0])); if (G.part) G.part.sort((a, b) => slotI(a[0]) - slotI(b[0]));
   return FLT.filter(([k]) => G[k] && (!FL[src] || FL[src] === k)).map(([k, t]) => `<div class="gh gc">${t}</div><div class="tg">${G[k].map(([e, i]) => tile(e, src, i, o(e))).join('')}</div>`).join('');

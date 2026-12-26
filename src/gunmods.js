@@ -1,6 +1,7 @@
 // 총기 커스텀: 부착물 정의 · 능력치 반영 · 3D 부착물 메시
 import * as THREE from 'three';
-import { HOST, buildParts, skin } from './gunparts.js';
+import { HOST, PARTS, buildParts, skin, whenKit } from './gunparts.js';
+import { NEW, ORDER, fitsGun } from './gunkit.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -54,12 +55,14 @@ export const SLOTS = [
   { k: 'pcolor', name: '부속 색', opts: [
     { id: 'orig', name: '원래 색', d: '' }, { id: 'black', name: '흑색', d: '' }, { id: 'tan', name: '사막색', d: '' }, { id: 'od', name: '국방 녹색', d: '' }, { id: 'camo', name: '위장 스프레이', d: '' } ] },
 ];
-export const DEF_MODS = { optic: 'iron', muzzle: 'std', hg: 'std', grip: 'none', pgrip: 'std', stock: 'std', mag: 'std', laser: 'laser', color: 'black', pcolor: 'orig' };
-const NOT = { marsl: { hg: 1 }, mpx: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, mag: ['pmag', 'ext'] }, m1014: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: 1, muzzle: ['suppk', 'comp'] }, mp7: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, muzzle: 1, mag: ['pmag'] }, m870: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: ['pmag'], muzzle: ['suppk', 'comp'] } };
+for (const [k, name, af] of ORDER) SLOTS.splice(SLOTS.findIndex((s) => s.k === af) + 1, 0, { k, name, opts: [] });
+for (const k in NEW) SLOTS.find((s) => s.k === k).opts.push(...NEW[k]); // 새 부품(gunkit.js)을 같은 목록에 잇는다
+export const DEF_MODS = { cover: 'std', brl: 'std', trig: 'std', gas: 'std', optic: 'iron', muzzle: 'std', hg: 'std', grip: 'none', pgrip: 'std', stock: 'std', mag: 'std', laser: 'laser', color: 'black', pcolor: 'orig' };
+const NOT = { marsl: { hg: 1 }, mpx: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, mag: ['pmag', 'ext'] }, m1014: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: ['pmag', 'ext'], muzzle: ['suppk', 'comp'] }, mp7: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, muzzle: 1, mag: ['pmag'] }, m870: { hg: 1, pgrip: 1, stock: 1, pcolor: 1, grip: 1, mag: ['pmag'], muzzle: ['suppk', 'comp'] }, ak12: { hg: 1 }, aksu: { hg: 1 }, g19: { pcolor: 1 } };
 const OWN = { mk18: { hg: 'ris', stock: 'dd', pgrip: 'dd' }, hk416: { hg: 'quad', stock: 'slim' }, marsl: { stock: 'sopmod' } }; // 순정과 같은 부품은 목록에서 뺀다
-export const slotsFor = (wid) => { const N = NOT[wid] || {}, W = OWN[wid] || {}; return SLOTS.filter((s) => N[s.k] !== 1).map((s) => ({ ...s, opts: s.opts.filter((o) => !(Array.isArray(N[s.k]) && N[s.k].includes(o.id)) && W[s.k] !== o.id) })); };
+export const slotsFor = (wid) => { const N = NOT[wid] || {}, W = OWN[wid] || {}; return SLOTS.filter((s) => N[s.k] !== 1).map((s) => ({ ...s, opts: s.opts.filter((o) => !(Array.isArray(N[s.k]) && N[s.k].includes(o.id)) && W[s.k] !== o.id && fitsGun(s.k, o, wid)) })).filter((s) => s.opts.length > 1); };
 const opt = (k, id) => { const s = SLOTS.find((x) => x.k === k); return s.opts.find((o) => o.id === id) || s.opts[0]; };
-export const modsOf = (op, wid) => { const r = { ...DEF_MODS, ...((op.mods && op.mods[wid]) || {}) }; for (const s of SLOTS) { const f = slotsFor(wid).find((x) => x.k === s.k); if (!f || !f.opts.some((o) => o.id === r[s.k])) r[s.k] = DEF_MODS[s.k]; } return r; };
+export const modsOf = (op, wid) => { const r = { ...DEF_MODS, ...((op.mods && op.mods[wid]) || {}) }; for (const s of SLOTS) { const f = slotsFor(wid).find((x) => x.k === s.k); if (!f || !f.opts.some((o) => o.id === r[s.k])) r[s.k] = f && !f.opts.some((o) => o.id === DEF_MODS[s.k]) ? f.opts[0].id : DEF_MODS[s.k]; } return r; };
 
 // 기본 무기 + 부착물 → 실제 작전에 쓰는 무기 (원본은 건드리지 않음)
 export function applyMods(w, mods) {
@@ -67,9 +70,9 @@ export function applyMods(w, mods) {
   let magK = 0;
   for (const sl of SLOTS) { const s = opt(sl.k, r.mods[sl.k]).s; if (!s) continue;
     if (s.spread) r.spread *= s.spread; if (s.aim) r.aim *= s.aim; if (s.mob) r.mob *= s.mob; if (s.range) r.range *= s.range; if (s.reload) r.reload *= s.reload;
-    if (s.noise) r.noise = Math.max(5, r.noise * s.noise); if (s.flash) r.flash *= s.flash; if (s.moveSp) { r.moveSp *= s.moveSp; if (sl.k === 'laser') r.lzF = s.moveSp; } if (s.light) r.light *= s.light; if (s.mag) magK += s.mag; if (s.sup) r.sup = true; }
+    if (s.rpm) r.rpm *= s.rpm; if (s.dmg) r.dmg = Math.round(r.dmg * s.dmg); if (s.noise) r.noise = Math.max(5, r.noise * s.noise); if (s.flash) r.flash *= s.flash; if (s.moveSp) { r.moveSp *= s.moveSp; if (sl.k === 'laser') r.lzF = s.moveSp; } if (s.light) r.light *= s.light; if (s.mag) magK += s.mag; if (s.sup) r.sup = true; }
   if (magK) r.mag = w.mag + Math.max(2, Math.round(w.mag * magK));
-  if (r.sup) r.dmg = Math.round(w.dmg * 0.96);
+  if (r.sup) r.dmg = Math.round(r.dmg * 0.96); if (r.rpm !== w.rpm) r.rpm = Math.round(r.rpm);
   return r;
 }
 // 화면 표시용 능력치 (0~1)
@@ -102,7 +105,7 @@ function magBottom(gun, wid, F) {
 }
 export function attachMods(gun, wid, mods) {
   if (!gun || !gun.userData.v2 || !HOST[wid]) return; const ud = gun.userData, md = { ...DEF_MODS, ...(mods || {}) }, own = !!HOST[wid].f;
-  buildParts(gun, wid, md); ud.md = md;
+  buildParts(gun, wid, md); ud.md = md; if (!PARTS.gext) whenKit(() => { if (ud.md === md) attachMods(gun, wid, md); });
   if (own) { gun.updateMatrixWorld(true); ud.mags = []; const bb = new THREE.Box3(), inv = gun.matrixWorld.clone().invert(); ud.C.traverse((o) => { if (o.isMesh) bb.union(new THREE.Box3().copy(o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox)).applyMatrix4(inv.clone().multiply(o.matrixWorld))); if (o.name === 'MAG') { o.updateMatrix(); o.matrixAutoUpdate = false; ud.mags.push({ o, m0: o.matrix.clone(), pm: inv.clone().multiply(o.parent.matrixWorld) }); } }); ud.bz = bb.min.z; ud.top = bb.max.y; return; }
   // 구형 모델(MP7·M870): 기본 조준경은 숨기고, 확장 탄창·도색만 따로
   if (ud.modG) gun.remove(ud.modG); const g = new THREE.Group(); ud.modG = g; gun.add(g); ud.magx = null;
@@ -110,6 +113,8 @@ export function attachMods(gun, wid, mods) {
   if (md.mag === 'ext') { const blk = mat('blk', 0x17181a, 0.58, 0.35), dark = mat('dark', 0x25282a, 0.42, 0.75), pol = mat('pol', 0x1d1f20, 0.82, 0.02), put = (a, x, y, z) => { const o = a.build(); o.position.set(x, y, z); g.add(o); };
     if (wid === 'm870') { const a = new Asm(); a.add(blk, cz(0.0135, 0.0135, 0.092)); a.add(dark, lathe([[0.0138, 0], [0.0155, 0.002], [0.0155, 0.012], [0.0125, 0.016], [0, 0.016]]), 0, 0, 0.044); a.add(dark, rb(0.012, 0.036, 0.012, 0.002), 0, 0.014, -0.01); put(a, 0, 0.07, HOST.m870.mz + 0.02); }
     else { const B = magBottom(gun, wid, { mag: [-0.164, -0.04] }), a = new Asm(), h = 0.036, w = Math.max(0.022, B.w), d = B.d; a.add(pol, rb(w + 0.001, h, d + 0.002, 0.003), 0, -h / 2 + 0.006, 0); for (const y of [-0.006, -0.014, -0.022]) a.add(blk, rb(w + 0.0035, 0.0028, d * 0.8, 0.001), 0, y, 0); a.add(blk, rb(w + 0.006, 0.008, d + 0.008, 0.003), 0, -h + 0.006, 0); const o = a.build(); o.position.set(0, B.y, B.z); o.rotation.x = -B.a; g.add(o); ud.magx = o; } }
+  if (wid === 'g19') { ud.mags = ud.mags.filter((m) => !m.ext); const S = PARTS.gext && PARTS.gext.BODY, M0 = ud.mags[0]; if (md.mag === 'gext' && S && M0) { const p = new THREE.Group(), o = new THREE.Mesh(S.o, S.m); p.rotation.y = -PI / 2; g.add(p); p.add(o); p.updateMatrix(); o.position.set(GX.x, GX.y, 0); o.rotation.z = GX.a; o.updateMatrix(); o.matrixAutoUpdate = false; ud.mags.push({ o, m0: o.matrix.clone(), pm: p.matrix.clone(), ext: 1 }); } }
   gun.traverse((o) => { if (!o.isMesh || isIn(o, g) || isIn(o, ud.C)) return; const m0 = o.userData.m0 || (o.userData.m0 = o.material); o.material = md.color === 'black' || /bullet|optic|glass|sight|lens/i.test(m0.name || '') ? m0 : skin(m0, md.color); });
 }
+export const GX = { x: -0.0165, y: -0.033, a: -0.1 }; // 권총 탄창 바닥 자리
 function isIn(o, p) { for (let x = o; x; x = x.parent) if (x === p) return true; return false; }

@@ -190,7 +190,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const locked = (i) => i > 0 && !missions[i].open && !save.best[missions[i - 1].id];
   const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / save.ops.length).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
   const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
-  const gvSync = () => { const o = save.ops[sel]; hooks.gunView && hooks.gunView(gv, o.weapon, modsOf(o, o.weapon), gsl); };
+  const gvSync = () => { const o = save.ops[sel]; const w = gwid(o); hooks.gunView && hooks.gunView(gv, w, modsOf(o, w), gsl); };
   const nav = (meta = '') => `<div class="tnav"><div class="tlg">TIER ONE</div>
     <div class="ttabs">${[['base', '도시 임무'], ['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
     <div class="tmeta">${meta || `<span>팀 레벨<b>${avg()}</b></span><span>완료 작전<b>${done()}/${missions.length}</b></span><span>누적 제압<b>${save.ops.reduce((a, b) => a + (b.kills || 0), 0)}</b></span>`}<button data-go="title">메인 화면 <kbd>Esc</kbd></button></div></div>`;
@@ -250,22 +250,22 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     fetch('CREDITS.txt').then((r) => r.text()).then((t) => { const p = el.querySelector('.crd'); if (p) p.textContent = t; }).catch(() => {});
   };
   // 무기 커스텀: 총을 가운데 크게 두고, 안내선으로 각 부위를 고른다. 오른쪽은 고른 부위의 부품 목록
-  const FX = { spread: ['반동', -1], aim: ['조준 속도', 1], mob: ['기동', 1], range: ['사거리', 1], reload: ['재장전 시간', -1], noise: ['소음', -1], flash: ['화염', -1], moveSp: ['이동 사격 흔들림', -1], light: ['조명', 1], mag: ['장탄', 1] };
+  const FX = { spread: ['반동', -1], aim: ['조준 속도', 1], mob: ['기동', 1], range: ['사거리', 1], reload: ['재장전 시간', -1], noise: ['소음', -1], flash: ['화염', -1], moveSp: ['이동 사격 흔들림', -1], light: ['조명', 1], mag: ['장탄', 1], rpm: ['연사', 1], dmg: ['위력', 1] };
   const fxs = (x) => { const r = []; for (const k in x.s || {}) { const f = FX[k]; if (!f) continue; const v = k === 'mag' ? x.s[k] : x.s[k] - 1; if (Math.abs(v) < 0.004) continue; r.push(`<i class="${v * f[1] > 0 ? 'up' : 'dn'}">${f[0]} ${v > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(v) * 100))}%</i>`); } return r.join('') || '<i>변화 없음</i>'; };
-  const STDIM = { mk18: { hgstd: 'ris', gstd: 'dd', sstd: 'sdd', mstd: 'mmk' }, hk416: { hgstd: 'quad', gstd: 'ghk', sstd: 'sslim', mstd: 'pmag' }, marsl: { gstd: 'glmt', sstd: 'ssop', mstd: 'mlmt' } };
-  const pim = (x, wid) => { const n = (STDIM[wid] || {})[x.im] || ({ pmag40: 'pmag' })[x.im] || x.im; return n && !/std|^fh$/.test(n) ? `<img src="assets/ui/p_${n}.webp" alt="">` : `<span class="noi">${ic('plus')}</span>`; };
-  const TOP = ['stock', 'optic', 'laser', 'muzzle'], BOT = ['pgrip', 'mag', 'hg', 'grip'];
+  const STDIM = { mk18: { hgstd: 'ris', gstd: 'dd', sstd: 'sdd', mstd: 'mmk' }, hk416: { hgstd: 'quad', gstd: 'ghk', sstd: 'sslim', mstd: 'pmag' }, marsl: { gstd: 'glmt', sstd: 'ssop', mstd: 'mlmt' }, ak74m: { hgstd: 'kpol', gstd: 'kg74', sstd: 'k74s', mstd: 'kpmag' }, ak105: { hgstd: 'kr1', gstd: 'kgtx', sstd: 'ktel', mstd: 'kpmag' }, ak12: { gstd: 'kg12', sstd: 'ktac', mstd: 'k12m' }, aksu: { gstd: 'kgsu', sstd: 'kzh', mstd: 'kpmag' }, g19: { mbusr: 'std' } }; for (const k of ['ak74m', 'ak105', 'aksu', 'm1014', 'mpx', 'mp7', 'm870']) (STDIM[k] = STDIM[k] || {}).mbusr = 'std';
+  const pim = (x, wid, k) => { const n = (STDIM[wid] || {})[x.im] || ({ pmag40: 'pmag' })[x.im] || x.im; return n && !/std|^fh$/.test(n) ? `<img src="assets/ui/p_${n}.webp" alt="">` : `<span class="noi">${ic(k || 'plus')}</span>`; };
+  const TOP = ['stock', 'cover', 'optic', 'laser', 'gas', 'brl', 'muzzle'], BOT = ['pgrip', 'trig', 'mag', 'hg', 'grip']; let gpi = false; const gwid = (o) => (gpi ? 'g19' : o.weapon);
   const drawGV = () => {
-    const o = save.ops[sel], wid = o.weapon, base = applyMods(WEAPONS[wid], {}), md = modsOf(o, wid), cur = applyMods(WEAPONS[wid], md), B = statBars(base), C = statBars(cur), SL = slotsFor(wid), S = SL.find((s) => s.k === gsl); if (gsl && !S) gsl = null;
+    const o = save.ops[sel], wid = gwid(o), base = applyMods(WEAPONS[wid], {}), md = modsOf(o, wid), cur = applyMods(WEAPONS[wid], md), B = statBars(base), C = statBars(cur), SL = slotsFor(wid), S = SL.find((s) => s.k === gsl); if (gsl && !S) gsl = null;
     const chip = (s) => { const x = s.opts.find((q) => q.id === md[s.k]) || s.opts[0]; return `<button class="gco${gsl === s.k ? ' on' : ''}" data-slot="${s.k}">${ic(s.k)}<span>${s.name}<b>${x.name}</b></span></button>`; }, row = (l) => SL.filter((s) => l.includes(s.k)).sort((a, b) => l.indexOf(a.k) - l.indexOf(b.k)).map(chip).join('');
     el.innerHTML = `<div class="gv-drag"></div><svg class="gln"></svg>` + nav() + `
     <section class="pn left gvl"><div class="ph"><b>${o.name}<small>${o.role}</small></b><div class="gops">${save.ops.map((p, i) => `<button class="${i === sel ? 'on' : ''}" data-op="${i}" aria-label="${p.name}">${himg(i)}</button>`).join('')}</div></div>
-      <div class="gvw">${PRIMARIES.map((id) => { const lk = wid !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="${wid === id ? 'on' : ''}${lk ? ' lock' : ''}" ${lk ? `disabled title="레벨 ${UNLOCK[id]}에 해금"` : `data-w="${id}"`}>${wimg(id)}<span>${WEAPONS[id].name.replace(' CQBR', '').replace(' 브리처', '').replace(' 소음기', '')}</span>${lk ? `<em>레벨 ${UNLOCK[id]}</em>` : ''}</button>`; }).join('')}</div>
+      <div class="gvw">${PRIMARIES.map((id) => { const lk = wid !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="${wid === id ? 'on' : ''}${lk ? ' lock' : ''}" ${lk ? `disabled title="레벨 ${UNLOCK[id]}에 해금"` : `data-w="${id}"`}>${wimg(id)}<span>${WEAPONS[id].name.replace(' CQBR', '').replace(' 브리처', '').replace(' 소음기', '')}</span>${lk ? `<em>레벨 ${UNLOCK[id]}</em>` : ''}</button>`; }).join('')}<button class="${gpi ? 'on' : ''}" data-pi="1">${wimg('g19')}<span>${WEAPONS.g19.name}</span></button></div>
       <h2>${WEAPONS[wid].name}</h2><p class="gde">${WEAPONS[wid].desc || ''}</p>
       ${C.map(([n, v], i) => { const b = B[i][1], d = v - b; return `<div class="gst"><span>${n}</span><i class="g2"><i style="width:${Math.round(Math.min(v, b) * 100)}%"></i>${Math.abs(d) > 0.004 ? `<i class="${d > 0 ? 'up' : 'dn'}" style="left:${Math.round(Math.min(v, b) * 100)}%;width:${Math.round(Math.abs(d) * 100)}%"></i>` : ''}</i><b class="${d > 0.004 ? 'up' : d < -0.004 ? 'dn' : ''}"></b></div>`; }).join('')}
       <div class="gnum"><span><b>${cur.mag}</b>장탄</span><span><b>${cur.reload.toFixed(1)}s</b>재장전</span><span><b>${Math.round(cur.noise)}m</b>소음</span><span><b>${Math.round(cur.range)}m</b>사거리</span></div></section>
     <div class="gcs top">${row(TOP)}</div><div class="gcs bot">${row(BOT)}</div><div class="gcs col">${row(['color', 'pcolor'])}</div>
-    ${S ? `<section class="pn right gvr"><div class="ph"><b>${S.name}</b><button class="gx" data-slot="" aria-label="닫기">전체 보기</button></div><div class="gpl${/color/.test(S.k) ? ' sw' : ''}">${S.opts.map((x) => `<button class="gpc${md[S.k] === x.id ? ' on' : ''}" data-sk="${S.k}" data-sv="${x.id}">${/color/.test(S.k) ? `<span class="swc c-${x.id}"></span>` : pim(x, wid)}<span class="gpt"><b>${x.name}</b>${x.d ? `<small>${x.d}</small>` : ''}${/color/.test(S.k) ? '' : `<span class="gfx">${fxs(x)}</span>`}</span></button>`).join('')}</div></section>` : ''}
+    ${S ? `<section class="pn right gvr"><div class="ph"><b>${S.name}</b><button class="gx" data-slot="" aria-label="닫기">전체 보기</button></div><div class="gpl${/color/.test(S.k) ? ' sw' : ''}">${S.opts.map((x) => `<button class="gpc${md[S.k] === x.id ? ' on' : ''}" data-sk="${S.k}" data-sv="${x.id}">${/color/.test(S.k) ? `<span class="swc c-${x.id}"></span>` : pim(x, wid, S.k)}<span class="gpt"><b>${x.name}</b>${x.d ? `<small>${x.d}</small>` : ''}${/color/.test(S.k) ? '' : `<span class="gfx">${fxs(x)}</span>`}</span></button>`).join('')}</div></section>` : ''}
     <div class="gbar"><button data-go="${prev}"><kbd>Esc</kbd>돌아가기</button><button data-greset="1">기본으로 되돌리기</button><span>드래그 회전 · 휠 확대 · 부위를 눌러 교체</span></div>`;
     const dz = el.querySelector('.gv-drag'); let px = null, py = 0, mv = 0;
     dz.onpointerdown = (e) => { px = e.clientX; py = e.clientY; mv = 0; dz.setPointerCapture(e.pointerId); };
@@ -297,8 +297,8 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.mi !== undefined) { mi = +d.mi; sfx.click && sfx.click(); return draw(); }
     if (d.reset) { if (confirm('모든 진행 상황(레벨·등급·장비)을 초기화할까요?')) { resetSave(); location.reload(); } return; }
     if (d.slot !== undefined) { gsl = d.slot && gsl !== d.slot ? d.slot : null; gvSync(); sfx.click && sfx.click(); return draw(); }
-    if (d.sk) { sfx.attach && sfx.attach(d.sk); o.mods = o.mods || {}; o.mods[o.weapon] = { ...modsOf(o, o.weapon), [d.sk]: d.sv }; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
-    if (d.greset) { if (o.mods) delete o.mods[o.weapon]; gvSync(); hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
+    if (d.sk) { sfx.attach && sfx.attach(d.sk); o.mods = o.mods || {}; const w = gwid(o); o.mods[w] = { ...modsOf(o, w), [d.sk]: d.sv }; gvSync(); !gpi && hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
+    if (d.greset) { if (o.mods) delete o.mods[gwid(o)]; gvSync(); !gpi && hooks.gun && hooks.gun(sel, o.weapon, modsOf(o, o.weapon)); onChange(); draw(); return; }
     if (d.sq !== undefined) { if (!squadToggle(save, missions[mi], +d.sq)) return; sfx.click && sfx.click(); onChange(); return draw(); }
     if (d.sup) { if (toggleSupport(save, missions[mi], d.sup)) { sfx.click && sfx.click(); onChange(); } else sfx.fx('err'); return draw(); }
     if (d.tr !== undefined) { if (treat(save, missions[mi], +d.tr)) { sfx.kit && sfx.kit('pouch', 0.5); onChange(); } else sfx.fx('err'); return draw(); }
@@ -309,7 +309,8 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     if (d.rl) { if (sel && o.role !== d.rl) { o.role = d.rl; hooks.armor && hooks.armor(sel, o); sfx.click && sfx.click(); } }
     if (d.hard) { if (!save.best[missions[mi].id]) return; save.hard = !save.hard; }
     if (d.up && o.sp > 0) { o.sp--; o[d.up]++; }
-    if (d.w) { o.weapon = d.w; hooks.gun && hooks.gun(sel, d.w, modsOf(o, d.w)); if (gv) gvSync(); }
+    if (d.pi) { gpi = true; gsl = null; sfx.foley('draw', 'g19', 0.7); gvSync(); return draw(); }
+    if (d.w) { gpi = false; o.weapon = d.w; hooks.gun && hooks.gun(sel, d.w, modsOf(o, d.w)); if (gv) gvSync(); }
     if (d.a) { o.armor = d.a; hooks.armor && hooks.armor(sel, o); }
     onChange(); draw();
   };

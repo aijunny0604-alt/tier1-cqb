@@ -136,7 +136,7 @@ function addMarker(g, tag) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.455, 0.48, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.03; g.add(ring);
   g.add(label(tag, tag === '1' ? '#4aa3ff' : '#63c77b'));
 }
-const GUNPOS = { mk18: [-0.14, 1.37, 0.25], hk416: [-0.14, 1.37, 0.25], ak: [-0.14, 1.36, 0.25], mp7: [-0.12, 1.38, 0.28], uzi: [-0.12, 1.37, 0.3], m870: [-0.14, 1.36, 0.24], m1014: [-0.14, 1.36, 0.24], marsl: [-0.14, 1.37, 0.25], mpx: [-0.13, 1.37, 0.27], g19: [-0.03, 1.4, 0.5] }; // 개머리판이 오른쪽 어깨에 닿는 위치
+const GUNPOS = { mk18: [-0.14, 1.37, 0.25], hk416: [-0.14, 1.37, 0.25], ak: [-0.14, 1.36, 0.25], ak74m: [-0.14, 1.36, 0.25], ak105: [-0.14, 1.36, 0.25], ak12: [-0.14, 1.36, 0.25], aksu: [-0.14, 1.36, 0.26], mp7: [-0.12, 1.38, 0.28], uzi: [-0.12, 1.37, 0.3], m870: [-0.14, 1.36, 0.24], m1014: [-0.14, 1.36, 0.24], marsl: [-0.14, 1.37, 0.25], mpx: [-0.13, 1.37, 0.27], g19: [-0.03, 1.4, 0.5] }; // 개머리판이 오른쪽 어깨에 닿는 위치
 let envTex = null; // 금속(총·헬멧)이 빛을 받도록 반사 환경을 깐다
 function setEnv(k) { if (!envTex) envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex; scene.environmentIntensity = k; }
 function newGun(wid) { const gun = makeGun(wid); if (gun) { if (gun.userData.v2) { const B = GUNPOS[wid] || GUNPOS.mk18; gun.position.set(B[0], B[1], B[2]); gun.userData.base = B; } else gun.position.set(0.17, 1.27, 0.32); } return gun; }
@@ -147,7 +147,7 @@ function setGun(g, wid) {
 const SWAP_T = 0.62; // 소총↔권총 전환 시간
 function swapGun(u, wid) { // 총 객체를 버리지 않고 멜빵·권총집에 남겨 둔 채 전환한다 (부착물 유지)
   const ud = u.mesh.userData; if (!ud.rig || !ud.gun || !ud.gun.userData.v2) { setGun(u.mesh, wid); return; } if (ud.gun.userData.wid === wid) return;
-  const old = ud.gun; let g = ud.guns[wid]; if (!g) { g = ud.guns[wid] = newGun(wid); ud.body.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
+  const old = ud.gun; let g = ud.guns[wid]; if (!g) { g = ud.guns[wid] = newGun(wid); if (ud.gmods && wid === 'g19') attachMods(g, wid, ud.gmods); ud.body.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
   g.visible = true; ud.gun = g; if (wid === 'g19') { ud.sling = old; ud.prevG = null; } else { ud.sling = null; ud.prevG = old; } u.swT = SWAP_T; u.fireCd = Math.max(u.fireCd || 0, SWAP_T);
 }
 let fitN = (Math.random() * HEAVY) | 0; const nextFit = () => (fitN = (fitN + 1) % HEAVY); // 복장은 돌아가며 섞는다
@@ -318,9 +318,9 @@ function makeBlue(oi, i, c) {
   u.cone = makeCone(i === 0 ? 64 : 20, i === 0 ? 0xdfe8f0 : 0x8fd6a0, i === 0 ? 0.022 : 0.012); return u;
 }
 // 위협도(o.t 0~1.25)가 오르면 방탄판을 입고 군용 총을 든 고참이 섞인다
-const EGUN = { mk18: { ...WEAPONS.mk18, dmg: 24, rpm: 640, spread: 0.044, ap: 0.4 }, hk416: { ...WEAPONS.hk416, dmg: 26, rpm: 600, spread: 0.038, ap: 0.55 }, m870: { ...WEAPONS.m870, dmg: 6.5, spread: 0.12, ap: 0 } };
+const EGUN = { mk18: { ...WEAPONS.mk18, dmg: 24, rpm: 640, spread: 0.044, ap: 0.4 }, hk416: { ...WEAPONS.hk416, dmg: 26, rpm: 600, spread: 0.038, ap: 0.55 }, m870: { ...WEAPONS.m870, dmg: 6.5, spread: 0.12, ap: 0 }, ak74m: { ...WEAPONS.ak74m, dmg: 25, rpm: 600, spread: 0.041, ap: 0.45 }, ak105: { ...WEAPONS.ak105, dmg: 25, rpm: 620, spread: 0.039, ap: 0.5 }, aksu: { ...WEAPONS.aksu, dmg: 23, rpm: 660, spread: 0.052, ap: 0.35 } };
 function makeRed(c, i = 0, o = {}) {
-  const mission = S.mission, heavy = c.heavy || o.heavy, th = o.t || 0, vet = !heavy && th > 0.1 && Math.random() < 0.15 + 0.4 * th, rush = i % 3 === 2 && !vet, gun = vet ? (Math.random() < 0.18 ? EGUN.m870 : Math.random() < th * 0.6 ? EGUN.hk416 : EGUN.mk18) : heavy && th > 0.4 ? EGUN.hk416 : rush ? WEAPONS.uzi : WEAPONS.ak;
+  const mission = S.mission, heavy = c.heavy || o.heavy, th = o.t || 0, vet = !heavy && th > 0.1 && Math.random() < 0.15 + 0.4 * th, rush = i % 3 === 2 && !vet, gun = vet ? (Math.random() < 0.18 ? EGUN.m870 : Math.random() < 0.5 ? EGUN[th > 0.6 && Math.random() < 0.5 ? 'ak105' : Math.random() < 0.35 ? 'aksu' : 'ak74m'] : Math.random() < th * 0.6 ? EGUN.hk416 : EGUN.mk18) : heavy && th > 0.4 ? EGUN.hk416 : rush ? WEAPONS.uzi : WEAPONS.ak;
   const e = mkUnit('red', c.x, c.z, { fit: heavy ? HEAVY : vet ? VET[(Math.random() * 2) | 0] : undefined, w: gun, kind: rush ? 'rusher' : 'guard', state: 'idle', spreadMul: 1.55, reactBase: rnd(0.32, 0.62), resolve: Math.random(), wander: rnd(1, 5), lkx: 0, lkz: 0, lost: 0, sees: false, home: o.home || G.roomAt(c.x + 0.5, c.z + 0.5) });
   const df = o.diff || mission.diff || 1; e.spreadMul /= df; e.reactBase /= df;
   if (mission.hard) { e.hp = e.maxHp = Math.round(e.maxHp * 1.2); e.resolve += 0.15; }
@@ -402,7 +402,7 @@ export function startMission(mission, save, onEnd, onAbort) {
   buildWorld();
   const sp = G.spawn.P, spots = freeCellsNear(sp.x, sp.z, team.length, false);
   team.forEach((oi, i) => { const u = makeBlue(oi, i, spots[i] || sp); S.units.push(u); S.blues.push(u); if (i === 0) S.player = u; else S.mates.push(u); const r = save.ops[oi].role; if (!mission.world) { if (r === '브리처') S.charges++; if (r === '메딕') S.medkits++; } }); if (S.player.sk.bangs) S.teamBangs += 2;
-  const p = S.player; p.slots = [{ w: p.w, ammo: p.w.mag, mags: mission.zombie ? 10 : 5 }, { w: WEAPONS.g19, ammo: 17, mags: mission.zombie ? 6 : 3 }]; p.slot = 0; p.still = 0;
+  const p = S.player; const po = save.ops[team[0]], pm = !mission.world && !mission.field && po && po.mods && po.mods.g19 ? modsOf(po, 'g19') : null, pw = pm ? applyMods(WEAPONS.g19, pm) : WEAPONS.g19; p.mesh.userData.gmods = pm; p.slots = [{ w: p.w, ammo: p.w.mag, mags: mission.zombie ? 10 : 5 }, { w: pw, ammo: pw.mag, mags: mission.zombie ? 6 : 3 }]; p.slot = 0; p.still = 0;
   G.spawn.E.forEach((c, i) => makeRed(c, i));
   G.spawn.H.forEach((c) => makeCiv(c));
   setupObjectives(mission); beacons(mission); if (mission.zombie || mission.world) { const S0 = S; S.bangCount = 4; if (mission.field) S.fd = {}; S.z = makeZ({ S, G, scene, feel, blood: () => S0.blood, hear, damage, destroyDoor, blast, radio, gest, end, move, decal, shotFx, label, mouse, fit: fitProp, camera: () => camera, fd: () => S0.fd || null, view: () => ({ x: camT.x, z: camT.z, k: camDist * ((S.fv && S.fv.s) || 1) * (1 + 0.22 * (S.lookK || 0)) * (1 + 0.32 * Math.abs(Math.sin(cam.y)) + 0.9 * Math.max(0, 1.12 - cam.p)) }), live: () => S === S0 && S.state === 'play', supDrop: (k, x, z) => addSup(k, { x, z, room: G.roomAt(x, z) }) }); S.z.setup(); }
@@ -629,7 +629,7 @@ function shotFx(u, dx, dz, bt, best, k, n) { // 예광은 3발에 1발만 밝게
 const _wn = [0, 0]; function wallN(x, z, dx, dz) { // 맞은 벽의 바깥 방향: 진행 방향 반대축 중 막히지 않은 쪽
   const free = (a, b) => G.free(Math.floor(a), Math.floor(b)), hx = free(x - dx * 0.12, z + dz * 0.12), hz = free(x + dx * 0.12, z - dz * 0.12); _wn[0] = 0; _wn[1] = 0; if (hx && !hz) _wn[0] = -Math.sign(dx); else if (hz && !hx) _wn[1] = -Math.sign(dz); else { _wn[0] = -dx; _wn[1] = -dz; } return _wn; }
 // 탄피: 배출구에서 오른쪽 뒤로 튀어나와 바닥에서 두세 번 튄다. 소리는 실제로 닿을 때 난다
-const PORT = { mk18: [-0.025, 0.1, 0.12], hk416: [-0.025, 0.1, 0.12], ak: [-0.025, 0.115, 0.13], mp7: [-0.025, 0.08, 0.05], uzi: [-0.025, 0.09, 0.08], g19: [-0.012, 0.085, 0.03], m870: [-0.025, 0.1, 0.13], m1014: [-0.025, 0.09, 0.13], marsl: [-0.025, 0.1, 0.12], mpx: [-0.025, 0.075, 0.1] };
+const PORT = { mk18: [-0.025, 0.1, 0.12], hk416: [-0.025, 0.1, 0.12], ak: [-0.025, 0.115, 0.13], ak74m: [-0.022, 0.118, 0.12], ak105: [-0.022, 0.118, 0.12], ak12: [-0.022, 0.118, 0.12], aksu: [-0.022, 0.118, 0.11], mp7: [-0.025, 0.08, 0.05], uzi: [-0.025, 0.09, 0.08], g19: [-0.012, 0.085, 0.03], m870: [-0.025, 0.1, 0.13], m1014: [-0.025, 0.09, 0.13], marsl: [-0.025, 0.1, 0.12], mpx: [-0.025, 0.075, 0.1] };
 function ejectBrass(u, ang) {
   const w = u.w, gn = u.mesh.userData.gun, P = PORT[w.id] || PORT.mk18; if (gn && gn.userData.v2) { gn.updateWorldMatrix(true, false); gn.localToWorld(_me.set(P[0], P[1], P[2])); } else _me.set(u.x, 1.3, u.z);
   const rx = -Math.cos(ang), rz = Math.sin(ang), fx = Math.sin(ang), fz = Math.cos(ang), hull = !!w.pellets, s = hull ? rnd(1.2, 1.8) : rnd(1.7, 2.9), b = w.id === 'ak' ? rnd(0.3, 1.2) : rnd(-0.9, 0.4), kind = hull ? 'hull' : w.id === 'g19' || w.id === 'uzi' ? 'pistol' : 'rifle';
@@ -1576,7 +1576,7 @@ export function lobbyGunView(open, wid, mods, slot) { // ui.js 에서 호출: �
   v.slot = slot; v.idle = 0; const key = wid + JSON.stringify(mods || {}); if (v.gun && v.key !== key) { const old = v.md || {}, same = v.mw === wid; v.key = key; v.md = { ...(mods || {}) }; v.mw = wid; attachMods(v.gun, wid, mods); v.gun.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     v.anim = null; if (same) { const k = Object.keys(v.md).find((q) => v.md[q] !== old[q] && !/color/.test(q)); if (k && v.gun.userData.slots[k]) v.anim = { k, t: 0, L: v.gun.userData.slots[k].map((g) => [g, g.position.clone()]) }; } }
 }
-const _an = new THREE.Vector3(), SDIR = { optic: [0, 1, 0], muzzle: [1, 0, 0], stock: [-1, 0, 0], hg: [1, 0, 0], grip: [0, -1, 0], pgrip: [-0.3, -1, 0], mag: [0.15, -1, 0], laser: [0, 0.7, 0.6] };
+const _an = new THREE.Vector3(), SDIR = { optic: [0, 1, 0], cover: [0, 1, 0], muzzle: [1, 0, 0], stock: [-1, 0, 0], hg: [1, 0, 0], grip: [0, -1, 0], pgrip: [-0.3, -1, 0], mag: [0.15, -1, 0], laser: [0, 0.7, 0.6] };
 export function lobbyGunAnchors(ks) { // 부품 위치 → 화면 좌표(px)
   if (!L || !L.gv || !L.gv.gun) return null; const r = {}; for (const k of ks) { const p = slotAnchor(L.gv.gun, k, _an); if (!p) continue; p.project(camera); r[k] = [(p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight]; } return r;
 }

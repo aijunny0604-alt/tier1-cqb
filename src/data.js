@@ -9,12 +9,16 @@ export const WEAPONS = {
   mpx: { name: 'MPX-K 9mm', desc: '9mm 기관단총 · 가볍고 반동 적음', dmg: 27, rpm: 850, mag: 30, spread: 0.032, reload: 1.8, auto: true, range: 28, noise: 16 },
   m1014: { name: 'M1014', desc: '반자동 산탄총 · 연속 제압', dmg: 18, pellets: 8, rpm: 170, mag: 7, spread: 0.105, reload: 3.4, auto: false, range: 17, noise: 25, breach: true, semi: true },
   g19: { name: 'G19', desc: '보조 권총', dmg: 27, rpm: 420, mag: 17, spread: 0.04, reload: 1.4, auto: false, range: 25, noise: 18 },
+  ak74m: { name: 'AK-74M', desc: '5.45mm 소총 · 큰 제퇴기로 반동이 곧고 순하다 · 조준경은 받침이 있어야 단다', dmg: 40, rpm: 650, mag: 30, spread: 0.027, reload: 2.5, auto: true, range: 47, noise: 24 },
+  ak105: { name: 'AK-105', desc: '레일 덮개·접이 신축 개머리판의 짧은 신형 · 부품을 가장 많이 단다', dmg: 38, rpm: 680, mag: 30, spread: 0.031, reload: 2.4, auto: true, range: 41, noise: 24 },
+  ak12: { name: 'AK-12', desc: '새 가스 구조 · 연속 사격에 총구가 가장 덜 들린다 · 무겁다', dmg: 40, rpm: 700, mag: 30, spread: 0.024, reload: 2.5, auto: true, range: 48, noise: 23 },
+  aksu: { name: 'AKS-74U', desc: '손바닥만 한 총열의 근접전 총 · 빠르지만 멀리는 약하고 시끄럽다', dmg: 34, rpm: 735, mag: 30, spread: 0.044, reload: 2.2, auto: true, range: 29, noise: 26 },
   ak: { name: 'AKM', dmg: 24, rpm: 600, mag: 30, spread: 0.045, reload: 2.6, auto: true, range: 35, noise: 22 },
   uzi: { name: 'SMG', dmg: 15, rpm: 820, mag: 32, spread: 0.07, reload: 2.2, auto: true, range: 22, noise: 20 },
 };
 for (const k in WEAPONS) WEAPONS[k].id = k;
-export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014'];
-export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
+export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014', 'aksu', 'ak74m', 'ak105', 'ak12'];
+export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, aksu: 2, ak74m: 3, ak105: 5, ak12: 6, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
 export const ARMORS = {
   light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 기동 100%', armor: 100, speed: 1.0 },
   heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },

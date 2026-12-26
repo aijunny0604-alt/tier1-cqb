@@ -333,3 +333,4 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 #hm{width:1.625rem;height:1.625rem;margin:-.8125rem;animation:hmP .13s ease-out;filter:drop-shadow(0 0 .0938rem #000)}#hm.a{--c:#8fc4ff}#hm.k{transform:scale(1.5)}@keyframes hmP{0%{scale:1.8}100%{scale:1}}
 /* 좁은 화면에서 대원이 5명 이상이면 문 조작 줄을 대원 카드와 총 정보 위로 올린다 */
 .n15 #squad.many~#door{bottom:15.75rem}.n15 #squad.many~#mode{bottom:19rem}
+.gpc .noi svg{width:2.125rem;height:2.125rem;opacity:.7}
