@@ -1,5 +1,8 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
-let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null;
+import { installFoley } from './foley.js';
+import { music } from './atmos.js';
+export { music };
+let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null; const bus = { music: null, musD: null, amb: null, ambD: null, gunA: null }; let lastMile = null; /* 끝단(음성 따로 보내기, 넘침 방지)을 잇는 함수. 첫 소리보다 먼저 부른다 */
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
 export const getVolume = () => vol0;
 export function setVolume(v) { vol0 = v; localStorage.setItem('tier1cqb.vol', v); if (out) out.gain.value = v; }
@@ -31,11 +34,11 @@ const ac = () => {
     out = ctx.createGain(); out.gain.value = vol0; deaf = ctx.createBiquadFilter(); deaf.type = 'lowpass'; deaf.frequency.value = 20000; deaf.Q.value = 0.3; duckG = ctx.createGain(); master.connect(duckG).connect(deaf).connect(out).connect(ctx.destination); /* deaf: 섬광탄·폭발 직후 먹먹해지는 귀 */
     rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 1.25, 3.2, 0.34); const rg = ctx.createGain(); rg.gain.value = 0.55; rev.connect(rg).connect(master);
     revL = ctx.createConvolver(); revL.buffer = impulse(ctx, 2.4, 2.4, 0.16); const rl = ctx.createGain(); rl.gain.value = 0.3; revL.connect(rl).connect(master); /* 총성 긴 꼬리(복도·건물 울림) */
-    musG = ctx.createGain(); musG.gain.value = mus0; musG.connect(out);
+    musG = ctx.createGain(); musG.gain.value = mus0; bus.music = musG; bus.musD = ctx.createGain(); musG.connect(bus.musD).connect(out); bus.amb = ctx.createGain(); bus.ambD = ctx.createGain(); bus.amb.connect(bus.ambD).connect(deaf); /* 음악과 환경음은 저마다 물러나는 손잡이(musD, ambD)를 거친다. atmos.js 가 움직인다 */
     // 총성 전용 버스: 마스터 컴프에 눌리지 않게 따로 보내고, 살짝 포화시켜 두껍게 + 벽 반사음(슬랩백) 2개
     gun = ctx.createGain(); gun.gain.value = 1; const sh = ctx.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; cv[i] = Math.tanh(x * 1.5) / Math.tanh(1.5); } sh.curve = cv; sh.oversample = '2x';
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.ratio.value = 12; lim.attack.value = 0.001; lim.release.value = 0.09; const gg = ctx.createGain(); gg.gain.value = 0.8;
-    gun.connect(sh).connect(lim).connect(gg).connect(deaf);
+    bus.gunA = ctx.createAnalyser(); bus.gunA.fftSize = 2048; gun.connect(bus.gunA); gun.connect(sh).connect(lim).connect(gg).connect(deaf);
     for (const [t, g, f] of [[0.047, 0.2, 2600], [0.109, 0.12, 1500]]) { const dl = ctx.createDelay(0.3), dg = ctx.createGain(), df = ctx.createBiquadFilter(); dl.delayTime.value = t; dg.gain.value = g; df.type = 'lowpass'; df.frequency.value = f; gun.connect(dl).connect(df).connect(dg).connect(deaf); }
     voG = ctx.createGain(); voG.gain.value = vo0; voG.connect(master);
     nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -45,7 +48,7 @@ const ac = () => {
   return ctx;
 };
 export async function loadSounds(list) {
-  const c = ac();
+  const c = ac(); if (lastMile) lastMile();
   await Promise.all(list.map(async (s) => { try { const r = await fetch(s.url); if (!r.ok) return; buf[s.name] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* 샘플 없으면 합성음 사용 */ } }));
 }
 // o: { rev 잔향 비율, lp 저역 통과(Hz, 벽 너머·원거리), pan, dest }
@@ -56,7 +59,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.4; node.connect(f); node = f; }
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); node.connect(p); node = p; }
   node.connect(g); g.connect(o.dest || master);
-  if (o.rev !== 0 && (!o.dest || o.dest === gun)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
+  if (o.rev !== 0 && (!o.dest || o.dest === gun || o.wet)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
   s.start(); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
@@ -88,7 +91,7 @@ function duck(k) { const c = ac(), g = duckG.gain, t = c.currentTime; g.cancelSc
 const loops = {}, GRN = Array.from({ length: 11 }, (_, i) => `z:groan-${i + 1}`);
 export const sfx = {
   any: safe((n, vol = 0.3, rate = 1, o = {}) => play(n, vol, rate, o)),
-  loop: safe((n, vol = 0) => { if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
+  loop: safe((n, vol = 0) => { if (n != null && /sea-loop|wind-loop/.test(n)) vol *= n[2] === 's' ? 0.28 : 0.5; if (n == null) { for (const k in loops) { try { loops[k].s.stop(); } catch (e) { /* */ } delete loops[k]; } return; } let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(/engine|heli/.test(n) ? out : bus.amb); s.start(); L = loops[n] = { s, g }; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.4); }), // 바람·불 같은 이어지는 소리
   // 전투·작전 효과음 묶음. o: { h: hear() 결과(거리·벽·방향), v 음량 }
   fx: safe((n, o = {}) => { const h = o.h, v = (o.v ?? 1) * (h ? Math.max(0.05, 1 - h.d / 26) * (h.los ? 1 : 0.6) : 1), lp = h && !h.los ? 850 : h && h.d > 10 ? 6000 : 0, P = (l, k, r = 1, t = 0, rev = 0.18) => { const f = () => { try { play(l, k * v, r, { rev, lp, pan: h ? h.pan : 0 }); } catch (e) { /* */ } }; if (t) setTimeout(f, t); else f(); }, X = (g, c) => SS('x:' + g, c), M = (g, c) => SS(g, c);
     switch (n) {
@@ -144,8 +147,8 @@ export const sfx = {
   shot: safe((w, vol = 1, o = {}) => {
     const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
     const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
-    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: gun, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
-    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, /^ak/.test(w.id) || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: gun, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
+    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, /^ak/.test(w.id) || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: o.bus || gun, wet: true, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
   foley: safe((n, wid, vol = 0.6, o = {}) => {
@@ -250,31 +253,14 @@ export const voice = safe((key, who, urgent) => {
   if (!vBusy) vNext(); return true;
 });
 
-// ── BGM / 환경음: 스트리밍 재생 + 크로스페이드. combat은 교전이 식으면 tension으로 복귀
-const tracks = {}, els = {}; let ambN = 'room-tone'; let curM = null, wantM = null, heatT = 0, amb = false;
-export function registerMusic(name, url) { tracks[name] = url; }
-function mEl(name) {
-  if (els[name] || !tracks[name]) return els[name];
-  const c = ac(), a = new Audio(tracks[name]); a.loop = !/^(win|fail)$/.test(name); a.preload = 'auto';
-  const g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g).connect(name === 'room-tone' ? out : musG); return (els[name] = { a, g, name });
-}
-const fade = (e, to, t = 1.6) => { const c = ac(); e.g.gain.cancelScheduledValues(c.currentTime); e.g.gain.setValueAtTime(e.g.gain.value, c.currentTime); e.g.gain.linearRampToValueAtTime(to, c.currentTime + t); };
-const GAIN = { menu: 0.55, tension: 1.0, combat: 0.6, win: 0.8, fail: 0.9 }; // 원본 음량 차이 보정
-export const music = {
-  set: safe((name) => {
-    wantM = name; ac();
-    if (curM === name) return;
-    if (curM && els[curM]) { const old = els[curM]; fade(old, 0, 1.4); setTimeout(() => { if (curM !== old.name) old.a.pause(); }, 1600); }
-    curM = name; const e = name && mEl(name); if (!e) return;
-    if (!e.a.loop) e.a.currentTime = 0; e.a.play().catch(() => {}); fade(e, GAIN[name] ?? 0.7, name === 'combat' ? 0.5 : 1.8);
-  }),
-  heat: safe(() => { heatT = performance.now(); if (curM === 'tension') music.set('combat'); }), // 교전 발생
-  tick: safe(() => { if (curM === 'combat' && performance.now() - heatT > 9000) music.set('tension'); }),
-  ambience: safe((on, name) => { if (on && typeof name === 'string') { if (name !== ambN && els[ambN]) { fade(els[ambN], 0, 1); const o = els[ambN]; setTimeout(() => o.a.pause(), 1100); } ambN = name; } amb = on; const e = mEl(ambN); if (!e) return; if (on) { e.a.play().catch(() => {}); fade(e, 0.35, 2); } else { fade(e, 0, 1); setTimeout(() => { if (!amb) e.a.pause(); }, 1100); } }),
-};
-// 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨우고 대기 중인 곡을 시작
-const wake = () => { try { ac(); const w = wantM; if (w) { curM = null; music.set(w); } if (amb) music.ambience(true); } catch (e) { /* 무시 */ } };
+// ── BGM / 환경음은 atmos.js 가 맡는다. 여기서는 버스와 재생 함수만 빌려 준다
+export function registerMusic() { /* 예전 목록(audio-index.json)의 음악·환경음: 필요한 것만 atmos.js 가 직접 받는다 */ }
+export const core = { ctx: ac, buf, bus, play, ready: () => !!ctx && ctx.state === 'running', held: () => held, talking: () => !!vCur };
+// 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨운다
+const wake = () => { try { ac(); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
-export const audioDebug = () => ({ tracks: Object.keys(tracks), els: Object.keys(els).map((k) => k + ':' + els[k].a.readyState + (els[k].a.paused ? 'p' : 'r') + (els[k].a.error ? 'E' + els[k].a.error.code : '')), curM, wantM, ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
+lastMile = installFoley({ sfx, play, has, SS, ac, safe, voiceOn: () => vBusy, nodes: () => ({ out, deaf, duckG, voG, gun, rev, gunA: bus.gunA }) }); // 내 총·장비·발·맞힌 소리는 foley.js 가 이어받는다
+if (/[?&]bot/.test(location.search)) { window.__sfx = sfx; window.__voice = voice; }
+export const audioDebug = () => ({ ...music.debug(), ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
 // 첨단 장비의 이어지는 소리: 속도에 따라 높이가 달라지고, 크기가 0이 되면 멈춘다
 export const techLoop = safe((n, vol = 0, rate = 1) => { let L = loops[n]; const c = ac(); if (!L) { if (!has(n) || vol <= 0.002) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); L = loops[n] = { s, g }; } if (vol <= 0.002) { delete loops[n]; L.g.gain.setTargetAtTime(0, c.currentTime, 0.06); L.s.stop(c.currentTime + 0.4); return; } L.g.gain.setTargetAtTime(vol, c.currentTime, 0.09); L.s.playbackRate.setTargetAtTime(rate, c.currentTime, 0.12); });
