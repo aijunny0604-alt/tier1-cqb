@@ -547,7 +547,15 @@ function navTo(u, gx, gz, dt, sp) {
 }
 function atDoor(u) { for (const d of G.doors) if (Math.hypot(d.x + 0.5 - u.x, d.z + 0.5 - u.z) < 0.95) return true; return false; } // 문턱 위에서만 겹침 허용
 function nearDoor(u) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (G.doorAt(u.x + dx, u.z + dz)) return true; return false; }
+function giveWay(m, sg, nx, nz, push) { // 뒤로 밀리지 않으면 옆으로 비키고, 그것도 막히면 겹친 채 스쳐 지나가게 둔다
+  const x0 = m.x, z0 = m.z, k = Math.min(push, 0.05); move(m, nx * sg * k, nz * sg * k); if (Math.hypot(m.x - x0, m.z - z0) > k * 0.5) return;
+  const s = m.gwS || (m.gwS = (m.idx || 0) % 2 ? 1 : -1); move(m, nz * s * k, -nx * s * k); if (Math.hypot(m.x - x0, m.z - z0) < k * 0.5) m.gwS = -s;
+}
+function pullOut(u) { // 가구나 벽에 몸이 끼면 가장 가까운 빈자리로 꺼낸다
+  if (!G.circleBlocked(u.x, u.z, u.r)) return; for (let r = 0.05; r <= 0.85; r += 0.1) for (let i = 0; i < 16; i++) { const a = i * PI / 8, x = u.x + Math.sin(a) * r, z = u.z + Math.cos(a) * r; if (!G.circleBlocked(x, z, u.r)) { u.x = x; u.z = z; return; } }
+}
 function separate() {
+  for (const u of S.blues) if (u.alive && !u.down && !u.act) pullOut(u);
   const us = S.units;
   for (let i = 0; i < us.length; i++) { const a = us[i]; if (!a.alive || a.down) continue;
     for (let j = i + 1; j < us.length; j++) { const b = us[j]; if (!b.alive || b.down) continue;
@@ -555,6 +563,7 @@ function separate() {
       if (a.team === b.team && (atDoor(a) || atDoor(b))) continue; // 문턱에서는 같은 팀끼리 끼지 않게 통과 허용
       const fixA = a.team === 'civ' || a.team === 'npc' || a.state === 'surrender', fixB = b.team === 'civ' || b.team === 'npc' || b.state === 'surrender';
       if (fixA || fixB) continue; // 결박·투항자·인질은 길을 막지 않는다
+      if ((a.isPlayer || b.isPlayer) && a.team === b.team) { giveWay(a.isPlayer ? b : a, a.isPlayer ? 1 : -1, dx / d, dz / d, min - d); continue; } // 대원은 나에게 길을 비킨다. 나는 밀리지 않는다
       let wa = a.isPlayer ? 0.15 : 0.5, wb = b.isPlayer ? 0.15 : 0.5; if (fixA) { wa = 0; wb = 1; } if (fixB) { wb = 0; wa = fixA ? 0 : 1; }
       const push = (min - d), nx = dx / d, nz = dz / d, s = wa + wb || 1;
       move(a, -nx * push * wa / s, -nz * push * wa / s); move(b, nx * push * wb / s, nz * push * wb / s);
