@@ -58,6 +58,7 @@ export function drawOp(cv, o = {}) {
   for (const b of BASES) put(b.n, X(b.x), Y(b.z), '#b6e6c6', 1, 700);
   for (const k in BLD) if (!BLD[k].out && !EV[k]) { const r = BLD[k].r; put(BLD[k].n, X((r[0] + r[2] + 1) / 2), Y((r[1] + r[3] + 1) / 2), 'rgba(236,238,234,.92)', 0.95, 600); }
   if (big) { F(0.95, 700); halo(x, '도심', X(35), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); halo(x, '항구 구역', X(113), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); put('봉쇄선', X(89), Y(32.4), '#ff9d86', 0.9, 600); }
+  if (big && V.k >= 2.2 && o.G) for (const r of o.G.rooms) if (r.sub && !r.outdoor) put(r.sub, X(r.cx), Y(r.cz), 'rgba(214,226,224,.9)', 0.86, 500); // 확대하면 방 이름
   for (const u of o.blues || []) if (!u.isPlayer) { x.beginPath(); x.arc(X(u.x), Y(u.z), 3.4 * ds, 0, 7); x.strokeStyle = 'rgba(5,8,10,.9)'; x.lineWidth = 2.4 * ds; x.stroke(); x.fillStyle = u.down ? '#9a5048' : GREEN; x.fill(); }
   if (o.pin) drawPin(x, X(o.pin.x), Y(o.pin.z), 1.15 * ds); if (o.p) arrow(x, X(o.p.x), Y(o.p.z), o.p.ang ?? 0, 1.15 * ds); x.restore();
   if (big) { // 바깥 테두리: 좌표 띠, 축척, 방위

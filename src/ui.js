@@ -59,7 +59,7 @@ export const hud = {
     if (el._id !== o.id) { el._id = o.id; el.innerHTML = `<img class="wi" src="${UI}w_${o.id}.webp" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`;
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
-    el.querySelector('.gr').innerHTML = '<div>' + [[o.frag ? 'frag' : 'bang', o.bangs], ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
+    el.querySelector('.gr').innerHTML = '<div>' + [...(o.fl >= 0 ? [['bang', o.fl, 'G'], ['frag', o.fr, 'T']] : [[o.frag ? 'frag' : 'bang', o.bangs, 'G']]), ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills]].map(([k, v, q]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}${q ? `<kbd>${q}</kbd>` : ''}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
     let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><svg viewBox="0 0 24 24">${d}</svg></i>`).join('') + `<b>${['서기', '앉기', '엎드리기'][o.st || 0]}</b><kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
   },
   perk(o) { // 강화 선택: 문 명령 줄 자리를 함께 쓴다
@@ -72,7 +72,7 @@ export const hud = {
     if (d.home) { if (el.dataset.k !== 'h' + d.open) { el.dataset.k = 'h' + d.open; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.open ? '문 닫기' : '문 열기'}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
-      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>T</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
+      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>5</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
   },
   order(o, mode) { // 분대 표시줄: 평소엔 대형, 명령 중에는 명령 이름과 진행 단계
     const m = $('#mode'), k = o ? [o.n, o.cur, o.sub, o.bad, o.done, o.wait].join('|') : '분대 ' + mode; if (m._k === k) return; m._k = k;
@@ -81,6 +81,11 @@ export const hud = {
   },
   pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
+  // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
+  place([a, b]) {
+    const k = a + '|' + b, e = $('#plc'); if (e._k === k) { e._n = null; return; } if (e._n !== k) { e._n = k; return; } const first = !e._k; e._k = k; e._n = null; e.innerHTML = `<span>${a}</span>${b ? `<b>${b}</b>` : ''}`;
+    const t = $('#plt'); if (first) return; t.innerHTML = b ? `<small>${a}</small><b>${b}</b>` : `<b>${a}</b>`; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  },
   // 전술 미니맵: 확인된 구역만 표시
   mini(G, S) {
     const cv = $('#mini'), x = cv.getContext('2d', { willReadFrequently: true }), fd = !!S.fd, p0 = S.player, s = fd ? 7 : Math.min(cv.width / G.W, cv.height / G.H), ox = fd ? Math.round(Math.min(0, Math.max(cv.width - G.W * s, cv.width / 2 - p0.x * s))) : (cv.width - G.W * s) / 2, oy = fd ? Math.round(Math.min(0, Math.max(cv.height - G.H * s, cv.height / 2 - p0.z * s))) : (cv.height - G.H * s) / 2;
@@ -166,7 +171,7 @@ export function objectivesOf(m) {
 }
 const obl = (ob) => ob.map(([i, a, b]) => `<div class="lob">${ic(i)}<span><b>${a}</b><small>${b}</small></span></div>`).join('');
 const ROE = ['무기를 든 상대만 사격', '투항자·민간인 사격 금지', '부상 대원은 반드시 회수'];
-const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', '섬광탄(G)은 길게 눌러 거리를 조절합니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '우클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', 'T로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
+const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', 'G를 톡 누르면 마우스 자리로 섬광탄을 던집니다. 누르고 있으면 떨어질 곳이 보입니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '우클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', '5로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
 const LTAG = { safehouse: '새벽 급습', terminal: '화물 구역 소탕', ward: '병동 인질 구출', bunker: '지하 시설 돌입', blackout: '전력 차단 야간 작전', outbreak: '봉쇄 도시 탈출', device: '폭발물 처리' };
 export function loading(m, save) { // 배치 화면: 작전 현장 그림 위로 목표·투입 대원·진행 상황. 돌려주는 값: { shown, done(f) }
   const el = $('#load'), id = m.field ? 'outbreak' : m.id.replace('_h', ''), sq = save ? squadOf(save, m) : [], t0 = performance.now(), nm = m.name.replace(/^작전 \d+ — /, '');
@@ -244,7 +249,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (길게 눌러 거리)'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['T', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
+      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
       <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
   };
   const drawCredits = () => {

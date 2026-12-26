@@ -60,9 +60,10 @@ TOWN.oldRows = TOWN.rows.map((r) => [...r].map((c, x) => (x >= 86 && x <= 88 && 
 // 방 이름·바닥·가구 종류 (칸 좌표로 찾는다)
 const ROOMS = [[8, 9, '경찰서', 'concrete-floor', 21, 14], [15, 9, '경찰서', 'wood-floor', 35, 1], [22, 8, '경찰서', 'tile-floor', 23, 6], [10, 12, '경찰서', 'tile-floor', 22, 0], [9, 19, '경찰서', 'tile-floor', 22, 0], [23, 16, '경찰서', 'wood-floor', 20, 3], [58, 20, '약국', 'vinyl', 24, 13], [54, 12, '약국', 'concrete-floor', 25, 4], [62, 12, '약국', 'tile-floor', 25, 12], [76, 20, '전파상', 'wood-floor', 26, 5], [73, 10, '전파상', 'concrete-floor', 27, 6], [80, 10, '전파상', 'concrete-floor', 27, 14],
   [12, 53, '정비소', 'concrete-floor', 28, 11], [8, 44, '정비소', 'wood-floor', 29, 10], [15, 44, '정비소', 'concrete-floor', 28, 14], [72, 45, '주택', 'wood-floor', 30, 8], [80, 43, '주택', 'carpet', 31, 9], [80, 47, '주택', 'tile-floor', 32, 13], [72, 55, '주택', 'tile-floor', 33, 6], [80, 56, '주택', 'wood-floor', 34, 5], [28, 54, '은신처', 'wood-floor', 0], [35, 53, '은신처 무기고', 'tile-floor', 0], ...HROOMS];
+const SUB = ['유치장', '서장실', '사물함실', '복도', '민원실', '수사과', '매장', '약품 창고', '조제실', '매장', '수리실', '부품 창고', '작업장', '사무실', '부품실', '거실', '안방', '부엌', '식당', '작은방']; // ROOMS 와 같은 순서
 export function townRooms(G) {
   G.town = TOWN; G.big = TOWN.big; const o = G.roomAt(7.5, 32.5); o.outdoor = o.corridor = o.revealed = o.cleared = true; o.name = '거리';
-  for (const [x, z, name, floor, theme, pal] of ROOMS) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, floor, theme, ...(pal ? { pal } : {}), hq: /^은신처|^항구 초소/.test(name) }); }
+  for (const [i, [x, z, name, floor, theme, pal]] of ROOMS.entries()) { const r = G.roomAt(x + 0.5, z + 0.5); if (r && r !== o) Object.assign(r, { name, sub: SUB[i] || '', floor, theme, ...(pal ? { pal } : {}), hq: /^은신처|^항구 초소/.test(name) }); }
 }
 // 찾아야 할 물건이 놓일 수 있는 자리
 export const SITES = { fuel: [[15, 48, '정비소'], [8, 54, '정비소'], [15, 45, '정비소']], gen: [[80, 11, '전파상'], [73, 9, '전파상'], [82, 57, '주택']], radio: [[23, 8, '경찰서'], [16, 8, '경찰서'], [82, 43, '주택']], med: [[56, 11, '약국'], [62, 11, '약국']] };

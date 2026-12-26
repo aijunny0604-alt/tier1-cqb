@@ -38,6 +38,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function heal(b) { b.down = false; b.hp = b.maxHp; b.armor = b.maxArmor; b.stun = 0; if (!b.isPlayer) { b.ammo = b.w.mag; b.mags = 8; } }
   const loaded = () => (p.slot === 0 ? p.ammo : p.slots[0].ammo);
   function unload() { if (p.reload > 0) { p.reload = 0; p.slots[p.slot].mags++; } }
+  function useThrow(k) { if (count(k)) F.thr = k; return count(k) > 0; }
   function swapThrow() { const o = F.thr === 'fl' ? 'fr' : 'fl'; if (!count(o)) { hud.banner('', o === 'fr' ? '수류탄 없음' : '섬광탄 없음'); return; } F.thr = o; hud.banner('', o === 'fr' ? '수류탄 준비' : '섬광탄 준비'); sfx.kit('pouch', 0.3); }
   // ── 바닥 물건 ──
   function drop(e, x, z2, fresh) {
@@ -78,7 +79,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   // 아무도 보지 않을 때 건물을 처음 상태로: 지붕을 덮고, 문을 고치고, 물건을 새로 놓는다
   function refresh(b, z, idle) {
     const r = BLD[b].r; for (const i of F.items) if (!i.got && inR(r, i.x, i.z)) purge(i); for (const e of S.z.list.slice()) if (inR(r, e.x, e.z)) S.z.remove(e);
-    for (const m of roomsOf[b]) { X.veilRoom(m); for (const d of m.doors) X.mendDoor(d); const L = freeOf(m); for (let i = 0, n = 1 + (m.cells.length > 34 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0); i < n; i++) { const c = seenCell(L); if (c) drop(rollRoom(b, luck(), z), c.x + 0.5, c.z + 0.5); } if (idle && L.length > 8 && Math.random() < 0.4) { const c = pickOf(L); S.z.spawn(c.x + 0.5, c.z + 0.5, 'walk', true); } }
+    for (const m of roomsOf[b]) { const was = m.cleared || m.calm; X.veilRoom(m); m.calm = !!(idle && was); for (const d of m.doors) X.mendDoor(d); const L = freeOf(m); for (let i = 0, n = 1 + (m.cells.length > 34 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0); i < n; i++) { const c = seenCell(L); if (c) drop(rollRoom(b, luck(), z), c.x + 0.5, c.z + 0.5); } if (idle && L.length > 8 && Math.random() < 0.4) { const c = pickOf(L); S.z.spawn(c.x + 0.5, c.z + 0.5, 'walk', true); } }
     F.last[b] = S.time; notes(b);
   }
   // 아직 못 읽은 기록을 제자리에 놓는다
@@ -194,8 +195,9 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     if ((F.dt = (F.dt || 0) - dt) <= 0) { F.dt = 0.4; for (const d of F.base.doors) if (S.z.safe.has(d.id) && d.open && !d.gone) { const c = { x: d.x + 0.5, z: d.z + 0.5 }; if (S.blues.some((b) => hyp(b.x - c.x, b.z - c.z) < 1.9)) d.cl = 0; else if ((d.cl = (d.cl || 0) + 0.4) > 1.2 && !S.units.concat(S.z.list).some((u) => u.alive && hyp(u.x - c.x, u.z - c.z) < 0.9)) { d.open = false; sfx.door(true, X.hear(c.x, c.z), false); } } if (F.inBase) for (const b of S.mates) if (b.down) heal(b); }
     // 한꺼번에 만들면 화면이 멈칫한다 → 한 명씩 나눠서
     if (F.tq.length && (F.tk -= dt) <= 0) { const [w, t] = F.tq.shift(); X.radio(w, t); F.tk = 2.6 + t.length * 0.075; }
-    if (F.end && (F.end.t -= dt) <= 0) { const k = F.end.k; F.end = null; R.end = k; saveGame(save); story('이야기 끝 · 도시는 계속된다', '마지막 배', ENDING[k]); }
-    if (F.chT && (F.chT -= dt) <= 0) { F.chT = 0; const c = CHAP[chapOf(R)]; if (c) story(`${chapOf(R) + 1}장`, c.n, [c.d]); }
+    const calm = !F.hq && !F.open && !p.down && !S.reds.some((e) => e.alive && hyp(e.x - p.x, e.z - p.z) < 12 && (e.zed || e.state === 'engage')); // 창이 열려 있거나 싸우는 중이면 이야기 화면을 미룬다
+    if (F.end && (F.end.t -= dt) <= 0 && calm) { const k = F.end.k; F.end = null; R.end = k; saveGame(save); story('이야기 끝 · 도시는 계속된다', '마지막 배', ENDING[k]); }
+    if (F.chT && (F.chT = Math.max(0.01, F.chT - dt)) <= 0.01 && calm) { F.chT = 0; const c = CHAP[chapOf(R)]; if (c) story(`${chapOf(R) + 1}장`, c.n, [c.d]); }
     const far = p.x > FARX; if (far !== F.zone) { F.zone = far; hud.banner(far ? '항구 구역' : '도심', far ? (lv() < FARLV ? `위험 · 권장 레벨 ${FARLV}` : '검은 부두의 영역') : '해문시 봉쇄 구역'); }
     if (F.q.length && (F.qt = (F.qt || 0) - dt) <= 0) { F.qt = 0.4; F.q.shift()(); }
     if (!F.inBase) { for (const s of F.ev) if (s.call && !s.know && !s.wait && F.outT > 7 && S.time > (F.rt2 || 0)) { s.call = 0; s.know = true; F.rt2 = S.time + 9; X.radio('본부', `알파, 신고 접수. ${s.text}`); hud.hint(`새 사건 · ${s.n} (${BLD[s.b].n}) — 갈지 말지는 자유`); } if ((F.next -= dt) <= 0) F.next = dispatch() ? rnd(50, 85) : 12; }
@@ -219,5 +221,5 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   }
   const hello = () => { if (!R.intro) { R.intro = 1; saveGame(save); story('봉쇄 41일째', '해문시', INTRO, () => greet()); if (botOn()) greet(); } else greet(); };
   const greet = () => X.radio('본부', R.runs ? '알파, 여기는 본부. 준비되면 움직여라.' : '알파, 여기는 본부. 게시판에 첫 의뢰를 걸어 두었다.');
-  return Object.assign(F, { X, setPin, setup, update, objective, use, onKill, mini, miniPin, toggle, act, near, drop, goal: goalOf, pick, fall, quit, hqKey, openHQ, closeHQ, accept, giveUp, hello, swapThrow, frag: () => F.thr === 'fr', main, station, dispatch, addEv, tidy, endEv, openMap, closeMap, story, onFree, nextLook: () => { const q = nextAsk(); return q && LOOKS[q.id]; }, talkers, stOf, openTalk, closeTalk, dropReq, folks });
+  return Object.assign(F, { X, setPin, setup, update, objective, use, onKill, mini, miniPin, toggle, act, near, drop, goal: goalOf, pick, fall, quit, hqKey, openHQ, closeHQ, accept, giveUp, hello, swapThrow, useThrow, throws: () => [count('fl'), count('fr')], frag: () => F.thr === 'fr', main, station, dispatch, addEv, tidy, endEv, openMap, closeMap, story, onFree, nextLook: () => { const q = nextAsk(); return q && LOOKS[q.id]; }, talkers, stOf, openTalk, closeTalk, dropReq, folks });
 }
