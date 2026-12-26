@@ -110,7 +110,9 @@ export function buildParts(gun, wid, md) { // 총 전체를 부품으로 조립.
   if (md.laser === 'light' || md.laser === 'combo') { const lx = hf - 0.03; put('wlight', 'BODY', lx, by, -hw + 0.004, { slot: 'laser', rx: -Math.PI / 2 }); prop(lampG, lampM, lx + 0.0635, by, -hw - 0.0225).rotation.y = Math.PI / 2; }
   if (own && md.laser !== 'none' && hf - H.hx[0] > 0.14) { const lz = md.laser === 'light', x0 = lz ? hf - 0.075 : md.optic === 'iron' ? hf - 0.12 : hf - 0.105, y0 = lz ? by : md.optic === 'iron' ? by : ry + 0.014, z0 = lz ? -hw - 0.012 : md.optic === 'iron' ? hw + 0.012 : -0.012, sx = Math.max(H.hx[0] + 0.05, x0 - 0.085), sz = -hw * 0.62; // 스위치는 왼손 엄지 자리
     const q = prop(cable([[x0, y0, z0], [x0 - 0.018, y0 + 0.006, z0 * 1.12], [x0 - 0.04, ry + 0.004, (z0 + sz) / 2 - 0.004], [sx + 0.03, ry + 0.001, sz - 0.001], [sx + 0.02, ry - 0.0015, sz]]), cableM, 0, 0, 0); q.castShadow = true; const pd = prop(PADG, cableM, sx, ry - 0.0005, sz); pd.castShadow = true; }
-  ud.mz = mz; ud.boreY = H.bore; ud.hold = hold; ud.hgb = hb; ud.host = H;
+  ud.mz = mz; ud.boreY = H.bore; ud.hold = hold; ud.hgb = hb;
+  ud.hgd = { x0: H.hx[0], x1: hf, top: H.rail, bot: hb, hw };
+  ud.host = H;
 }
 const carM = new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.4, metalness: 0.6 });
 let _lin = null; function liner() { return _lin || (_lin = new THREE.PlaneGeometry(0.1, 0.056)); }
