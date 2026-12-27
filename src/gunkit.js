@@ -4,7 +4,7 @@ export const FAM = { mk18: 'ar', hk416: 'ar', marsl: 'ar', mpx: 'mpx', mp7: 'mp7
 export const isAk = (wid) => FAM[wid] === 'ak';
 const AK = ['ak'], AR = ['ar'], PI = ['pi'], SG = ['sg'], LONG = ['ar', 'mpx', 'mp7', 'sg', 'ak'];
 
-export const KIT_FILES = ['ak74m', 'ak105', 'ak12', 'aksu', 'akup', 'bake', 'okp', 'rus', 'micro', 'uh', 'prism', 'spec', 'rmr', 'dlaser', 'lz2', 'lt2', 'x300', 'sbal', 'brk3', 'cage', 'comp3', 'slit', 'fhr', 'bst', 'salvo', 'tir', 'ins', 'brch', 'rvg', 'afg', 'fgr', 'stop', 'gtac', 'pgs', 'stanag', 'mag20', 'drumar', 'q60', 'drumak', 'ctr', 'm4s', 'pdw', 'ktri', 'hgl', 'hgslim', 'hgvent', 'hgpoly', 'ksm', 'sgr', 'sgc', 'krail', 'sad', 'sadh', 'sadb', 'gext'];
+export const KIT_FILES = ['ak74m', 'ak105', 'ak12', 'aksu', 'akup', 'bake', 'okp', 'rus', 'micro', 'uh', 'prism', 'spec', 'rmr', 'dlaser', 'lz2', 'lt2', 'x300', 'sbal', 'brk3', 'cage', 'comp3', 'slit', 'fhr', 'bst', 'salvo', 'tir', 'ins', 'brch', 'rvg', 'afg', 'fgr', 'stop', 'gtac', 'pgs', 'stanag', 'mag20', 'drumar', 'q60', 'drumak', 'ctr', 'm4s', 'pdw', 'ktri', 'hgl', 'hgslim', 'hgvent', 'hgpoly', 'ksm', 'sgr', 'sgc', 'krail', 'sad', 'sadh', 'sadb', 'gext', 'therm'];
 
 // th=소염기를 뺀 총열 끝, bl=[a,b] 맨 총열 구간(길이 교체 때 이 구간만 늘고 준다), cr=윗덮개 위 레일 높이, std=순정 부품이 나오는 총 묶음
 export const KHOST = {
@@ -27,7 +27,7 @@ export const KCV = { smooth: ['ak74m', 'COVER'], crail: ['ak105', 'COVER'], c12:
 // 총구 장치 [파일, 조각, 총열 끝에서 앞으로 나온 길이, 배율]
 export const KMZ = { ak74m: ['ak74m', 'MZ'], ak105: ['ak105', 'MZ'], ak12: ['ak12', 'MZ'], bst: ['bst', 'BODY', 0.066], cage: ['cage', 'BODY', 0.054], chm: ['comp3', 'BODY', 0.056], slit: ['slit', 'BODY', 0.054], fhr: ['fhr', 'BODY', 0.05], brk3: ['brk3', 'BODY', 0.066, 1.2], salvo: ['salvo', 'BODY', 0.188], kcan: ['akup', 'SUP', 0.2], kpbs: ['aksu', 'SUP', 0.262], tir: ['tir', 'BODY', 0.158], ins: ['ins', 'BODY', 0.163], brch: ['brch', 'BODY', 0.052] };
 // 조준경 [파일, 앞뒤 자리(레일 가운데에서), 조준점 x·y, 배율]
-export const KOP = { okp: ['okp', 0, 0.058, 0.04, 0.007], rus: ['rus', 0, 0.056, 0.053], micro: ['micro', 0.012, 0.02, 0.04], uh: ['uh', 0.012, 0.03, 0.04], prism: ['prism', 0], spec: ['spec', 0] };
+export const KOP = { okp: ['okp', 0, 0.058, 0.04, 0.007], rus: ['rus', 0, 0.056, 0.053], micro: ['micro', 0.012, 0.02, 0.04], uh: ['uh', 0.012, 0.03, 0.04], prism: ['prism', 0], spec: ['spec', 0], therm: ['therm', 0] };
 export const KGP = { kvert: ['akup', 'VG', 0.285, 0.0815, 0.06], rvg: ['rvg', 'BODY', 0, 0, 0.045], afg: ['afg', 'BODY', 0, 0, 0.026], barrel: ['fgr', 'BODY', 0, 0, 0.055], stop: ['stop', 'BODY', 0, 0, 0.016] };
 
 // ───── 새 부품 목록: f=맞는 계열, w=맞는 총만, s=배수·가산(rpm 연사, dmg 위력) , v=값, m=무게(kg), r=총구 장치의 반동 [운동량, 무게, 들림, 관성], h=버티는 힘 ─────
@@ -40,6 +40,7 @@ export const NEW = {
     O('uh', '큰 창 홀로그래픽', '창이 넓어 두 눈 조준이 쉬움 · 멀리는 약함', 'uh', LONG, 380, { spread: 0.91, aim: 1.03, range: 0.97 }, { m: 0.31 }),
     O('prism', '3배 프리즘 조준경', '짧은 고정 배율 · 중거리', 'prism', LONG, 460, { spread: 0.84, range: 1.2, aim: 0.92, mob: 0.988 }, { m: 0.43 }),
     O('spec', '1-4배 전환 조준경', '손잡이로 배율 전환 · 근·중거리', 'spec', LONG, 640, { spread: 0.82, range: 1.24, aim: 0.9, mob: 0.978 }, { m: 0.6 }),
+    O('therm', '열화상 조준경', '겨눈 쪽의 산 사람이 열로 밝게 보임 · 벽 너머는 안 보임 · 무겁다', 'therm', LONG, 980, { spread: 0.86, range: 1.12, aim: 0.88, mob: 0.978 }, { m: 0.6 }),
     O('rmr', '슬라이드 도트', '권총 슬라이드 위 작은 창', 'rmr', PI, 210, { spread: 0.88, aim: 1.05, mob: 0.995 }, { m: 0.04 })],
   muzzle: [
     O('cage', '갈래 소염기', '불꽃이 가장 작은 열린 뼈대형 · 반동은 그대로', 'cage', ['ar', 'ak'], 130, { flash: 0.45, noise: 1.04 }, { r: [1, 0.05, 0.98, 1] }),
