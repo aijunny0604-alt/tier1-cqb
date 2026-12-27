@@ -5,6 +5,7 @@ import { info, RCOL, BLD } from './rpg.js';
 import { STATIONS, BASES } from './hq.js';
 import { UI } from './scale.js';
 import { PIN } from './guide.js';
+import { hud } from './ui.js';
 const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
 const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
 const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
@@ -20,7 +21,7 @@ export function listMarks(S) {
     const B = Object.values(BLD).filter((b) => !b.out), of = (o) => B.find((b) => inR(b.r, o)), mine = of(p); // 지붕 덮인 건물 안 물건은 그 건물에 들어갔을 때만
     for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.e.k.startsWith('note:')) { L.push({ x: i.x, z: i.z, n: '기록 · ' + f.n, c: GOLD, r: 1.6, y: 0.4, q: 4 }); continue; } if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
     for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, F.pin && F.pin.k === 'ev' && F.pin.b === s.b ? PIN : s.main ? GOLD : GREY, 0, 1.6); if (F.pin && F.pin.k !== 'ev' && !(F.pin.k === 'base' && nearBase(p) === BASES[F.pin.i])) goal(F.pin.x, F.pin.z, F.pin.n, PIN, 0, 1.6);
-    if (F.talkers) for (const t of F.talkers()) L.push({ x: t.u.x, z: t.u.z, n: F.stOf(t.q) === 'on' ? t.q.who : `${t.q.who} · 부탁`, c: F.stOf(t.q) === 'on' ? GREY : GOLD, r: 1.8, y: 2.05, q: 6 });
+    const tk = F.talkTo && F.talkTo(); if (F.talkers) for (const t of F.talkers()) L.push({ x: t.u.x, z: t.u.z, n: F.stOf(t.q) === 'on' ? t.q.who : `${t.q.who} · 부탁`, c: F.stOf(t.q) === 'on' ? GREY : GOLD, r: tk && tk.u === t.u ? 1.8 : 0, y: 2.05, q: 6 });
     if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = nearBase(p); goal(b.x, b.z, b.n, F.pin && F.pin.k === 'base' && F.pin.i === b.i ? PIN : GREEN, 0, 1.6); }
   } else if (S.z && S.z.items) { const left = S.z.items.filter((i) => i.k !== 'med' && !i.got).length; for (const i of S.z.items) if (!i.got) goal(i.x, i.z, ZI[i.k], i.k === 'med' ? GREEN : GOLD, 1.8, 1); if (!left) goal(TOWN.van.x, TOWN.van.z, '장갑 밴', GOLD, 0, 1.6); }
   return L;
@@ -29,8 +30,8 @@ function node(i) { if (POOL[i]) return POOL[i]; const e = document.createElement
 export function updateMarks(S, cam) {
   const W = innerWidth, H = innerHeight, u = UI.u, ft = UI.t[2], lh = ft * 1.72, p = S.player, out = []; let n = 0;
   if (S.state === 'play' && !S.cine && p) {
-    const hot = S.time - (p.fireT ?? -9) < 1.2, far = hot ? 4 : 9; let F = null, A = [];
-    for (const m of listMarks(S)) { m.d = hyp(m.x - p.x, m.z - p.z); if (m.o || m.d < far + (m.q || 0) * 1.5) A.push(m); }
+    const hot = S.time - (p.fireT ?? -9) < 1.2, gun = S.blues.some((b) => S.time - (b.fireT ?? -9) < (b === p ? 2 : 1)), far = hot ? 4 : 9, Z = hud.zones(), bb = (x, y, w, o, ed) => (ed ? [x - w / 2, y - 12 * u, x + w / 2, y + 30 * u] : [x - w / 2, y - (o ? 56 : 35) * u, x + w / 2, y - 11 * u]), on = (a) => Z.find((q) => a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]); let F = null, A = [];
+    for (const m of listMarks(S)) { if (gun && !m.o && m.r && (m.q || 0) < 2) continue; m.d = hyp(m.x - p.x, m.z - p.z); if (m.o || m.d < far + (m.q || 0) * 1.5) A.push(m); }
     A.sort((a, b) => a.d - b.d); F = A.find((m) => m.r && m.d < m.r); let k = 0; A = A.filter((m) => m.o || k++ < 7).sort((a, b) => (b === F) - (a === F) || (b.o || 0) - (a.o || 0) || a.d - b.d);
     const bx = S.tech && S.tech.box && S.tech.box();
     for (const m of A) {
@@ -38,10 +39,10 @@ export function updateMarks(S, cam) {
       if (bk || x < X0 || x > W - X0 || y < Y0 || y > H - Y1) { if (!m.o) continue; edge = true; const cx = W / 2, cy = H / 2; let dx = x - cx, dy = y - cy; if (bk) { dx = -dx; dy = -dy; } const s = Math.min((cx - X0) / Math.max(1e-3, Math.abs(dx)), ((dy < 0 ? cy - Y0 : H - Y1 - cy)) / Math.max(1e-3, Math.abs(dy))); x = cx + dx * s; y = cy + dy * s; m.a = Math.atan2(dy, dx); }
       if (edge) { if (x > W - 470 * u && y < 275 * u) y = 275 * u; if (Math.abs(x - W / 2) < 300 * u && y < 140 * u) y = 140 * u; if (x < 370 * u && y < 430 * u) { if (x < y) y = 430 * u; else x = 370 * u; } if (x < 400 * u && y > H - 270 * u) y = H - 270 * u; if (x > W - 380 * u && y > H - 290 * u) y = H - 290 * u; } // 무전·지도·대원·총 정보와 겹치지 않게
       if (bx && x > bx[0] - 70 * u && y > bx[1] - lh * 2.2 && y < bx[3]) { if (!edge) continue; y = bx[1] - lh * 2.4; } // 대원 드론 화면 창을 가리지 않는다
-      const w = 26 * u + m.n.length * ft * 0.93 + (m.o ? 30 * u : 0), y0 = y; const ex = UI.t[1] * 1.4; let ok = false; for (let t = 0; t < 5 && !ok; t++) { const hit = out.find((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < lh + 3 + ((q.y > y ? q.o : m.o) ? ex : 0)); ok = !hit; if (hit) y = hit.y - lh - 3.5 - (hit.o ? ex : 0); } if (!ok && !m.o) continue; out.push({ x, y, w, o: m.o }); // 거리 숫자가 있는 표식은 그 높이만큼 더 비킨다
+      const w = 26 * u + m.n.length * ft * 0.93 + (m.o ? 30 * u : 0), y0 = y; const ex = UI.t[1] * 1.4; let ok = false; for (let t = 0; t < 5 && !ok; t++) { const hit = out.find((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < lh + 3 + ((q.y > y ? q.o : m.o) ? ex : 0)); ok = !hit; if (hit) y = hit.y - lh - 3.5 - (hit.o ? ex : 0); } if (!ok && !m.o) continue; { let z = null; for (let t = 0; t < 4 && (z = on(bb(x, y, w, m.o, edge))); t++) y = z.big ? z[3] + (edge ? 14 : m.o ? 60 : 38) * u : z[1] + (edge ? -34 : 8) * u; if (z || (!m.o && (y0 - y > 70 * u || y > y0 + 4 * u || (y !== y0 && out.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < lh))))) { if (!m.o) continue; } } out.push({ x, y, w, o: m.o }); // 거리 숫자가 있는 표식은 그 높이만큼 더 비킨다
       const N = node(n++), near = m === F, s = [m.n, m.c, near, edge, m.o ? Math.round(m.d) : ''].join('|');
       if (N.s !== s) { N.s = s; N.e.className = 'mk' + (m.o ? ' o' : '') + (near ? ' on' : '') + (edge ? ' ed' : ''); N.e.style.setProperty('--c', m.c); N.b.textContent = m.n; N.m.textContent = m.o && !near ? Math.round(m.d) + 'm' : ''; }
-      N.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; N.e.style.opacity = m.o ? (hot && !near ? 0.55 : 1) : Math.min(1, Math.max(0.55, (far + 1 - m.d) / 3)); N.u.style.height = edge ? 0 : 12 * u + (y0 - y) + 'px'; if (edge) N.a.style.transform = `rotate(${m.a}rad) translateX(${(w / 2 + 14 * u) * Math.abs(Math.cos(m.a)) + 18 * u}px)`; N.e.style.display = '';
+      N.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; N.e.style.opacity = m.o ? (hot && !near ? 0.55 : 1) : Math.min(1, Math.max(0.55, (far + 1 - m.d) / 3)); N.u.style.height = edge ? 0 : Math.max(0, 12 * u + (y0 - y)) + 'px'; if (edge) N.a.style.transform = `rotate(${m.a}rad) translateX(${(w / 2 + 14 * u) * Math.abs(Math.cos(m.a)) + 18 * u}px)`; N.e.style.display = '';
     }
   }
   for (let i = n; i < POOL.length; i++) if (POOL[i].e.style.display !== 'none') { POOL[i].e.style.display = 'none'; }

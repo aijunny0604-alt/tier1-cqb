@@ -17,13 +17,31 @@ import { miniTown, miniPlan, arrow } from './opmap.js';
 import { retHit } from './reticle.js';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
-let bannerT = 0;
+// 조작표: 설정 화면과 일시 정지 창이 함께 쓴다
+const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']], keysHTML = () => KEYS.map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('');
+// 가운데 큰 글자는 덮어쓰지 않고 차례로 보여 준다. p: 2 의뢰·사건 결과(먼저) · 3 작전 끝(바로). d: 보이는 시간, m: 뒤에 기다리는 글이 있어도 지키는 시간
+const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
+const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
+function bnShow(o) {
+  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0;
+  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt=""></i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
+  a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetHeight + 8 + 'px';
+}
+function bnTick() {
+  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; if (bnHid()) return; const c = BN.cur, w = BN.q[0];
+  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.p > c.p ? 1.1 : c.m))) { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; BN.gap = 0.35; } return; }
+  if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || now - o.at < 9000) { bnShow(o); return; } }
+  clearInterval(BN.iv); BN.iv = 0;
+}
+const bnClear = () => { BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
+// 일시 정지 창 안에서 음량 자리와 조작표를 바꿔 보여 준다
+function pauseKeys(v) { const p = $('#pause .pp'), k = $('#pk'); p.classList.toggle('kv', v); if (v && !k.firstChild) k.innerHTML = keysHTML(); $('[data-p=keys]').textContent = v ? '소리 설정' : '조작'; }
 export const hud = {
   onCmd: null,
-  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; if (v) { $('#radio').innerHTML = ''; } },
+  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) { $('#radio').innerHTML = ''; } },
   objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html.replace(/<em>(?=[가-힣])/g, '<em class="k">'); } },
   radio(who, msg) {
     const d = document.createElement('div'); d.innerHTML = `<b>${who}</b> ${msg}`;
@@ -33,6 +51,7 @@ export const hud = {
   tags(list) {
     const box = $('#tags'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = '<span><b></b><em></em></span><div class="h"><i></i></div><div class="a"><i></i></div>'; box.appendChild(d); }
     const put = []; [...list.keys()].sort((p, q) => list[q].y - list[p].y).forEach((i) => { const o = list[i], d = box.children[i], c = d._c || (d._c = {}); let y = o.y; for (let k = 0; k < put.length; k++) for (const q of put) if (Math.abs(q.x - o.x) < 78 * SC.u && Math.abs(q.y - y) < 31 * SC.u) y = q.y - 31 * SC.u; put.push({ x: o.x, y }); c.off = (c.off || 0) + (y - o.y - (c.off || 0)) * 0.18; }); // 겹치면 위로 비켜선다
+    hud._tg = list.map((o, i) => { const y = o.y + (box.children[i]._c.off || 0), w = 44 * SC.u; return [o.x - w, y - 36 * SC.u, o.x + w, y + 2]; });
     list.forEach((o, i) => { const d = box.children[i], c = d._c; d.style.transform = `translate(${Math.round(o.x)}px,${Math.round(o.y + c.off)}px) translate(-50%,-100%)`;
       const key = o.name + '|' + o.n + '|' + (o.hp * 50 | 0) + '|' + (o.ar * 25 | 0) + '|' + o.down + '|' + o.me; if (c.key === key) return; c.key = key;
       d.className = 'tag' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); d.querySelector('b').textContent = o.n; d.querySelector('em').textContent = o.name; d.querySelector('.h i').style.width = o.hp * 100 + '%'; d.querySelector('.a i').style.width = o.ar * 100 + '%'; });
@@ -56,7 +75,8 @@ export const hud = {
       const [n, h, t, a, b] = d._q; n.textContent = o.name || o.call; h.textContent = o.down ? '0' : o.hpN; t.textContent = st; a.style.width = o.hp * 100 + '%'; b.style.width = o.ar * 100 + '%'; d.className = 'card' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); });
   },
   weapon(o) { // 총 실루엣 · 잔탄 · 탄환 눈금 · 장비
-    const el = $('#weapon'), key = Object.values(o).join('|'); if (el._k === key) return; el._k = key; const hg = o.hg && o.hg.split(','); if (hg) { if (el._id !== hg[0]) { el._id = hg[0]; el.innerHTML = `<img class="wi" src="${UI}i_${hg[0]}.webp" alt="" style="object-fit:contain"><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; } } else if (el._id !== o.id) { el._id = o.id; el.innerHTML = `<img class="wi" src="${UI}w_${o.id}.webp" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
+    const el = $('#weapon'), key = Object.values(o).join('|'); if (el._k === key) return; el._k = key; const hg = o.hg && o.hg.split(','); if (hg) { if (el._id !== hg[0]) { el._id = hg[0]; el.innerHTML = `<img class="wi" src="${UI}i_${hg[0]}.webp" alt="" style="object-fit:contain"><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; } } else if (el._id !== o.id) { el._id = o.id; el._pic = o.pic; el.innerHTML = `<img class="wi" src="${o.pic || `${UI}w_${o.id}.webp`}" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"></div>`; }
+    if (!hg && o.pic && o.pic !== el._pic && !o.pic.includes('#')) { el._pic = o.pic; el.querySelector('.wi').src = o.pic; } // 새 그림이 다 찍힐 때까지는 앞 그림을 둔다
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`; if (hg) { am.className = 'am' + (hg[2] < 25 ? ' lo' : ''); am.innerHTML = `${hg[2]}<small> %</small>`; el.querySelector('.wn').textContent = hg[1]; }
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = hg ? '' : Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
     el.querySelector('.gr').innerHTML = '<div>' + [...(o.fl >= 0 ? [['bang', o.fl, 'G'], ['frag', o.fr, 'T']] : [[o.frag ? 'frag' : 'bang', o.bangs, 'G']]), ['team', o.team], ['charge', o.charges], ['med', o.meds], ['pill', o.pills], ...(o.tech || [])].map(([k, v, q]) => `<span${v ? '' : ' class="z"'}>${ic(k)}${v}${q ? `<kbd>${q}</kbd>` : ''}</span>`).join('') + `</div><div><span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span></div>`;
@@ -66,9 +86,9 @@ export const hud = {
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
     el.style.display = 'flex'; el.innerHTML = '<span class="ttl">강화 선택</span>' + o.map((p, i) => `<button data-c="${i + 1}"><kbd>${i + 1}</kbd><b>${p.n}</b><small>${p.d}</small></button>`).join('');
   },
-  door(d, mode) {
+  door(d, mode, talk) {
     if (hud._pk) return; const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
-    el.style.display = 'flex';
+    el.style.display = 'flex'; if (talk) { const k = 't' + talk.q.who; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = `<button data-c="0"><kbd>F</kbd>대화 · ${talk.q.who}</button>`; } return; }
     if (d.home) { if (el.dataset.k !== 'h' + d.open) { el.dataset.k = 'h' + d.open; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.open ? '문 닫기' : '문 열기'}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
@@ -79,7 +99,7 @@ export const hud = {
     m.className = o ? (o.bad ? 'bad' : o.done ? 'od ok' : 'od') : ''; if (!o) { m.textContent = k; return; } if (o.bad) { m.innerHTML = `<b>실행 불가</b>${o.bad}`; return; }
     m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
-  pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
+  pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; pauseKeys(false); $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
   place([a, b]) {
@@ -119,16 +139,32 @@ export const hud = {
       await nap(230);
     }
     for (const d of R) d.remove(); for (const q of ['#flash', '#hurt', '#dmg']) { $(q).style.transition = 'none'; $(q).style.opacity = 0; }
-    $('#hint').classList.remove('on'); $('#banner').classList.remove('on'); hud.prog(null); hud.door(null, '추종'); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
+    $('#hint').classList.remove('on'); bnClear(); hud.prog(null); hud.door(null, '추종'); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
   eod(on) { $('#hud').classList.toggle('eod', on); },
-  banner(big, small) { const b = $('#banner'); b.innerHTML = (big ? `<h2>${big}</h2>` : '') + (small ? `<p>${small}</p>` : ''); b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), big ? 3200 : 1600); },
+  // 큰 글자가 없는 짧은 알림은 큰 글자 아래에 따로 뜬다
+  banner(big, small, o = {}) {
+    if (!big) { const n = bnParts()[2]; n.innerHTML = `<p>${small}</p>`; n.classList.add('on'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('on'), 1600); return; }
+    const e = { big, small, p: 0, d: o.rew ? 5.8 : 3.2, m: o.rew ? 3.8 : o.p ? 2.8 : 1.8, at: performance.now(), ...o }, c = BN.cur;
+    if (e.p > 2) { BN.q.length = 0; bnShow(e); } else if (c && c.big === big && !c.rew && !e.rew) bnShow(e);
+    else { const k = BN.q.findIndex((x) => x.big === big && !x.rew && !e.rew); if (k >= 0) BN.q[k] = e; else { const j = BN.q.findIndex((x) => x.p < e.p); BN.q.splice(j < 0 ? BN.q.length : j, 0, e); } if (!c && BN.gap <= 0) bnShow(BN.q.shift()); }
+    if (!BN.iv) { BN.last = performance.now(); BN.iv = setInterval(bnTick, 80); }
+  },
+  // 이름표가 비켜야 할 자리: 대원 이름, 가운데 글자, 문 명령 줄, 위쪽 안내. 자리는 0.2초마다 잰다
+  zones() {
+    const now = performance.now(), Z = hud._z || (hud._z = { t: 0, l: [] });
+    if (now - Z.t > 200) {
+      Z.t = now; Z.l = []; const add = (e, big) => { if (!e) return; const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) Z.l.push(Object.assign([r.left - 6, r.top - 4, r.right + 6, r.bottom + 4], { big })); }, [, a, n] = bnParts();
+      if (BN.cur) add(a, 1); if (n.classList.contains('on')) add(n, 1); add($('#door')); if ($('#hint').classList.contains('on')) add($('#hint'), 1); add($('#mode'));
+    }
+    return Z.l.concat(hud._tg || []);
+  },
 };
 document.addEventListener('input', (e) => { if (e.target.id === 'vol') setVolume(+e.target.value); if (e.target.id === 'mus') setMusicVol(+e.target.value); if (e.target.id === 'vov') setVoiceVol(+e.target.value); if (e.target.id === 'nzv') setRadioNoise(+e.target.value); if (e.target.id === 'chat') setChatter(+e.target.value); });
 document.addEventListener('change', (e) => { if (e.target.id === 'vov' || e.target.id === 'nzv') voice('room-clear', '알파-2', true); }); // 조절 후 미리듣기
 document.addEventListener('click', (e) => {
-  const pb = e.target.closest('#pause button'); if (pb && hud.onPause) { hud.onPause(pb.dataset.p); return; }
+  const pb = e.target.closest('#pause button'); if (pb && pb.dataset.p === 'keys') { sfx.click(); pauseKeys(!$('#pause .pp').classList.contains('kv')); return; } if (pb && hud.onPause) { hud.onPause(pb.dataset.p); return; }
   const b = e.target.closest('#door button'); if (!b || !hud.onCmd) return;
   const c = +b.dataset.c; if (c === 0) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' })), dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF' })); else hud.onCmd(c);
 });
@@ -250,7 +286,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
       <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
       <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
       <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${[['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['Esc', '일시 정지']].map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('')}</div>
+      <div class="sec">조작</div><div class="keys">${keysHTML()}</div>
       <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
   };
   const drawCredits = () => {

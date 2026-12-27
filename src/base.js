@@ -135,11 +135,13 @@ function baseBind(save, redraw) {
     move: (s, i, z, ev) => { const all = { shiftKey: true }; if (s === 'part') { const c = partKey(e.gun, i); if (z === 'eq') return; if (z === 'bag') { baseClick(save, { b: 'off', v: i }, {}); return go({ b: 'mv', v: R.stash.findIndex((y) => y.k === c) }, {}); } return go({ b: 'off', v: i }, ev); }
       if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } });
 }
+// 방금 판 물건: 최근 것이 앞. v 는 하나 값
+function soldOne(R, o) { const L = R.sold || (R.sold = []), v = sell(o), h = L.find((q) => q.v === v && q.e.k === o.k && o.k !== 'gun'); if (h) { h.e.n += o.n; L.splice(L.indexOf(h), 1); L.unshift(h); } else L.unshift({ e: { ...o, f: 0 }, v }); if (L.length > 8) L.length = 8; }
 function store(save, R, sq, lead) {
   const say = KEEP[at][1][chapOf(R)];
   const L = shop(R, lead.lvl);
   return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>특가 물건은 밖에 다녀올 때마다 바뀝니다</span></div><p class="kp">${got || `“${say}”`}</p>${fixRows(R)}<div class="ls two">${grp(L, (x, i) => { const v = info(x).v; return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '', sub: TECH[x.k] && TECH[x.k].b }); })}</div></section>
-    <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div><div class="ft">보관함에 있는 물건만 팔 수 있습니다</div></section></div>`;
+    <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div>${(R.sold || []).length ? `<div class="bk"><div class="sec">방금 판 물건<em>판 값에 되사기 · 밖에 나가면 비워짐</em></div><div class="ls">${R.sold.map((x, i) => row(x.e, `data-b="back" data-v="${i}"`, won(x.v), { cls: x.v > R.money ? 'dim' : '' })).join('')}</div></div>` : '<div class="ft">보관함에 있는 물건만 팔 수 있습니다</div>'}</section></div>`;
 }
 function team(save, R) {
   DOLL.who = who; const o = save.ops[who], t = tierOf(o), nx = t > 1 ? TIERS[t - 1] : null, st = (T) => [`체력 +${T.hp}`, `정확도 +${Math.round((1 - T.sp) * 100)}%`, `이동 +${Math.round((T.mv - 1) * 100)}%`, `재장전 +${Math.round((1 - T.rl) * 100)}%`], au = isAuto(R, who), sq = fieldSquad(save);
@@ -170,8 +172,9 @@ function baseClick(save, d, ev) {
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); hand(x, 'move'); } }
   else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = info(x).v; if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; add(R.stash, it); if (x.one) L.splice(+v, 1); hand(it, 'buy'); const T = TECH[x.k]; got = `<b>${info(x).n}</b> — 보관함에 넣음${T ? ` · 가방 ${cnt(R.bag, x.k)}/${T.cap}대, 보관함 ${cnt(R.stash, x.k)}대` : ''}`; }
   else if (d.b === 'mend') { if (!mend(R, v)) return err(); sfx.fx('perk'); }
-  else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; hand(o, 'sell'); }
-  else if (d.b === 'sellv') { const o = R.stash.find((x) => info(x).cat === 'val'); if (o) hand(o, 'sell'); for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; take(R.stash, x, x.n); } }
+  else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; soldOne(R, o); hand(o, 'sell'); }
+  else if (d.b === 'back') { const L = R.sold || [], q = L[+v]; if (!q) return true; const n = all ? Math.min(q.e.n, Math.floor(R.money / Math.max(1, q.v))) : 1; if (n < 1 || R.money < q.v) return err(); R.money -= q.v * n; const o = q.e.k === 'gun' ? q.e : { ...q.e, n }; q.e = { ...q.e, n: q.e.n - n }; if (q.e.n < 1) L.splice(+v, 1); add(R.stash, { ...o, f: 0 }); hand(o, 'buy'); }
+  else if (d.b === 'sellv') { const o = R.stash.find((x) => info(x).cat === 'val'); if (o) hand(o, 'sell'); for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; soldOne(R, take(R.stash, x, x.n)); } }
   return true;
 }
 // ───────── 지도 · 사건 파일 (M) ─────────
