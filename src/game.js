@@ -85,6 +85,7 @@ function pxRender() {
   renderer.toneMappingExposure = 1.4 * GFX.bri; renderer.setRenderTarget(PX.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(PX.qs, PX.qc); renderer.toneMappingExposure = 1.15 * GFX.bri;
 }
 
+const qkIn = (c, rep) => !!S && !!S.qk && !S.bld && !S.ldHold && !S.paused && !S.eod && (S.fd && S.fd.hq ? S.qk.hqKey(c, rep) : S.qk.key(c, rep)); // 단축칸 입력
 export function init(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   setScale();
@@ -94,7 +95,7 @@ export function init(canvas) {
   const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
   addEventListener('keydown', (e) => {
-    if (e.code === 'Tab' || (e.code === 'Space' && S && !S.eod)) e.preventDefault(); if (S && (S.bld || S.ldHold)) return;
+    if (e.code === 'Tab' || (e.code === 'Space' && S && !S.eod)) e.preventDefault(); if (S && (S.bld || S.ldHold)) return; if (qkIn(e.code, e.repeat)) { e.preventDefault(); return; }
     if (S && S.fd && S.fd.hq) { if (!e.repeat) S.fd.hqKey(e.code); return; }
     if (S && S.eod && !S.paused) { if (!e.repeat) S.eod.key(e.code); return; }
     if (S && S.tech && !S.paused && S.tech.key(e.code)) return;
@@ -103,7 +104,8 @@ export function init(canvas) {
     if (!e.repeat && S && S.state === 'play' && !S.paused) onKey(e.code);
     keys[e.code] = true;
   });
-  addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'KeyC') cUp(); if (e.code === 'Space' && S && S.spK) { const k = S.spK; S.spK = null; if (k.late && !k.off && S.player.cr) { S.player.cr = false; sfx.kit('kneel', 0.4); } } });
+  sideButtons(() => !!S && S.state === 'play', (c) => qkIn(c), (c) => { keys[c] = false; if (S.qk) S.qk.up(c); });
+  addEventListener('keyup', (e) => { keys[e.code] = false; if (S && S.qk) S.qk.up(e.code); if (e.code === 'KeyC') cUp(); if (e.code === 'Space' && S && S.spK) { const k = S.spK; S.spK = null; if (k.late && !k.off && S.player.cr) { S.player.cr = false; sfx.kit('kneel', 0.4); } } });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; mouse.look = false; cEnd(); if (S && S.tech) S.tech.stop(); });
   document.addEventListener('visibilitychange', () => { // 다른 탭으로 가면 소리까지 멈춘다
     if (window.__cqb.manual || location.search.includes('bot')) return;
@@ -402,6 +404,7 @@ import { UI } from './scale.js';
 import { nameRooms, placeName } from './places.js';
 import { makeDoorMark } from './doormark.js';
 import { makeTech, techMesh } from './drone.js';
+import { makeQuick, sideButtons } from './quick.js';
 import { retire, freeTick, memStat, share } from './mem_free.js'; share(() => [supTex, decalTex, decalMat, holeGeo, holeMat, decalGeo, tieG, tieM, arcGeo, arcMat, chemGeo, chemMat]);
 import { retShot, retDry, retFrame, foeFrame, foeClear } from './reticle.js';
 export const startMission = (...a) => runNow(missionSteps(...a));
@@ -423,6 +426,7 @@ export function* missionSteps(mission, save, onEnd, onAbort, st = false) {
     jump: (x, z) => { const c = freeCellsNear(x, z, S0.blues.length, false); S0.blues.forEach((b, i) => { const q = c[i] || c[0]; b.x = q.x + 0.5; b.z = q.z + 0.5; b.ang = b.faceAng = PI; b.path = b.goal = b.way = b.pod = b.job = null; b.target = null; if (b.act) endAct(b.act); }); S0.bleed = null; S0.squad = { mode: 'follow', lastRoom: G.roomAt(x + 0.5, z + 0.5) }; camT.set(S0.player.x, 0, S0.player.z); S0.fv = null; for (const k in keys) keys[k] = false; mouse.down = false; }, freeze: () => { for (const k in keys) keys[k] = false; mouse.down = mouse.look = false; },
     ring: lootRing, ties: (u) => wristTies(u, true), hear, radio, gest, end, useKit, usePill, live: () => S === S0, mesh: (e) => lootMesh(e, { sup: supMesh, gun: (g) => { const m = newGun(g.w); if (m && g.m) attachMods(m, g.w, { ...DEFM, ...g.m }); return m; } }), setGun: (p, g) => { setGun(p.mesh, g.w); attachMods(p.mesh.userData.gun, g.w, { ...DEFM, ...g.m }); p.mesh.userData.gun.traverse((q) => { if (q.isMesh) q.castShadow = true; }); } }); yield* S.fd.setup(); } yield 0.5;
   S.tech = makeTech({ S, G, scene, R: renderer, keys, mouse, camT, canvas: renderer.domElement, camera: () => camera, walls: () => S.wl, radio, gest, hear, noise: alertNoise, damage, destroyDoor, blast, decal, throwAim, freeze: () => { for (const k in keys) keys[k] = false; mouse.down = mouse.look = mouse.orb = false; }, tac: () => TAC, enter: startEntry, bangMesh, shotFx, nav: navTo, turn: turnTo, cam: () => cam, live: () => liveMates(), callOf, sides: doorSides, openDoor, shootAt: (e, x, y, z) => { const a = Math.atan2(x - e.x, z - e.z); e.ang = turnAng(e.ang, a, 0.5); e.fireT = S.time; e.kick = 1; if (--e.ammo <= 0) { e.ammo = e.w.mag; e.reload = e.w.reload; } const m = muzzlePos(e, a), h = hear(e.x, e.z); S.FX.gun.tracer(m.x, m.y, m.z, x, y, z, true); muzzleFlash(e, a, e.w); muzzleLight(e, a, e.w); sfx.shot(e.w, Math.max(0.12, 1 - h.d / 28), { muffled: !h.los && h.d > 2, pan: h.pan }); music.heat(); } });
+  S.qk = makeQuick({ S, keys, mouse, gest, kit: useKit, pill: usePill, throwKey, busy: () => wheel.on || !!S.cK, breach: () => { const d = cmdDoor(); if (!d) return refuse('가까운 문이 없음 — 문 앞에서 사용'); if (d.open) return refuse('이미 열린 문'); S.ctxDoor = d; doorCmd(4); } });
   if (sup.includes('kit')) { S.bangCount += 2; S.charges++; S.medkits++; } if (sup.includes('recon')) S.recon = S.reds.map((e) => ({ x: e.x, z: e.z, r: G.roomAt(e.x, e.z), h: e.heavy || e.hvt }));
   S.rec = mission.world ? { shot() {}, mark() {}, tick() {} } : recorder(S, G); if (!mission.zombie) { for (const e of S.reds) { e.gh = ghostMark(label); e.gh.visible = false; scene.add(e.gh); } S.cvArc = new THREE.Mesh(arcGeo, arcMat); S.cvArc.renderOrder = 6; S.cvArc.visible = false; scene.add(S.cvArc); } // 전투 중에 새로 만들지 않도록 미리 준비
   yield; const r0 = G.roomAt(p.x, p.z); r0.cleared = true; reveal(r0, true); S.squad.lastRoom = r0;
@@ -879,6 +883,7 @@ function detonate(b) {
 }
 
 // ───────────────────────── 플레이어 ─────────────────────────
+function throwKey(c, fr) { const p = S.player; if (p.gCh != null || p.th != null) return; if (S.fd) S.fd.useThrow(fr ? 'fr' : 'fl'); const frag = !!S.z && (!S.fd || fr); if (S.bangCount > 0 && (!S.fd || S.fd.frag() === frag)) { if (p.gCh == null && p.th == null && !(p.swT > 0)) { p.gCh = 0; p.gK = c; p.th = 0; p.thGo = null; if (p.reload > 0) { p.reload = 0; p.slots[p.slot].mags++; } } } else hud.banner('', frag ? '수류탄 없음' : '섬광탄 없음'); }
 function onKey(c) {
   if (c === 'Enter' && S.canExfil && S.state === 'play') { end(true); return; }
   const p = S.player; if (S.fd && c === 'KeyM') { S.fd.openMap(); return; } if (S.fd && (c === 'Tab' || c === 'KeyI')) { S.fd.toggle(); mouse.down = false; return; } if (p.down) return;
@@ -888,7 +893,7 @@ function onKey(c) {
   else if (c === 'Space') { S.spK = { t: performance.now(), late: p.cr && !p.pr }; if (p.pr) { p.pr = false; S.spK.off = 1; sfx.kit('kneel', 0.5); } else if (!p.cr) { p.cr = true; sfx.kit('kneel', 0.5); } } // 짧게: 서기↔앉기, 길게: 엎드리기
   else if (c === 'KeyF') interact();
   else if (c === 'KeyV') shout();
-  else if (c === 'KeyG' || (c === 'KeyT' && S.z)) { if (p.gCh != null || p.th != null) return; if (S.fd) S.fd.useThrow(c === 'KeyT' ? 'fr' : 'fl'); const frag = !!S.z && (!S.fd || c === 'KeyT'); if (S.bangCount > 0 && (!S.fd || S.fd.frag() === frag)) { if (p.gCh == null && p.th == null && !(p.swT > 0)) { p.gCh = 0; p.gK = c; p.th = 0; p.thGo = null; if (p.reload > 0) { p.reload = 0; p.slots[p.slot].mags++; } } } else hud.banner('', frag ? '수류탄 없음' : '섬광탄 없음'); }
+  else if (c === 'KeyG' || (c === 'KeyT' && S.z)) throwKey(c, c === 'KeyT');
   else if (c === 'KeyH') useKit();
   else if (c === 'KeyZ') usePill();
   else if (c === 'KeyN') toggleNV();
@@ -1349,7 +1354,7 @@ function updateHud() {
   { const bm = S.obj.bomb, bl = S.bleed, q = scr(p.x, p.z); let fr = null, lb = '';
     if (bl) { fr = 1 - bl.t / (bl.t0 || (bl.t0 = bl.t)); lb = '응급 처치'; } else if (p.gCh != null) { const a = throwAim(p); fr = a.k; lb = `투척 ${a.d.toFixed(1)}m${a.d < a.want - 0.3 ? ' · 벽' : ''}`; } else if (p.act) { const A = p.act, q = ACTDONE[A.kind]; if (A.k < q) { fr = A.k / q; lb = ACTN[A.kind]; } } else if (p.heal) { fr = p.heal.t; lb = p.heal.who === p ? '치료' : `${p.heal.who.call} 치료`; } else if (bm && bm.defusing) { fr = bm.prog; lb = '해체'; } else if (p.reload > 0) { fr = 1 - p.reload / (p.w.reload * p.reloadMul); lb = '재장전'; }
     hud.prog(fr, lb, q.x, q.y + 44); }
-  tips(); hud.weapon({ hg: p.hg ? S.tech.hand.hud() : '', id: p.w.id, pic: heldSrc(p.w), name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, bangs: S.bangCount, frag: isFrag(), fl: S.fd ? S.fd.throws()[0] : -1, fr: S.fd ? S.fd.throws()[1] : -1, team: S.teamBangs, charges: S.charges, meds: S.medkits, pills: S.pills, tech: S.tech ? S.tech.chips() : null, nv: !!S.nv, lt: S.tac.l, lz: hasLz(p) ? (S.tac.z ? 1 : 0) : -1, st: p.pr ? 2 : p.cr ? 1 : 0, ex: S.reds.some((e) => e.alive && e.sees && e.target === p) ? 3 : S.reds.some((e) => e.alive && e.state === 'idle' && e.sus > 0.15 && S.time - e.susT < 0.6) ? 2 : low(p) && p.cvA != null ? 4 : p.cr ? 1 : 0 });
+  tips(); hud.weapon({ hg: p.hg ? S.tech.hand.hud() : '', id: p.w.id, pic: heldSrc(p.w), name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, nv: !!S.nv, lt: S.tac.l, lz: hasLz(p) ? (S.tac.z ? 1 : 0) : -1, st: p.pr ? 2 : p.cr ? 1 : 0, ex: S.reds.some((e) => e.alive && e.sees && e.target === p) ? 3 : S.reds.some((e) => e.alive && e.state === 'idle' && e.sus > 0.15 && S.time - e.susT < 0.6) ? 2 : low(p) && p.cvA != null ? 4 : p.cr ? 1 : 0 }); S.qk.hud();
   const mode = { follow: '추종 대형', hold: '대기', stack: '도어 스택', entry: '룸 클리어' }[S.squad.mode] + (S.hf ? ' · 사격 중지' : '');
   let d = null, bd = 2.7; for (const o of G.doors) { if (o.gone && !(o.brT > S.time)) continue; const dd = Math.hypot(o.x + 0.5 - p.x, o.z + 0.5 - p.z); if (dd < bd) { bd = dd; d = o; } }
   if (!d && S.squad.mode === 'stack' && !S.squad.door.gone && dist(p, { x: S.squad.door.x + 0.5, z: S.squad.door.z + 0.5 }) < 5.5) d = S.squad.door; // 스택 맨 뒤에서도 그 문에 명령할 수 있다
@@ -1415,7 +1420,7 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
     for (const e of S.reds) if (e.alive && !e.zed) updateEnemy(e, dt);
     separate();
     for (let i = S.bangs.length - 1; i >= 0; i--) { const b = S.bangs[i]; b.t += dt; bangFly(b, dt); if (b.t > 1.25) { detonate(b); S.bangs.splice(i, 1); } }
-    stepActs(dt); stepAid(dt);
+    stepActs(dt); stepAid(dt); S.qk.step(dt);
     if ((S.tick.reveal -= dt) <= 0) { S.tick.reveal = 0.15; updateReveal(); }
     markCover(); if ((S.tick.seen = (S.tick.seen || 0) - dt) <= 0) { S.tick.seen = 0.05; updateSeen(); } if (!S.z) sightStep(dt, S.tech && S.tech.eye ? S.blues.concat(S.tech.eye) : S.blues, SEEN);
     if ((S.tick.cuff -= dt) <= 0) { S.tick.cuff = 0.25; autoCuff(); }

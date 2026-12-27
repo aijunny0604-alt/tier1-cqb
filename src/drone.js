@@ -94,7 +94,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   // ───────── 고르기 ─────────
   const why = (k) => { const u = out(k); if (!u && !(n(k) > 0) && T.list.some((q) => q.k === k && q.by && q.mode !== 'dead')) return '대원이 조종 중'; if (u) return u.mode === 'back' ? '돌아오는 중' : ''; if (TECH[k].bot && n(k) > 0 && B.no(k)) return B.no(k); if (!(n(k) > 0)) { if (!S.mission.world) return '다 썼다'; const R = S.save.rpg, c = (q) => cnt(R.stash, q); return c(k) ? '보관함에 있음' : TECH[k].bot && (c(k + 'x') || n(k + 'x')) ? '상점에서 수리' : '상점에서 구입'; } if ((T.bat[k] ?? 1) < 0.15) return '충전 중'; return ''; };
   T.open = (x, y, w) => { if (T.ctl) return; const p = P(); if (S.state !== 'play' || p.down || p.act) return; T.aim = null; T.pick = true; X.mouse.down = false; T.botWarm(); for (const k of HANDK) if (n(k) > 0) T.hand.warm(k); T.pkL = null; const L = cards(); T.pkL = JSON.stringify(L); UI.pick(L, x, y, { choose: T.choose, cancel: T.cancel, att: T.att }); sfx.kit('pouch', 0.4); };
-  const cards = () => ([...TECHK, ...HANDK].filter((k) => !TECH[k].lv || TECH[k].lv <= T.lv || T.total(k) > 0).map((k) => ({ k, att: k === 'dog' ? T.att() : '', lock: k === 'dog' && !!out(k), ...TECH[k], use: T.hand.k === k, c: n(k), re: !!out(k), no: why(k), bat: out(k) ? out(k).bat : T.bat[k] ?? 1, mno: n(k) > 0 || (TECH[k].bot && out(k)) ? (TECH[k].bot && why(k)) || T.mateNo() : '가진 것 없음' })));
+  const cards = () => ([...TECHK, ...HANDK].filter((k) => !TECH[k].lv || TECH[k].lv <= T.lv || T.total(k) > 0).map((k) => ({ k, att: k === 'dog' ? T.att() : '', lock: k === 'dog' && !!out(k), ...TECH[k], use: T.hand.k === k, qk: S.qk ? S.qk.keyOf(k) : '', c: n(k), re: !!out(k), no: why(k), bat: out(k) ? out(k).bat : T.bat[k] ?? 1, mno: n(k) > 0 || (TECH[k].bot && out(k)) ? (TECH[k].bot && why(k)) || T.mateNo() : '가진 것 없음' })));
   T.cancel = () => { T.pick = false; UI.pick(null); if (T.aim) { T.aim = null; line(false); hud.banner('', '던지기 취소'); } };
   T.choose = (k, mate) => {
     held = null; T.pick = false; UI.pick(null); const p = P(); if (S.state !== 'play' || S.paused || p.down || p.act || T.ctl) return false; const w = why(k); if (w) { sfx.fx('err'); hud.banner('', `${TECH[k].n} · ${w}`); return false; }
@@ -143,7 +143,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     const live = [...spotN].filter((e) => e.alive), rd = live.filter((e) => e.team === 'red' && !e.zed && e.state !== 'surrender').length, cv = live.filter((e) => e.team === 'civ').length, zd = live.filter((e) => e.zed).length; if (u.k !== 'fpv' && (rd || cv || zd) && !p.down) X.radio(p.call, `정찰 확인 — ${[rd ? `무장 ${rd}명` : '', cv ? `인질 ${cv}명` : '', zd ? `감염자 ${zd}` : ''].filter(Boolean).join(', ')}.`);
     if (u.mode === 'ctl') { u.mode = u.k === 'scout' ? (u.bat > 0 ? 'back' : 'fall') : u.k === 'fpv' ? 'fall' : 'idle'; u.path = null; u.bt = 0; u.vx = u.vz = 0; if (u.k === 'fpv' && !why2) hud.banner('', `${u.D.n} 내려앉음 — F 로 회수`); }
   }
-  T.stop = stop;
+  T.stop = stop; T.toss = () => { if (T.aim && !T.aim.m) { if (!T.aim.a) aimStep(); toss(); } };
   T.guard = () => { if (SQ.length && !T.ctl) stageStep(); const F = S.fd, p = P(); if (T.fin && (S.state !== 'play' || S.paused || S.hold || S.eod || S.cine || p.down || (F && (F.open || F.hq)) || (p.hurtT ?? -99) > (T.fin.hurt ?? 1e9))) finEnd(); if ((T.ctl || T.pick || T.aim) && (S.state !== 'play' || S.paused || S.hold || S.eod || S.cine || p.down || p.act || (F && (F.open || F.hq)))) { const c = T.ctl; if (c) stop(p.down ? 'hit' : 'win'); if (T.pick || T.aim) { T.pick = false; UI.pick(null); T.aim = null; line(false); } } T.camGuard(); };
   document.addEventListener('pointerlockchange', T.plc = () => { if (document.pointerLockElement === X.canvas) lk = true; else if (T.ctl && lk) { lk = false; stop(); } });
 
@@ -334,7 +334,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   };
 
   T.update = (dt) => {
-    T.ed.update(dt); T.hand.update(dt); T.therm.update(dt); if ((bkT -= dt) <= 0) { bkT = 1; boost(); if (S.time > 2) T.botWarm(); } if (T.pick && !held && (pkT -= dt) <= 0) { pkT = 0.3; const L = cards(), s = JSON.stringify(L); if (s !== T.pkL) { T.pkL = s; UI.pick(L); } } /* 준비가 끝나거나 충전되면 열린 카드도 바로 바뀐다 */ T.guard(); const u = T.ctl, p = P(); T.mateStep(dt); if (T.aim) aimStep(); if (held && !held.done && T.pick && performance.now() - held.t > 340) { held.done = 1; UI.choose(held.i, 1); } for (const k of TECHK) LV[k] = null;
+    T.ed.update(dt); T.hand.update(dt); T.therm.update(dt); if ((bkT -= dt) <= 0) { bkT = 1; boost(); if (S.time > 2) T.botWarm(); } if (T.pick && !held && (pkT -= dt) <= 0) { pkT = 0.3; const L = cards(), s = JSON.stringify(L); if (s !== T.pkL) { T.pkL = s; UI.pick(L); } } /* 준비가 끝나거나 충전되면 열린 카드도 바로 바뀐다 */ T.guard(); const u = T.ctl, p = P(); T.mateStep(dt); if (T.aim) aimStep(); if (held && !held.done && T.pick && performance.now() - held.t > 340) { held.done = 1; if (!(held.i > 4 && S.qk && S.qk.reg(held.c))) UI.choose(held.i, 1); } for (const k of TECHK) LV[k] = null;
     if (u && p.fp && !p.down) { const f = p.fp; f.t += dt; if (f.t < 1.6 && hyp(f.x - p.x, f.z - p.z) > 0.12) X.nav(p, f.x, f.z, dt, 2.2); else { p.moving = false; X.turn(p, f.a, 5, dt); } }
     for (const k of TECHK) if (T.bat[k] < 1) T.bat[k] = Math.min(1, T.bat[k] + dt / 75);
     if (u) {
