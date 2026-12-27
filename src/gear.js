@@ -113,6 +113,18 @@ function thug(K, v) { // 적: AK 탄창 체스트 리그 + 어깨끈 + (변형) 
   const f = FITS[v], col = f.rig, P = K.rig.P0, y0 = (P.chest.y + P.hips.y) / 2 + 0.02, b = K.at(V(0, y0, 0.8), F, { mix: 0.1 });
   K.add('spine', b, 'cloth', rb(0.3, 0.17, 0.02, 0.008), col, M(0, 0, 0.004)); for (let i = 0; i < 3; i++) { const p = K.at(V((i - 1) * 0.095, y0 - 0.005, 0.8), F, { mix: 0.25 }); K.pouch('spine', p.multiply(M(0, 0, 0.012)), 0.088, 0.17, 0.042, col, { flap: 0.34 }); }
   for (const s of [-1, 1]) { K.pouch('spine', K.at(V(s * 0.155, y0, 0.8), F, { mix: 0.7 }), 0.06, 0.1, 0.035, col, { flap: 0.4 }); }
+  if (f.pads) { for (const s of ['L', 'R']) { K.knee(s, 0x24282a, 0.95); K.elbow(s, 0x24282a); } }
+  if (f.nade) { // 투척병: 어깨에서 허리로 두른 섬광탄 띠, 옆구리의 큰 자루, 등의 여분
+    for (let i = 0; i < 5; i++) { const t = i / 4, x = 0.115 - 0.23 * t, y = P.chest.y + 0.13 - 0.24 * t, p = K.at(V(x, y, 0.8), F, { mix: 0.45, up: V(-0.55, 1, 0).normalize() }); K.bang(t < 0.6 ? 'chest' : 'spine', p.multiply(M(0, 0, 0.014))); }
+    const sd = K.at(V(0.8, P.hips.y - 0.03, P.hips.z - 0.02), V(-1, 0, 0), { mix: 0.25, off: 0.012 }); K.pouch('hips', sd, 0.25, 0.27, 0.12, 0x6f6140, { flap: 0.42, web: 0 }); const bk = K.at(V(0, P.chest.y - 0.02, -0.8), BK, { mix: 0.2 }); K.pouch('chest', bk.clone().multiply(M(0, 0.0, 0.0)), 0.27, 0.22, 0.09, 0x5d5236, { flap: 0.3, web: 0 }); for (const x of [-0.09, -0.03, 0.03, 0.09]) K.bang('chest', bk.clone().multiply(M(x, 0.13, 0.05)));
+  }
+  if (f.hat) { // 부두 하역 반장의 낡은 안전모: 둥근 갓, 가운데 골, 짙은 붉은 띠
+    let top = 0; for (const [x, z] of [[0, 0], [0, 0.05], [0, -0.05]]) { const h = K.hit(V(x, P.head.y + 0.9, P.head.z + z), V(0, -1, 0)); if (h) top = Math.max(top, h.p.y); } top = top || P.head.y + 0.2; const c = f.hat, y = top - 0.088, z = P.head.z + 0.014, dome = (r, h, t0 = 0, t1 = PI / 2) => { const g = new THREE.SphereGeometry(1, 34, 14, 0, 2 * PI, t0, t1 - t0); g.scale(r, h, r * 1.16); return g; };
+    K.add('head', null, 'hard', dome(0.119, 0.115), c, M(0, y, z, -0.06)); const br = new THREE.TorusGeometry(0.121, 0.0075, 8, 40); br.rotateX(PI / 2); br.scale(1, 1, 1.16); K.add('head', null, 'hard', br, c, M(0, y + 0.002, z, -0.06));
+    const vis = new THREE.CylinderGeometry(0.158, 0.162, 0.007, 30, 1, false, -0.95, 1.9); vis.scale(0.94, 1, 1.08); K.add('head', null, 'hard', vis, c, M(0, y + 0.002, z + 0.012, 0.1)); for (const [w, x, k] of [[0.03, 0, 0x7a1f1c], [0.012, 0.034, c], [0.012, -0.034, c]]) { const g = new THREE.TorusGeometry(0.119, 0.006, 6, 30, PI); g.scale(1, 0.985, w / 0.012); g.rotateY(PI / 2); g.scale(1, 1, 1.16); K.add('head', null, 'hard', g, k, M(x, y, z, -0.06)); }
+    const bnd = new THREE.CylinderGeometry(0.1205, 0.1215, 0.02, 36, 1, true); bnd.scale(1, 1, 1.16); K.add('head', null, 'hard', bnd, 0x7a1f1c, M(0, y + 0.018, z, -0.06));
+    K.band('uaL', P.uaL.clone().lerp(P.faL, 0.45), P.uaL.clone().sub(P.faL), 0.075, 0x8a2420, { r: 0.2, off: 0.012 });
+  }
   if (f.armor) { K.knee('L', 0x2c2d28, 0.95); K.knee('R', 0x2c2d28, 0.95); } if (f.pack) K.pouch('chest', K.at(V(0, P.chest.y + 0.02, -0.8), BK, { mix: 0.2 }), 0.25, 0.3, 0.1, 0x3d3a2e, { flap: 0.3, web: 2 }); if (f.lead || v === 1) K.radio('spine', K.at(V(0.7, P.hips.y + 0.08, P.hips.z), V(-1, 0, 0), { mix: 0.3 }), col, 0.16);
 }
 const PACK = { '팀 리더': 'lead', '포인트맨': 'point', '브리처': 'breach', '메딕': 'medic', '지정사수': 'point', '지원사수': 'breach', '드론병': 'medic' };

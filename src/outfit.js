@@ -16,8 +16,11 @@ export const FITS = [
   { top: 0x3a2417, shirt: 0xb5b0a4, pant: 0x24262b, mask: 0x3f1518, hand: 1, vest: 0x3a2417, scarf: ['plain', 0x5e1c1c, 0x5e1c1c], rig: 0x2b1d12, lead: 1 }, // 우두머리: 가죽 재킷, 진홍 복면
   { top: 0x4b4636, shirt: 0x4b4636, pant: 0x2f322c, mask: 0x1b1c1a, scarf: ['plain', 0x33362c, 0x33362c], armor: 1, rig: 0x3b3a2c }, // 고참: 흙색 전투복에 방탄판
   { top: 0x39424a, shirt: 0x39424a, pant: 0x4c463a, mask: 0x202326, wrap: ['plain', 0x22282c, 0x22282c], armor: 1, rig: 0x2a2d2c }, // 고참: 청회색 전투복에 방탄판
+  { top: 0x2f3a3c, shirt: 0x2f3a3c, pant: 0x24282b, mask: 0x15171a, wrap: ['plain', 0x1e2224, 0x1e2224], rig: 0x2a2c28, pads: 1 }, // 방패 든 자: 어두운 작업복에 무릎 보호대
+  { top: 0x57523f, shirt: 0x7d776a, pant: 0x3a3529, mask: 0x1d1b18, hand: 1, roll: 1, vest: 0xa4551c, scarf: ['kef', 0xc2b692, 0x5a2f16], rig: 0x54452c, nade: 1 }, // 투척병: 녹슨 주황 작업 조끼, 탄띠와 큰 자루
+  { top: 0x25272b, shirt: 0xa39d90, pant: 0x1d1f24, mask: 0x23262a, coat: 0x1f1a18, fur: 0x857860, rig: 0x3a2a1a, hat: 0xa89e84, lead: 1 }, // 류건: 긴 가죽 외투, 털 깃, 부두 반장 시절의 안전모
 ];
-export const HEAVY = 6, LEAD = 7, VET = [8, 9];
+export const HEAVY = 6, LEAD = 7, VET = [8, 9], SHIELD = 10, TOSS = 11, BOSS = 12;
 const ARM = /shoulder|arm|elbow|wrist|thumb|index|middle|ring|pinky|finger|hand/i, BD = {}, cache = {};
 // ── 몸 데이터: 삼각형을 몸통/머리로 나눠 담는다
 function bodyOf(ch) {
@@ -81,15 +84,21 @@ function strap(B, x, off) { // 체스트 리그 멜빵: 앞 주머니에서 어�
   for (let i = 0; i <= n; i++) { const a = lerp(-0.12, PI + 0.12, i / n), sx = x * lerp(1, 0.72, Math.sin(Math.max(0, Math.min(PI, a)))), d = V(0, Math.sin(a), Math.cos(a)); for (const [w, h] of [[-0.018, 0], [-0.018, 0.007], [0.018, 0.007], [0.018, 0]]) { const q = V(sx + w, 1.2, 0).addScaledVector(d, R[i] + off + h); pos.push(q); base.push(V(sx, 1.2, 0).addScaledVector(d, R[i])); } if (i < n) for (let j = 0; j < 3; j++) { const p = i * 4 + j; idx.push(p, p + 4, p + 5, p, p + 5, p + 1); } }
   return { pos, base, idx };
 }
+function coat(B, hem = 0.42) { // 긴 외투 자락: 허리에서 퍼지며 내려간다. 앞이 열리고 뒤가 트여 다리를 따라 갈라진다
+  const nu = 22, nv = 16, y0 = 1.06, out = []; for (const s of [-1, 1]) { const pos = [], base = [], idx = [], a0 = 0.36, a1 = PI - 0.05; for (let j = 0; j <= nv; j++) { const v = j / nv, y = lerp(y0, hem, v); for (let i = 0; i <= nu; i++) { const p = s * lerp(a0 + 0.12 * v, a1 - 0.04 * v, i / nu), d = V(Math.sin(p), 0, Math.cos(p)), r0 = cast(B.T, V(0, Math.max(0.86, y), 0), d) || 0.16, fold = 0.013 * Math.sin(p * 9 + 1.3 * v) * v + 0.008 * Math.sin(p * 17) * v, r = Math.max(r0, 0.165 - 0.02 * Math.abs(Math.cos(p))) + 0.022 + 0.15 * v * (0.72 + 0.28 * Math.abs(Math.sin(p))) + fold; pos.push(V(d.x * r, y, d.z * r)); const w = Math.min(1, v * 2.4); base.push(V(lerp(d.x * r0, s * 0.11, w), lerp(y, 0.79, w), lerp(d.z * r0, d.z * 0.07, w))); } }
+    const n = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * n + i; if (s > 0) idx.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); else idx.push(a, a + n + 1, a + n, a, a + 1, a + n + 1); } out.push({ pos, base, idx }); }
+  return out;
+}
 const matC = {}; const cloth = (key, o, u, fit = 'cloth', weave = 1) => matC[key] || (matC[key] = Object.assign(fabric(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.2, ...o }), { weave, fit, u }), { name: 'fit_' + key }));
 const Z = V();
 function* build(ch, k) {
   const B = bodyOf(ch), f = FITS[k], out = [], add = function* (parts, m) { yield; out.push({ geo: yield* skinned(parts, B.A), mat: m }); yield; }; yield;
   const pat = (p) => cloth(p.join(), {}, { uA: { value: C(p[1]) }, uB: { value: C(p[2]) }, uK: { value: p[0] === 'kef' ? 1 : 0 } }, 'cloth', 4), solid = (h, w = 1) => pat(['plain' + w, h, h]);
   if (f.vest) yield* add(yield* vest(B, f.lead ? 0.34 : 0.42, f.lead ? 0.96 : 1.0), f.lead || k === 4 ? cloth('lth' + f.vest, { roughness: 0.55, envMapIntensity: 0.55 }, { uA: { value: C(f.vest) }, uB: { value: C(f.vest) }, uK: { value: 0 } }, 'cloth', 3) : solid(f.vest));
+  if (f.coat) { yield* add([...yield* vest(B, 0.3, 0.98), ...coat(B)], cloth('lth' + f.coat, { roughness: 0.5, envMapIntensity: 0.7 }, { uA: { value: C(f.coat) }, uB: { value: C(f.coat) }, uK: { value: 0 } }, 'cloth', 3)); yield* add(scarf(B, 1.2), cloth('fur' + f.fur, { roughness: 1 }, { uA: { value: C(f.fur).multiplyScalar(1.15) }, uB: { value: C(f.fur) }, uK: { value: 0 } }, 'cloth', 2)); }
   if (f.wrap) yield* add(yield* wrapHead(B), pat(f.wrap)); if (f.scarf) yield* add([...scarf(B), yield* tail(B, 0.38, 0.42, 1.24, 0.03)], pat(f.scarf)); if (f.hood) yield* add(yield* hood(B), solid(f.hood)); if (f.armor) yield* add(yield* plates(B), cloth('plate', {}, { uA: { value: C(0x1b1c1a) }, uB: { value: C(0x1b1c1a) }, uK: { value: 0 } }, 'cloth', 3));
-  yield* add([-1, 1].map((s) => strap(B, s * 0.105, f.vest ? 0.024 : f.armor ? 0.04 : 0.004)), cloth('rig' + f.rig, {}, { uA: { value: C(f.rig).multiplyScalar(1.1) }, uB: { value: Z }, uK: { value: 0 } }, 'cloth', 3));
-  const u = { uTop: { value: C(f.top) }, uTop2: { value: f.plaid ? C(f.plaid) : Z }, uShirt: { value: C(f.shirt) }, uPant: { value: C(f.pant) }, uLine: { value: f.line ? C(f.line) : Z }, uMask: { value: C(f.mask) }, uSkin: { value: f.skin || 1 }, uFl: { value: new THREE.Vector4(f.plaid ? 1 : 0, f.roll ? 1 : 0, f.hand ? 1 : 0, f.denim ? 1 : 0) }, uOpen: { value: f.vest ? 1 : 0 }, uLn: { value: f.line ? 1 : 0 } };
+  yield* add([-1, 1].map((s) => strap(B, s * 0.105, f.vest || f.coat ? 0.024 : f.armor ? 0.04 : 0.004)), cloth('rig' + f.rig, {}, { uA: { value: C(f.rig).multiplyScalar(1.1) }, uB: { value: Z }, uK: { value: 0 } }, 'cloth', 3));
+  const u = { uTop: { value: C(f.top) }, uTop2: { value: f.plaid ? C(f.plaid) : Z }, uShirt: { value: C(f.shirt) }, uPant: { value: C(f.pant) }, uLine: { value: f.line ? C(f.line) : Z }, uMask: { value: C(f.mask) }, uSkin: { value: f.skin || 1 }, uFl: { value: new THREE.Vector4(f.plaid ? 1 : 0, f.roll ? 1 : 0, f.hand ? 1 : 0, f.denim ? 1 : 0) }, uOpen: { value: f.vest || f.coat ? 1 : 0 }, uLn: { value: f.line ? 1 : 0 } };
   return { list: out, u, mats: {} };
 }
 // 옷 한 벌을 조금씩 나눠 미리 만든다

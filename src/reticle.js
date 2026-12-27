@@ -36,7 +36,7 @@ export function retFrame(dt, o) {
 }
 // ───────── 적 이름과 체력 ─────────
 const FREE = [], NAME = { walk: '감염자', run: '질주하는 감염자', big: '거구 감염자' };
-export const foeName = (e) => (e.zed ? NAME[e.kind] || '감염자' : e.boss ? '류건' : e.pilot ? '드론 조종사' : e.hvt ? '핵심 인물' : e.heavy ? '중장갑 조직원' : e.vet ? '숙련 용병' : e.kind === 'rusher' ? '돌격 조직원' : '조직원');
+export const foeName = (e) => (e.zed ? NAME[e.kind] || '감염자' : e.boss ? '류건' : e.pilot ? '드론 조종사' : e.hvt ? '핵심 인물' : e.role === 'shield' ? '방패 조직원' : e.role === 'toss' ? '투척병' : e.heavy ? '중장갑 조직원' : e.vet ? '숙련 용병' : e.kind === 'rusher' ? '돌격 조직원' : '조직원');
 function plate() { const d = FREE.pop() || document.createElement('div'); if (!d._q) { d.className = 'foe'; d.innerHTML = '<b></b><div class="h"><u></u><i></i></div><div class="a"><i></i></div>'; d._q = ['b', '.h u', '.h i', '.a', '.a i'].map((k) => d.querySelector(k)); } d.style.transition = 'none'; d._q[1].style.transition = 'none'; d._k = ''; document.getElementById('foes').appendChild(d); d.style.opacity = 0; return d; }
 let shown = new Set();
 export function foeClear() { for (const e of shown) if (e._fp) { e._fp.remove(); FREE.push(e._fp); e._fp = null; } shown = new Set(); }
