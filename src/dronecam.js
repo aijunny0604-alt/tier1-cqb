@@ -72,7 +72,11 @@ void main(){
 const AE = `precision highp float; varying vec2 vP; uniform sampler2D tC, tP; uniform float uS, uKu, uKd, uKey, uMin, uMax; void main(){ float s = 0., w = 0.; for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) { vec2 p = (vec2(float(i), float(j)) + .5) / 6.; float k = exp(-dot(p - vec2(.5, .46), p - vec2(.5, .46)) * 7.); vec3 c = min(texture2D(tC, p * uS).rgb, vec3(4.)); s += sqrt(dot(c, vec3(.3, .59, .11)) + 1e-5) * k; w += k; } s /= w; s *= s; float e = clamp(uKey / (s + .004), uMin, uMax), o = texture2D(tP, vec2(.5)).x; gl_FragColor = vec4(uKu >= 1. ? e : exp(mix(log(max(o, 1e-3)), log(e), e > o ? uKu : uKd)), 0., 0., 1.); }`;
 const EXPO = { fpv: [0.17, 0.2, 9], scout: [0.17, 0.25, 11], rover: [0.17, 0.25, 20], dog: [0.17, 0.25, 20], ugv: [0.17, 0.25, 20] }; // [목표 밝기, 최소, 최대 증폭]
 let quad = null, cam1 = null, WH = null; const _vp = new THREE.Vector4(), _cc = new THREE.Color();
-function pass(R, m, t, r) { if (!quad) { quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; cam1 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); } quad.material = m; R.setRenderTarget(t); if (r) R.setViewport(r.x, r.y, r.w, r.h); R.render(quad, cam1); }
+function pass(R, m, t, r) { if (!quad) { quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; if (!cam1) cam1 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); } quad.material = m; R.setRenderTarget(t); if (r) R.setViewport(r.x, r.y, r.w, r.h); R.render(quad, cam1); }
+
+// 화면에 바로 그릴 때와 똑같은 프로그램을 쓰게 하는 작은 그리기 대상(화면을 건드리지 않고 미리 만든다)
+let scT = null, tnT = null; const tiny = () => tnT || (tnT = new THREE.WebGLRenderTarget(4, 4)); export function screenLike() { if (!scT) { scT = new THREE.WebGLRenderTarget(4, 4, { colorSpace: THREE.SRGBColorSpace }); scT.isXRRenderTarget = true; } return scT; }
+let skM = null; export function soak(R, m, t) { if (!skM) skM = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); if (!cam1) cam1 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); skM.material = m; const o = R.getRenderTarget(); let q = null; try { R.setRenderTarget(t); q = R.compileAsync(skM, cam1).catch(() => {}); } catch (e) { /* 못 만들면 처음 그릴 때 만든다 */ } R.setRenderTarget(o); return Promise.race([q, new Promise((r) => setTimeout(r, 5000))]); }
 
 // ───────── 글자판(OSD) ─────────
 // 5x7 점 글자: 직접 찍은 것. 한 줄이 5비트
@@ -156,7 +160,9 @@ export class Feed {
     const o = { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }; this.e = [new THREE.WebGLRenderTarget(1, 1, o), new THREE.WebGLRenderTarget(1, 1, o)];
   }
   aim(c, zoom = 1) { const L = this.L, z = this.k === 'scout' ? zoom : 1, f = 2 * Math.atan(L.hh / z) * 180 / PI, a = L.hw / L.hh; this.zoom = z; if (Math.abs(c.fov - f) > 1e-4 || c.aspect !== a || c.near !== L.near) { c.fov = f; c.aspect = a; c.near = L.near; c.far = 220; c.updateProjectionMatrix(); } } // 카메라 화각을 이 렌즈에 맞춘다
-  warm(R) { const t = this.wt || (this.wt = new THREE.WebGLRenderTarget(4, 4)), U = this.U; U.tC.value = U.tE.value = U.tO.value = U.tD.value = WH; this.ae.uniforms.tC.value = this.ae.uniforms.tP.value = WH; const o = R.getRenderTarget(); pass(R, this.ae, this.e[0], null); pass(R, this.m, t, null); R.setRenderTarget(o); this.first = true; } // 셰이더를 미리 올려 첫 화면이 멈칫하지 않게
+  async warm(R) { // 셰이더를 뒤에서 만들어 첫 화면이 멈칫하지 않게. 전체 화면(화면 색 공간)과 작은 창(렌더 타깃)은 서로 다른 프로그램이라 둘 다 만든다
+    const U = this.U; for (const [m, t] of [[this.ae, this.e[0]], [this.m, screenLike()], [this.m, tiny()]]) { await soak(R, m, t); if (U.tC.value === null || U.tC.value === WH) { U.tC.value = U.tE.value = U.tO.value = U.tD.value = WH; } if (this.ae.uniforms.tC.value === null) this.ae.uniforms.tC.value = this.ae.uniforms.tP.value = WH; const o = R.getRenderTarget(); pass(R, m, t, null); R.setRenderTarget(o); await new Promise((r) => setTimeout(r, 60)); }
+  }
   hit(v = 1) { this.jolt = Math.max(this.jolt, v); }
   finish(kind) { this.end = { kind, t: 0 }; } // blow 부딪혀 터짐 · dead 격추 · sig 신호 끊김 · bat 전원 나감: 멈춘 그림 뒤 잡음
   get done() { return !!this.end && this.end.t > (this.end.kind === 'blow' || this.end.kind === 'dead' ? 0.72 : 0.6); }

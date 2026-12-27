@@ -1344,7 +1344,7 @@ function aimHud(dt) { // 조준점과 적 이름표 (매 프레임)
   retFrame(dt, { on: true, x: mouse.x, y: mouse.y, gap: 0.95 * Math.hypot(spreadOf(p), kickOf(RR)) * d * ppm, hot, rl: p.reload > 0 ? 1 - p.reload / (p.w.reload * p.reloadMul) : null, kind: w.pellets ? 'shot' : w.pistol || n === 'pistol' ? 'pistol' : n === 'smg' ? 'smg' : 'rifle', ax: (c.x - a.x) / l, ay: (c.y - a.y) / l, side: RR ? Math.max(-0.05, Math.min(0.05, RR.y * 0.6)) * d * ppm : 0, low: p.ammo <= w.mag * 0.2 });
 }
 function updateTags() { // 머리 위 이름표·체력 (매 프레임 위치만 갱신)
-  hud.tags(S.blues.map((b, i) => { const q = scr(b.x, b.z, 2.3); return { x: q.x, y: q.y, n: i + 1, name: (b.op && b.op.name) || b.call, hp: Math.max(0, b.hp / b.maxHp), ar: b.maxArmor ? b.armor / b.maxArmor : 0, down: b.down, me: b.isPlayer }; }));
+  hud.tags(S.blues.map((b, i) => { const q = scr(b.x, b.z, 2.3); return { x: q.x, y: q.y, n: i + 1, name: (b.op && b.op.name) || b.call, hp: Math.max(0, b.hp / b.maxHp), ar: b.maxArmor ? b.armor / b.maxArmor : 0, down: b.down, me: b.isPlayer }; }).concat(S.tech ? S.tech.hidBots(scr) : []));
 }
 function fxSolid(x, z) { // 연기·파편용 막힘 판정: 벽 + 닫힌 문
   const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= G.W || cz >= G.H) return true; const i = cx + cz * G.W;

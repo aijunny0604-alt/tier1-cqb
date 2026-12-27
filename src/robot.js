@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TECH, WEAPONS } from './data.js';
 import { sfx } from './audio.js';
 import { hud } from './ui.js';
-import { Dog, Ugv, ATT, loadBot, botReady, botTex } from './robot_rig.js';
+import { Dog, Ugv, ATT, loadBot, botReady, botTex, weldSlow } from './robot_rig.js';
 const PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (r, dt) => 1 - Math.exp(-dt * r);
 export const BOTS = ['dog', 'ugv'], ATTK = Object.keys(ATT);
 const RG = new THREE.RingGeometry(0.93, 1, 48).rotateX(-PI / 2), RM = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.5, depthWrite: false }); // 대원 발밑 고리와 같은 표시(탑뷰에서만)
@@ -18,11 +18,10 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   T.attNext = (d) => T.att(ATTK[(ATTK.indexOf(att) + d + ATTK.length) % ATTK.length]);
   // ───────── 준비: 가지고 있을 때만 불러오고, 셰이더와 그림을 조금씩 나눠 미리 올린다 ─────────
   const got = {}; function ready(k) {
-    if (got[k]) return got[k]; return (got[k] = loadBot(k).then(() => new Promise((ok) => { if (!botReady(k)) { got[k] = null; ok(); return; } const Q = [...botTex(k).map((t) => () => X.R.initTexture(t)), ...(k === 'dog' ? ATTK.map((a) => () => warm(new Dog(a))) : [() => warm(new Ugv())])], go = () => { if (T.off) return ok(); if (T.ctl) return setTimeout(go, 300); const f = Q.shift(); if (!f) { got[k].done = 1; return ok(); } f(); setTimeout(go, 70); }; go(); })));
+    if (got[k]) return got[k]; const g = loadBot(k).then(async () => { if (!botReady(k)) { got[k] = null; return; } for (const t of botTex(k)) { if (T.off) return; X.R.initTexture(t); await I.nap(50); } await I.feedWarm(k); const Q = k === 'dog' ? ATTK.slice() : ['']; g.ok = {}; while (Q.length) { const a = Q.splice(Math.max(0, Q.indexOf(att)), 1)[0]; /* 지금 고른 장비부터 */ if (T.off) return; await weldSlow(k, a, I.nap); const b = k === 'dog' ? new Dog(a) : new Ugv(); b.g.add(new THREE.Mesh(RG, RM)); await I.stage(b.g); b.dispose(); if (T.off) return; await I.cabWarm(); g.ok[k === 'dog' ? a : ''] = 1; } }); return (got[k] = g);
   }
-  let rt = null; function warm(b) { const R = X.R, o = R.getRenderTarget(); rt = rt || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); try { R.setRenderTarget(rt); R.compileAsync(b.g, X.camera(), scene).catch(() => {}); } catch (e) { /* 못 만들면 처음 꺼낼 때 만든다 */ } R.setRenderTarget(o); b.dispose(); }
   T.botWarm = () => { for (const k of BOTS) if (T.count(k) > 0 && !got[k]) ready(k); };
-  const no = (k) => (botReady(k) ? '' : (ready(k), '준비 중'));
+  const no = (k) => (got[k] && got[k].ok && got[k].ok[k === 'dog' ? att : ''] ? '' : (ready(k), '준비 중'));
 
   function body(k) { const r = k === 'dog' ? new Dog(att) : new Ugv(), b = { g: r.g, r, R: [], Wh: [], cam: new THREE.Vector3(0, 0.56, 0.5), h: 0.7, lift: 0, spin: 0, dm: null }; const ring = (b.ring = new THREE.Mesh(RG, RM)); ring.position.y = 0.02; ring.scale.setScalar(k === 'dog' ? 0.5 : 0.62); ring.renderOrder = 2; r.g.add(ring); if (k === 'dog') r.on = (i, sp) => { if (b.u && b.u.mode !== 'dead') step1(b.u, sp); }; return b; }
   function init(u) { // add() 뒤에 상태를 붙인다
@@ -130,7 +129,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   function plan(u, j, route) {
     const g = j.g, Q = []; let rm = G.roomAt(g.x, g.z), D = null; const r = thru(() => route(u.x, u.z, 0, false, (x, z) => hyp(x - g.x, z - g.z) < (g.d ? 0.6 : 0.75), g.x, g.z)); u.miss = r.miss; let L = r.L;
     if (g.d) { D = g.d; const s = X.sides(D, u); rm = s.farRoom; } else if (rm && !rm.outdoor && !rm.corridor && G.roomAt(u.x, u.z) !== rm) { let q = u; for (const p of L) { const d = G.doors.find((o) => o.rooms.includes(rm.id) && !o.free && seg(q, p, o.x + 0.5, o.z + 0.5) < 0.45); if (d) D = d; q = p; } }
-    if (D && rm && !rm.outdoor && !rm.corridor) { const s = X.sides(D, D === g.d ? u : { x: 2 * D.x + 1 - rm.cx, z: 2 * D.z + 1 - rm.cz }), nx = s.near.x - D.x, nz = s.near.z - D.z, sp = spot(D, -nx, -nz, rm), cx = D.x + 0.5, cz = D.z + 0.5; if (sp) { const r1 = thru(() => route(u.x, u.z, 0, false, (x, z) => hyp(x - cx - nx * 0.95, z - cz - nz * 0.95) < 0.4, cx + nx, cz + nz)); for (const q of r1.L) Q.push({ op: 'go', x: q.x, z: q.z }); Q.push({ op: 'go', x: cx + nx * 0.95, z: cz + nz * 0.95 }); j.ent = !rm.cleared && !rm.calm; if (j.ent) { D.pk = 1; j.pkD = D; } if (shut(D)) Q.push({ op: 'door', d: D }); if (u.att === 'flash' && T.fl > 0 && !rm.cleared) Q.push({ op: 'flash', x: sp.x - nx * 1.1, z: sp.z - nz * 1.1 }); Q.push({ op: 'go', x: cx, z: cz, in: 1 }, { op: 'go', x: sp.x, z: sp.z, in: 1 }, { op: 'set', a: Math.atan2(-nx, -nz), rm, D, t: j.ent ? 14 : 4 }); return Q; } }
+    if (D && rm && !rm.outdoor && !rm.corridor) { const s = X.sides(D, D === g.d ? u : { x: 2 * D.x + 1 - rm.cx, z: 2 * D.z + 1 - rm.cz }), nx = s.near.x - D.x, nz = s.near.z - D.z, sp = spot(D, -nx, -nz, rm), cx = D.x + 0.5, cz = D.z + 0.5; if (sp) { const r1 = thru(() => route(u.x, u.z, 0, false, (x, z) => hyp(x - cx - nx * 0.95, z - cz - nz * 0.95) < 0.4, cx + nx, cz + nz)); for (const q of r1.L) Q.push({ op: 'go', x: q.x, z: q.z }); Q.push({ op: 'go', x: cx + nx * 0.95, z: cz + nz * 0.95 }); j.ent = !rm.cleared && !rm.calm; j.rm = rm; if (j.ent) { D.pk = 1; j.pkD = D; } if (shut(D)) Q.push({ op: 'door', d: D }); if (u.att === 'flash' && T.fl > 0 && !rm.cleared) Q.push({ op: 'flash', x: sp.x - nx * 1.1, z: sp.z - nz * 1.1 }); Q.push({ op: 'go', x: cx, z: cz, in: 1 }, { op: 'go', x: sp.x, z: sp.z, in: 1 }, { op: 'set', a: Math.atan2(-nx, -nz), rm, D, t: j.ent ? 14 : 4 }); return Q; } }
     for (const q of L) Q.push({ op: 'go', x: q.x, z: q.z }); const e = L[L.length - 1] || u; Q.push({ op: 'set', a: Math.atan2(g.x - e.x, g.z - e.z) || u.hull, t: u.k === 'ugv' ? 22 : 5 }); return Q;
   }
   const seg = (a, b, x, z) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz || 1, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / l, 0, 1); return hyp(a.x + dx * t - x, a.z + dz * t - z); };
@@ -146,7 +145,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   }
   const side = (d, sd, u) => { const L = [1, -1].map((s) => ({ x: sd.near.x + 0.5 + (d.ns ? s : 0) * 0.95, z: sd.near.z + 0.5 + (d.ns ? 0 : s) * 0.95 })).filter((q) => G.free(Math.floor(q.x), Math.floor(q.z))).sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z)); return L[0] || { x: sd.near.x + 0.5, z: sd.near.z + 0.5 }; };
   function nextDoor(u, o) { const l = hyp(o.x - u.x, o.z - u.z) || 1, x = u.x + (o.x - u.x) / l * Math.min(l, 0.75), z = u.z + (o.z - u.z) / l * Math.min(l, 0.75), d = G.doorAt(x, z); return d && shut(d) ? d : null; }
-  function free(u, H) { const j = u.j; if (!u.rep) { u.rep = 1; H.report(u); } H.close(u); u.by = null; u.mode = 'idle'; u.q = null; u.post = 1; H.done(j); }
+  function free(u, H) { const j = u.j; if (!u.rep) { u.rep = 1; if (!(j.go && j.rm.cleared)) H.report(u); } H.close(u); u.by = null; u.mode = 'idle'; u.q = null; u.post = 1; H.done(j); }
   const foe = (u, R) => { let b = null, bd = R; for (const e of I.foes()) { const d = hyp(e.x - u.x, e.z - u.z); if (d < bd && I.see(u.x, 0.6, u.z, e.x, 1.1, e.z)) { bd = d; b = e; } } return b; };
   // 무장 로봇의 감시: 보이는 표적을 겨누고, 조종하는 대원이 확인한 다음에만 짧게 끊어 쏜다
   function guard(u, dt) {

@@ -68,13 +68,15 @@ export function postScene(renderer, scene, camera) {
   return { c: P.C.texture, d: P.dt, ao: GFX.q > 1 ? P.a.texture : null, s, w: P.w, h: P.h, inv: camera.projectionMatrixInverse };
 }
 // 작은 창용: 이미 그려 둔 장면 그림을 본 화면과 같은 색(톤·대비)으로 지금 뷰포트에 붙인다
-let mM = null; export function miniOut(renderer, tex, a = 1, nv = false) {
+let mM = null; export function miniMat() {
   if (!mM) { mM = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 vUv; uniform sampler2D tC; uniform float uA, uN, uG; uniform vec3 uGs, uGh; uniform vec2 uGk; void main(){ vec3 c = min(texture2D(tC, vUv).rgb, vec3(24.)); if (uN > .5) { float g = 1. - exp(-(pow(dot(c, vec3(.5, .36, .14)) * uG, .74) + .012) * 1.15); gl_FragColor = vec4(mix(vec3(.002, .018, .004), mix(vec3(.10, .62, .16), vec3(.74, 1., .62), g * g), g), uA); return; }
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  vec3 q = gl_FragColor.rgb; float l = dot(q, vec3(.299, .587, .114)); q = mix(q, q * q * (3. - 2. * q), .22); q = mix(vec3(l), q, uGk.y); q = mix(q, q * q * (3. - 2. * q), uGk.x); q += uGs * (1. - smoothstep(0., .45, l)); q *= mix(vec3(1.), uGh, smoothstep(.25, .85, l)); gl_FragColor = vec4(q, uA); }`, uniforms: { tC: { value: null }, uA: { value: 1 }, uN: { value: 0 }, uG: NV.g, uGs: GR.s, uGh: GR.h, uGk: GR.k }, transparent: true, depthTest: false, depthWrite: false }); }
-  if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); } mM.uniforms.tC.value = tex; mM.uniforms.uA.value = a; mM.uniforms.uN.value = nv ? 1 : 0; q.material = mM; renderer.render(q, cam);
+  vec3 q = gl_FragColor.rgb; float l = dot(q, vec3(.299, .587, .114)); q = mix(q, q * q * (3. - 2. * q), .22); q = mix(vec3(l), q, uGk.y); q = mix(q, q * q * (3. - 2. * q), uGk.x); q += uGs * (1. - smoothstep(0., .45, l)); q *= mix(vec3(1.), uGh, smoothstep(.25, .85, l)); gl_FragColor = vec4(q, uA); }`, uniforms: { tC: { value: null }, uA: { value: 1 }, uN: { value: 0 }, uG: NV.g, uGs: GR.s, uGh: GR.h, uGk: GR.k }, transparent: true, depthTest: false, depthWrite: false }); } return mM;
+}
+export function miniOut(renderer, tex, a = 1, nv = false) {
+  miniMat(); if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); } mM.uniforms.tC.value = tex; mM.uniforms.uA.value = a; mM.uniforms.uN.value = nv ? 1 : 0; q.material = mM; renderer.render(q, cam);
 }
 export function postRender(renderer, scene, camera) {
   if (GFX.q === 0) { renderer.render(scene, camera); return; }
