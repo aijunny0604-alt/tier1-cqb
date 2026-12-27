@@ -57,3 +57,4 @@ export function setHead(mesh, rig, L, { hd = false, night = false, cap = 0x3d423
   const put = (g, m, sh) => { const q = new THREE.SkinnedMesh(g, m); q.bind(sk, new THREE.Matrix4()); q.frustumCulled = false; q.castShadow = sh; q.receiveShadow = true; mesh.add(q); ud.face.push(q); };
   for (const p of F) put(p.g, p.m, true); if (!helm) { if (L.top === 'cap') put(capGeo(), capMat(cap), true); put(setGeo(L.top === 'cap' ? 1 : 0), setMat(), true); }
 }
+import { share } from './mem_free.js'; share(() => [parts, capG, setG, capM, setM]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

@@ -343,9 +343,10 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.use = () => { const u = near(); if (!u) return false; X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
   T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } };
   T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.bat = {}; };
-  T.dispose = () => { T.off = 1; T.mateReset(1); document.removeEventListener('keyup', T.kup); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
+  T.dispose = () => { T.off = 1; if (prT) prT.dispose(); T.mateReset(1); document.removeEventListener('keyup', T.kup); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
   T.chips = () => TECHK.map((k) => [k, n(k)]).filter(([, c]) => c > 0);
   T.dbg = { Feed, feedOf, see, hitAt, covered, WIN, wreck, blow, start, add };
   makeMates(T, X, { hitAt, covered, see, WIN, foes, add, drop, stow, snd, seat, step, signal, look, bang, loose, set, cabin, nearB, ghost, unghost, ring: ringAt, ringO: () => ring });
   UI.reset(); return T;
 }
+import { share } from './mem_free.js'; share(() => [M, discT, Object.values(FD).map((f) => [f.m, f.ae])]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

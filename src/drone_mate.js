@@ -1,6 +1,7 @@
 // 대원이 날리는 드론과 로봇, 그리고 그 영상을 띄우는 작은 창(멀티캠).
 //  맡은 대원은 벽을 등지고 무릎 꿇어 조종기를 들고, 한 명이 곁에서 지킨다. 기체는 스스로 길을 찾아 겨눈 곳을 살피거나 들이받는다.
 //  사람(인질·시민·아군)이 폭발 범위에 있으면 터뜨리지 않고 기다리다가 돌아온다.
+import { pipPlan, pipHide, pipShow, pipDrop } from './mem_pip.js';
 import * as THREE from 'three';
 import { TECH } from './data.js';
 import { sfx } from './audio.js';
@@ -166,7 +167,7 @@ export function makeMates(T, X, I) {
   function open(u) { const k = u.k, a = aspectOf(k), rt = (pool[k] && pool[k].pop()) || new THREE.WebGLRenderTarget(k === 'fpv' ? 400 : 480, k === 'fpv' ? 300 : 270, { depthBuffer: false }); const v = { u, k, f: u.feed, a, rt, d: dom(), n: u.by.call, D: u.D, next: 0, big: S.time + 1.6, s: 0, al: 0 }; u.view = v; V.push(v); UI.camSet(v.d, { n: v.n, k: u.D.n }); }
   function close(u, kind, txt) { const v = u.view; if (!v || v.end) return; v.end = kind || 'off'; v.et = 0; v.txt = txt || { sig: '신호 끊김', bat: '전원 꺼짐', dead: '격추됨', blow: '명중' }[kind] || '회수'; if (kind) u.feed.finish(kind); u.view = null; }
   function grow(u, t) { if (u.view) u.view.big = Math.max(u.view.big, S.time + t); }
-  function gone(v) { V.splice(V.indexOf(v), 1); v.d.remove(); if (v.f) { v.f.dispose(); (pool[v.k] || (pool[v.k] = [])).push(v.rt); } if (v.me) meV = null; }
+  function gone(v) { V.splice(V.indexOf(v), 1); v.d.remove(); if (v.f) { v.f.dispose(); (pool[v.k] || (pool[v.k] = [])).push(v.rt); } if (v.me) { meV = null; pipDrop(); } }
   let meV = null; function body() { // 내가 조종할 때: 내 몸 둘레
     const on = T.ctl && !T.fin; if (on && !meV) { if (!meT) { meT = new THREE.WebGLRenderTarget(432, 270, { type: THREE.HalfFloatType }); meC = new THREE.PerspectiveCamera(40, 1.6, 0.5, 90); } { const f = T.ctl.k === 'fpv'; meT.setSize(f ? 288 : 432, f ? 360 : 270); meC.aspect = f ? 0.8 : 1.6; meC.fov = f ? 46 : 40; meC.updateProjectionMatrix(); } meV = { me: 1, a: meC.aspect, rt: meT, /* 자폭 드론은 4:3 영상 옆 검은 여백에 들어가게 세로로 세운다 */ d: dom(), next: 0, big: 0, s: 0, al: 0 }; V.unshift(meV); UI.camSet(meV.d, { n: '내 몸', k: '둘레', me: 1 }); } else if (!on && meV && !meV.end) { meV.end = 'off'; meV.et = 9; } }
   const hidden = (u) => { const L = [], h = (o) => { if (o && o.visible) { o.visible = false; L.push(o); } }; for (const q of S.units) { if (!q.mesh.visible && !q.gh) continue; for (const c of q.mesh.children) if (c.isSprite || (c.geometry && c.geometry.type === 'RingGeometry')) h(c); h(q.cone); h(q.gh); } if (S.gm) S.gm.forEach(h); h(S.cvArc); h(S.doorMark && S.doorMark.g); h(S.thr.line); h(S.thr.ring); h(I.ringO()); h(S.las && S.las.m); if (S.z) for (const i of S.z.items || []) h(i.tag); return L; };
@@ -179,7 +180,7 @@ export function makeMates(T, X, I) {
   }
   function shotMe() {
     const R = X.R, p = P(), C = X.cam(), D = 14.5, h = Math.cos(C.p) * D; meC.position.set(p.x + Math.sin(C.y) * h, Math.sin(C.p) * D, p.z + Math.cos(C.y) * h); meC.lookAt(p.x, 0.8, p.z); meC.updateMatrixWorld(true); const cab = T.cab, u = T.ctl, kv = u && u.kit && u.kit.visible, bv = u && u.b.g.visible, gh = [...I.nearB.keys()]; for (const m of gh) I.unghost(m); if (u) { u.b.g.visible = u.k === 'scout'; if (u.kit) u.kit.visible = false; } if (cab) I.cabin(false);
-    const sm = R.shadowMap, au = sm.autoUpdate, nu = sm.needsUpdate, ma = scene.matrixWorldAutoUpdate; sm.autoUpdate = sm.needsUpdate = false; scene.matrixWorldAutoUpdate = false; R.setRenderTarget(meT); R.render(scene, meC); R.setRenderTarget(null); scene.matrixWorldAutoUpdate = ma; sm.autoUpdate = au; sm.needsUpdate = nu; if (cab) I.cabin(true); for (const m of gh) I.ghost(m); if (u) { u.b.g.visible = bv; if (u.kit) u.kit.visible = kv; }
+    const sm = R.shadowMap, au = sm.autoUpdate, nu = sm.needsUpdate, ma = scene.matrixWorldAutoUpdate; sm.autoUpdate = sm.needsUpdate = false; scene.matrixWorldAutoUpdate = false; pipHide(scene, meC); R.setRenderTarget(meT); R.render(scene, meC); R.setRenderTarget(null); pipShow(); scene.matrixWorldAutoUpdate = ma; sm.autoUpdate = au; sm.needsUpdate = nu; if (cab) I.cabin(true); for (const m of gh) I.ghost(m); if (u) { u.b.g.visible = bv; if (u.kit) u.kit.visible = kv; }
   }
   // 조준점이나 보이는 적이 창 뒤에 오면 창이 비쳐 보이고, 싸우는 동안에는 커지지 않는다
   const PV = new THREE.Vector3(); let sc = { t: 0, F: [], fight: false }; function scan(now) {
@@ -191,7 +192,7 @@ export function makeMates(T, X, I) {
   T.camGuard = () => { if (!V.length) return; const on = showing(); for (const v of V) UI.camShow(v.d, on && v.al > 0.02); };
   T.pip = (dt) => { // 화면을 다 그린 뒤: 한 프레임에 창 하나만 새로 찍고, 나머지는 찍어 둔 그림을 붙인다
     body(); if (!V.length) return; const on = showing(), pd = S.paused ? 0 : dt, R = X.R, now = performance.now(); for (const v of V.slice()) { if (v.end) { v.et += pd; if (v.et > (v.f ? 1.5 : 0) && (v.al -= dt * 4) <= 0) gone(v); } } if (!V.length) return; if (!on) { T.camGuard(); return; }
-    if (!S.paused) { const L = V.filter((v) => !v.end || (v.f && v.f.end && !v.f.done)), hz = L.length > 1 ? 15 : 20, v = L.filter((q) => now >= q.next).sort((a, b) => a.next - b.next)[0]; if (v) { const st = v.lt ? Math.min(0.12, (now - v.lt) / 1000) : 1 / hz; v.lt = now; v.next = Math.max(now + 1, Math.min(now + 1000 / hz, (v.next || now) + 1000 / hz)); if (v.me) shotMe(); else shotDrone(v, st); v.ok = 1; } }
+    if (!S.paused) { const L = V.filter((v) => !v.end || (v.f && v.f.end && !v.f.done)), hz = L.length > 1 ? 15 : 20, v = L.filter((q) => now >= q.next && !(q.me && S.fr & 1 && now < q.next + 60)) /* 내 몸 창은 그림자를 다시 그리는 화면을 피해 찍는다 */ .sort((a, b) => a.next - b.next)[0]; if (v) { const st = v.lt ? Math.min(0.12, (now - v.lt) / 1000) : 1 / hz; v.lt = now; v.next = Math.max(now + 1, Math.min(now + 1000 / hz, (v.next || now) + 1000 / hz)); if (v.me) shotMe(); else shotDrone(v, st); v.ok = 1; } else if (meV && meV.ok && !(S.fr & 1)) pipPlan(scene, meC, now); }
     // 자리: 평소에는 오른쪽 아래 무기 표시 위로 쌓고, 조종 중에는 영상 글자를 비켜 양옆 아래에 둔다
     const rem = 16 * SC.u, iw = innerWidth, ih = innerHeight, ctl = !!(T.ctl || T.fin), cap = 1.5 * rem, gap = 0.6 * rem; if (now > lay.t) { lay.t = now + 400; lay.w = ih * 0.86; for (const n of ['weapon', 'stance']) { const w = document.getElementById(n), b = w && w.getBoundingClientRect(); if (b && b.height) lay.w = Math.min(lay.w, b.top); } }
     if (!ctl) scan(now); const L = ctl ? [V.find((v) => v.me), V.find((v) => !v.me)].filter(Boolean) : V.filter((v) => !v.me).slice(0, 2); for (const v of V) if (!L.includes(v)) UI.camShow(v.d, false); const top = 11.5 * rem, bot = lay.w - 0.75 * rem, base = Math.min(13 * rem, ih * 0.215); let sum = 0; for (const v of L) { const t = SIZE[mode] * (mode === 1 && v.big > S.time && !sc.fight ? 1.32 : 1); v.s = v.s ? v.s + (t - v.s) * ease(9, dt) : t; if (!v.end && v.ok) v.al = Math.min(1, v.al + dt * 5); sum += base * v.s + cap + gap; }

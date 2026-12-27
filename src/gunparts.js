@@ -183,3 +183,4 @@ export function slotAnchor(gun, k, out) {
   else if (k === 'muzzle') out.set(H.mz - 0.01, H.bore, 0); else if (k === 'optic') out.set((H.rx[0] + H.rx[1]) / 2, H.rail + 0.01, 0); else if (k === 'grip') out.set(H.hx[0] + 0.14, ud.hgb, 0); else if (k === 'laser') out.set(ud.mz ? H.hx[1] - 0.05 : 0.3, H.rail, 0); else if (k === 'brl') out.set(ud.hgf + 0.03, H.bore, 0); else if (k === 'trig') out.set(0.055, H.fam === 'ak' ? 0.055 : H.fam === 'pi' ? 0.037 : sg ? 0.052 : 0.02, 0); else if (k === 'gas') out.set(H.fam === 'ak' ? 0.4 : H.hx[1] - 0.02, H.bore + 0.025, 0); else if (k === 'mag') H === HOST.mp7 ? out.set(0.02, -0.08, 0) : out.set(H.mg ? H.mg[0] : H.fam === 'pi' ? -0.022 : 0.1, H.fam === 'pi' ? -0.03 : sg ? 0.07 : 0.0, 0); else return null;
   return ud.C.localToWorld(out);
 }
+import { share } from './mem_free.js'; share(() => [PARTS, skins, bodies, turned]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

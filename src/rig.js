@@ -380,3 +380,4 @@ function poseRig(rig, dt, o) {
 }
 export const RH_ = { mp, mq, setMQ };
 export function rigHit(rig, a, k = 1) { rig.hit = k; rig.hitA = a ?? Math.random() * 6.28; }
+import { share } from './mem_free.js'; share(() => [bangG, wrapG, knG]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

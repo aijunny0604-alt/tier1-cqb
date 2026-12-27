@@ -224,3 +224,4 @@ export function* furnish(scene, G, home) { // home: 은신처는 처음부터 �
   for (const [r, o] of rooms) for (const m in o) { yield; const ms = new THREE.Mesh(mergeGeometries(o[m]), m === 's' ? signMat() : MT[m]); ms.castShadow = m !== 'g' && m !== 'e' && m !== 's'; ms.receiveShadow = m !== 'e'; ms.matrixAutoUpdate = false; ms.userData.noLod = true; own(r, ms); }
   return used;
 }
+import { share } from './mem_free.js'; share(() => [cache, MT, SG]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

@@ -64,3 +64,4 @@ export function evCase() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; add(new THREE.PlaneGeometry(0.57, 0.09).rotateX(-Math.PI / 2), M({ map: t, roughness: 0.55 }), 0, 0.194, 0.02);
   const r = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.465, 44), new THREE.MeshBasicMaterial({ color: 0xeca05a, transparent: true, opacity: 0.6, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.022; g.add(r); return g;
 }
+import { share } from './mem_free.js'; share(() => [C, mats, geo]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */
