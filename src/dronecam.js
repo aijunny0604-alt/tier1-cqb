@@ -188,7 +188,7 @@ export class Feed {
     if (!this.end) { const au = R.shadowMap.autoUpdate, nu = R.shadowMap.needsUpdate; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.setRenderTarget(this.pt); R.render(scene, camera); R.shadowMap.autoUpdate = au; R.shadowMap.needsUpdate = nu; if (o.therm) this.heat(R, camera, o.warmU || [], o.warmH || [], w >> 1, h >> 1, o.hot); }
     this.draw(R, { c: this.pt.texture, d: this.pt.depthTexture, ao: null, s: 1, w, h, inv: camera.projectionMatrixInverse }, o, target, w, h, dt, true);
   }
-  dispose() { for (const x of [this.m, this.ae, this.e[0], this.e[1], this.ot, this.pt && this.pt.depthTexture, this.pt, this.ht && this.ht.depthTexture, this.ht]) if (x) x.dispose(); }
+  dispose() { for (const x of [this.wt, this.m, this.ae, this.e[0], this.e[1], this.ot, this.pt && this.pt.depthTexture, this.pt, this.ht && this.ht.depthTexture, this.ht]) if (x) x.dispose(); }
 }
 // 자폭 드론 화면 아래에 걸리는 탄두 끝과 신관 선 두 가닥(카메라에 붙는다)
 export function noseKit() {

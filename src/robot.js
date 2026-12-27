@@ -174,3 +174,4 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   T.bdbg = { body, init, walk, goTo, plan, hurt, kill, foul, fire, launch, grab, ready, got, act, thru };
   return { body, init, drive, trigger, send, auto, step, pose, sound, view, tele, no, pickable, warm: ready, stow: (u) => { T.hpk[u.k] = u.hp; } };
 }
+import { share } from './mem_free.js'; share(() => [RG, RM]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

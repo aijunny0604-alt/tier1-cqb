@@ -163,3 +163,4 @@ export function bombModel() { // 작전 화면에 놓이는 장치(바닥 위 �
   const c = new THREE.CatmullRomCurve3([V(0.08, 0.215, -0.1), V(0.15, 0.27, -0.06), V(0.2, 0.25, 0.04), V(0.17, 0.215, 0.1)]); for (const [i, k] of [[0, 0xa8261c], [1, 0x1c4b94], [2, 0xc79a1a]]) { const t = new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.006, 6), std(k, 0.4)); t.position.set(i * 0.018 - 0.02, 0, i * 0.02); t.castShadow = true; g.add(t); }
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.006, 0.04), new THREE.MeshBasicMaterial({ color: 0xff3a22 })); led.position.set(-0.14, 0.239, -0.09); g.add(led); g.userData.led = led; return g;
 }
+import { share } from './mem_free.js'; share(() => [SM]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

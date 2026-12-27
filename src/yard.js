@@ -129,3 +129,4 @@ function makeRain(scene, B) {
     fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(vec3(.55, .62, .72), a * .13); }' });
   const l = new THREE.LineSegments(g, m); l.frustumCulled = false; l.renderOrder = 20; l.userData.noLod = true; scene.add(l); return m;
 }
+import { share } from './mem_free.js'; share(() => [cGeo]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

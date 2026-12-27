@@ -140,3 +140,4 @@ export function attachGear(mesh, { role, idx = 1, armor, variant, look = null, n
   for (const p of c.list) { const m = new THREE.SkinnedMesh(p.geo, p.mat); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = p.sh; m.receiveShadow = true; mesh.add(m); ud.gear.push(m); }
   if (c.gun) { const g = makeGun('g19'); if (g) { const h = new THREE.Group(); h.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.matrixAutoUpdate = false; h.matrix.copy(c.gun.m); rig.B[c.gun.bone].add(h); ud.gear.push(h); ud.holG = h; h.visible = !(ud.gun && ud.gun.userData.wid === 'g19'); const w = new THREE.Matrix4().compose(rig.P0.hips, rig.R.q.hips, V(1, 1, 1)).multiply(c.gun.m); rig.hol = { p: new THREE.Vector3().setFromMatrixPosition(w), q: new THREE.Quaternion().setFromRotationMatrix(w) }; } }
 }
+import { share } from './mem_free.js'; share(() => [bodyCache, cache, texCache, PMAT, pieces]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */
