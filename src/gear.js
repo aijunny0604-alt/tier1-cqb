@@ -5,7 +5,8 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { fabric } from './fabric.js';
 import { makeGun } from './assets.js';
 import { addHelpers } from './rig.js';
-import { wear, FITS } from './outfit.js';
+import { wear, fitSteps, FITS } from './outfit.js';
+import { runNow } from './entry.js';
 import { dress, lookOf } from './looks.js';
 import { piece, LOOKS } from './worn.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, C = (h) => new THREE.Color(h);
@@ -99,10 +100,11 @@ class Kit {
     for (const y of [-0.018, -0.032, -0.046]) this.add(bn, b, 'hard', rb(0.056 * s, 0.006, 0.008, 0.003), dk, M(0, y, 0.024)); if (s >= 0.96) for (const y of [0.052, -0.058]) this.band(bn, p.clone().addScaledVector(ax.clone().normalize(), y * s), ax, 0.022, 0x1d1f1a, { r: 0.15, off: 0.002 }); }
   elbow(k, col) { this.arm = true; const e = this.rig.P0['fa' + k].clone(), h = this.rig.P0['ha' + k], ax = e.clone().sub(h).normalize(), b = this.at(e.clone().add(V(0, 0, -0.4)), V(0, 0, 1), { up: ax, mix: 0.15 }), bn = 'el' + k;
     this.add(bn, b, 'cloth', pad(0.092, 0.122, 0.016), col, M(0, 0, -0.005)); this.add(bn, b, 'hard', pad(0.07, 0.092, 0.018), 0x1c1d1e, M(0, 0, 0.004)); this.band(bn, e.clone().addScaledVector(ax, -0.045), ax, 0.018, 0x1d1f1a, { r: 0.13, off: 0.002 }); this.arm = false; }
-  build() { // 뼈 번호를 정점에 심어 재질별로 한 덩어리 (뼈 로컬 좌표 그대로, 역바인드=단위행렬)
+  build() { return runNow(this.steps()); }
+  *steps() { // 뼈 번호를 정점에 심어 재질별로 한 덩어리 (뼈 로컬 좌표 그대로, 역바인드=단위행렬)
     const by = {}, tagB = (g, bone) => { const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), b = BN.indexOf(bone); for (let i = 0; i < n; i++) { si[i * 4] = b; sw[i * 4] = 1; } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return g; };
-    for (const k in this.parts) { const [bone, kind] = k.split('|'); for (const g of this.parts[k]) (by[kind] = by[kind] || []).push(tagB(g, bone)); }
-    const out = Object.keys(by).map((k) => ({ mat: mats()[k], geo: weld(mergeGeometries(by[k])), sh: k !== 'metal' }));
+    for (const k in this.parts) { const [bone, kind] = k.split('|'); for (const g of this.parts[k]) (by[kind] = by[kind] || []).push(tagB(g, bone)); } yield;
+    const out = []; for (const k in by) { const g = mergeGeometries(by[k]); yield; out.push({ mat: mats()[k], geo: weld(g), sh: k !== 'metal' }); yield; }
     if (this.pat.length) out.push({ mat: patchMat(), sh: false, geo: mergeGeometries(this.pat.map(([bone, g, kind]) => { const u = g.attributes.uv, i = PK.indexOf(kind); for (let q = 0; q < u.count; q++) u.setXY(q, (i % 3 + 0.01 + u.getX(q) * 0.98) / 3, 1 - ((i / 3 | 0) + 0.01 + (1 - u.getY(q)) * 0.98) / 5); return tagB(g, bone); })) });
     return out; }
 }
@@ -123,6 +125,11 @@ function operator(K, idx, role, patch) { // 천 패치: 어깨 부대 마크 + �
 // 방어구 한 점의 형상은 한 번만 만들고, 갖춰 입은 조합대로 합친다
 const pieces = {}; function wornPart(rig, slot, id) { const k = rig.ch.name + slot + id; if (!pieces[k]) { const K = new Kit(rig.ch.name, rig); try { piece(K, slot, id, { V, M, rb, cy, pad, soft, PI }); } catch (e) { console.warn('방어구 형상 실패', k, e); } pieces[k] = K.parts; } return pieces[k]; }
 export function warmWorn(rig, n = 99) { if (!rig || !rig.P0) return 0; if (!rig.help) addHelpers(rig); let c = 0; for (const s of ['hd', 'ar', 'gl', 'kn', 'bt']) for (const a of ['light', 'bite', 'heavy', 'elite']) if (c < n && !pieces[rig.ch.name + s + a]) { wornPart(rig, s, a); c++; } return c; }
+// 적의 옷과 장비를 조금씩 나눠 미리 만든다. ch·rig 는 만들기에만 쓰고 버리는 몸이다
+export function* thugSteps(ch, rig, L) {
+  const mesh = { userData: { ch } }; if (!rig || !rig.P0) return; if (!rig.help) addHelpers(rig);
+  for (const v of L) { const key = rig.ch.name + 'v' + v; if (cache[key]) continue; yield* fitSteps(ch, v); wear(mesh, v); yield; const K = new Kit(rig.ch.name, rig); yield; try { thug(K, v); } catch (e) { console.warn('장비 생성 실패', key, e); } yield; const list = yield* K.steps(); cache[key] = { list, gun: K.gun }; yield; }
+}
 export function attachGear(mesh, { role, idx = 1, armor, variant, look = null, night = false, eq = null }) { // look: 저장된 의상 (looks.js)
   const ud = mesh.userData, rig = ud.rig; if (!rig || !rig.P0) return; for (const m of ud.gear || []) m.parent && m.parent.remove(m); ud.gear = []; if (!rig.help) addHelpers(rig);
   let LK = null; if (!role) wear(mesh, variant); let key; const heavy = armor === 'heavy', E = eq ? Object.keys(LOOKS).concat('kn').filter((s) => eq[s]).map((s) => [s, eq[s].split(':')[0]]) : []; key = rig.ch.name + (role ? 'op' + idx + (LK = lookOf({ look }, idx - 1)).patch : 'v' + variant) + E.join('|'); const HM = LK && (night || (eq && eq.hd) || LK.top === 'helm'); if (HM) key += 'H'; if (LK) for (const [s, a] of E) Object.assign(LK, LOOKS[s] && LOOKS[s][a]);

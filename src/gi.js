@@ -73,6 +73,8 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   M.b = mk(FS_BOUNCE, { ...base, tD: { value: R.D.texture }, tP: { value: null }, tAlb: { value: R.albT }, uT: { value: 0 }, uK: { value: 0.1 } });
   GIU.tGD.value = R.D.texture; GIU.tGI.value = R.I[0].texture; GIU.uGS.value.set(1 / W, 1 / H, 1, 0);
 }
+// 조명 계산용 셰이더를 미리 만들게 맡기고 그 목록을 돌려준다(entry.js 가 다 될 때까지 기다린다)
+export function giCompile(renderer) { if (!R) return []; const old = renderer.getRenderTarget(); const L = [[M.s, R.S], [M.d, R.D], [M.b, R.I[0]]].map(([m, t]) => { q.material = m; renderer.setRenderTarget(t); renderer.compile(q, cam); return renderer.properties.get(m).currentProgram; }); renderer.setRenderTarget(old); return L; }
 export function giStop() { GIU.uGS.value.z = 0; GIU.uSV.value = 0; GIU.uYN.value = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
 // dyn: [{x,z,h,r,c:[r,g,b], dx,dz,c0,c1}]  c0/c1 = 원뿔 바깥/안쪽 코사인 (없으면 점광원)
 export function giUpdate(renderer, dyn, bodies = [], fast = 0) { // l.body = 사람 그림자를 만드는 섬광, fast = 간접광이 바로 따라오게(0~1)
