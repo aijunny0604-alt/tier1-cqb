@@ -13,6 +13,9 @@ export function gunSrc(g) {
   let i = ID.get(k); if (i === undefined) { i = L.length; ID.set(k, i); L.push({ w: g.w, md, url: '', st: 0 }); Q.push(i); }
   return L[i].url || `${base}#g${i}`;
 }
+// 손에 든 총: 매 화면 부르므로 다 찍힌 주소는 기억해 둔다
+let hw = null, hm = null, hu = '';
+export function heldSrc(w) { if (w === hw && w.mods === hm) return hu; const u = gunSrc({ w: w.id, m: w.mods }); if (u.startsWith('blob:')) { hw = w; hm = w.mods; hu = u; } return u; }
 export const gunPicBusy = () => Q.length > 0 || !!job;
 let job = null, ps = null;
 function rig() {

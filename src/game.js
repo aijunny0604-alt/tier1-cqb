@@ -391,7 +391,7 @@ import { skillMul, skillHit, skillSig } from './skills.js';
 import { PAL as CIVC, LOOKS as FOLKL, CROWD } from './folk.js';
 import { makeBlood } from './blood.js';
 import { DOLL, drawDoll, snapOp, PORT as PIX } from './doll.js';
-import { gunSrc, gunPicStep, gunPicBusy } from './gunpic.js';
+import { gunSrc, heldSrc, gunPicStep, gunPicBusy } from './gunpic.js';
 // 장면에 없는 대원도 화면에 보여 준다: 모습이 바뀔 때만 새로 만든다
 function opMesh(save, i, eq) { const o = save.ops[i], m = makeModel('blue', '', o.weapon); attachGear(m, { role: o.role, idx: i + 1, armor: o.armor, look: o.look, eq }); lowReady(m); for (let k = 0; k < 30; k++) updateRig(m.userData.rig, 1 / 30, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, aim: 0, hands: 'gun', reload: null, gun: m.userData.gun, wid: o.weapon }); return m; }
 let snapT = {}; const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); snapT[i] = setTimeout(() => { try { snapOp(renderer, scene.environment, opMesh(save, i, null), i); } catch (e) { console.warn('초상 실패', e); } }, ms); };
@@ -1338,7 +1338,7 @@ function tips() {
   const say = (k, t) => { T[k] = 1; S.tipT = S.time + 7; for (const h of S.hints) h[0] = Math.max(h[0], S.time + 8); hud.hint(t); }, see = (e, r) => e.mesh.visible && dist(e, p) < r && G.los(p.x, p.z, e.x, e.z), foe = S.reds.filter((e) => e.alive && !e.cuffed && e.state !== 'surrender');
   if (!T.fire && foe.some((e) => see(e, 14))) return say('fire', '왼쪽 클릭 사격 · 오른쪽을 누르고 있으면 멀리 보기');
   if (!T.rl && p.reload <= 0 && p.ammo <= p.w.mag * 0.3 && p.slots[p.slot].mags > 0) return say('rl', 'R 재장전');
-  if (!T.v) { const L = foe.filter((e) => dist(e, p) < 24), e = L[0]; if (L.length === 1 && !e.zed && !e.pilot && e.hp < e.maxHp * 0.7 && see(e, 10)) say('v', 'V 투항 권고 — 다친 적은 무기를 버리기도 한다'); }
+  if (!T.v) { const L = foe.filter((e) => !e.zed && dist(e, p) < 24), e = L[0]; if (L.length === 1 && !e.pilot && e.hp < e.maxHp * 0.7 && see(e, 10)) say('v', 'V 투항 권고 — 다친 적은 무기를 버리기도 한다'); }
 }
 function updateHud() {
   music.tick(S, G); const pl = S.player; if (pl.alive && !pl.down && S.state === 'play') { pl.wind = Math.max(0, Math.min(1, (pl.wind || 0) + (pl.sprint ? 0.0035 : -0.0025))); const q = pl.hp < pl.maxHp * 0.3 ? 1 : pl.wind > 0.55 ? 0.55 : 0; if (q && S.time > (pl.brT || 0)) { pl.brT = S.time + (q > 0.9 ? 1.5 : 1.15) + Math.random() * 0.3; sfx.fx('breath', { v: q }); } } sfx.heart(S.state === 'play' && pl.alive && pl.hp < pl.maxHp * 0.3);
@@ -1348,7 +1348,7 @@ function updateHud() {
   { const bm = S.obj.bomb, bl = S.bleed, q = scr(p.x, p.z); let fr = null, lb = '';
     if (bl) { fr = 1 - bl.t / (bl.t0 || (bl.t0 = bl.t)); lb = '응급 처치'; } else if (p.gCh != null) { const a = throwAim(p); fr = a.k; lb = `투척 ${a.d.toFixed(1)}m${a.d < a.want - 0.3 ? ' · 벽' : ''}`; } else if (p.act) { const A = p.act, q = ACTDONE[A.kind]; if (A.k < q) { fr = A.k / q; lb = ACTN[A.kind]; } } else if (p.heal) { fr = p.heal.t; lb = p.heal.who === p ? '치료' : `${p.heal.who.call} 치료`; } else if (bm && bm.defusing) { fr = bm.prog; lb = '해체'; } else if (p.reload > 0) { fr = 1 - p.reload / (p.w.reload * p.reloadMul); lb = '재장전'; }
     hud.prog(fr, lb, q.x, q.y + 44); }
-  tips(); hud.weapon({ hg: p.hg ? S.tech.hand.hud() : '', id: p.w.id, pic: gunSrc({ w: p.w.id, m: p.w.mods }), name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, bangs: S.bangCount, frag: isFrag(), fl: S.fd ? S.fd.throws()[0] : -1, fr: S.fd ? S.fd.throws()[1] : -1, team: S.teamBangs, charges: S.charges, meds: S.medkits, pills: S.pills, tech: S.tech ? S.tech.chips() : null, nv: !!S.nv, lt: S.tac.l, lz: hasLz(p) ? (S.tac.z ? 1 : 0) : -1, st: p.pr ? 2 : p.cr ? 1 : 0, ex: S.reds.some((e) => e.alive && e.sees && e.target === p) ? 3 : S.reds.some((e) => e.alive && e.state === 'idle' && e.sus > 0.15 && S.time - e.susT < 0.6) ? 2 : low(p) && p.cvA != null ? 4 : p.cr ? 1 : 0 });
+  tips(); hud.weapon({ hg: p.hg ? S.tech.hand.hud() : '', id: p.w.id, pic: heldSrc(p.w), name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, bangs: S.bangCount, frag: isFrag(), fl: S.fd ? S.fd.throws()[0] : -1, fr: S.fd ? S.fd.throws()[1] : -1, team: S.teamBangs, charges: S.charges, meds: S.medkits, pills: S.pills, tech: S.tech ? S.tech.chips() : null, nv: !!S.nv, lt: S.tac.l, lz: hasLz(p) ? (S.tac.z ? 1 : 0) : -1, st: p.pr ? 2 : p.cr ? 1 : 0, ex: S.reds.some((e) => e.alive && e.sees && e.target === p) ? 3 : S.reds.some((e) => e.alive && e.state === 'idle' && e.sus > 0.15 && S.time - e.susT < 0.6) ? 2 : low(p) && p.cvA != null ? 4 : p.cr ? 1 : 0 });
   const mode = { follow: '추종 대형', hold: '대기', stack: '도어 스택', entry: '룸 클리어' }[S.squad.mode] + (S.hf ? ' · 사격 중지' : '');
   let d = null, bd = 2.7; for (const o of G.doors) { if (o.gone && !(o.brT > S.time)) continue; const dd = Math.hypot(o.x + 0.5 - p.x, o.z + 0.5 - p.z); if (dd < bd) { bd = dd; d = o; } }
   if (!d && S.squad.mode === 'stack' && !S.squad.door.gone && dist(p, { x: S.squad.door.x + 0.5, z: S.squad.door.z + 0.5 }) < 5.5) d = S.squad.door; // 스택 맨 뒤에서도 그 문에 명령할 수 있다
@@ -1419,7 +1419,7 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
     markCover(); if ((S.tick.seen = (S.tick.seen || 0) - dt) <= 0) { S.tick.seen = 0.05; updateSeen(); } if (!S.z) sightStep(dt, S.tech && S.tech.eye ? S.blues.concat(S.tech.eye) : S.blues, SEEN);
     if ((S.tick.cuff -= dt) <= 0) { S.tick.cuff = 0.25; autoCuff(); }
     if ((S.tick.end -= dt) <= 0) { S.tick.end = 0.4; checkEnd(); }
-    if (S.hints.length && S.time > S.hints[0][0]) { hud.hint(S.hints.shift()[1]); if (!S.hints.length) { if (S.mission.world) rpg(S.save).tut = 1; else S.save.tut = true; } }
+    if (S.fd && S.fd.inBase === false && S.hints[0] && /게시판/.test(S.hints[0][1])) S.hints.shift(); if (S.hints.length && S.time > S.hints[0][0]) { hud.hint(S.hints.shift()[1]); if (!S.hints.length) { if (S.mission.world) rpg(S.save).tut = 1; else S.save.tut = true; } }
     if ((S.tick.hud -= dt) <= 0) { S.tick.hud = 0.12; updateHud(); }
   }
   if (S.z) S.z.update(dt); if (S.fd && S.state === 'play') S.fd.update(dt); if (S.tech) S.tech.update(dt);
