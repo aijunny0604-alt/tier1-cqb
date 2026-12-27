@@ -151,7 +151,7 @@ export const QUESTS = [
 ];
 export const avgLv = (save, sq) => sq.reduce((a, i) => a + save.ops[i].lvl, 0) / Math.max(1, sq.length);
 export const openQ = (save, q) => q.lv <= save.ops[0].lvl && (!q.need || !!rpg(save).done[q.need]);
-export const lockWhy = (save, q) => (q.need && !rpg(save).done[q.need] ? `'${QUESTS.find((x) => x.id === q.need).n}'을 끝내면 열림` : `팀 리더 레벨 ${q.lv}에 열림`);
+export const lockWhy = (save, q) => (q.need && !rpg(save).done[q.need] ? `${QUESTS.find((x) => x.id === q.need).n} 완료 후 열림` : `팀 리더 레벨 ${q.lv}에 열림`);
 // 의뢰 → 주 사건. 다시 받으면 더 어렵고 보상은 줄어든다
 export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, sn: q.sn || 0, dr: q.dr || 0, rich: 1, xp: Math.round(q.xp * (again ? 0.7 : 1)), m: Math.round(q.m * (again ? 0.55 : 1)), ok: q.n }; }
 // 저절로 생기는 사건: 비어 있는 곳 하나를 골라 레벨에 맞게 키운다. not: 지금 있거나 방금 나온 종류
