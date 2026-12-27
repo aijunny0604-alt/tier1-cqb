@@ -129,7 +129,7 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
 
   // ───────── 류건 ─────────
   const LINE = { 1: '선실', r1: '갑판으로 달아나는 중', 2: '갑판 컨테이너 사이', r2: '조타실로 달아나는 중', 3: 'V 투항 요구', 4: '조타실 · V 투항 요구' };
-  const wheel = () => G.rooms.find((r) => r.name === '조타실'), blueD = (x, z) => { let m = 99; for (const b of S.blues) if (!b.down) m = Math.min(m, hyp(b.x - x, b.z - z)); return m; }, seenBy = (x, z) => S.blues.some((b) => !b.down && hyp(b.x - x, b.z - z) < 26 && G.los(b.x, b.z, x, z));
+  const wheel = () => G.roomAt(148.5, 11.5), blueD = (x, z) => { let m = 99; for (const b of S.blues) if (!b.down) m = Math.min(m, hyp(b.x - x, b.z - z)); return m; }, seenBy = (x, z) => S.blues.some((b) => !b.down && hyp(b.x - x, b.z - z) < 26 && G.los(b.x, b.z, x, z));
   function route(ax, az, bx, bz) { // 배 위 길찾기: 대원 가까이는 멀리 돌아간다
     const { x0, x1, z0, z1 } = DECK, W = x1 - x0, H = z1 - z0, D = new Float32Array(W * H).fill(1e9), P = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), id = (x, z) => (Math.floor(x) - x0) + (Math.floor(z) - z0) * W, ok = (x, z) => { if (x < x0 || x >= x1 || z < z0 || z >= z1) return false; const i = x + z * G.W; return G.t[i] === 0; }, s = id(ax, az), g = id(bx, bz); D[s] = 0; const O = [s];
     const cost = (x, z) => { let c = 0; for (const b of S.blues) if (!b.down) { const d = hyp(b.x - x - 0.5, b.z - z - 0.5); if (d < 4) c += (4 - d) * 4; } return c; };
@@ -137,13 +137,14 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
     if (P[g] < 0) return null; const L = []; for (let c = g; c !== s && c >= 0; c = P[c]) L.push({ x: c % W + x0 + 0.5, z: (c / W | 0) + z0 + 0.5 }); return L.reverse();
   }
   function hideout(e) { // 갑판에서 몸을 숨길 자리: 컨테이너나 화물 옆, 대원에게서 떨어진 곳
-    let best = null, bs = -1e9; for (let z = 21; z < 51; z++) for (let x = 143; x < 154; x++) { if (!G.free(x, z)) continue; let cv = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.t[x + a + (z + b) * G.W]) cv++; if (!cv || cv > 2) continue; const X0 = x + 0.5, Z0 = z + 0.5, d = blueD(X0, Z0), me = hyp(X0 - e.x, Z0 - e.z); if (d < 7 || me < 4) continue; const s = (seenBy(X0, Z0) ? -3 : 0) - Math.abs(d - 11) * 0.5 - me * 0.12 + rnd(0, 2.5); if (s > bs) { bs = s; best = { x: X0, z: Z0 }; } }
+    let best = null, bs = -1e9; for (let z = 21; z < 51; z++) for (let x = 143; x < 154; x++) { if (!G.free(x, z)) continue; let cv = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G.t[x + a + (z + b) * G.W]) cv++; if (!cv || cv > 2) continue; const X0 = x + 0.5, Z0 = z + 0.5, d = blueD(X0, Z0), me = hyp(X0 - e.x, Z0 - e.z); if (d < 7 || me < 4) continue; const s = (seenBy(X0, Z0) ? -14 : 0) - Math.abs(d - 11) * 0.5 - me * 0.12 + rnd(0, 2.5); if (s > bs) { bs = s; best = { x: X0, z: Z0 }; } }
     return best || { x: 148.5, z: 33.5 };
   }
+  function ambush(e, dt) { const b = e.bo, p = S.player; if (b.ph !== 2 || b.at) return false; if (e.sees || b.t > 11 || e.hp < b.h0) { b.at = 1; return false; } e.moving = false; e.cr = false; X.turn(e, Math.atan2(p.x - e.x, p.z - e.z), 5, dt); return true; } // 숨은 자리에서 다가오기를 기다린다
   function goPh(e, ph) { const b = e.bo; b.ph = ph; b.t = 0; b.path = null; b.st = 0; F.log.push([+S.time.toFixed(1), ph]); }
   function runTo(e, to, ph) { const b = e.bo; b.to = to; b.rp = 0; b.k = 0; goPh(e, ph); e.esc = 1; e.state = 'alert'; e.goal = null; e.stun = 0; e.th = null; e.hold = false; e.burst = 0; e.sees = false; }
   function run(e, dt) { // 달아나는 동안: 문을 어깨로 밀고, 사람 사이를 비집고, 걸리면 길을 다시 잡는다
-    const b = e.bo; e.stun = 0; e.cr = false; e.fireCd -= dt; b.t += dt; if (e.tw) { if (!e.tw.b) { winding(e, dt); return false; } e.tw = null; } if ((b.rp -= dt) <= 0) { b.rp = 0.45; b.path = route(e.x, e.z, b.to.x, b.to.z); } const L = b.path; if (!L || !L.length) { if (hyp(b.to.x - e.x, b.to.z - e.z) < 0.9) return true; const i = b.st += dt; if (i > 2.5) { e.x = b.to.x; e.z = b.to.z; return true; } return false; }
+    const b = e.bo; e.stun = 0; e.cr = false; e.fireCd -= dt; b.t += dt; if (e.tw) { if (!e.tw.b) { winding(e, dt); return false; } e.tw = null; } if ((b.rp -= dt) <= 0) { b.rp = 0.45; b.path = route(e.x, e.z, b.to.x, b.to.z); } const L = b.path; if (!L || !L.length) { if (hyp(b.to.x - e.x, b.to.z - e.z) < 0.9) return true; const i = b.st += dt; if (i > 2.5) { F.n.tp = (F.n.tp || 0) + 1; e.x = b.to.x; e.z = b.to.z; return true; } return false; }
     while (L.length > 1 && hyp(L[0].x - e.x, L[0].z - e.z) < 0.35) L.shift(); let w = L[0]; for (let i = Math.min(3, L.length - 1); i > 0; i--) if (G.walkLine(e.x, e.z, L[i].x, L[i].z, 0.32)) { w = L[i]; break; }
     for (const q of [w, L[0], L[1] || w]) { const d = G.doorAt(q.x, q.z); if (d && !d.open && !d.gone && hyp(q.x - e.x, q.z - e.z) < 1.5) X.openDoor(d); }
     const l = hyp(w.x - e.x, w.z - e.z) || 1; b.k = Math.min(4.5, (b.k || 0) + 9 * dt); const s = Math.min(l, b.k * dt), x0 = e.x, z0 = e.z; X.move(e, (w.x - e.x) / l * s, (w.z - e.z) / l * s); if (hyp(e.x - x0, e.z - z0) < s * 0.35) { b.st += dt; if (b.st > 0.35) { e.x += (L[0].x - e.x) * Math.min(1, dt * 7); e.z += (L[0].z - e.z) * Math.min(1, dt * 7); } } else b.st = Math.max(0, b.st - dt);
@@ -151,34 +152,35 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
   }
   function deckHome(e) { e.home = { cells: [], doors: [] }; for (let z = Math.floor(e.z) - 4; z <= e.z + 4; z++) for (let x = 143; x < 154; x++) if (G.free(x, z) && z > 18 && z < 53) e.home.cells.push({ x, z }); }
   function settle(e) { e.esc = 0; e.state = 'alert'; e.lkx = S.player.x; e.lkz = S.player.z; e.coverDone = true; e.goal = null; e.fled = true; e.react = 0.45; e.lost = 0; e.moving = false; }
+  function cast(e) { let q = null, bd = 14; for (const b of S.blues) { const d = dist(b, e); if (!b.down && d > 4 && d < bd && G.los(e.x, e.z, b.x, b.z)) { bd = d; q = b; } } if (q) windUp(e, e.x + (q.x - e.x) * 0.7, e.z + (q.z - e.z) * 0.7, false); } // 가장 가까이 쫓아온 대원 앞에 섬광탄을 던지고 뛴다
   function flee(e) { // 선실을 버린다: 발치에 섬광탄을 떨구고 뒷문으로
-    const p = S.player; runTo(e, hideout(e), 'r1'); const d = dist(e, p); if (d > 3 && d < 14 && G.los(e.x, e.z, p.x, p.z)) windUp(e, e.x + (p.x - e.x) * 0.6, e.z + (p.z - e.z) * 0.6, false); X.radio('한서윤', '류건이 뒷문으로 빠졌어요! 갑판, 컨테이너 쪽이에요!'); hud.banner('류건 도주', '갑판으로 쫓아가라'); F.call = 1.6;
+    runTo(e, hideout(e), 'r1'); cast(e); X.radio('한서윤', '류건이 뒷문으로 빠졌어요! 갑판, 컨테이너 쪽이에요!'); hud.banner('류건 도주', '갑판으로 쫓아가라'); F.call = 1.6;
   }
   function reserve(s) { // 미리 만들어 둔 부하를 대원이 못 보는 갑판 구석에서 내보낸다
-    const L = (s.rs || []).splice(0), used = []; for (const u of L) { let best = null, bs = -1e9; for (let i = 0; i < 90; i++) { const x = 143 + (Math.random() * 11 | 0), z = 21 + (Math.random() * 31 | 0); if (!G.free(x, z)) continue; const X0 = x + 0.5, Z0 = z + 0.5, d = blueD(X0, Z0); if (used.some((q) => hyp(q.x - X0, q.z - Z0) < 3)) continue; const v = (seenBy(X0, Z0) ? -30 : 0) + (d < 9 ? -20 : 0) - Math.abs(d - 13) * 0.4 + rnd(0, 2); if (v > bs) { bs = v; best = { x: X0, z: Z0 }; } } if (!best) best = { x: 148.5, z: 34.5 }; used.push(best); Object.assign(u, { x: best.x, z: best.z, px: undefined, pz: undefined, inv: 0, res: 0, state: 'alert', lkx: S.player.x, lkz: S.player.z, coverT: rnd(0.5, 2) }); deckHome(u); u.mesh.visible = false; S.units.push(u); S.reds.push(u); s.u.push(u); }
-    if (L.length) X.radio('류건', '전부 갑판으로 올라와! 여기서 막는다!');
+    const first = !s.rc, L = (s.rs || []).splice(0, 1), used = []; for (const u of L) { let best = null, bs = -1e9; for (let i = 0; i < 90; i++) { const x = 143 + (Math.random() * 11 | 0), z = 21 + (Math.random() * 31 | 0); if (!G.free(x, z)) continue; const X0 = x + 0.5, Z0 = z + 0.5, d = blueD(X0, Z0); if (used.some((q) => hyp(q.x - X0, q.z - Z0) < 3)) continue; const v = (seenBy(X0, Z0) ? -30 : 0) + (d < 9 ? -20 : 0) - Math.abs(d - 13) * 0.4 + rnd(0, 2); if (v > bs) { bs = v; best = { x: X0, z: Z0 }; } } if (!best) best = { x: 148.5, z: 34.5 }; used.push(best); Object.assign(u, { x: best.x, z: best.z, px: undefined, pz: undefined, inv: 0, res: 0, state: 'alert', lkx: S.player.x, lkz: S.player.z, coverT: rnd(0.5, 2) }); deckHome(u); u.mesh.visible = false; S.units.push(u); S.reds.push(u); s.u.push(u); }
+    s.rc = 1; if (L.length && first) X.radio('류건', '전부 갑판으로 올라와! 여기서 막는다!');
   }
   F.hurt = (e, src) => { const b = e.bo; if (!b) return; const f = b.ph === 4 ? (src && src.isPlayer ? 0 : 0.08) : b.fl; e.hp = Math.max(e.hp, e.maxHp * f); if (e.state === 'surrender' && S.time - (b.sur ?? 0) < 1.2) e.hp = Math.max(e.hp, e.maxHp * 0.1); }; // 투항한 순간 이미 날아간 탄으로 죽지 않는다
   F.canYield = (e) => !e.bo || e.bo.ph === 3 || e.bo.ph === 4;
   function boss(e, dt) { // 세 토막: 선실 → 갑판 → 조타실
-    const b = e.bo, p = S.player; if (e.state === 'surrender') { if (b.sur == null) b.sur = S.time; if (b.ph === 3) { b.ph = 4; F.log.push([+S.time.toFixed(1), 4]); } e.calm = 0; return false; } if (b.sur != null) b.sur = null; const hp = e.hp / e.maxHp;
-    if (b.ph === 1) { b.t += dt; if (hp <= b.fl + 0.002) { flee(e); return true; } if (e.stun <= 0 && e.state !== 'idle' && toss(e, dt, true)) return true; return false; }
-    if (b.ph === 'r1' || b.ph === 'rl') { if (run(e, dt)) { goPh(e, 2); b.fl = b.nf ?? 0.56; settle(e); deckHome(e); e.nade = 9; e.tossAt = S.time + 3; } return true; }
-    if (b.ph === 2) { b.t += dt; if (hp <= b.fl + 0.002) { if (b.fl <= THIRD + 0.01) { b.fl = THIRD; const r = wheel(); runTo(e, { x: 149.5, z: 11.5 }, 'r2'); if (r) e.home = r; X.radio('한서윤', '조타실이에요! 이제 더 갈 데가 없어요!'); hud.banner('류건 도주', '조타실로 몰아라'); } else { b.nf = b.n++ ? THIRD : 0.44; runTo(e, hideout(e), 'rl'); } return true; }
+    const b = e.bo, p = S.player; if (e.state === 'surrender') { e.surT = 0; if (b.sur == null) b.sur = S.time; if (b.ph === 3) { b.ph = 4; F.log.push([+S.time.toFixed(1), 4]); } e.calm = 0; return false; } if (b.sur != null) b.sur = null; const hp = e.hp / e.maxHp;
+    if (b.ph === 1) { if (e.state !== 'idle') b.t += dt; if (hp <= b.fl + 0.002 && b.t > 5) { flee(e); return true; } if (e.stun <= 0 && e.state !== 'idle' && toss(e, dt, true)) return true; return false; }
+    if (b.ph === 'r1' || b.ph === 'rl') { if (run(e, dt)) { goPh(e, 2); b.fl = b.nf ?? 0.58; b.at = 0; b.h0 = e.hp; settle(e); deckHome(e); e.nade = 9; e.tossAt = S.time + 5; } return true; }
+    if (b.ph === 2) { b.t += dt; if (hp <= b.fl + 0.002 && b.t > 2) { if (b.fl <= THIRD + 0.01) { b.fl = THIRD; const r = wheel(); runTo(e, { x: 149.5, z: 11.5 }, 'r2'); if (r) e.home = r; for (const u of F.ev ? F.ev.u : []) if (u !== e && live(u)) u.resolve = Math.min(u.resolve, 0.05); X.radio('한서윤', '조타실이에요! 이제 더 갈 데가 없어요!'); hud.banner('류건 도주', '조타실로 몰아라'); } else { b.nf = [0.5, 0.42][b.n++] ?? THIRD; runTo(e, hideout(e), 'rl'); if (b.n === 2) { cast(e); F.call = 1.2; } } return true; }
       if (e.stun <= 0 && blueD(e.x, e.z) < 3.2 && b.t > 4) { b.nf = b.fl; runTo(e, hideout(e), 'rl'); return true; } if (e.stun <= 0 && toss(e, dt, true)) return true; return false; }
     if (b.ph === 'r2') { if (run(e, dt)) { goPh(e, 3); b.wait = 1; settle(e); } return true; }
     if (b.ph === 3) { // 마지막 대치: 사격을 멈춘 몇 초 동안은 맞아도 줄지 않는다
       e.moving = false; if (b.wait) { X.turn(e, Math.atan2(p.x - e.x, p.z - e.z), 5, dt); e.stun = Math.max(0, e.stun - dt); b.seen = !p.down && dist(e, p) < 13 && G.los(e.x, e.z, p.x, p.z) ? b.seen + dt : 0; if (b.seen < 0.25) return true; b.wait = 0; b.t = 0; e.low = true; F.log.push([+S.time.toFixed(1), 'V']); X.radio('본부', '류건이 다쳤다. 생포할지 여기서 끝낼지는 알파가 정하라.'); hud.hint('V 투항 요구 — 살려서 체포 · 계속 쏘면 사살'); }
-      e.calm = 1; e.stun = 0; e.cr = false; X.turn(e, Math.atan2(p.x - e.x, p.z - e.z), 5, dt); b.t += dt; if (b.t > 8) { e.calm = 0; goPh(e, 4); settle(e); e.react = 0.7; e.state = 'engage'; e.sees = true; e.target = p; X.radio('류건', '배는 못 내준다. 끝까지 해 보자, 알파.'); } return true; }
+      e.calm = 1; for (const u of F.ev ? F.ev.u : []) if (u !== e) { u.fireCd = Math.max(u.fireCd, 0.3); u.burst = 0; } e.stun = 0; e.cr = false; X.turn(e, Math.atan2(p.x - e.x, p.z - e.z), 5, dt); b.t += dt; if (b.t > 8) { e.calm = 0; goPh(e, 4); settle(e); e.react = 0.7; e.state = 'engage'; e.sees = true; e.target = p; X.radio('류건', '배는 못 내준다. 끝까지 해 보자, 알파.'); } return true; }
     return false;
   }
   F.on = (e) => !!(e && e.bo && live(e) && e.bo.ph !== 1); F.line = (e) => (e.state === 'surrender' ? '투항 · F 체포' : LINE[e.bo ? (e.bo.ph === 'rl' ? 2 : e.bo.ph) : 1]);
   F.fight = () => { const s = F.ev; return !!(s && !s.off && s.boss && live(s.boss) && s.boss.bo && (s.boss.bo.ph !== 1 || s.in)); };
-  F.park = (s, make) => { s.rs = []; for (let i = 0; i < 3; i++) make(i); F.ev = s; }; F.store = (u) => { for (const L of [S.units, S.reds]) { const i = L.indexOf(u); if (i >= 0) L.splice(i, 1); } u.mesh.visible = false; u.inv = 1e9; }; // 부를 부하는 미리 만들어 명단 밖에 둔다
+  F.park = (s, make) => { s.rs = []; for (let i = 0; i < 2; i++) make(i); F.ev = s; }; F.store = (u) => { for (const L of [S.units, S.reds]) { const i = L.indexOf(u); if (i >= 0) L.splice(i, 1); } u.mesh.visible = false; u.inv = 1e9; }; // 부를 부하는 미리 만들어 명단 밖에 둔다
 
   // 매 프레임, 적 한 명의 생각 앞에 끼어든다. true 면 보통 행동을 건너뛴다
   F.pre = (e, dt) => (e.bo ? boss(e, dt) : false);
-  F.act = (e, dt) => (e.state === 'idle' ? false : e.shd ? shield(e, dt) : e.role === 'toss' ? toss(e, dt) : false);
+  F.act = (e, dt) => (e.state === 'idle' ? false : e.bo ? ambush(e, dt) : e.shd ? shield(e, dt) : e.role === 'toss' ? toss(e, dt) : false);
 
   // ───────── 대원 ─────────
   function safe(m) { // 떨어질 자리에서 벗어난다
@@ -209,7 +211,7 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
   // ───────── 매 프레임 ─────────
   F.update = (dt) => {
     patience(dt); marks(dt); falling(dt); for (const e of S.reds) { if (e.shd) { if (!live(e)) fall(e); else hold(e, dt); } }
-    const s = F.ev; if (s && s.off) { F.ev = null; F.call = 0; hud.boss(null); } else if (s && s.boss) { const e = s.boss, b = e.bo; if (F.call > 0 && (F.call -= dt) <= 0) reserve(s); const on = b && e.alive && !e.cuffed && S.state === 'play' && s.in && (b.ph !== 1 || e.state !== 'idle'); hud.boss(on ? { n: '류건', hp: e.hp / e.maxHp, k: b.ph === 3 && !b.wait && e.state !== 'surrender' ? 1 - b.t / 8 : null, s: e.state === 'surrender' ? 'F 체포' : b.ph === 3 && !b.wait ? 'V 투항 요구' : b.ph === 4 ? 'V 투항 요구' : '' } : null); }
+    const s = F.ev; if (s && s.off) { F.ev = null; F.call = 0; hud.boss(null); } else if (s && s.boss) { const e = s.boss, b = e.bo; if (F.call > 0 && (F.call -= dt) <= 0) reserve(s); if (b && (b.ph === 3 || b.ph === 4) && e.alive && !e.cuffed) { if (b.ph === 4 && b.sur == null) { const w = e.hp <= e.maxHp * 0.1; if (w && !e.low) e.spreadMul *= 1.8; e.low = w; } if (b.wx == null) { b.wx = e.x; b.wz = e.z; } const x = e.x - b.wx, z = e.z - b.wz, l = hyp(x, z), m = b.ph === 3 || b.sur != null ? 0.12 : 0.7; if (l > m) { e.x = b.wx + x / l * m; e.z = b.wz + z / l * m; } } const on = b && e.alive && !e.cuffed && S.state === 'play' && s.in && (b.ph !== 1 || e.state !== 'idle'); hud.boss(on ? { n: '류건', hp: e.hp / e.maxHp, k: b.ph === 3 && !b.wait && e.state !== 'surrender' ? 1 - b.t / 8 : null, s: e.state === 'surrender' ? 'F 체포' : b.ph === 3 && !b.wait ? 'V 투항 요구' : b.ph === 4 ? 'V 투항 요구' : '' } : null); }
   };
   F.X = X; F.end = () => { for (const q of MK) scene.remove(q.m); for (const o of lost) scene.remove(o.m); lost.length = 0; hud.boss(null); };
   return F;
