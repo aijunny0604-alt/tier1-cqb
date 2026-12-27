@@ -331,3 +331,4 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 #pk{display:none;margin-top:.875rem}.pp.kv{width:43rem}.pp.kv #pk{display:grid}.pp.kv .vol{display:none}.pp.kv button{padding:.5rem .875rem}
 /* 상점: 방금 판 물건 */
 .bk{flex:none;margin-top:.5rem;border-top:.0625rem solid var(--ln)}.bk .sec{margin:.625rem 0 .375rem}.bk .ls{max-height:11rem;overflow:auto}
+#mw{position:relative;display:flex}#mzl{position:absolute;right:.35rem;top:.35rem;display:flex;align-items:center;gap:.16rem;padding:.16rem .4rem;background:rgba(9,11,13,.82);border-radius:.15rem;opacity:0;transition:opacity .25s;pointer-events:none;font-size:.72rem;line-height:1;color:#e9e6dd}#mzl.on{opacity:1}#mzl i{font-style:normal;margin:0 .14rem}#mzl .no{opacity:.35}#mzl u{width:.28rem;height:.28rem;background:#59625f;text-decoration:none}#mzl u.on{background:#7fd0df}
