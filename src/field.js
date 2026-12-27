@@ -207,7 +207,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     if (F.wm && S.time > 0.4) { X.scene.remove(F.wm); F.wm = null; for (const u of F.wu) X.dropUnit(u); }
     p.speedMul = p.sp0; shore(dt); if ((F.ft = (F.ft || 0) - dt) <= 0) { F.ft = 0.5; for (const f of F.folk) f.u.spot = hyp(f.u.x - p.x, f.u.z - p.z) < 26 ? 1e9 : -1; } if (F.askT && (F.askT -= dt) <= 0) { F.askT = 0; hud.hint('구한 사람이 할 말이 있는 것 같다 — F 대화'); }
     // 은신처 안팎
-    const ins = inHQ(p) && !!G.roomAt(p.x, p.z)?.hq, hot = S.reds.some((e) => e.alive && e.state === 'engage' && hyp(e.x - p.x, e.z - p.z) < 5); if (ins !== F.inBase && (!ins || !hot)) (ins ? enter : leave)(); if (!ins) F.outT += dt;
+    const ins = !!inHQ(p) && !!G.roomAt(p.x, p.z)?.hq, hot = S.reds.some((e) => e.alive && e.state === 'engage' && hyp(e.x - p.x, e.z - p.z) < 5); if (ins !== F.inBase && (!ins || !hot)) (ins ? enter : leave)(); if (!ins) { F.outT += dt; if ((F.keep = (F.keep || 0) - dt) <= 0) { F.keep = 1.5; folks(); openQuest(); if (F.outT > (F.svT || 0) + 4 || F.outT < (F.svT || 0)) { F.svT = F.outT; saveGame(save); } } }
     if ((F.dt = (F.dt || 0) - dt) <= 0) { F.dt = 0.4; for (const d of F.base.doors) if (S.z.safe.has(d.id) && d.open && !d.gone) { const c = { x: d.x + 0.5, z: d.z + 0.5 }; if (S.blues.some((b) => hyp(b.x - c.x, b.z - c.z) < 1.9)) d.cl = 0; else if ((d.cl = (d.cl || 0) + 0.4) > 1.2 && !S.units.concat(S.z.list).some((u) => u.alive && hyp(u.x - c.x, u.z - c.z) < 0.9)) { d.open = false; sfx.door(true, X.hear(c.x, c.z), false); } } if (F.inBase) for (const b of S.mates) if (b.down) heal(b); }
     // 한꺼번에 만들면 화면이 멈칫한다 → 한 명씩 나눠서
     if (F.tq.length && (F.tk -= dt) <= 0) { const [w, t] = F.tq.shift(); X.radio(w, t); F.tk = 2.6 + t.length * 0.075; }
