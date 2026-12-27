@@ -194,19 +194,19 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
     const T = mates().filter((k) => dist(k, e) < 13).sort((a, b) => S.mates.indexOf(a) - S.mates.indexOf(b)), pinner = S.time - (S.player.fireT ?? -9) < 3 && F.front(S.player, e) ? null : T.reduce((a, b) => (!a || Math.abs(wrap(Math.atan2(b.x - e.x, b.z - e.z) - e.ang)) < Math.abs(wrap(Math.atan2(a.x - e.x, a.z - e.z) - e.ang)) ? b : a), null); if (m === pinner && T.length > 1) { m.fk = null; return null; } if (!F.front(m, e)) { m.fk = { x: m.x, z: m.z }; return m.fk; }
     const s0 = T.filter((k) => k !== pinner).indexOf(m) % 2 ? -1 : 1; let best = null, bs = 1e9; for (const sd of [s0, -s0]) for (const da of [1.25, 1.6, 2]) for (const R of [3, 4.2, 5.4]) { const a = e.ang + sd * da, x = e.x + Math.sin(a) * R, z = e.z + Math.cos(a) * R; if (G.circleBlocked(x, z, 0.3) || !G.los(x, z, e.x, e.z) || S.mates.some((k) => k !== m && k.fk && hyp(k.fk.x - x, k.fk.z - z) < 1)) continue; const pa = G.path(m.x, m.z, x, z, true); if (!pa) continue; const s = pa.length + (sd === s0 ? 0 : 3) + (da < 1.3 ? 1 : 0); if (s < bs && s < 16) { bs = s; best = { x, z, fast: 1 }; } } m.fk = best; return best;
   }
-  const quiet = (m) => !S.reds.some((e) => live(e) && !e.zed && (e.state !== 'idle' && dist(e, m) < 14 && G.los(e.x, e.z, m.x, m.z) || (S.time - (e.fireT ?? -9) < 1.5 && dist(e, m) < 18))) && !(S.z && S.z.list.some((e) => e.alive && e.state !== 'idle' && dist(e, m) < 7)) && !MK.some((q) => q.on && hyp(q.x - m.x, q.z - m.z) < 7);
+  const quiet = (m) => !S.reds.some((e) => live(e) && !e.zed && (e.state !== 'idle' && dist(e, m) < 14 && G.los(e.x, e.z, m.x, m.z) || (S.time - (e.fireT ?? -9) < 1.5 && dist(e, m) < 18))) && !(S.z && S.z.list.some((e) => e.alive && (e.state !== 'idle' && dist(e, m) < 7 || dist(e, m) < 10.5 && G.los(e.x, e.z, m.x, m.z)))) && !MK.some((q) => q.on && hyp(q.x - m.x, q.z - m.z) < 7);
   function medic(m, dt) { // 메딕은 싸움이 멎으면 쓰러진 대원에게 스스로 간다
     if (m.role !== '메딕' || m.target || !(S.medkits > 0) || (S.bleed && S.bleed.m === m) || S.gd || m.fly) { m.md = null; return null; } const q = S.squad; if (q.mode === 'stack' && q.ex != null) return null;
     if ((m.mdT = (m.mdT || 0) - dt) <= 0) { m.mdT = 0.3; m.md = quiet(m) ? S.mates.filter((k) => k.down && !k.act && dist(k, m) < 22).sort((a, b) => dist(a, m) - dist(b, m))[0] || null : null; if (m.md && m.mdS !== m.md) { m.mdS = m.md; X.radio(m.call, '메딕 이동한다. 조금만 버텨!'); } }
-    const t = m.md; if (!t || !t.down || t.act) { m.md = null; return null; } if (dist(t, m) < 1.05) { if (X.startAct(m, t, 'aid')) F.n.aid++; m.md = null; m.mdS = null; return { x: m.x, z: m.z }; } return { x: t.x, z: t.z, fast: 1, st: '응급 처치 이동' };
+    const t = m.md; if (!t || !t.down || t.act) { m.md = null; return null; } if (dist(t, m) < 1.05) { if (X.startAct(m, t, 'aid')) F.n.aid++; m.md = null; m.mdS = null; m.mdT = 1.5; return { x: m.x, z: m.z }; } return { x: t.x, z: t.z, fast: 1, st: '응급 처치 이동' };
   }
   F.goal = (m, dt) => safe(m) || medic(m, dt) || flank(m, dt);
   F.slow = (m) => { if (m.target && m.target.shd && F.front(m, m.target)) m.pause = rnd(0.5, 0.9); }; // 막히는 자리에서는 붙잡아 두기만 한다
 
   // ───────── 총구 불빛 ─────────
-  const LUM = KEPT.lum || (KEPT.lum = {}), TINT = { 'concrete-floor': 0.706, 'wood-floor': 0.55, vinyl: 1, vinyl2: 1, epoxy: 1, raised: 1, parquet: 0.58, plate: 0.57, granite: 0.81, slab: 0.69 };
+  const LUM = KEPT.lum || (KEPT.lum = { vinyl: 0.18, vinyl2: 0.17, epoxy: 0.17, raised: 0.17 }), TINT = { 'concrete-floor': 0.706, 'wood-floor': 0.55, parquet: 0.58, plate: 0.57, granite: 0.81, slab: 0.69 };
   function lum(n) { if (LUM[n] != null) return LUM[n]; const t = A.tex[n], im = t && t.color && t.color.image; if (!im) return 0; try { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s += Math.pow(d[i + k] / 255, 2.2); return (LUM[n] = s / 192 * Math.pow(TINT[n] ?? 0.77, 2.2)); } catch { return (LUM[n] = 0); } }
-  F.lum = lum; F.cap = (x, z) => { const r = G.roomAt(x, z); if (!r || r.outdoor || !r.floor) return 1; return r.cp ?? (r.cp = lum(r.floor) > 0.3 ? cl(0.1 / lum(r.floor), 0.16, 1) : 1); }; // 밝은 바닥일수록 최고 밝기를 더 누른다
+  F.lum = lum; F.cap = (x, z) => { const r = G.roomAt(x, z); if (!r || r.outdoor || !r.floor) return 1; return r.cp ?? (r.cp = lum(r.floor) > 0.1 ? cl(0.03 / lum(r.floor), 0.16, 1) : 1); }; // 밝은 바닥일수록 최고 밝기를 더 누른다
 
   // ───────── 매 프레임 ─────────
   F.update = (dt) => {
