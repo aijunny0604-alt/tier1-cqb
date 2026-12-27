@@ -31,8 +31,16 @@ export function drawDoll(renderer, scene, mesh, sun) {
 // 대원 초상: 모습을 바꾼 대원은 그 자리에서 다시 찍어 화면 곳곳의 사진을 갈아 끼운다
 export const PORT = {}; if (typeof window !== 'undefined') window.__port = PORT; export const pic = (k, i) => PORT[k + i] || `assets/ui/${k}_${i}.webp`;
 let ps = null;
+function studio() { if (!ps) { const s = new THREE.Scene(), a = new THREE.DirectionalLight(0xfff1de, 2.7), b = new THREE.DirectionalLight(0x9db8d8, 1.9), c = new THREE.DirectionalLight(0xbfd0dc, 0.7); a.position.set(-1.5, 2.1, 2.4); b.position.set(2, 1.6, -2); c.position.set(2.2, 0.8, 2); s.add(a, b, c); s.environmentIntensity = 0.8; ps = { s, c: new THREE.PerspectiveCamera(14, 1, 0.1, 30) }; } return ps; }
+// 처음 보는 옷·장비는 셰이더부터 뒤에서 만들어 둔다. 바로 찍으면 다 될 때까지 화면이 몇 초 멈춘다
+export function warmOp(renderer, env, mesh) {
+  const { s, c } = studio(), back = [], rtg = renderer.getRenderTarget(), r = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.FloatType }); let p;
+  s.environment = env; s.add(mesh); mesh.traverse((o) => { if (o.isLight && o.visible) { o.visible = false; back.push(o); } });
+  try { renderer.setRenderTarget(r); p = renderer.compileAsync(s, c); } finally { renderer.setRenderTarget(rtg); s.remove(mesh); for (const o of back) o.visible = true; r.dispose(); }
+  return Promise.race([p, new Promise((q) => setTimeout(q, 8000))]);
+}
 export function snapOp(renderer, env, mesh, i) {
-  if (!ps) { const s = new THREE.Scene(), a = new THREE.DirectionalLight(0xfff1de, 2.7), b = new THREE.DirectionalLight(0x9db8d8, 1.9), c = new THREE.DirectionalLight(0xbfd0dc, 0.7); a.position.set(-1.5, 2.1, 2.4); b.position.set(2, 1.6, -2); c.position.set(2.2, 0.8, 2); s.add(a, b, c); s.environmentIntensity = 0.8; ps = { s, c: new THREE.PerspectiveCamera(14, 1, 0.1, 30) }; }
+  studio();
   const { s, c } = ps, par = mesh.parent, back = [], ry = mesh.rotation.y, px = mesh.position.clone(), vis = mesh.visible, hb = mesh.userData.rig.B.head, h = new THREE.Vector3(), rtg = renderer.getRenderTarget(), ca = renderer.getClearAlpha(), cc0 = renderer.getClearColor(new THREE.Color()), am = renderer.shadowMap.autoUpdate;
   s.environment = env; s.add(mesh); mesh.position.set(0, 0, 0); mesh.rotation.y = 0; mesh.visible = true; mesh.traverse((o) => { if ((o.isSprite || o.isLight || (o.geometry && /Ring/.test(o.geometry.type))) && o.visible) { o.visible = false; back.push(o); } }); mesh.updateMatrixWorld(true); hb.getWorldPosition(h); renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0, 0);
   for (const [k, w, hh, dy, fov] of [['op', 384, 480, -0.2, 11.9], ['hd', 160, 160, 0.085, 5.9]]) {

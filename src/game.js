@@ -390,11 +390,11 @@ import { updateMarks } from './marks.js';
 import { skillMul, skillHit, skillSig } from './skills.js';
 import { PAL as CIVC, LOOKS as FOLKL, CROWD } from './folk.js';
 import { makeBlood } from './blood.js';
-import { DOLL, drawDoll, snapOp, PORT as PIX } from './doll.js';
+import { DOLL, drawDoll, snapOp, warmOp, PORT as PIX } from './doll.js';
 import { gunSrc, heldSrc, gunPicStep, gunPicBusy } from './gunpic.js';
 // 장면에 없는 대원도 화면에 보여 준다: 모습이 바뀔 때만 새로 만든다
 function opMesh(save, i, eq) { const o = save.ops[i], m = makeModel('blue', '', o.weapon); attachGear(m, { role: o.role, idx: i + 1, armor: o.armor, look: o.look, eq }); lowReady(m); for (let k = 0; k < 30; k++) updateRig(m.userData.rig, 1 / 30, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, aim: 0, hands: 'gun', reload: null, gun: m.userData.gun, wid: o.weapon }); return m; }
-let snapT = {}; const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); snapT[i] = setTimeout(() => { try { snapOp(renderer, scene.environment, opMesh(save, i, null), i); } catch (e) { console.warn('초상 실패', e); } }, ms); };
+let snapT = {}, snapW = Promise.resolve(); const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); const id = snapT[i] = setTimeout(() => { snapW = snapW.then(async () => { if (snapT[i] !== id) return; const m = opMesh(save, i, null); await warmOp(renderer, scene.environment, m); if (snapT[i] === id) snapOp(renderer, scene.environment, m, i); }).catch((e) => console.warn('초상 실패', e)); }, ms); };
 export const snapAll = (save, all) => save.ops.forEach((o, i) => { if ((o.look || all) && !PIX['op' + i]) snapQ(save, i, 1200 + i * 260); });
 const bench = {}; function benchMesh(save, i) { const e = rpg(save).eq[i], o = save.ops[i], k = JSON.stringify([i, o.look, o.role, wornKey(e), e.gun.w]); if (bench.k !== k) { if (bench.m) scene.remove(bench.m); bench.k = k; bench.m = opMesh({ ops: save.ops.map((q, n) => (n === i ? { ...q, weapon: e.gun.w, armor: arOf(e).look } : q)) }, i, e); bench.m.visible = false; } if (bench.m.parent !== scene) scene.add(bench.m); return bench.m; }
 import { evCase } from './loot.js';
