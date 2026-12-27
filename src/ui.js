@@ -23,14 +23,16 @@ const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭
 const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
-  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0;
+  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock();
   a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt=""></i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
-  a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetHeight + 8 + 'px';
+  a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
+const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; };
+// 가방 따위에 가려진 동안에도 게임은 흐른다: 예사 글은 게임 시간으로 재서 제때 지우고, 의뢰·사건 결과는 남겨 둔다
 function bnTick() {
-  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; if (bnHid()) return; const c = BN.cur, w = BN.q[0];
-  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.p > c.p ? 1.1 : c.m))) { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; BN.gap = 0.35; } return; }
-  if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || now - o.at < 9000) { bnShow(o); return; } }
+  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0]; if (bnHid()) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
+  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.p > c.p ? 1.1 : c.m)) || (c.rew && hud.hot && BN.t >= 2.8)) { bnOff(); BN.gap = 0.35; } return; }
+  if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || hud.clock() - o.g < 9) { bnShow(o); return; } }
   clearInterval(BN.iv); BN.iv = 0;
 }
 const bnClear = () => { BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
@@ -143,12 +145,13 @@ export const hud = {
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
   eod(on) { $('#hud').classList.toggle('eod', on); },
+  clock: () => performance.now() / 1000,
   // 큰 글자가 없는 짧은 알림은 큰 글자 아래에 따로 뜬다
   banner(big, small, o = {}) {
     if (!big) { const n = bnParts()[2]; n.innerHTML = `<p>${small}</p>`; n.classList.add('on'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('on'), 1600); return; }
-    const e = { big, small, p: 0, d: o.rew ? 5.8 : 3.2, m: o.rew ? 3.8 : o.p ? 2.8 : 1.8, at: performance.now(), ...o }, c = BN.cur;
+    const e = { big, small, p: 0, d: o.rew ? 5.8 : 3.2, m: o.rew ? 3.8 : o.p ? 2.8 : 1.8, g: hud.clock(), ...o }, c = BN.cur;
     if (e.p > 2) { BN.q.length = 0; bnShow(e); } else if (c && c.big === big && !c.rew && !e.rew) bnShow(e);
-    else { const k = BN.q.findIndex((x) => x.big === big && !x.rew && !e.rew); if (k >= 0) BN.q[k] = e; else { const j = BN.q.findIndex((x) => x.p < e.p); BN.q.splice(j < 0 ? BN.q.length : j, 0, e); } if (!c && BN.gap <= 0) bnShow(BN.q.shift()); }
+    else { const k = BN.q.findIndex((x) => x.big === big && !x.rew && !e.rew); if (k >= 0) BN.q[k] = e; else { const j = BN.q.findIndex((x) => x.p < e.p); BN.q.splice(j < 0 ? BN.q.length : j, 0, e); } if (!c && BN.gap <= 0 && !bnHid()) bnShow(BN.q.shift()); }
     if (!BN.iv) { BN.last = performance.now(); BN.iv = setInterval(bnTick, 80); }
   },
   // 이름표가 비켜야 할 자리: 대원 이름, 가운데 글자, 문 명령 줄, 위쪽 안내. 자리는 0.2초마다 잰다

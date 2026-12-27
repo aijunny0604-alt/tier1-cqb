@@ -9,7 +9,6 @@ import { hud } from './ui.js';
 const hyp = Math.hypot, _v = new THREE.Vector3(), POOL = [], GOLD = '#eca05a', GREEN = '#8cc09d', GREY = '#cfcbbd', AMMO = '#e0b45c';
 const SUP = { med: ['구급상자', GREEN], pill: ['진통제', GREEN], plate: ['방탄판', GREY], ammo: ['탄약', AMMO], nade: ['수류탄', AMMO] }, ZI = { fuel: '연료통', gen: '발전기', radio: '무전기', med: '의료 상자' };
 const inR = (r, p) => p.x >= r[0] && p.x < r[2] + 1 && p.z >= r[1] && p.z < r[3] + 1;
-const nearBase = (p) => BASES.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0];
 export const intelName = '증거물 가방';
 // 지금 알려 줄 것 모음. o: 목표(항상), 아니면 가까울 때만. r: F 로 집는 거리
 export function listMarks(S) {
@@ -20,9 +19,9 @@ export function listMarks(S) {
   const F = S.fd; if (F) {
     const B = Object.values(BLD).filter((b) => !b.out), of = (o) => B.find((b) => inR(b.r, o)), mine = of(p); // 지붕 덮인 건물 안 물건은 그 건물에 들어갔을 때만
     for (const i of F.items) if (!i.got && i.m.visible) { const b = of(i); if (b && b !== mine && !i.quest) continue; const f = info(i.e); if (i.e.k.startsWith('note:')) { L.push({ x: i.x, z: i.z, n: '기록 · ' + f.n, c: GOLD, r: 1.6, y: 0.4, q: 4 }); continue; } if (i.quest) goal(i.x, i.z, f.n, GOLD, 1.6); else L.push({ x: i.x, z: i.z, n: (f.cat === 'part' && !f.n.includes(f.slot) ? `${f.slot} · ` : '') + f.n + (i.e.n > 1 ? ` ×${i.e.n}` : ''), c: RCOL[f.q || 0], r: 1.6, y: 0.4, q: f.q || 0 }); }
-    for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, F.pin && F.pin.k === 'ev' && F.pin.b === s.b ? PIN : s.main ? GOLD : GREY, 0, 1.6); if (F.pin && F.pin.k !== 'ev' && !(F.pin.k === 'base' && nearBase(p) === BASES[F.pin.i])) goal(F.pin.x, F.pin.z, F.pin.n, PIN, 0, 1.6);
+    for (const s of F.ev) if (s.know && s.state === 'open' && !inR(s.r, p)) goal(s.x, s.z, s.main ? BLD[s.b].n : `${s.n} · ${BLD[s.b].n}`, F.pin && F.pin.k === 'ev' && F.pin.b === s.b ? PIN : s.main ? GOLD : GREY, 0, 1.6); if (F.pin && F.pin.k !== 'ev' && !(F.pin.k === 'base' && F.homeB() === BASES[F.pin.i])) goal(F.pin.x, F.pin.z, F.pin.n, PIN, 0, 1.6);
     const tk = F.talkTo && F.talkTo(); if (F.talkers) for (const t of F.talkers()) L.push({ x: t.u.x, z: t.u.z, n: F.stOf(t.q) === 'on' ? t.q.who : `${t.q.who} · 부탁`, c: F.stOf(t.q) === 'on' ? GREY : GOLD, r: tk && tk.u === t.u ? 1.8 : 0, y: 2.05, q: 6 });
-    if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = nearBase(p); goal(b.x, b.z, b.n, F.pin && F.pin.k === 'base' && F.pin.i === b.i ? PIN : GREEN, 0, 1.6); }
+    if (F.inBase) { for (const s of STATIONS) if (hyp(s.x - p.x, s.z - p.z) < 14) L.push({ x: s.x, z: s.tz ? (s.z + s.tz) / 2 : s.z - 0.5, n: s.n, c: GREEN, r: 1.7, y: s.y, q: 4 }); } else { const b = F.homeB(); goal(b.x, b.z, b.n, F.pin && F.pin.k === 'base' && F.pin.i === b.i ? PIN : GREEN, 0, 1.6); }
   } else if (S.z && S.z.items) { const left = S.z.items.filter((i) => i.k !== 'med' && !i.got).length; for (const i of S.z.items) if (!i.got) goal(i.x, i.z, ZI[i.k], i.k === 'med' ? GREEN : GOLD, 1.8, 1); if (!left) goal(TOWN.van.x, TOWN.van.z, '장갑 밴', GOLD, 0, 1.6); }
   return L;
 }
@@ -30,7 +29,7 @@ function node(i) { if (POOL[i]) return POOL[i]; const e = document.createElement
 export function updateMarks(S, cam) {
   const W = innerWidth, H = innerHeight, u = UI.u, ft = UI.t[2], lh = ft * 1.72, p = S.player, out = []; let n = 0;
   if (S.state === 'play' && !S.cine && p) {
-    const hot = S.time - (p.fireT ?? -9) < 1.2, gun = S.blues.some((b) => S.time - (b.fireT ?? -9) < (b === p ? 2 : 1)), far = hot ? 4 : 9, Z = hud.zones(), bb = (x, y, w, o, ed) => (ed ? [x - w / 2, y - 12 * u, x + w / 2, y + 30 * u] : [x - w / 2, y - (o ? 56 : 35) * u, x + w / 2, y - 11 * u]), on = (a) => Z.find((q) => a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]); let F = null, A = [];
+    const hot = S.time - (p.fireT ?? -9) < 1.2, gun = S.blues.some((b) => S.time - (b.fireT ?? -9) < (b === p ? 2 : 1)), far = hot ? 4 : 9, Z = hud.zones(), bb = (x, y, w, o, ed) => (ed ? [x - w / 2, y - 12 * u, x + w / 2, y + 30 * u] : [x - w / 2, y - (o ? 56 : 35) * u, x + w / 2, y - 11 * u]), on = (a) => Z.find((q) => a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]); let F = null, A = []; hud.hot = hot;
     for (const m of listMarks(S)) { if (gun && !m.o && m.r && (m.q || 0) < 2) continue; m.d = hyp(m.x - p.x, m.z - p.z); if (m.o || m.d < far + (m.q || 0) * 1.5) A.push(m); }
     A.sort((a, b) => a.d - b.d); F = A.find((m) => m.r && m.d < m.r); let k = 0; A = A.filter((m) => m.o || k++ < 7).sort((a, b) => (b === F) - (a === F) || (b.o || 0) - (a.o || 0) || a.d - b.d);
     const bx = S.tech && S.tech.box && S.tech.box();
