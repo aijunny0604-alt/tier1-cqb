@@ -12,7 +12,7 @@ import { saveGame, TECH, xpNeed } from './data.js';
 import { skillMul, skillsOf, freePicks } from './skills.js';
 import { REQS, reqEv, FOLK, reqOf, THANKS, LOOKS } from './folk.js';
 import { buildHQ, STATIONS, BASES, inHQ } from './hq.js';
-import { boxLoot, offer, claim, hiEv, bossTop, isTop, stock, ripe, newStock, FARD, BOSSTOP } from './farm.js';
+import { boxLoot, offer, claim, hiEv, bossTop, isTop, stock, ripe, left, newStock, FARD, BOSSTOP } from './farm.js';
 import { makeSupply, supplyMesh } from './supply.js';
 import { stow, growAll, rpg, issue, questEv, sideEv, grant, bank, info, add, take, cnt, ammoKey, AMMO, CLS, arOf, armed, isGear, partKey, setPart, TIERS, tierOf, FARX, FARLV, BLD, QUESTS, fits, openQ, RCOL, rollKill, rollRoom, rollRich, isMain, avgLv, newGun, GUNS } from './rpg.js';
 const SCI = FOLKS.find((f) => f.id === 'sci').look;
@@ -103,7 +103,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   F.folk = [];
   function folks(n = 99) { let c = 0; FOLK.forEach((q, i) => { if (c >= n || q.lv > lv() || F.folk.some((f) => f.q === q)) return; const u = X.npc(...q.at, LOOKS[q.id]); u.spot = -1; F.folk.push({ q, u }); c++; }); return c; }
   // 부탁을 사건으로 만든다. 의뢰 장소와 겹치면 다음 후보로, 모두 차 있으면 나중에 다시
-  function openReqs(now) { for (const id of R.req) { const q = reqOf(id); if (reqS(q)) continue; const mq = R.cur && QUESTS.find((x) => x.id === R.cur), b = q.b.find((k) => !(mq && mq.b === k) && !F.ev.some((s) => s.b === k && (s.main || s.req || s.in))); if (!b) continue; const old = F.ev.find((s) => s.b === b); if (old) endEv(old); addEv(reqEv(q, b), now).know = true; } }
+  function openReqs(now) { for (const id of R.req) { const q = reqOf(id); if (reqS(q)) continue; const mq = R.cur && QUESTS.find((x) => x.id === R.cur), b = q.b.find((k) => !(mq && mq.b === k) && !F.ev.some((s) => s.b === k && (s.main || s.req || s.in))); if (!b) continue; const old = F.ev.find((s) => s.b === b); if (old) endEv(old); placed(reqEv(q, b), id, 0, now).know = true; } }
   const nextAsk = (who) => REQS.find((r) => !r.at && r.lv <= Math.max(1, lv()) && stOf(r) === 'new' && (!who || LOOKS[r.id] === who) && !F.ev.some((e) => e.c.some((c) => c.ask === r || (!who && c.who === LOOKS[r.id])))); // who 없이 부르면 다음에 만날 사람
   function onFree(u, by) { R.saved = (R.saved || 0) + 1; const s = F.ev.find((e) => e.c.includes(u)); if (!s || s.main || s.req) return; const q = nextAsk(u.who); if (q && R.req.length < MAXR) { u.ask = q; F.askT = 2.5; } else { F.tq.push(['시민', THANKS[(Math.random() * THANKS.length) | 0]]); F.tk = 1.8; drop({ ...rollRoom(s.b, luck(), false), f: 1 }, u.x, u.z, true); } }
   const talkers = () => [...F.folk.filter((f) => stOf(f.q) !== 'done').map((f) => ({ q: f.q, u: f.u })), ...F.ev.flatMap((s) => s.c.filter((c) => c.ask && c.alive && c.cuffed && stOf(c.ask) !== 'done').map((c) => ({ q: c.ask, u: c })))];
@@ -130,8 +130,10 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function endEv(s) { s.off = 1; box.remove(s); const i = F.ev.indexOf(s); if (i >= 0) F.ev.splice(i, 1); for (const u of [...s.u, ...s.c, ...(s.rs || [])]) u.zed ? S.z.remove(u) : X.dropUnit(u); for (const it of F.items) if (!it.got && it.ev === s) purge(it); F.last[s.b] = S.time; }
   const box = F.box = makeSupply({ S, G, F, X, drop, hard, purgeAt: (x, z) => { for (const i of F.items) if (!i.got && !i.quest && hyp(i.x - x, i.z - z) < 1.2) { i.z = z + 1.2; i.m.position.z = i.z; } } });
   const main = () => F.ev.find((s) => s.main && s.state === 'open'), alive = (s) => s.u.filter((u) => u.alive && !u.cuffed && u.state !== 'surrender').length + s.wait;
+  // 의뢰와 부탁마다 놓인 물건을 따로 기억한다: 그만두고 다시 받거나 번갈아 받아도 이미 주운 것은 다시 나오지 않는다
+  function placed(d, id, n, now) { const L = left(F.rm, id, n); if (L) { d.L = L; for (const i of F.items) if (!i.got && i.src === L) purge(i); } const s = addEv(d, now); F.rm.q[id] = { n, L: s.L }; return s; }
   function openQuest(now) { openMain(now); openReqs(now); }
-  function openMain(now) { const q = QUESTS.find((x) => x.id === R.cur); if (!q || main()) return; for (const s of F.ev.filter((s) => s.b === q.b || (q.boss && s.b === 'deck'))) { if (!now && s.know && !s.req && s.state === 'open') X.radio('본부', `${BLD[s.b].n} 상황은 다른 팀이 정리했다.`); endEv(s); } const n = R.done[q.id] || 0, d = n ? hiEv(save, q) : questEv(R, q), k = F.rm.q; if (k && k.id === q.id && k.n === n) d.L = k.L; const s = addEv(d, now); F.rm.q = { id: q.id, n, L: s.L }; }
+  function openMain(now) { const q = QUESTS.find((x) => x.id === R.cur); if (!q || main()) return; for (const s of F.ev.filter((s) => s.b === q.b || (q.boss && s.b === 'deck'))) { if (!now && s.know && !s.req && s.state === 'open') X.radio('본부', `${BLD[s.b].n} 상황은 다른 팀이 정리했다.`); endEv(s); } const n = R.done[q.id] || 0, d = n ? hiEv(save, q) : questEv(R, q); placed(d, q.id, n, now); }
   const lvUp = (xp) => { grant(save, save.ops.map((_, i) => i).filter((i) => !S.blues.some((b) => b.idx === i)), Math.round(xp / 2)); return grant(save, S.blues.map((b) => b.idx), xp); };
   // 레벨 상승과 새 의뢰를 한 줄로 묶는다
   const opened = () => QUESTS.filter((q) => openQ(save, q) && !R.done[q.id]).map((q) => q.id);
@@ -158,7 +160,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function tidy() { // 끝났거나 아무도 가지 않은 사건, 오래된 물건 정리
     for (const s of F.ev.slice()) { const D = dist2(s); if (s.state !== 'open') { if (S.time - s.end > 45 && D > 22) endEv(s); } else if (!s.main && !s.req && !s.in && S.time - s.t0 > 420 && D > 30) { if (s.know) X.radio('본부', `${BLD[s.b].n} 상황은 다른 팀이 정리했다.`); endEv(s); } }
     for (const b in F.rm.b) { const q = BLD[b].r; if (hyp((q[0] + q[2] + 1) / 2 - p.x, (q[1] + q[3] + 1) / 2 - p.z) > FARD) F.rm.b[b].far = 1; }
-    for (const b in BLD) if (!BLD[b].out && !F.ev.some((s) => s.b === b) && S.time - F.last[b] > (ripe(F.rm.b[b], R.solved || 0) ? 90 : 260) && roomsOf[b].some((r) => r.revealed) && away(BLD[b].r, 24)) refresh(b, false, true);
+    for (const b in BLD) if (!BLD[b].out && !F.ev.some((s) => s.b === b) && (ripe(F.rm.b[b], R.solved || 0) ? S.time - F.last[b] > 90 : S.time - F.last[b] > 260 && roomsOf[b].some((r) => r.revealed)) && away(BLD[b].r, 24)) refresh(b, false, true);
     if (!F.open) F.items = F.items.filter((i) => { if (!i.got && !i.e.k.startsWith('note:') && S.time - i.born > 600 && G.roomAt(i.x, i.z)?.outdoor && hyp(i.x - p.x, i.z - p.z) > 28) purge(i); return !i.got; });
     for (const q of S.town.barrels) if (!q.on && hyp(q.x - p.x, q.z - p.z) > 36) { q.on = true; q.mesh.visible = true; G.t[q.i] = 2; }
   }

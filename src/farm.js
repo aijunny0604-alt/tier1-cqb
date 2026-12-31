@@ -19,7 +19,9 @@ export function offer(R) {
 }
 export function claim(R) { const e = offer(R); delete R.hi.e; return e; }
 const near10 = (v) => Math.round(v / 10) * 10;
-export const hiPay = (q, lv) => { const up = Math.max(0, lv - q.lv); return { m: near10(Math.max(q.m * 1.1, q.m + 140 * up)), xp: near10(Math.max(q.xp * 1.1, q.xp + 45 * up)) }; };
+// 레벨이 오른 만큼 더 준다. 어려운 의뢰일수록 더 오른다
+export const hiPay = (q, lv) => { const up = Math.max(0, lv - q.lv); return { m: near10(Math.max(q.m * 1.1, q.m + (40 + 35 * q.th) * up)), xp: near10(Math.max(q.xp * 1.1, q.xp + (12 + 11 * q.th) * up)) }; };
+export const hiTh = (th) => Math.min(5, Math.max(3, th + 1)); // 게시판 위험도 점
 // 적 수와 구성을 받을 때마다 새로 짠다. 자리는 사건을 놓을 때 늘 새로 뽑는다
 export function hiEv(save, q) {
   const R = rpg(save), d = questEv(R, q), e = Math.max(d.e, Math.round(d.e * (0.95 + rnd() * 0.25))), o = { ...d, ...hiPay(q, save.ops[0].lvl), hi: 1, e };
@@ -38,6 +40,8 @@ export function stock(rm, b, rooms, lk, z, solved) { // rooms: 방마다 칸 수
   return r;
 }
 export const newStock = () => ({ b: {} });
+// 의뢰마다 { n: 끝낸 횟수, L: 남은 물건 }. 끝낸 횟수가 그대로면 남은 것만 다시 놓는다. 예전 저장은 마지막 의뢰 하나만 적혀 있다
+export function left(rm, id, n) { const q = rm.q; if (!q) rm.q = {}; else if (typeof q.id === 'string') rm.q = { [q.id]: { n: q.n, L: q.L } }; const k = rm.q[id]; return k && k.n === n && Array.isArray(k.L) ? k.L : null; }
 
 // ───────── 더 나은 방어구 ─────────
 // 세트 효과까지 셈해 지금 차림보다 나은지 본다

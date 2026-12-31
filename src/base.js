@@ -5,7 +5,7 @@ import { ROLE_PERK, xpNeed, squadOf, squadToggle, TECH } from './data.js';
 import { U, iconOf, CATN, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL, pic } from './doll.js';
 import { quick } from './quick.js';
-import { offer, hiPay, better } from './farm.js';
+import { offer, hiPay, hiTh, better } from './farm.js';
 import { forgeFx } from './forge_fx.js';
 import { lookOf, lookRows } from './looks.js';
 import { TOWN } from './town.js';
@@ -80,11 +80,11 @@ function quest(save, R, sq) {
       ${st ? `<div class="gh gq"><span>옆 의뢰</span></div>` + ['q6', 'q7', 'q14', 'q15'].map((id) => line(QUESTS.find((x) => x.id === id))).join('') : ''}
       ${ci ? `<div class="gh gq"><span>시민 부탁</span><em>${Object.keys(R.folk).length}/${REQS.length}</em></div>${met.map(rl).join('')}${near.map((r) => `<div class="qr hint"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.who}</b><small>${r.where}에서 도움을 찾는다</small></span></div>`).join('')}<p class="nt">거리에서 만난 사람이나 구출한 시민에게 말을 걸면 부탁을 받습니다.</p>` : ''}
       ${!qf || qf === 'mn' ? CHAP.map((c, i) => { const D = c.q.filter((id) => R.done[id]); return D.length ? `<div class="gh gq"><span>지난 메인 · ${i + 1}장 ${c.n}</span><em>${D.length}/${c.q.length}</em></div>${D.map((id) => line(QUESTS.find((x) => x.id === id))).join('')}` : ''; }).join('') : ''}</div></section>
-    <section class="bp mid"><div class="qh"><small>${rq ? '시민 부탁' : ch >= 0 ? `${ch + 1}장 · ${CHAP[ch].n}` : '옆 의뢰'}</small><h2>${q.n}</h2><div class="qn"><span class="${q.z ? 'z' : 'a'}">${q.z ? '감염 구역' : '무장 조직'}</span><span>${BLD[q.b].n}</span><span>위험도</span>${stars(q.th)}</div></div>
+    <section class="bp mid"><div class="qh"><small>${rq ? '시민 부탁' : ch >= 0 ? `${ch + 1}장 · ${CHAP[ch].n}` : '옆 의뢰'}</small><h2>${q.n}</h2><div class="qn"><span class="${q.z ? 'z' : 'a'}">${q.z ? '감염 구역' : '무장 조직'}</span><span>${BLD[q.b].n}</span><span>위험도</span>${stars(n ? hiTh(q.th) : q.th)}</div></div>
       ${ok ? `${rq ? '' : `<p class="qd">${q.d}</p>`}${T ? `<blockquote>${T[1]}<cite>${T[0]}</cite></blockquote>` : ''}` : `<p class="qd">${lockWhy(save, q)}</p>`}
       <canvas id="qmap" data-k="${q.b}"></canvas>
       <div class="q3c"><div><div class="sec">목표</div>${B.G.map(([t, v, d]) => `<div class="gl${d ? ' ok' : d === null ? ' wn' : ''}"><u></u><span>${t}</span><b>${v}</b></div>`).join('')}</div><div><div class="sec">예상 적</div>${B.E.map(([t, v]) => `<div class="gl e"><span>${t}</span><b>${v}</b></div>`).join('')}</div></div></section>
-    <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em class="hi">고위험 · 적이 늘고 매번 바뀜</em>' : ''}</div><div class="rw"><span><b>${won(pay.m)}</b>돈</span><span><b>+${pay.xp}</b>경험치</span></div>${n ? `<div class="hio"><small>끝내면 확정</small>${gifts([offer(R)])}<b style="color:${RCOL[info(offer(R)).q || 0]}">${info(offer(R)).n}</b></div>` : gifts(q.gift)}
+    <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em class="hi">고위험 · 적이 늘고 매번 바뀜</em>' : ''}</div><div class="rw"><span><b>${won(pay.m)}</b>돈</span><span><b>+${pay.xp}</b>경험치</span></div>${n ? `<div class="hio"><small>끝내면 확정</small>${gifts([offer(R)])}<b style="color:${RCOL[info(offer(R)).q || 0]}">${info(offer(R)).n}<em>${RAR[info(offer(R)).q || 0]}</em></b></div>` : gifts(q.gift)}
       <div class="sec">챙길 물건<em>가방 기준</em></div><div class="pk">${B.P.map(([k, t, v, w]) => `<div class="${v >= w ? 'ok' : v ? '' : 'no'}"><img src="${iconOf({ k, n: 1 })}" alt=""><span>${t}</span><b>${v}</b></div>`).join('')}</div>
       <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img data-pt="hd${i}" src="${pic('hd', i)}" alt=""><span>${o.name}<small>${o.role} · ${o.lvl}</small></span></button>`).join('')}</div></div>${fin ? '<button class="cta off">끝낸 부탁</button>' : rq ? `<button class="cta off2" data-b="rdrop" data-v="${q.id}">부탁 그만두기</button>` : on ? '<button class="cta off2" data-b="quit">진행 중 · 의뢰 포기</button>' : ok ? `<button class="cta deploy" data-b="go" data-v="${qi}">${n ? '고위험 의뢰 받기' : '의뢰 받기'}${ic('arrow')}</button>` : m0.q === q && m0.k !== 'on' && !R.cur ? '<button class="cta deploy" data-b="mlgo">지금 할 일로 길 안내' + ic('arrow') + '</button>' : '<button class="cta off">아직 열리지 않은 의뢰</button>'}</section></div>`;
 }

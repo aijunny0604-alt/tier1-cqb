@@ -213,7 +213,7 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 .mk{position:absolute;left:0;top:0;white-space:nowrap;font-size:var(--t2);line-height:1.375rem;color:#e9e6dd;will-change:transform}
 .mk>*{position:absolute}
 .mk b{font-weight:600;transform:translate(-50%,-2.125rem);padding:0 .5rem;background:rgba(12,14,15,.84);border-left:.1875rem solid var(--c);border-radius:.125rem;text-shadow:none}
-.mk u{left:-.0312rem;bottom:0;width:.0625rem;background:var(--c);opacity:.7;text-decoration:none}
+.mk u{left:-.0312rem;top:-.6875rem;transform-origin:50% 0;width:.0625rem;background:var(--c);opacity:.7;text-decoration:none}
 .mk kbd,.mk i{display:none}
 .mk em{display:none;font-style:normal;font-size:var(--t1);font-weight:600;color:var(--c);transform:translate(-50%,-3.4375rem);font-variant-numeric:tabular-nums}
 .mk.o em{display:block}.mk.o b{color:#fff}
@@ -350,7 +350,7 @@ button.it:hover{background:rgba(255,255,255,.075)}.it .im{display:flex;align-ite
 .h-line .tkh em{float:right;font-style:normal;font-size:var(--t0);color:var(--amb)}.h-line .tk #doll.face{min-height:15rem}.tpk{display:grid;grid-template-columns:1fr 1fr;gap:.625rem;margin-top:1rem}.tpk button{padding:.75rem .875rem;text-align:left;border:.0625rem solid var(--ln);border-radius:var(--r);background:rgba(255,255,255,.03)}.tpk button:hover{border-color:var(--amb);background:rgba(224,168,74,.1)}.tpk b{display:block;font-size:var(--t3)}.tpk kbd{margin-right:.5rem}.tpk span{display:block;margin-top:.25rem;font-size:var(--t1);line-height:1.5;color:var(--mut)}
 /* ───── 고위험 의뢰 · 좋은 물건 이름표 · 강화 연출 · 보관함 표시 ───── */
 .mk.rr b{font-size:1.16em;line-height:1.5rem;color:var(--c);font-weight:700}.mk.rr.on b{color:var(--c)}
-.sec em.hi,.qr.hq>em{color:#e08a5e}.tw .gain{display:none}.hio{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:.75rem;align-items:center;margin-bottom:.375rem}.hio .tg.gf{grid-row:1/3;grid-template-columns:7.5rem;margin:.25rem 0}.hio .tg.gf .tl.w2{grid-column:auto}.hio .tg.gf .tl span{display:none}.hio small{align-self:end;font-size:var(--t0);color:var(--mut)}.hio>b{align-self:start;font-size:var(--t2);font-weight:600;line-height:1.3}
+.sec em.hi,.qr.hq>em{color:#e08a5e}.tw .gain{display:none}.hio{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:.75rem;align-items:center;margin-bottom:.375rem}.hio .tg.gf{grid-row:1/3;grid-template-columns:7.5rem;margin:.25rem 0}.hio .tg.gf .tl.w2{grid-column:auto}.hio .tg.gf .tl span{display:none}.hio small{align-self:end;font-size:var(--t0);color:var(--mut)}.hio>b{align-self:start;font-size:var(--t2);font-weight:600;line-height:1.3}.hio>b em{display:block;margin-top:.125rem;font-style:normal;font-size:var(--t0);font-weight:500;opacity:.85}
 .tl u.up{position:absolute;left:.3125rem;top:.3125rem;width:.75rem;height:.875rem;background:#7fd39a;clip-path:polygon(50% 0,100% 52%,68% 52%,68% 100%,32% 100%,32% 52%,0 52%)}.tl.nw u.up{left:1rem}
 .mtip .oft{display:block;margin:.0625rem 0 0;color:#d8c08a}
 .fgi{position:relative;overflow:hidden}.fgi .jw{position:absolute;top:50%;width:6.5rem;height:8.125rem;margin-top:-4.0625rem;opacity:0;pointer-events:none}.jw.l{left:-1.5rem;transform:translateX(-5rem)}.jw.r{right:-1.5rem;transform:translateX(5rem) scaleX(-1)}
