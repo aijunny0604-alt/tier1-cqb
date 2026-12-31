@@ -15,7 +15,7 @@ export const sorted = (L) => L.map((e, i) => [e, i]).sort((a, b) => ORD.indexOf(
 const noPart = (w) => w === 'ak' || w === 'uzi', real = (id) => id && !['std', 'none', 'iron'].includes(id);
 const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 풍선용)
 export const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
-export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>사용 중</em>' : ''}</button>`; }
+export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0; return `<button class="tl q${q}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f || (src === 'st' && e.nw) ? ' nw' : ''}" data-s="${src}" data-i="${i}" data-r="${hold(e, o)}" style="--q:${RCOL[q]}"><img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>사용 중</em>' : ''}${o.up ? '<u class="up"></u>' : ''}</button>`; }
 // 가방 분류: 위쪽 단추로 한 종류만 보거나, 전부 볼 때는 종류마다 칸을 나눈다
 export const FL = { bag: '', st: '', n: 0 };
 const FLT = [['gun', '총'], ['am', '탄창'], ['use', '소모품'], ['ar', '방어구'], ['part', '부품'], ['etc', '재료·기타']], catOf = (e) => { const c = info(e).cat; return FLT.some(([k]) => k === c) ? c : 'etc'; };

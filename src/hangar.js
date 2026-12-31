@@ -20,6 +20,7 @@ function norm(s, n) { // 바닥 중심을 원점으로, 긴 변을 실제 크기
 const TINT = { pack: 0x6d6650, crate: 0x7d7d78, truck: 0xa9a89c, bench: 0xb0aca4 };
 export const hangarProp = (n) => inst(n);
 const inst = (n) => (M[n] ? M[n].clone(true) : null);
+export const lobbyProp = inst; // 도시의 보급 상자도 같은 모델을 쓴다
 function rib(w, h, pitch = 0.3, d = 0.045) { // 골판 벽
   const n = Math.round(w / pitch), P = [], I = [], U = [], N = [], prof = [[0, 0], [0.3, 0], [0.42, 1], [0.88, 1], [1, 0]];
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = prof[k], b = prof[k + 1], x0 = -w / 2 + (i + a[0]) * pitch, x1 = -w / 2 + (i + b[0]) * pitch, z0 = a[1] * d, z1 = b[1] * d, nx = -(z1 - z0), nz = x1 - x0, l = Math.hypot(nx, nz), o = P.length / 3; P.push(x0, 0, z0, x1, 0, z1, x1, h, z1, x0, h, z0); for (let q = 0; q < 4; q++) N.push(nx / l, 0, nz / l); U.push(x0 / 3, 0, x1 / 3, 0, x1 / 3, h / 3, x0 / 3, h / 3); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
