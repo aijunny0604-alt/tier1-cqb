@@ -191,3 +191,4 @@ export function poseArms(ch, unitQuat, pose) {
   const b = ch.bones, P = POSES[pose]; if (!b || !P || !b.RightArm) return;
   [b.RightArm, b.RightForeArm, b.LeftArm, b.LeftForeArm].forEach((bone, i) => { if (bone) aimBone(bone, _vb.set(P[i][0], P[i][1], P[i][2]).normalize().applyQuaternion(unitQuat)); });
 }
+import { share } from './mem_free.js'; share(() => [A, tintCache]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

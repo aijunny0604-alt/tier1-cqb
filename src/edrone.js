@@ -151,3 +151,4 @@ export function makeEnemyDrones(T, X, I) {
   E.dbg = { pool, Q, up, rdy, hurt, boom, fallDown, los };
   return E;
 }
+import { share } from './mem_free.js'; share(() => [beamT, dotT]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

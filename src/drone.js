@@ -202,6 +202,17 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     else if (u.y < 1.7 && d > 2.2 && u.y < ty - 0.6) { tx = u.x; tz = u.z; } // 먼저 지붕 위로 오른다
     const dx = tx - u.x, dz = tz - u.z, l = hyp(dx, dz) || 1, sp = Math.min(ins || pin ? 3 : 9, l * 3), a = 1 - Math.exp(-dt * 4); u.vx += (dx / l * sp - u.vx) * a; u.vz += (dz / l * sp - u.vz) * a; u.vy += (clamp((ty - u.y) * 3, -4, 4) - u.vy) * a; if (l > 0.4) u.yaw += wrap(Math.atan2(dx, dz) - u.yaw) * a; step(u, dt, 0.13, true);
   }
+  // 정찰 로봇: 방에 적이 있으면 그 자리에서 지켜보고, 볼일이 끝나면 굴러 돌아온다. 닫힌 문에 막히면 기다렸다 다시 온다
+  function sentry(u, dt) {
+    if (u.by || u.bat <= 0 || T.ctl === u || S.state !== 'play') return; const p = P(), rm = G.roomAt(u.x, u.z), hot = S.units.some((e) => e.alive && e.team === 'red' && !e.cuffed && e.state !== 'surrender' && hyp(e.x - u.x, e.z - u.z) < 14 && G.roomAt(e.x, e.z) === rm);
+    u.wt = hot && u.bat > 0.2 ? 0 : (u.wt || 0) + dt; if (u.wt < 5 || p.down) return; u.wt = 2; const L = G.path(u.x, u.z, p.x, p.z, false); if (!L || !L.length && hyp(p.x - u.x, p.z - u.z) > 1.4) return; u.mode = 'back'; u.path = null; u.pt = 0; hud.banner('', `${u.D.n} 돌아오는 중`);
+  }
+  function rollBack(u, dt) {
+    const p = P(), d = hyp(p.x - u.x, p.z - u.z), stay = () => { u.mode = 'idle'; u.wt = 0; u.vx = u.vz = 0; u.path = null; }; u.bat = Math.max(0, u.bat - dt / (u.D.bat * T.bk) * 0.5); if (u.bat <= 0) { stay(); hud.banner('', `${u.D.n} 배터리 끝 — F 로 회수`); return; }
+    if (d < 1.1 && !p.down && G.los(u.x, u.z, p.x, p.z)) { X.gest(p, 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return; }
+    if (!u.path || (u.pt -= dt) <= 0) { u.path = G.path(u.x, u.z, p.x, p.z, false) || []; u.pt = 1; } while (u.path.length && hyp(u.path[0].x - u.x, u.path[0].z - u.z) < 0.3) u.path.shift(); if (!u.path.length && d > 1.6) return stay();
+    const q = u.path[0] || p, dx = q.x - u.x, dz = q.z - u.z, l = hyp(dx, dz) || 1, a = 1 - Math.exp(-dt * 6), x0 = u.x, z0 = u.z; u.vx += (dx / l * 2.9 - u.vx) * a; u.vz += (dz / l * 2.9 - u.vz) * a; u.yaw += wrap(Math.atan2(dx, dz) - u.yaw) * a; step(u, dt, 0.13, false); u.y = 0; u.run = (u.run || 0) + hyp(u.x - x0, u.z - z0);
+  }
   function fall(u, dt) { // 가까운 빈 바닥으로 내려앉는다
     if (u.by) T.settled(u);
     if (!u.land) { let b = null, bd = 1e9; const cx = Math.floor(u.x), cz = Math.floor(u.z); for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const x = cx + i, z = cz + j; if (!inB(x + 0.5, z + 0.5) || !G.free(x, z)) continue; const d = hyp(i, j) + (covered(x + 0.5, z + 0.5) && u.y > ROOF ? 6 : 0) + (!G.los(u.x, u.z, x + 0.5, z + 0.5) && !(u.y > ROOF) ? 9 : 0); if (d < bd) { bd = d; b = { x: x + 0.5, z: z + 0.5 }; } } u.land = b || { x: P().x, z: P().z }; if (hyp(u.land.x - u.x, u.land.z - u.z) < 0.7 && !hitAt(u.x, u.z, 0.9, 0.15, false)) u.land = { x: u.x, z: u.z }; }
@@ -344,7 +355,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     for (const q of T.list.slice()) {
       if (q.D.bot) { B.step(q, dt); if (T.list.includes(q)) { sound(q); pose(q, dt); } continue; }
       if (q.mode === 'toss') { const f = q.f; f[5] += dt; const t = Math.min(1, f[5] / 0.62), b = t < 0.72 ? t / 0.72 : 1, c = t < 0.72 ? 0 : (t - 0.72) / 0.28; q.x = f[0] + (f[3] - f[0]) * (t < 0.72 ? b * 0.86 : 0.86 + c * 0.14); q.z = f[2] + (f[4] - f[2]) * (t < 0.72 ? b * 0.86 : 0.86 + c * 0.14); q.y = t < 0.72 ? f[1] * (1 - b) + Math.sin(b * PI) * 0.5 * (1 - b * 0.4) : Math.sin(c * PI) * 0.18; q.run = (q.run || 0) + dt * 2; if (t >= 0.72 && !q.b1) { q.b1 = 1; snd('rover-land', q, 0.6); X.noise(q.x, q.z, 5, null); } if (t >= 1) { q.y = 0; q.mode = 'idle'; if (q.by) T.landed(q); else if (!p.down && !p.act && !T.ctl && !T.pick) start(q); } }
-      else if (q.mode === 'auto') T.auto(q, dt); else if (q.mode === 'back') back(q, dt); else if (q.mode === 'fall') fall(q, dt); else if (q.mode === 'dead') wreckFall(q, dt); else if (q.mode === 'air') q.mode = 'idle';
+      else if (q.mode === 'auto') T.auto(q, dt); else if (q.mode === 'back') (q.k === 'rover' ? rollBack : back)(q, dt); else if (q.k === 'rover' && q.mode === 'idle') sentry(q, dt); else if (q.mode === 'fall') fall(q, dt); else if (q.mode === 'dead') wreckFall(q, dt); else if (q.mode === 'air') q.mode = 'idle';
       if (!T.list.includes(q)) continue; if (q.mode !== 'dead') threats(q, dt); if (!T.list.includes(q)) continue; sound(q); pose(q, dt); if (q.k === 'rover' && q.mode === 'idle' && q.bat > 0) q.bat = Math.max(0, q.bat - dt / (q.D.bat * T.bk) * 0.12);
     }
     for (const k of TECHK) if (LV[k]) techLoop('t:' + k + '-loop', LV[k][0], LV[k][1]);
@@ -364,11 +375,11 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     if (T.ctl) { const p = P(); x.beginPath(); x.arc(ox + p.x * s, oy + p.z * s, 5, 0, 7); x.fillStyle = 'rgba(5,8,10,.9)'; x.fill(); x.beginPath(); x.arc(ox + p.x * s, oy + p.z * s, 3.6, 0, 7); x.fillStyle = '#fff'; x.fill(); }
   };
   T.spotsAt = () => [...S.reds.filter((e) => !e.zed && spotted(e)), ...(S.z ? S.z.list.filter(spotted) : [])].map((e) => ({ x: e.x, z: e.z, z0: !!e.zed || !S.reds.includes(e) }));
-  const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && u.mode === 'idle' && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
+  const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && (u.mode === 'idle' || u.k === 'rover' && u.mode === 'back') && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
   T.use = () => { const u = B.pickable() || near(); if (!u) return false; if (u.mode === 'dead') { T.salvage(u, drop); return true; } X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
   T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); T.ed.clear(); T.hand.put(1); T.bat.jam = T.bat.radar = 1; };
   T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.hand.put(1); T.bat = {}; T.botReset(); T.ed.clear(); };
-  T.dispose = () => { T.off = 1; T.ed.dispose(); T.hand.dispose(); T.therm.clear(); T.mateReset(1); document.removeEventListener('keyup', T.kup); document.removeEventListener('mouseup', T.mup); for (const u of T.list) if (u.b.r) u.b.r.dispose(); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
+  T.dispose = () => { T.off = 1; if (prT) prT.dispose(); T.ed.dispose(); T.hand.dispose(); T.therm.clear(); T.mateReset(1); document.removeEventListener('keyup', T.kup); document.removeEventListener('mouseup', T.mup); for (const u of T.list) if (u.b.r) u.b.r.dispose(); finEnd(); document.removeEventListener('pointerlockchange', T.plc); T.ctl = T.ctl && (stop('win'), null); UI.reset(); for (const k of TECHK) techLoop('t:' + k + '-loop', 0); techLoop('t:static-loop', 0); };
   // 벽이나 지붕에 가려 안 보이는 로봇만 대원과 같은 이름표를 띄운다
   T.hidBots = (scr) => { if (T.ctl || T.fin || !T.list.length || S.state !== 'play') return []; const c = X.camera().position, L = []; for (const u of T.list) { if (!u.D.bot) continue; const r = G.roomAt(u.x, u.z), l = hyp(c.x - u.x, c.y - 0.35, c.z - u.z), top = town ? BIG : WH; let hd = !!(r && r.top && r.top.visible); for (let i = 1; i < 60 && !hd; i++) { const f = i * 0.15 / l, y = 0.35 + (c.y - 0.35) * f; if (y > top || f > 1) break; const w = wallH(u.x + (c.x - u.x) * f, u.z + (c.z - u.z) * f); hd = y < (w > 90 ? WH : w); } if (!hd) { u.hdT = S.time; continue; } if (S.time - (u.hdT ?? -9) < 0.25) continue; const q = scr(u.x, u.z, 0.9); L.push({ x: q.x, y: q.y, n: '◆', name: u.D.n.split(' ').pop() + (u.mode === 'dead' ? ' 잔해' : ''), hp: Math.max(0, u.hp / u.D.hp), ar: u.sh > 0 && u.mode !== 'dead' ? u.sh / u.D.sh : 0, down: u.mode === 'dead' }); } return L; };
   T.chips = () => [...TECHK, ...HANDK].map((k) => [k, n(k)]).filter(([, c]) => c > 0);
@@ -384,3 +395,4 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.ed = makeEnemyDrones(T, X, { hitAt, covered, see, step, body, extra, skill, compile }); { const bb = T.bblast; T.bblast = (x, z, R, d) => { bb(x, z, R, d); if (T.ed.n) T.ed.blast(x, z, R, d); }; }
   UI.reset(); return T;
 }
+import { share } from './mem_free.js'; share(() => [M, discT, Object.values(FD).map((f) => [f.m, f.ae])]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

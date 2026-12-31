@@ -106,3 +106,4 @@ export class Ugv {
   head(v) { return v.set(-0.11, 0.135, 0.2).applyMatrix4(this.B.turT.matrixWorld); } // 총몸 위 카메라: 총열은 화면 왼쪽 아래에만 걸린다
   dispose() { this.sk.dispose(); for (const o of this.I) o.dispose(); }
 }
+import { share } from './mem_free.js'; share(() => [SRC, GEO, TRK]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

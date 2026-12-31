@@ -110,3 +110,4 @@ export function attachMods(gun, wid, mods) {
 }
 export const GX = { x: -0.0165, y: -0.033, a: -0.1 }; // 권총 탄창 바닥 자리
 function isIn(o, p) { for (let x = o; x; x = x.parent) if (x === p) return true; return false; }
+import { share } from './mem_free.js'; share(() => [M]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

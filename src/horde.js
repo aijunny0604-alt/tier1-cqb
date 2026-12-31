@@ -132,3 +132,4 @@ export class Horde {
     for (const k of this.kinds) { for (const m of k.ms) { m.count = k.n; m.visible = k.n > 0; } k.im.needsUpdate = true; for (const n in k.A) { k.A[n].clearUpdateRanges(); k.A[n].addUpdateRange(0, k.n * k.A[n].itemSize); k.A[n].needsUpdate = true; } }
   }
 }
+import { share } from './mem_free.js'; share(() => [BODY, ONE]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

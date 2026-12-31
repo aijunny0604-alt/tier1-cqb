@@ -127,3 +127,4 @@ export function floorLines(scene, G, kind) {
   m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vL;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n{ float w = fb(vL * 5.); diffuseColor.rgb *= .5 + .35 * fb(vL * 1.3); diffuseColor.a = .82 * smoothstep(.2, .46, w + .12); }'); };
   m.customProgramCacheKey = () => 'flines'; const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.userData.noLod = true; o.matrixAutoUpdate = false; scene.add(o);
 }
+import { share } from './mem_free.js'; share(() => [DC]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

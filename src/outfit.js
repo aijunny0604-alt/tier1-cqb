@@ -110,3 +110,4 @@ export function wear(mesh, k) {
   for (const p of c.list) { const m = new THREE.SkinnedMesh(p.geo, p.mat); m.userData.cl = 1; m.position.copy(ref.position); m.quaternion.copy(ref.quaternion); m.scale.copy(ref.scale); ref.parent.add(m); m.bind(ref.skeleton, ref.bindMatrix); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; mesh.userData.cloth.push(m); }
   return FITS[k];
 }
+import { share } from './mem_free.js'; share(() => [BD, cache, matC]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */
