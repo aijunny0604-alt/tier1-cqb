@@ -175,7 +175,7 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
     return false;
   }
   F.on = (e) => !!(e && e.bo && live(e) && e.bo.ph !== 1); F.line = (e) => (e.state === 'surrender' ? '투항 · F 체포' : LINE[e.bo ? (e.bo.ph === 'rl' ? 2 : e.bo.ph) : 1]);
-  F.fight = () => { const s = F.ev; return !!(s && !s.off && s.boss && live(s.boss) && s.boss.bo && (s.boss.bo.ph !== 1 || s.in)); };
+  F.fight = () => { const s = F.ev; return !!(s && !s.off && s.boss && live(s.boss) && s.boss.bo && (s.boss.bo.ph !== 1 || s.in) && dist(s.boss, S.player) < 45); }; // 배를 떠나 멀어지면 싸움이 아니다
   F.park = (s, make) => { s.rs = []; for (let i = 0; i < 2; i++) make(i); F.ev = s; }; F.store = (u) => { for (const L of [S.units, S.reds]) { const i = L.indexOf(u); if (i >= 0) L.splice(i, 1); } u.mesh.visible = false; u.inv = 1e9; }; // 부를 부하는 미리 만들어 명단 밖에 둔다
 
   // 매 프레임, 적 한 명의 생각 앞에 끼어든다. true 면 보통 행동을 건너뛴다
@@ -211,7 +211,7 @@ export function makeFoes(X) { // X: { S, G, scene, radio, hear, blast, decal, da
   // ───────── 매 프레임 ─────────
   F.update = (dt) => {
     patience(dt); marks(dt); falling(dt); for (const e of S.reds) { if (e.shd) { if (!live(e)) fall(e); else hold(e, dt); } }
-    const s = F.ev; if (s && s.off) { F.ev = null; F.call = 0; hud.boss(null); } else if (s && s.boss) { const e = s.boss, b = e.bo; if (F.call > 0 && (F.call -= dt) <= 0) reserve(s); if (b && (b.ph === 3 || b.ph === 4) && e.alive && !e.cuffed) { if (b.ph === 4 && b.sur == null) { const w = e.hp <= e.maxHp * 0.1; if (w && !e.low) e.spreadMul *= 1.8; e.low = w; } if (b.wx == null) { b.wx = e.x; b.wz = e.z; } const x = e.x - b.wx, z = e.z - b.wz, l = hyp(x, z), m = b.ph === 3 || b.sur != null ? 0.12 : 0.7; if (l > m) { e.x = b.wx + x / l * m; e.z = b.wz + z / l * m; } } const on = b && e.alive && !e.cuffed && S.state === 'play' && s.in && (b.ph !== 1 || e.state !== 'idle'); hud.boss(on ? { n: '류건', hp: e.hp / e.maxHp, k: b.ph === 3 && !b.wait && e.state !== 'surrender' ? 1 - b.t / 8 : null, s: e.state === 'surrender' ? 'F 체포' : b.ph === 3 && !b.wait ? 'V 투항 요구' : b.ph === 4 ? 'V 투항 요구' : '' } : null); }
+    const s = F.ev; if (s && s.off) { F.ev = null; F.call = 0; hud.boss(null); } else if (s && s.boss) { const e = s.boss, b = e.bo; if (F.call > 0 && (F.call -= dt) <= 0) reserve(s); if (b && (b.ph === 3 || b.ph === 4) && e.alive && !e.cuffed) { if (b.ph === 4 && b.sur == null) { const w = e.hp <= e.maxHp * 0.1; if (w && !e.low) e.spreadMul *= 1.8; e.low = w; } if (b.wx == null) { b.wx = e.x; b.wz = e.z; } const x = e.x - b.wx, z = e.z - b.wz, l = hyp(x, z), m = b.ph === 3 || b.sur != null ? 0.12 : 0.7; if (l > m) { e.x = b.wx + x / l * m; e.z = b.wz + z / l * m; } } const on = b && e.alive && !e.cuffed && S.state === 'play' && s.in && dist(e, S.player) < 45 && (b.ph !== 1 || e.state !== 'idle'); hud.boss(on ? { n: '류건', hp: e.hp / e.maxHp, k: b.ph === 3 && !b.wait && e.state !== 'surrender' ? 1 - b.t / 8 : null, s: e.state === 'surrender' ? 'F 체포' : b.ph === 3 && !b.wait ? 'V 투항 요구' : b.ph === 4 ? 'V 투항 요구' : '' } : null); }
   };
   F.X = X; F.end = () => { for (const q of MK) scene.remove(q.m); for (const o of lost) scene.remove(o.m); lost.length = 0; hud.boss(null); };
   return F;
