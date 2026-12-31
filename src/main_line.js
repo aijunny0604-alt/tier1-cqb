@@ -139,6 +139,6 @@ function city(X, G, S, R, F) {
   // 한 번에 하나씩, 아무도 그 자리에 없을 때만 놓는다
   function sync(ml) { lit(); for (const s of LV) if (!s.on && stageOn[s.k](ml) && clear(s.cells)) { s.on = s.g.visible = true; blk(s.cells, true); return; } const p = S.player, f = FOLKS.find((x) => !ppl[x.id] && want(x, ml) && hyp(x.at[0] - p.x, x.at[1] - p.z) > 5); if (f) person(f); }
   function live(dt) { if (beam && beam.visible) beam.rotation.y -= dt * 0.5; if ((ct -= dt) > 0) return; ct = 0.5; const p = S.player; for (const k in ppl) { const u = ppl[k].u; u.spot = hyp(u.x - p.x, u.z - p.z) < 26 ? 1e9 : -1; } }
-  function chat(p, ml, R, ch, skip, out) { for (const k in ppl) { if (k === skip) continue; const { f, u } = ppl[k]; if (S.time < (said[k] || 0) || hyp(u.x - p.x, u.z - p.z) > 2.6) continue; let x = f.say[Math.min(ch, 3)]; if (x && typeof x === 'object') x = x[ch > 2 ? R.end : ml.v] || 0; said[k] = S.time + 150; if (x) { out(f.n, x); return; } } }
+  function chat(p, ml, R, ch, skip, out) { for (const k in ppl) { if (k === skip) continue; const { f, u } = ppl[k]; if (S.time < (said[k] || 0) || hyp(u.x - p.x, u.z - p.z) > 2.6) continue; let x = (k === 'doc' && F.cargo && (said.n = !said.n) && F.cargo.word('clinic')) || f.say[Math.min(ch, 3)]; if (x && typeof x === 'object') x = x[ch > 2 ? R.end : ml.v] || 0; said[k] = S.time + 150; if (x) { out(f.n, x); return; } } }
   return { setup, sync, live, chat, hush: (k) => { said[k] = S.time + 120; }, ppl, sets: LV, unit: (k) => (k === 'post' ? F.trader : ppl[k] && ppl[k].u) };
 }

@@ -2,8 +2,11 @@
 import { UI } from './scale.js';
 const R0 = 62, R1 = 148, RM = 105;
 // 칸 경계(도). 여덟 명령은 예전 방향(0·45·…·315도)이 모두 그대로 제 칸 안에 있고, 사격 중지와 집결 사이 틈에 장비 칸을 하나 끼웠다
-const ED = [[355.5, 382.5], [22.5, 67.5], [67.5, 112.5], [112.5, 157.5], [157.5, 202.5], [202.5, 247.5], [247.5, 284], [284, 319.5], [319.5, 355.5]], RAD = Math.PI / 180, mid = (i) => (ED[i][0] + ED[i][1]) / 2 * RAD;
+const ED9 = [[355.5, 382.5], [22.5, 67.5], [67.5, 112.5], [112.5, 157.5], [157.5, 202.5], [202.5, 247.5], [247.5, 284], [284, 319.5], [319.5, 355.5]], ED11 = [[346, 374], [14, 40], [40, 68], [68, 104], [104, 148], [148, 196], [196, 220], [220, 250], [250, 286], [286, 319], [319, 346]], RAD = Math.PI / 180, mid = (i) => (ED[i][0] + ED[i][1]) / 2 * RAD;
+let ED = ED9; // 도시에서는 상자와 보급 칸이 끼어 열한 칸. 예전 여덟 방향은 그대로다
 const P = { // 24x24 선 그림
+  box: 'M3.500 8l8.500-4 8.500 4v8.500L12 20.500 3.500 16.500zM3.500 8l8.500 4 8.500-4M12 12v8.500M7.700 6l8.600 4',
+  sup: 'M8 4h8M12 4v3M5 4.500h3M16 4.500h3M12 7v3M7 12h10v8H7zM7 15.500h10M12 10l-3.500 2M12 10l3.500 2',
   rally: 'M12 3v6m-3-3l3 3 3-3M12 21v-6m-3 3l3-3 3 3M3 12h6m-3-3l3 3-3 3M21 12h-6m3-3l-3 3 3 3',
   move: 'M12 21s6-6.2 6-11a6 6 0 0 0-12 0c0 4.800 6 11 6 11zM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z',
   open: 'M5 21V3h9v18M14 5l5-2v18l-5-2M11 12h.01M3 21h18',
@@ -20,7 +23,7 @@ export const wheel = {
   on: false, x: 0, y: 0, mx: 0, my: 0, i: -1, L: [], el: null,
   open(L, x, y) { // L: [{ id, n, s(보조 설명), no(못 쓰는 까닭), on }] 위쪽부터 시계 방향
     const e = this.el || (this.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'wheel' }))), m = R1 * 1.16 * UI.u + 14;
-    this.x = Math.min(innerWidth - m, Math.max(m, x)); this.y = Math.min(innerHeight - m, Math.max(m, y)); this.mx = this.x; this.my = this.y; this.rx = x; this.ry = y; this.L = L; this.i = -1; this.on = true;
+    this.x = Math.min(innerWidth - m, Math.max(m, x)); this.y = Math.min(innerHeight - m, Math.max(m, y)); this.mx = this.x; this.my = this.y; this.rx = x; this.ry = y; this.L = L; ED = L.length > 9 ? ED11 : ED9; this.i = -1; this.on = true;
     e.style.cssText = `left:${this.x}px;top:${this.y}px;display:block`;
     e.innerHTML = `<svg viewBox="-150 -150 300 300"><circle class="o" r="61"/>${L.map((o, i) => { const [cx, cy] = pt(RM, mid(i)).split(' ').map(Number); return `<g class="${o.no ? 'no' : ''}${o.on ? ' ac' : ''}"><path class="s" d="${seg(i)}"/><path class="i" transform="translate(${cx - 10} ${cy - 17}) scale(.84)" d="${P[o.id]}"/><text x="${cx}" y="${cy + 18}">${o.t}</text></g>`; }).join('')}</svg><div class="c"></div>`;
     this.draw();
