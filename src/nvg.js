@@ -4,9 +4,9 @@ import { injectGI } from './gi.js';
 export const NV = { on: { value: 0 }, g: { value: 20 }, blk: { value: 0 }, white: { value: +(localStorage.getItem('tier1cqb.nvp') || 0) }, t: 9 };
 export const setPhos = (v) => { NV.white.value = +v; localStorage.setItem('tier1cqb.nvp', String(v)); };
 export const FLIP = { value: new THREE.Vector2(0, 0) }; // x = 위로 젖힌 각, y = 눈앞으로 내린 정도
-export function nvgMat(m) { // 투시경 메시만 경첩을 축으로 돌린다
-  m.onBeforeCompile = (sh) => { injectGI(sh); sh.uniforms.uFlip = FLIP; const T = (v, o) => `{ float a = uFlip.x, c = cos(a), s = sin(a); vec3 h = ${o}; vec3 q = ${v} - h; ${v} = h + vec3(q.x, q.y * c + q.z * s, q.z * c - q.y * s); }`;
-    sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform vec2 uFlip;\nvoid main() {').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + T('objectNormal', 'vec3(0.)')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + T('transformed', 'vec3(0., 1.845, .13)') + '\n transformed.y -= .052 * uFlip.y; transformed.z -= .012 * uFlip.y;'); };
+export function nvgMat(m, go = 0) { // 투시경 메시만 경첩을 축으로 돌린다. go = 고글을 썼으면 1(내렸을 때 렌즈에 닿지 않게 앞과 위로 비킨다)
+  m.onBeforeCompile = (sh) => { injectGI(sh); sh.uniforms.uFlip = FLIP; sh.uniforms.uGo = { value: go }; const T = (v, o) => `{ float a = uFlip.x, c = cos(a), s = sin(a); vec3 h = ${o}; vec3 q = ${v} - h; ${v} = h + vec3(q.x, q.y * c + q.z * s, q.z * c - q.y * s); }`;
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform vec2 uFlip; uniform float uGo;\nvoid main() {').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + T('objectNormal', 'vec3(0.)')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + T('transformed', 'vec3(0., 1.845, .13)') + '\n transformed.y -= (.052 - .015 * uGo) * uFlip.y; transformed.z += (.026 * uGo - .012) * uFlip.y;'); };
   m.customProgramCacheKey = () => 'nvgflip'; return m;
 }
 export function nvStep(dt, want, night) { // 증폭관이 켜질 때: 암전 → 과증폭 → 안정
