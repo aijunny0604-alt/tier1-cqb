@@ -12,8 +12,8 @@ export const quick = { cur: null }; // 지금 판의 단축칸 (가방·장비 �
 const SHORT = { scout: '정찰 드론', rover: '정찰 로봇', fpv: '자폭 드론', dog: '네발 로봇', ugv: '무장 로봇', jam: '방해총', radar: '투시 레이더' };
 const HAND = ['jam', 'radar'], MEAL = { h: 40, t: 8 };
 // 이미 다른 일에 쓰는 키
-const USED = { KeyW: '이동', KeyA: '이동', KeyS: '이동', KeyD: '이동', Space: '앉기', ShiftLeft: '질주', ShiftRight: '질주', KeyR: '재장전', KeyQ: '무기 교체', KeyF: '상호작용', KeyV: '투항 권고', KeyG: '섬광탄', KeyT: '수류탄', KeyH: '구급 키트', KeyZ: '진통제', KeyN: '야간 투시경', KeyE: '전술 라이트', KeyB: '레이저', KeyX: '대기 · 집결', KeyC: '팀 명령', KeyK: '드론 화면 창', KeyM: '지도', KeyI: '가방', Tab: '가방', Enter: '작전 마치기', Digit1: '분대 지시', Digit2: '분대 지시', Digit3: '분대 지시', Digit4: '분대 지시', Digit5: '문 밑 미러' };
-const PUNC = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`' };
+const USED = { KeyW: '이동', KeyA: '이동', KeyS: '이동', KeyD: '이동', Space: '앉기', ShiftLeft: '질주', ShiftRight: '질주', KeyR: '재장전', KeyQ: '무기 교체', KeyF: '상호작용', KeyV: '투항 권고', KeyG: '섬광탄', KeyT: '수류탄', KeyH: '구급 키트', KeyZ: '진통제', KeyN: '야간 투시경', KeyE: '전술 라이트', KeyB: '레이저', KeyX: '대기 · 집결', KeyC: '팀 명령', KeyK: '드론 화면 창', KeyM: '지도', KeyI: '가방', Tab: '가방', Enter: '작전 마치기', Digit1: '분대 지시', Digit2: '분대 지시', Digit3: '분대 지시', Digit4: '분대 지시', Digit5: '문 밑 미러', Equal: '미니맵 확대', NumpadAdd: '미니맵 확대', Minus: '미니맵 축소', NumpadSubtract: '미니맵 축소' };
+const PUNC = { BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`' };
 const okKey = (c) => /^(Key[A-Z]|Digit\d|Numpad\d|Mouse[34])$/.test(c) || c in PUNC;
 export const keyName = (c, long) => (/^Key|^Digit/.test(c) ? c.slice(-1) : /^Numpad/.test(c) ? (long ? '숫자판 ' : '판') + c.slice(-1) : /^Mouse/.test(c) ? (long ? '마우스 옆 ' : '옆') + (c.slice(-1) - 2) : PUNC[c] || c);
 
@@ -44,9 +44,9 @@ export function makeQuick(X) { // X: { S, keys, mouse, kit, pill, throwKey, door
     else if (k === 'ch') X.breach(); else { if (H.hand.k) H.hand.put(1); keys[c] = true; X.throwKey(c, k === 'fr'); }
   };
   // ── 등록 ──
-  T.set = (i, k) => { if (!quickable(k)) { sfx.fx('err'); say('단축칸에 넣을 수 없는 물건입니다'); return false; } const j = Q.s.indexOf(k); if (j === i) return true; if (j >= 0) Q.s[j] = Q.s[i]; Q.s[i] = k; if (HAND.includes(k) && n(k) > 0) S.tech.hand.warm(k); sfx.kit('pouch', 0.3); say(`${nm(k)} · ${keyName(Q.k[i], 1)}`); put(); return true; };
-  T.clear = (i) => { if (!Q.s[i]) return; Q.s[i] = null; sfx.kit('pouch', 0.2); put(); };
-  T.swap = (i, j) => { [Q.s[i], Q.s[j]] = [Q.s[j], Q.s[i]]; sfx.kit('pouch', 0.3); put(); };
+  T.set = (i, k) => { if (!quickable(k)) { sfx.fx('err'); say('단축칸에 넣을 수 없는 물건입니다'); return false; } const j = Q.s.indexOf(k); if (j === i) return true; if (j >= 0) Q.s[j] = Q.s[i]; Q.s[i] = k; if (HAND.includes(k) && n(k) > 0) S.tech.hand.warm(k); sfx.kit('pouch', 0.3); say(`${nm(k)} · ${keyName(Q.k[i], 1)}${S.fd && S.fd.hq && !(n(k) > 0) ? ' · 가방에 없음' : ''}`); put(); return true; };
+  T.clear = (i) => { if (!Q.s[i]) return; say(`${nm(Q.s[i])} 비움`); Q.s[i] = null; sfx.kit('pouch', 0.2); put(); };
+  T.swap = (i, j) => { T.msg = ''; [Q.s[i], Q.s[j]] = [Q.s[j], Q.s[i]]; sfx.kit('pouch', 0.3); put(); };
   T.grab = (i) => { T.cap = T.cap === i ? -1 : i; T.msg = ''; sfx.click(); bump(); };
   const bind = (c) => { const i = T.cap; if (c === 'Escape') { T.cap = -1; T.msg = ''; bump(); return; } const o = Q.k.indexOf(c); if (o === i) { T.cap = -1; bump(); return; } if (USED[c]) { sfx.fx('err'); say(`이미 ${USED[c]}에 쓰는 키입니다`); return; } if (o >= 0) { sfx.fx('err'); say(`이미 ${o + 1}번째 칸에 쓰는 키입니다`); return; } if (!okKey(c)) { sfx.fx('err'); say('쓸 수 없는 키입니다'); return; } Q.k[i] = c; T.cap = -1; sfx.confirm(); say(`${i + 1}번째 칸 · ${keyName(c, 1)}`); put(); };
   const hov = (s) => document.querySelector(s);
@@ -65,7 +65,7 @@ export function makeQuick(X) { // X: { S, keys, mouse, kit, pill, throwKey, door
   T.up = (c) => { const A = S.tech && S.tech.aim; if (A && A.q === c && !S.paused) S.tech.toss(); };
   // ── 가방 아래 칸 ──
   T.bar = (bag) => {
-    if (!Q.tip) { Q.tip = 1; T.first = true; saveGame(sv); } const t = T.cap >= 0 ? '원하는 키를 누르세요 · Esc 취소' : T.msg || (T.first ? '물건을 아래 칸으로 끌면 단축 키로 씁니다' : '');
+    if (!Q.tip) { Q.tip = 1; T.first = true; saveGame(sv); } const t = T.msg || (T.cap >= 0 ? '원하는 키를 누르세요 · Esc 취소' : T.first ? (S.fd && S.fd.hq ? '물건을 아래로 끌면 단축 키로 씁니다' : '물건을 아래 칸으로 끌면 단축 키로 씁니다') : '');
     return `<div class="qbar"><div class="gh"><span>단축칸</span><em class="${T.cap >= 0 || T.msg ? 'on' : ''}">${t}</em></div><div class="qrow">${Q.s.map((k, i) => { const e = k && { k, n: 1 }, c = k ? (bag ? cnt(bag, k) : n(k)) : 0; return `<div class="qc"><div class="qs${k ? (c ? '' : ' no') : ' e'}" data-z="q${i}" ${k ? `data-s="q" data-i="${i}" data-r="${hold(e, { tip: '끌어서 자리 바꾸기 · 오른쪽 클릭 비우기' })}"` : ''}>${k ? `<img src="${iconOf(e)}" alt="" draggable="false"><b>${c}</b><span>${nm(k)}</span>` : ''}</div><button class="qkb${T.cap === i ? ' on' : ''}" data-qk="${i}">${T.cap === i ? '···' : keyName(Q.k[i], 1)}</button></div>`; }).join('')}</div></div>`;
   };
   // ── 화면 줄: 바뀐 때만 다시 그린다 ──
@@ -73,12 +73,12 @@ export function makeQuick(X) { // X: { S, keys, mouse, kit, pill, throwKey, door
     const el = hov('#weapon .qkr'); if (!el) return; const L = [], p = P(), nv = S.time < nmT; Q.s.forEach((k, i) => { if (!k) return; const u = TECH[k] && S.tech.list.find((q) => q.k === k && q.mode !== 'dead' && q.mode !== 'fall'), c = n(k), b = TECH[k] ? (u ? u.bat : S.tech.bat[k] ?? 1) : k === 'mre' && p.meal ? 1 - p.meal.h / MEAL.h : 1; L.push([k, keyName(Q.k[i]), c, fix(k), (c > 0 || u) && b < 0.99 ? Math.round(b * 25) * 4 : -1, u || S.tech.hand.k === k || (k === 'mre' && p.meal) ? 1 : 0, nv ? nm(k) : u ? (u.mode === 'back' ? '돌아오는 중' : u.mode === 'ctl' || (u.by && u.mode === 'auto') ? '조종 중' : u.fol ? '따라오는 중' : u.mode === 'toss' ? '던짐' : '감시 중') : S.tech.hand.k === k ? '들고 있음' : '', nv ? 1 : 0]); });
     const E = S.fd ? [] : ['med', 'pill', S.z ? 'fr' : 'fl'].filter((k) => !Q.s.includes(k)).map((k) => [k, n(k), fix(k)]); // 가방이 없는 작전: 칸에 없는 기본 물건은 남은 수만 작게
     const h = JSON.stringify([L, E]); if (el._k === h) return; el._k = h;
-    el.innerHTML = E.map(([k, c, f]) => `<span${c ? '' : ' class="z"'}>${ic({ fl: 'bang', fr: 'frag' }[k] || k)}${c}<kbd>${f}</kbd></span>`).join('') + L.map(([k, key, c, f, b, on, t, q]) => `<div class="q${c || on ? '' : ' no'}${on ? ' on' : ''}${t ? ' l' : ''}"><img src="${iconOf({ k })}" alt=""><kbd>${key}</kbd>${f && f !== key ? `<u>${f}</u>` : ''}<b>${c}</b>${t ? `<em${q ? ' class="n"' : ''}>${t}</em>` : ''}${b >= 0 ? `<i><i style="width:${b}%"></i></i>` : ''}</div>`).join('');
+    el.innerHTML = E.map(([k, c, f]) => `<span${c ? '' : ' class="z"'}>${ic({ fl: 'bang', fr: 'frag' }[k] || k)}${c}<kbd>${f}</kbd></span>`).join('') + L.map(([k, key, c, f, b, on, t, q]) => `<div class="q${c || on ? '' : ' no'}${on ? ' on' : ''}${t ? ' l' : ''}${k === 'med' || k === 'pill' || k === 'fl' ? ' lt' : k === 'plate' ? ' dk' : ''}"><img src="${iconOf({ k })}" alt=""><kbd>${key}</kbd>${f && f !== key ? `<u>${f}</u>` : ''}<b>${c}</b>${t ? `<em${q ? ' class="n"' : ''}>${t}</em>` : ''}${b >= 0 ? `<i><i style="width:${b}%"></i></i>` : ''}</div>`).join('');
   };
   return T;
 }
 // 마우스 옆 단추를 키처럼 넘긴다. 브라우저의 뒤로 가기는 막는다
 export function sideButtons(live, down, up) {
-  const f = (h) => (e) => { if (e.button !== 3 && e.button !== 4) return; if (!live()) return; e.preventDefault(); h('Mouse' + e.button); };
-  addEventListener('mousedown', f(down)); addEventListener('mouseup', f(up)); addEventListener('auxclick', f(() => {}));
+  const f = (h) => (e) => { if (e.button !== 3 && e.button !== 4) return; e.preventDefault(); if (live()) h('Mouse' + e.button); };
+  addEventListener('mousedown', f(down), true); addEventListener('mouseup', f(up), true); addEventListener('auxclick', f(() => {}), true);
 }
