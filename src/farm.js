@@ -13,11 +13,12 @@ export const boxLoot = (R, lk, z, air) => { const L = rollBox(lk, z); if (air &&
 // ───────── 고위험 의뢰 ─────────
 // 확정 보상은 의뢰를 고르기 전에 하나로 정해 저장해 둔다: 껐다 켜거나 다른 의뢰를 골라도 바뀌지 않고, 고위험을 하나 끝내야 다음 것이 나온다
 const TOPN = [0, 0, 0, 0.1, 0.3, 0.4, 0.6, 1]; // 티어 원 방어구가 안 나온 횟수 → 이번에 걸릴 비율
+const tag = (e) => e.k + (e.w || ''), fresh = (l) => { let e = rollTop(); for (let i = 0; i < 6 && tag(e) === l; i++) e = rollTop(); return e; }; // 바로 전에 준 것과 같은 물건은 다시 뽑는다
 export function offer(R) {
   const h = R.hi || (R.hi = { d: 0 }), L = lackTop(R); if (h.e && isGear(h.e.k) && L.length && !L.includes(h.e.k.split(':')[0])) h.e = { k: `${pick(L)}:elite`, n: 1 }; // 그사이 얻은 부위면 빠진 부위로
-  if (!h.e) { const top = rnd() < TOPN[Math.min(7, h.d)]; h.e = top ? { k: `${pick(L.length ? L : GSLOT)}:elite`, n: 1 } : rollTop(); h.d = top ? 0 : h.d + 1; } return h.e;
+  if (!h.e) { const top = rnd() < TOPN[Math.min(7, h.d)]; h.e = top ? { k: `${pick(L.length ? L : GSLOT)}:elite`, n: 1 } : fresh(h.l); h.d = top ? 0 : h.d + 1; } return h.e;
 }
-export function claim(R) { const e = offer(R); delete R.hi.e; return e; }
+export function claim(R) { const e = offer(R); delete R.hi.e; R.hi.l = tag(e); return e; }
 const near10 = (v) => Math.round(v / 10) * 10;
 // 레벨이 오른 만큼 더 준다. 어려운 의뢰일수록 더 오른다
 export const hiPay = (q, lv) => { const up = Math.max(0, lv - q.lv); return { m: near10(Math.max(q.m * 1.1, q.m + (40 + 35 * q.th) * up)), xp: near10(Math.max(q.xp * 1.1, q.xp + (12 + 11 * q.th) * up)) }; };
