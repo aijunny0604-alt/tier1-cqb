@@ -543,7 +543,7 @@ function yieldK(u, dx, dz, gx, gz) {
   let k = 1, D = null; for (const d of G.doors) if (Math.abs(d.x + 0.5 - u.x) < 1.6 && Math.abs(d.z + 0.5 - u.z) < 1.6) { const a = d.ns ? u.z - d.z - 0.5 : u.x - d.x - 0.5, b = d.ns ? gz - d.z - 0.5 : gx - d.x - 0.5; if (a * b < 0 || Math.abs(b) < 0.3) { D = d; break; } }
   const du = D ? Math.hypot(D.x + 0.5 - u.x, D.z + 0.5 - u.z) : 0;
   for (const q of S.blues) { if (q === u || q.down) continue; const px = q.x - u.x, pz = q.z - u.z, d = Math.hypot(px, pz); if (d > 1 || d < 0.01) continue; const sp = Math.hypot(q.svx || 0, q.svz || 0); if (sp < 0.25) continue;
-    if ((px * dx + pz * dz) / d > 0.3 && (q.svx * dx + q.svz * dz) / sp > 0.1 || D && !q.isPlayer && (u.way && u.way.length && q.way && q.way.length ? q.delay < u.delay : Math.hypot(D.x + 0.5 - q.x, D.z + 0.5 - q.z) < du - 0.02)) k = Math.min(k, Math.max(0.08, (d - 0.5) / 0.4)); }
+    if ((px * dx + pz * dz) / d > 0.3 && (q.svx * dx + q.svz * dz) / sp > 0.1 || D && !q.isPlayer && Math.hypot(D.x + 0.5 - q.x, D.z + 0.5 - q.z) < du + (u.way && u.way.length && q.way && q.way.length ? (q.delay < u.delay ? 0.15 : -0.15) : -0.02)) k = Math.min(k, Math.max(0.08, (d - 0.5) / 0.4)); }
   return k;
 }
 // 가만히 선 사람이 길을 막으면 옆으로 돌아간다. 돌아갈 쪽(+1, -1)을 잠깐 기억한다
@@ -585,6 +585,8 @@ function navTo(u, gx, gz, dt, sp) {
 }
 function atDoor(u) { for (const d of G.doors) if (Math.hypot(d.x + 0.5 - u.x, d.z + 0.5 - u.z) < 0.95) return true; return false; } // 문턱 위에서만 겹침 허용
 function nearDoor(u) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (G.doorAt(u.x + dx, u.z + dz)) return true; return false; }
+// 들어가는 중인 대원은 문 앞에 선 나를 비집고 지나간다. 벽 속으로 들어간 문에서는 비켜 설 자리가 없다
+const entering = (m) => { const d = S.squad.mode === 'entry' && S.squad.t > m.delay && m.way && m.way.length && S.squad.door; return !!d && Math.hypot(d.x + 0.5 - m.x, d.z + 0.5 - m.z) < 2.6; };
 function giveWay(m, sg, nx, nz, push) { // 뒤로 밀리지 않으면 옆으로 비키고, 그것도 막히면 겹친 채 스쳐 지나가게 둔다
   const x0 = m.x, z0 = m.z, k = Math.min(push, 0.05); move(m, nx * sg * k, nz * sg * k); if (Math.hypot(m.x - x0, m.z - z0) > k * 0.5) return;
   const s = m.gwS || (m.gwS = (m.idx || 0) % 2 ? 1 : -1); move(m, nz * s * k, -nx * s * k); if (Math.hypot(m.x - x0, m.z - z0) < k * 0.5) m.gwS = -s;
@@ -602,7 +604,7 @@ function separate() {
       const fixA = a.team === 'civ' || a.team === 'npc' || a.state === 'surrender', fixB = b.team === 'civ' || b.team === 'npc' || b.state === 'surrender';
       if (fixA || fixB) continue; // 결박·투항자·인질은 길을 막지 않는다
       if (a.esc || b.esc) continue; // 달아나는 류건은 사람 사이를 비집고 지나간다
-      if ((a.isPlayer || b.isPlayer) && a.team === b.team) { giveWay(a.isPlayer ? b : a, a.isPlayer ? 1 : -1, dx / d, dz / d, min - d); continue; } // 대원은 나에게 길을 비킨다. 나는 밀리지 않는다
+      if ((a.isPlayer || b.isPlayer) && a.team === b.team) { if (entering(a.isPlayer ? b : a)) continue; giveWay(a.isPlayer ? b : a, a.isPlayer ? 1 : -1, dx / d, dz / d, min - d); continue; } // 대원은 나에게 길을 비킨다. 나는 밀리지 않는다
       let wa = a.isPlayer ? 0.15 : 0.5, wb = b.isPlayer ? 0.15 : 0.5; if (fixA) { wa = 0; wb = 1; } if (fixB) { wb = 0; wa = fixA ? 0 : 1; }
       const push = (min - d), nx = dx / d, nz = dz / d, s = wa + wb || 1;
       move(a, -nx * push * wa / s, -nz * push * wa / s); move(b, nx * push * wb / s, nz * push * wb / s);
@@ -851,6 +853,8 @@ const rushed = () => (S.ct && S.time - S.ct.t < 4) || S.blues.some((b) => S.time
 // 왼손을 앞사람 어깨(q)나 문 손잡이(at)에 실제로 갖다 댄다
 function touch(u, q, at) { const r = u && u.mesh.userData.rig; if (!r || u.reload > 0 || u.swT > 0 || u.th != null) return; r.rdy = null; gesture(r, 'tap'); if (r.ges) { r.ges.q = q; r.ges.w = at; } }
 const _tcA = new THREE.Vector3(), _tcB = new THREE.Vector3();
+// 손이 닿는 거리인가: 앞사람은 0.9m 안에 벽 없이, 손잡이는 어깨에서 팔 길이 안
+const canTap = (m, q) => Math.hypot(q.x - m.x, q.z - m.z) < 0.9 && G.los(m.x, m.z, q.x, q.z), reach = (u, w) => !!u && Math.hypot(w.x - u.x, w.z - u.z) < (w.y < 0.9 ? 0.82 : 0.94), op0 = (sq) => roleOf(sq, 'opener');
 function touchAim(u, G) { // 닿을 곳을 짚는 사람의 몸 기준 좌표로
   let x, y, z; if (G.q) { const t = G.q, r = t.mesh.userData.rig; if (!r) return; const a = t.va ?? t.ang, s = Math.sin(a), c = Math.cos(a); let bd = 9; for (const n of ['uaL', 'uaR']) { bonePos(r, n, _tcB); const wx = t.x + _tcB.x * c + _tcB.z * s, wz = t.z - _tcB.x * s + _tcB.z * c, l = Math.hypot(wx - u.x - Math.cos(u.va ?? u.ang) * 0.2, wz - u.z + Math.sin(u.va ?? u.ang) * 0.2); if (l < bd) { bd = l; x = wx; y = _tcB.y + 0.085; z = wz; } } const l = Math.hypot(u.x - x, u.z - z) || 1; x += (u.x - x) / l * 0.1; z += (u.z - z) / l * 0.1; } else if (G.w) { x = G.w.x; y = G.w.y; z = G.w.z; } else return;
   const a = u.va ?? u.ang, s = Math.sin(a), c = Math.cos(a), dx = x - u.x, dz = z - u.z; (G.at || (G.at = new THREE.Vector3())).set(dx * c - dz * s, y, dx * s + dz * c);
@@ -1054,7 +1058,7 @@ function assignSpots(ms, sp) { // 서로 엇갈려 걷지 않게, 가장 늦는 
 }
 function orderDoor(d, plan, auto) {
   const p = S.player, sd = doorSides(d, p), ms = liveMates(), spots = stackLine(d, sd, ms);
-  cancelExec(S.squad); S.squad = { mode: 'stack', door: d, plan, auto, t: 0, side: sd, lastRoom: S.squad.lastRoom };
+  cancelExec(S.squad); S.squad = { mode: 'stack', door: d, plan, auto, t: 0, said: S.squad.mode === 'stack' && S.squad.door === d && !!S.squad.said, side: sd, lastRoom: S.squad.lastRoom };
   const cx = d.x + 0.5, cz = d.z + 0.5, nx = sd.near.x - d.x, nz = sd.near.z - d.z, as = assignSpots(ms, spots), sl = spots.map(() => null);
   ms.forEach((m, k) => { m.sec = null; m.tst = null; m.look = false; m.fast = false; const q = spots[as[k]]; if (!q) return; sl[as[k]] = m; m.goal = { x: q.x, z: q.z }; m.faceAng = Math.atan2(cx - q.x, cz - q.z); });
   const line = spots.map((q, i) => (q.op ? null : sl[i])).filter(Boolean), over = sl[spots.findIndex((q) => q.op)] || null, br = over || line.slice(0, 2).find((m) => m.role === '브리처') || line[1] || line[0], rest = line.filter((m) => m !== br);
@@ -1135,7 +1139,7 @@ function execDoor(sq, dt) { // 단계: 0 준비 신호 → 1 개방/설치 → 2
     return;
   }
   if (at(0.02)) { if (plan === 'bang') radio(th ? th.call : callOf(0), '뱅 준비 완료.'); }
-  if (at(0.3)) { if (sq.kn2) touch(op, null, sq.kn2); else gest(op, 'push'); } if (at(0.42)) { if (plan === 'bang' && th) { th.th = 0; th.thGo = null; th.hold = 1; sfx.foley('pin', null, 0.5); } }
+  if (at(0.3)) { if (sq.kn2 && reach(op, sq.kn2)) touch(op, null, sq.kn2); else if (!sq.kn2) gest(op, 'push'); } if (at(0.42)) { if (plan === 'bang' && th) { th.th = 0; th.thGo = null; th.hold = 1; sfx.foley('pin', null, 0.5); } }
   if (at(0.62)) { if (sq.oh) { op.goal = sq.oh; sq.oh = null; } openDoor(d); if (plan !== 'bang') { sq.pie = 0; sq.hot = 0; radio((pt || op).call, '문턱에서 각 확인 중.'); } }
   if (sq.pie != null) { slicePie(sq, pt || op, dt); return; }
   if (plan === 'bang') {
@@ -1163,8 +1167,14 @@ function chemLight(d, side) { // 확보한 방 표시: 문 옆 바닥에 케미�
   const m = new THREE.Mesh(chemGeo, chemMat), nx = side.near.x - d.x, nz = side.near.z - d.z; m.position.set(d.x + 0.5 + nx * 0.72 - nz * 0.4, 0.02, d.z + 0.5 + nz * 0.72 + nx * 0.4); m.rotation.set(PI / 2, 0, rnd(0, 3)); scene.add(m); sfx.fx('snap', { h: hear(d.x + 0.5, d.z + 0.5) }); return m;
 }
 const chemGeo = new THREE.CapsuleGeometry(0.014, 0.13, 3, 8), chemMat = new THREE.MeshStandardMaterial({ color: 0x3f7a3a, emissive: 0x4fd04a, emissiveIntensity: 0.9, roughness: 0.4 });
-function roomPods(room, ref) {
-  const cs = room.cells.filter((c) => G.t[c.x + c.z * G.W] === 0), res = [];
+// 문(문이 없으면 나)에서 방 안으로 걸어서 닿는 칸만. 가구 뒤에 막힌 구석을 맡으면 밖으로 돌아가려고 한다
+function reachable(room, ref) {
+  const cs = room.cells.filter((c) => G.t[c.x + c.z * G.W] === 0), key = (x, z) => x + z * G.W, all = new Set(room.cells.filter((c) => G.free(c.x, c.z)).map((c) => key(c.x, c.z))), rx = Math.floor(ref.x), rz = Math.floor(ref.z);
+  let q = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => key(rx + a, rz + b)).filter((k) => all.has(k)); const got = new Set(q); while (q.length) { const n = []; for (const k of q) for (const o of [1, -1, G.W, -G.W]) if (all.has(k + o) && !got.has(k + o)) { got.add(k + o); n.push(k + o); } q = n; }
+  const L = cs.filter((c) => got.has(key(c.x, c.z))); return L.length >= 3 ? L : cs;
+}
+function roomPods(room, ref, cs) {
+  const res = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { let b = null, bv = -1e9; for (const c of cs) { const v = sx * c.x + sz * c.z; if (v > bv) { bv = v; b = c; } } if (b && !res.includes(b)) res.push(b); }
   res.sort((a, b) => Math.hypot(a.x - ref.x, a.z - ref.z) - Math.hypot(b.x - ref.x, b.z - ref.z));
   // 지배점(points of domination): 1·2번은 문 쪽 벽의 가까운 두 모서리, 3·4번은 문 안쪽 1~2칸에서 좌우로 벌려 정지
@@ -1178,12 +1188,12 @@ function roomPods(room, ref) {
 }
 const foesIn = (r) => S.reds.some((e) => e.alive && e.state !== 'surrender' && !e.cuffed && G.roomAt(e.x, e.z) === r);
 // 방의 네 구석. 하나라도 총구가 훑지 않은 구석이 남아 있으면 남은 사람이 돌아보고, 그 자리에서 안 보이면 한 명이 보이는 데까지 간다
-function roomCorners(room) { const cs = room.cells.filter((c) => G.t[c.x + c.z * G.W] === 0), r = []; for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { let k = null, bv = -1e9; for (const c of cs) { const v = a * c.x + b * c.z; if (v > bv) { bv = v; k = c; } } if (k && !r.some((q) => q.x === k.x + 0.5 && q.z === k.z + 0.5)) r.push({ x: k.x + 0.5, z: k.z + 0.5, s: 0 }); } return r; }
+function roomCorners(cs) { const r = []; for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { let k = null, bv = -1e9; for (const c of cs) { const v = a * c.x + b * c.z; if (v > bv) { bv = v; k = c; } } if (k && !r.some((q) => q.x === k.x + 0.5 && q.z === k.z + 0.5)) r.push({ x: k.x + 0.5, z: k.z + 0.5, s: 0 }); } return r; }
 function lastCorners(sq, ms) {
   const L = sq.cs.filter((q) => !q.s); if (!L.length) return true; const see = (m, q) => G.los(m.x, m.z, q.x, q.z), ang = (m, q) => Math.abs(angDiff(Math.atan2(q.x - m.x, q.z - m.z), m.va ?? m.ang));
   for (const q of L) if (S.blues.some((m) => !m.down && !m.muz && (!m.isPlayer || G.roomAt(m.x, m.z) === sq.room) && see(m, q) && ang(m, q) < 0.4)) q.s = 1;
   const busy = new Set(); for (const q of L) { if (q.s) continue; const c = ms.filter((m) => !busy.has(m) && !m.target && !m.job && !m.rsec && (m.cor == null || m.swept >= 1)); let b = c.filter((m) => see(m, q)).sort((a, d) => ang(a, q) - ang(d, q))[0];
-    if (b) { busy.add(b); b.faceAng = Math.atan2(q.x - b.x, q.z - b.z); b.tst = '사각 확인'; } else if (!q.tr && c.length && sq.t > 1) { q.tr = 1; b = c.sort((a, d) => dist(a, q) - dist(d, q))[0]; let bp = null, bd = 99; for (const k of sq.room.cells) { if (!G.free(k.x, k.z)) continue; const x = k.x + 0.5, z = k.z + 0.5, l = Math.hypot(x - b.x, z - b.z); if (l < bd && G.los(x, z, q.x, q.z)) { bd = l; bp = { x, z }; } } if (bp) { b.pod = bp; busy.add(b); } } }
+    if (b) { busy.add(b); b.faceAng = Math.atan2(q.x - b.x, q.z - b.z); b.tst = '사각 확인'; } else if (!q.tr && c.length && sq.t > 1) { q.tr = 1; b = c.sort((a, d) => dist(a, q) - dist(d, q))[0]; let bp = null, bd = 99; for (const k of sq.cells) { if (!G.free(k.x, k.z)) continue; const x = k.x + 0.5, z = k.z + 0.5, l = Math.hypot(x - b.x, z - b.z); if (l < bd && G.los(x, z, q.x, q.z)) { bd = l; bp = { x, z }; } } if (bp) { b.pod = bp; busy.add(b); } } }
   return false;
 }
 // 들어가는 쪽에서 본 좌우
@@ -1191,17 +1201,26 @@ const sideOf = (sq, m) => { const d = sq.door, r = sq.room, x = m.pod.x - (d ? d
 function startEntry(room, door, delay, from) { if (door) door.pk = 0; if (S.squad !== from) cancelExec(S.squad);
   if (room && !room.corridor && (room.cleared || room.calm) && !foesIn(room)) { room.cleared = true; S.squad = { mode: 'follow', lastRoom: room }; for (const m of S.mates) { m.fast = false; m.pod = m.way = m.job = m.cor = null; } return; } // 이미 확보한 방: 조용히 따라 들어간다
   if (!room || room.corridor) { if (room) room.cleared = true; S.squad = { mode: 'follow', lastRoom: S.squad.lastRoom }; for (const m of S.mates) m.fast = false; return; }
-  const ref = door ? { x: door.x, z: door.z } : { x: S.player.x, z: S.player.z }, pods = roomPods(room, ref);
-  S.squad = { mode: 'entry', room, door, t: -delay, lastRoom: room, cs: roomCorners(room) };
+  const ref = door ? { x: door.x, z: door.z } : { x: S.player.x, z: S.player.z }, cells = reachable(room, ref), pods = roomPods(room, ref, cells);
+  S.squad = { mode: 'entry', room, door, t: -delay, lastRoom: room, cs: roomCorners(cells), cells };
   let ms = liveMates(); const seq = from && from.R ? ['point', 'thrower', 'opener'].map((k) => from.R[k]).filter((u) => ms.includes(u)) : []; if (seq.length) ms = [...new Set([...seq, ...ms])]; else if (door) ms.sort((a, b) => dist(a, ref) - dist(b, ref));
   if (door && pods.length > 1 && ms[0]) { // 1번은 서 있던 쪽의 반대편 구석(교차), 2번은 그 반대쪽(버튼훅)
-    const lat = (q) => (door.ns ? q.x - door.x - 0.5 : q.z - door.z - 0.5), s0 = lat(ms[0]); if (Math.sign(lat(pods[0])) === Math.sign(s0) && Math.sign(lat(pods[1])) !== Math.sign(s0)) [pods[0], pods[1]] = [pods[1], pods[0]]; if (pods.length > 3 && Math.sign(lat(pods[2])) === Math.sign(lat(pods[1]))) [pods[2], pods[3]] = [pods[3], pods[2]]; } // 3번은 2번의 반대쪽, 4번은 3번의 반대쪽
+    const lat = (q) => (door.ns ? q.x - door.x - 0.5 : q.z - door.z - 0.5), s0 = lat(ms[0]); if (lat(pods[0]) * lat(pods[1]) >= 0) { const o = pods.findIndex((q) => lat(q) * lat(pods[0]) < 0); if (o > 1) [pods[1], pods[o]] = [pods[o], pods[1]]; } if (Math.sign(lat(pods[0])) === Math.sign(s0) && Math.sign(lat(pods[1])) !== Math.sign(s0)) [pods[0], pods[1]] = [pods[1], pods[0]]; if (pods.length > 3 && Math.sign(lat(pods[2])) === Math.sign(lat(pods[1]))) [pods[2], pods[3]] = [pods[3], pods[2]]; } // 3번은 2번의 반대쪽, 4번은 3번의 반대쪽
   const gone = {}; ms.forEach((m, k) => { m.sec = null; m.tst = null; m.look = false; m.pod = pods[k] || pods[k % pods.length]; m.delay = k * 0.27; m.fast = true; m.brace = 0; m.hold = 0; m.rsec = null; m.swept = null; m.way = door ? [{ x: door.x + 0.5, z: door.z + 0.5 }] : null; m.cor = null; if (door) { const a = Math.atan2(m.pod.x - door.x - 0.5, m.pod.z - door.z - 0.5); m.cor = a; m.faceAng = a; } m.sweep = Math.atan2(room.cx - m.pod.x, room.cz - m.pod.z); if (!door) m.faceAng = m.sweep; });
   { const kc = door && S.tech && S.tech.where(room, 1); if (kc && ms[0]) { const dx = door.x + 0.5, dz = door.z + 0.5; kc.slice(0, 2).forEach((e, i) => { const m = ms.slice(0, 2).sort((a, b) => Math.hypot(a.pod.x - e.x, a.pod.z - e.z) - Math.hypot(b.pod.x - e.x, b.pod.z - e.z))[0]; if (m && !(i && m.kc)) { m.kc = 1; m.cor = m.faceAng = Math.atan2(e.x - dx, e.z - dz); } }); for (const m of ms) m.kc = 0; } } // 드론이 찾은 적이 있는 구석부터 겨눈다
   const inN = !door ? 9 : room.cells.length <= 20 ? 2 : room.cells.length <= 60 ? 4 : 6, away = []; for (let o = inN; door && o < ms.length; o++) { // 방 크기에 맞는 인원만 들어가고 나머지는 문밖에서 복도를 나눠 지킨다
     const m = ms[o], sd = doorSides(door, m), c = { x: door.x + 0.5, z: door.z + 0.5 }; if (sd.nearRoom !== room) { let ba = 0, bl = -1; for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, l = G.ray(m.x, m.z, Math.sin(a), Math.cos(a), 14) - (away.some((q) => Math.abs(angDiff(q, a)) < 0.9) ? 20 : 0); if (l > bl || !i) { bl = l; ba = a; } } const L = Math.hypot(m.x - c.x, m.z - c.z); m.pod = L < 2.6 ? { x: m.x, z: m.z } : { x: sd.near.x + 0.5, z: sd.near.z + 0.5 }; m.way = null; m.cor = null; m.faceAng = ba; away.push(ba); m.rsec = room; m.tst = '후방 경계'; if (o === ms.length - 1) radio(m.call, '후방 경계 맡는다.'); } }
   if (delay <= 0) radio(callOf(0), '진입! 진입!'); S.squad.R = from && from.R;
 }
+// 좁은 길에서 서로 자리를 바꿔 서야 하면 몸 대신 맡은 자리와 역할을 바꾼다
+function swapSpots(sq, ms) {
+  const q2 = (m, g) => (m.x - g.x) ** 2 + (m.z - g.z) ** 2, sw = (u, a, b) => (u === a ? b : u === b ? a : u);
+  for (const a of ms) { if (!a.goal || !a.stk || a.stk.t < 0.25 || (sq.sw || 0) > 5) continue;
+    for (const b of ms) { if (b === a || !b.goal || q2(a, b.goal) + q2(b, a.goal) > q2(a, a.goal) + q2(b, b.goal) - 0.25) continue;
+      [a.goal, b.goal] = [b.goal, a.goal]; [a.faceAng, b.faceAng] = [b.faceAng, a.faceAng]; a.stk = b.stk = null; sq.sw = (sq.sw || 0) + 1; sq.jm = 1; if (sq.line) sq.line = sq.line.map((u) => sw(u, a, b)); for (const k in sq.R) sq.R[k] = sw(sq.R[k], a, b); return; } }
+}
+// 스택 자리에 섰나. 길이 막혀 0.6초 동안 나아가지 못하면 문 가까이 선 자리를 스택 자리로 친다
+function inSpot(m, d, dt) { const l = Math.hypot(m.x - m.goal.x, m.z - m.goal.z), b = m.stk && m.stk.g === m.goal ? m.stk : (m.stk = { g: m.goal, l, t: 0 }); if (l < 0.5) return true; if (l < b.l - 0.12) { b.l = l; b.t = 0; } else b.t += dt; if (b.t > 0.45) S.squad.jm = 1; return b.t > 0.6 && Math.hypot(m.x - d.x - 0.5, m.z - d.z - 0.5) < 3.2; }
 function updateSquad(dt) {
   const p = S.player, sq = S.squad, ms = liveMates(); { const g = S.tech && S.tech.ctl && !S.nog ? p : null; if (g && sq.mode !== 'entry' && !(sq.mode === 'stack' && (sq.ex != null || sq.plan !== 'stack'))) { TAC.guard(g, dt); if (sq.mode !== 'stack') return; } else if (S.gd) TAC.unguard(); } // 내가 드론을 조종하는 동안은 전방위 엄호
   if (sq.mode === 'follow') {
@@ -1211,19 +1230,20 @@ function updateSquad(dt) {
     }
     const r = G.roomAt(p.x, p.z);
     if (r && r !== sq.lastRoom) { sq.lastRoom = r; if (!r.cleared && !r.corridor) { startEntry(r, null, 0); return; } r.cleared = true; }
-    if (sq.keep) { const k = sq.keep; if (S.time - k.t < 6 && r !== k.room && !p.sprint && Math.hypot(p.x - k.d.x - 0.5, p.z - k.d.z - 0.5) < k.l + 1.1 && !ms.some((m) => m.target) && !(S.ct && S.time - S.ct.t < 2)) return; sq.keep = null; for (const m of ms) m.tst = null; if (r !== k.room && ms.length && ms.some((m) => G.roomAt(m.x, m.z) === k.room)) { const d = { x: p.x, z: p.z }, a = nearest(ms, d, 99); gest(a, 'rally'); if (!rushed()) hud.radio(a.call, '나간다.'); } }
+    if (sq.keep) { const k = sq.keep; if (S.time - k.t < 2.5 && !p.down && !S.bleed && S.time - (p.hurtT ?? -99) > 3 && S.time - (p.fireT ?? -99) > 3 && !rushed() && r !== k.room && !p.sprint && Math.hypot(p.x - k.d.x - 0.5, p.z - k.d.z - 0.5) < k.l + 1.1 && !ms.some((m) => m.target) && !(S.ct && S.time - S.ct.t < 2)) return; sq.keep = null; for (const m of ms) m.tst = null; if (r !== k.room && ms.length && ms.some((m) => G.roomAt(m.x, m.z) === k.room)) { const d = { x: p.x, z: p.z }, a = nearest(ms, d, 99); gest(a, 'rally'); if (!rushed() && !p.down) hud.radio(a.call, '나간다.'); } }
     TAC.follow(dt); // 대장 움직임에 맞춘 대형·경계·교전 (tactics.js)
   } else if (sq.mode === 'stack') {
     sq.t += dt; const d = sq.door;
     if (sq.ex != null) { execDoor(sq, dt); return; }
     if ((d.open && sq.plan !== 'bang' && !d.pk) || d.gone) { startEntry(sq.side.farRoom, d, 0, sq); return; }
     if (Math.hypot(d.x + 0.5 - p.x, d.z + 0.5 - p.z) > (sq.auto ? 3.6 : 8)) { S.squad = { mode: 'follow', lastRoom: sq.lastRoom }; return; }
-    const allIn = ms.every((m) => m.goal && Math.hypot(m.x - m.goal.x, m.z - m.goal.z) < 0.5);
+    if (sq.tap == null) swapSpots(sq, ms); const allIn = ms.filter((m) => !m.goal || !inSpot(m, d, dt)).length === 0;
     if (sq.plan === 'stack' && sq.ex == null && !S.gd && S.tech && sq.kn !== S.tech.known(sq.side.farRoom)) { const k = S.tech.known(sq.side.farRoom), a = sq.auto; if (sq.kn != null && k) { orderDoor(d, 'stack', a); S.squad.t = 1; S.squad.said = true; if (!(S.time < (S.knT || 0))) { S.knT = S.time + 14; S.tech.say(callOf(0), '방 안 위치 확인. 자리 바꾼다.', 1); } } S.squad.kn = k; return; }
     if (allIn && !sq.said) { sq.said = true; radio(callOf(0), sq.plan === 'stack' ? '스택 완료. 지시 대기.' : '스택 완료.'); }
-    if (sq.plan !== 'stack' && (allIn || sq.t > 3.2 || sq.tap != null)) {
-      if (sq.tap == null && !(d.locked && sq.plan !== 'breach')) { sq.tap = rushed() ? 9 : 0; sq.line = (sq.line || ms).filter((m) => ms.includes(m)); if (!sq.tap) { const op = roleOf(sq, 'opener'); if (op && op.goal && !sq.line.includes(op) && sq.plan !== 'breach') { const hx = op.goal.x - (d.ns ? Math.sign(op.goal.x - d.x - 0.5) * 0.3 : 0), hz = op.goal.z - (d.ns ? 0 : Math.sign(op.goal.z - d.z - 0.5) * 0.3); if (!G.circleBlocked(hx, hz, 0.3)) { sq.oh = op.goal; op.goal = { x: hx, z: hz }; } sq.kn2 = { x: d.x + 0.5 + (sq.side.near.x - d.x) * 0.12 + (op.x - d.x - 0.5) * (d.ns ? 0.4 : 0), z: d.z + 0.5 + (sq.side.near.z - d.z) * 0.12 + (op.z - d.z - 0.5) * (d.ns ? 0 : 0.4), y: 1.02 }; touch(op, null, sq.kn2); } } } // 준비 신호: 맨 뒤부터 앞사람 어깨를 짚는다. 여는 사람은 그동안 손잡이를 살핀다. 급하면 건너뛴다
-      const nl = sq.line ? sq.line.length : 0, tg = Math.min(0.24, 0.48 / Math.max(1, nl - 1)); if (sq.tap != null && sq.tap < (nl > 1 ? 0.3 + tg * (nl - 1) : 0.15)) { if (!sq.tap && nl > 1) { const m = sq.line[nl - 1], q = sq.line[nl - 2]; m.faceAng = Math.atan2(q.x - m.x, q.z - m.z); if (Math.abs(angDiff(m.faceAng, m.va ?? m.ang)) > 0.45 && (sq.tw = (sq.tw || 0) + dt) < 0.6) return; } const a = sq.tap; sq.tap += dt; for (let i = nl - 1; i > 0; i--) { const t = (nl - 1 - i) * tg, m = sq.line[i], q = sq.line[i - 1]; m.faceAng = Math.atan2(q.x - m.x, q.z - m.z); if (a <= t && sq.tap > t) { touch(m, q); sfx.foley('grab', null, 0.22, hear(m.x, m.z)); } } return; }
+    if (sq.plan !== 'stack' && (allIn || sq.t > (sq.jm ? 2.3 : 3.2) || sq.tap != null)) {
+      if (sq.tap == null && !(d.locked && sq.plan !== 'breach')) { sq.tap = rushed() || (sq.jm && !ms.every((m) => m.goal && Math.hypot(m.x - m.goal.x, m.z - m.goal.z) < 0.5)) ? 9 : 0; sq.line = (sq.line || ms).filter((m) => ms.includes(m)); if (!sq.tap) { const op = roleOf(sq, 'opener'); if (op && op.goal && !sq.line.includes(op) && sq.plan !== 'breach') { const st = (v) => (v > 0 ? 0.48 : -0.3), hx = op.goal.x - (d.ns ? st(op.goal.x - d.x - 0.5) : 0), hz = op.goal.z - (d.ns ? 0 : st(op.goal.z - d.z - 0.5)); if (!G.circleBlocked(hx, hz, 0.3)) { sq.oh = op.goal; op.goal = { x: hx, z: hz }; } const la = d.ns ? op.x - d.x - 0.5 : op.z - d.z - 0.5, kl = la > 0 ? 0.36 : la * 0.4, kx = sq.side.near.x - d.x, kz = sq.side.near.z - d.z; sq.kn2 = { x: d.x + 0.5 + kx * 0.1 + (d.ns ? kl : 0), z: d.z + 0.5 + kz * 0.1 + (d.ns ? 0 : kl), y: la > 0 ? 0.76 : 1.02 }; /* 손잡이 쪽이면 손잡이, 경첩 쪽이면 문짝을 짚는다 */ } } sq.tc = []; if (!sq.tap) for (let i = sq.line.length - 1; i > 0; i--) if (canTap(sq.line[i], sq.line[i - 1])) sq.tc.push([sq.line[i], sq.line[i - 1]]); } // 준비 신호: 맨 뒤부터 앞사람 어깨를 짚는다. 여는 사람은 그동안 손잡이를 살핀다. 급하면 건너뛴다
+      if (sq.kn2 && !sq.kt && reach(op0(sq), sq.kn2)) { sq.kt = 1; touch(op0(sq), null, sq.kn2); }
+      const tc = sq.tc || [], nl = tc.length, tg = Math.min(0.24, 0.48 / Math.max(1, nl)); if (sq.tap != null && sq.tap < (nl ? 0.3 + tg * nl : 0.15)) { if (!sq.tap && nl) { const [m, q] = tc[0]; m.faceAng = Math.atan2(q.x - m.x, q.z - m.z); if (Math.abs(angDiff(m.faceAng, m.va ?? m.ang)) > 0.45 && (sq.tw = (sq.tw || 0) + dt) < 0.6) return; } const a = sq.tap; sq.tap += dt; tc.forEach(([m, q], i) => { const t = i * tg; m.faceAng = Math.atan2(q.x - m.x, q.z - m.z); if (a <= t && sq.tap > t && canTap(m, q)) { touch(m, q); sfx.foley('grab', null, 0.22, hear(m.x, m.z)); } }); return; }
       if (d.locked && sq.plan !== 'breach' && !d.open) { radio(callOf(1), '도어 잠김. 브리칭 필요.'); sq.plan = 'stack'; return; }
       sq.ex = 0; for (const m of ms) if (m === sq.R.thrower) m.faceAng = Math.atan2(d.x + 0.5 - m.x, d.z + 0.5 - m.z);
     }
@@ -1233,19 +1253,19 @@ function updateSquad(dt) {
     for (const m of ms) if (sq.t > m.delay && m.pod) {
       if (m.way && m.way.length) { m.goal = m.way[0]; if (Math.hypot(m.x - m.goal.x, m.z - m.goal.z) < 0.55 || sq.t > m.delay + 2.2) m.way.shift(); } if (!m.way || !m.way.length) { m.goal = m.pod; if (!m.job && Math.hypot(m.x - m.pod.x, m.z - m.pod.z) > 0.5 && Math.hypot(m.svx || 0, m.svz || 0) < 0.15) { if ((m.jam = (m.jam || 0) + dt) > 0.6 && G.roomAt(m.x, m.z) === sq.room) { m.pod = m.goal = { x: m.x, z: m.z }; m.jam = 0; } } else m.jam = 0; } // 자리가 막히면 선 자리에서 맡는다
       if (m.cor != null) { // 자기 구석을 먼저 겨누고, 구석이 비면 방 안쪽으로 총구를 쓸어 온다
-        const l = Math.hypot(m.x - m.pod.x, m.z - m.pod.z); if (m.swept == null && !(m.way && m.way.length) && l < 1.5) m.swept = 0; if (m.swept != null) { m.swept = Math.min(1, m.swept + dt / 0.75); const e = m.swept * m.swept * (3 - 2 * m.swept); m.faceAng = m.cor + angDiff(m.sweep, m.cor) * e; if (m.swept >= 1 && !m.job && !m.csaid) { m.csaid = 1; if (sq.t < 6 && ms.indexOf(m) < 2) radio(m.call, sideOf(sq, m) ? '우측 클리어!' : '좌측 클리어!'); } }
+        const l = Math.hypot(m.x - m.pod.x, m.z - m.pod.z); if (m.swept == null && !(m.way && m.way.length) && l < 1.5) m.swept = 0; if (m.swept != null) { m.swept = Math.min(1, m.swept + dt / 0.75); const e = m.swept * m.swept * (3 - 2 * m.swept); m.faceAng = m.cor + angDiff(m.sweep, m.cor) * e; if (m.swept >= 1 && !m.job && !m.csaid) { m.csaid = 1; const sk = sideOf(sq, m) ? 'R' : 'L'; if (sq.t < 6 && m.delay < 0.5 && !(sq.sd || '').includes(sk)) { sq.sd = (sq.sd || '') + sk; radio(m.call, sk === 'R' ? '우측 클리어!' : '좌측 클리어!'); } } }
       } }
     const seen = lastCorners(sq, ms); if (seen) for (const m of ms) if (m.tst === '사각 확인') m.tst = null;
-    const hostile = S.reds.some((e) => e.alive && e.state !== 'surrender' && G.roomAt(e.x, e.z) === sq.room);
+    const hostile = S.reds.some((e) => e.alive && e.state !== 'surrender' && G.roomAt(e.x, e.z) === sq.room); if (!sq.inn) sq.inn = S.blues.some((b) => !b.down && G.roomAt(b.x, b.z) === sq.room);
     const arrived = ms.every((m) => m.pod && Math.hypot(m.x - m.pod.x, m.z - m.pod.z) < 0.6);
     if (!hostile && sq.t > 1.2 && sq.t < 13 && (seen || sq.t > 3.5)) { // 위협 제거 후: 투항자 결박·인질 확보
       const todo = S.units.filter((u) => u.team !== 'blue' && u.alive && !u.cuffed && (u.team === 'civ' || u.state === 'surrender') && G.roomAt(u.x, u.z) === sq.room);
       if (todo.length) { todo.forEach((t, k) => { const m = nearest(ms.filter((x) => (!x.job || x.job === t) && (!x.rsec || ms.length < 3)), t, 99); if (m) { m.job = t; const a = Math.atan2(m.x - t.x, m.z - t.z); m.pod = m.goal = { x: t.x + Math.sin(a) * 0.8, z: t.z + Math.cos(a) * 0.8 }; m.faceAng = a + PI; } }); if (!sq.secSaid && todo.some((t) => t.team !== 'civ')) { sq.secSaid = true; radio(callOf(2), '구속 중. 엄호 바람.'); } return; }
     }
-    if (sq.t > 1.2 && !hostile) sq.room.calm = true; // 도중에 다른 명령으로 넘어가도 다시 외치지 않는다
-    if ((sq.t > 1.2 && !hostile && ((arrived && (seen || sq.t > 4.5)) || sq.t > 7)) || sq.t > 16 || Math.hypot(p.x - sq.room.cx, p.z - sq.room.cz) > 16) {
-      if (!hostile) { sq.room.cleared = true; radio(callOf(0), '룸 클리어!'); if (sq.door && !sq.door.chem) sq.door.chem = chemLight(sq.door, doorSides(sq.door, { x: 2 * sq.door.x + 1 - sq.room.cx, z: 2 * sq.door.z + 1 - sq.room.cz })); }
-      for (const m of ms) { m.fast = false; m.job = null; m.cor = null; m.way = null; m.csaid = 0; m.rsec = null; m.tst = null; } S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; p.still = 0; if (!hostile && sq.door && G.roomAt(p.x, p.z) !== sq.room && ms.every((m) => m.pod)) { S.squad.keep = { t: S.time, d: sq.door, l: Math.hypot(p.x - sq.door.x - 0.5, p.z - sq.door.z - 0.5), room: sq.room }; for (const m of ms) m.tst = '방 확보'; }
+    if (sq.t > 1.2 && !hostile && sq.inn) sq.room.calm = true; // 도중에 다른 명령으로 넘어가도 다시 외치지 않는다
+    if ((sq.t > 1.2 && !hostile && sq.inn && ((arrived && (seen || sq.t > 4.5)) || sq.t > 7)) || sq.t > 16 || Math.hypot(p.x - sq.room.cx, p.z - sq.room.cz) > 16) {
+      if (!hostile && sq.inn) { sq.room.cleared = true; radio(callOf(0), '룸 클리어!'); if (sq.door && !sq.door.chem) sq.door.chem = chemLight(sq.door, doorSides(sq.door, { x: 2 * sq.door.x + 1 - sq.room.cx, z: 2 * sq.door.z + 1 - sq.room.cz })); }
+      for (const m of ms) { m.fast = false; m.job = null; m.cor = null; m.way = null; m.csaid = 0; m.rsec = null; m.tst = null; } S.squad = { mode: 'follow', lastRoom: G.roomAt(p.x, p.z) }; p.still = 0; if (!hostile && sq.inn && sq.door && G.roomAt(p.x, p.z) !== sq.room && ms.every((m) => m.pod)) { S.squad.keep = { t: S.time, d: sq.door, l: Math.hypot(p.x - sq.door.x - 0.5, p.z - sq.door.z - 0.5), room: sq.room }; for (const m of ms) m.tst = '방 확보'; }
     }
   }
 }
