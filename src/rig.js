@@ -32,7 +32,7 @@ export function createRig(ch, name) {
   if (CLIPS.some((c) => !ch.acts[c]) || !ch.acts.Death) return null;
   const P0 = {}; for (const k in B) P0[k] = mp(B[k], root, v3()); // 장비 부착용 원래 관절 위치
   let armP; // 팔이 인체 비율보다 짧은 모델은 뼈 길이를 늘려 총열덮개까지 손이 닿게 한다 (키 1.8 m 기준 위팔+아래팔 약 0.5 m)
-  { const L = (a, b) => mp(B[a], root, v3()).distanceTo(mp(B[b], root, v3())), k = cl((ch.name === 'operator_t1' ? 0.553 : 0.485) / (L('uaL', 'faL') + L('faL', 'haL')), 1, 1.18); for (const b of ['faL', 'haL', 'faR', 'haR']) B[b].position.multiplyScalar(k); armP = ['faL', 'haL', 'faR', 'haR'].map((b) => [B[b], B[b].position.clone()]); }
+  { const L = (a, b) => mp(B[a], root, v3()).distanceTo(mp(B[b], root, v3())), k = cl((ch.name === 'operator_t2' ? 0.553 : 0.485) / (L('uaL', 'faL') + L('faL', 'haL')), 1, 1.18); for (const b of ['faL', 'haL', 'faR', 'haR']) B[b].position.multiplyScalar(k); armP = ['faL', 'haL', 'faR', 'haR'].map((b) => [B[b], B[b].position.clone()]); }
   // 바인드 자세
   const R = { q: {}, p: {} }; for (const k in B) { R.q[k] = mq(B[k], root, qt()); R.p[k] = mp(B[k], root, v3()); }
   const limb = (a, b, c, pole) => { const d0 = R.p[b].clone().sub(R.p[a]), d1 = R.p[c].clone().sub(R.p[b]); return { l1: d0.length(), l2: d1.length(), u: basis(d0, pole, qt()).invert(), f: basis(d1, pole, qt()).invert(), fd: d1.clone().normalize() }; };
@@ -326,7 +326,7 @@ function poseRig(rig, dt, o) {
     // 반동: 뒤로 밀림 + 총구 들림 + 연사할수록 조금씩 떠오르고 좌우로 흔들린다
     if (RC.z || RC.p) { const pv = pistol ? 0.03 : -bz * 0.9; _k.set(-pv * 0.5 * RC.y, pv * RC.p, -RC.z).applyQuaternion(_gq); _gp.add(_k); _gq.multiply(eq(-RC.p, RC.y, RC.r, _q)); } // 소총은 견착점, 권총은 손목을 축으로 들린다
     // 멜빵에 걸린 소총 자세(총구 아래, 가슴 앞)와 권총집 자세
-    if (sl || sw) slingPose(rig, M, g2, _slp, _slq); if (rig.hol) { _hop.copy(rig.hol.p).sub(R.p.hips).applyQuaternion(_dh).add(_hpp); _hoq.copy(_dh).multiply(rig.hol.q); }
+    if (sl || sw) slingPose(rig, M, g2, _slp, _slq); if (rig.hol) { const hb = rig.hol.b; mq(B[hb], root, _hoq).multiply(_q3.copy(R.q[hb]).invert()); _hop.copy(rig.hol.p).sub(R.p[hb]).applyQuaternion(_hoq).add(mp(B[hb], root, _k)); _hoq.multiply(rig.hol.q); }
     if (sw) { const x = sw.k;
       if (!rig.g0) rig.g0 = { p: rig.gl ? rig.gl.p.clone() : _gp.clone(), q: rig.gl ? rig.gl.q.clone() : _gq.clone() };
       if (sw.pistol) { // 소총을 놓아 가슴에 늘어뜨리고, 오른손이 권총집에서 뽑아 가슴 앞에서 왼손과 만나 뻗는다
@@ -338,7 +338,7 @@ function poseRig(rig, dt, o) {
         const e = sm((x - 0.2) / 0.62); _gp.lerpVectors(_slp, _gp, e); slq(_slq, _gq, e); }
       const t0 = rig.swp ?? 0; for (const [t, n] of sw.pistol ? EV.draw : EV.stow) if (t0 < t && x >= t) rig.ev.push(n); rig.swp = x;
     } else { rig.g0 = null; rig.swp = 0; if (sl) { sl.position.copy(_slp); sl.quaternion.copy(_slq); } (rig.gl || (rig.gl = { p: v3(), q: qt() })).p.copy(_gp); rig.gl.q.copy(_gq); }
-    const AE = o.act ? o.act.w : 0; if (AE > 0) { if (pistol && rig.hol) { if (!sl) { _k.copy(rig.hol.p).sub(R.p.hips).applyQuaternion(_dh).add(_hpp); _slp.copy(_k); _slq.copy(_dh).multiply(rig.hol.q); } else { _slp.copy(_hop); _slq.copy(_hoq); } } else slingPose(rig, M, g2, _slp, _slq); _gp.lerp(_slp, AE); _gq.slerp(_slq, AE); }
+    const AE = o.act ? o.act.w : 0; if (AE > 0) { if (pistol && rig.hol) { _slp.copy(_hop); _slq.copy(_hoq); } else slingPose(rig, M, g2, _slp, _slq); _gp.lerp(_slp, AE); _gq.slerp(_slq, AE); }
     o.gun.position.copy(_gp); o.gun.quaternion.copy(_gq);
     // 오른손
     const gR = (g, d, P, Q) => { const S = g === o.gun ? SG : solveGrip(rig, g, g.userData.wid, pro ? 'c' : 'o', magAt(g, g.userData.wid)); if (S) return gripAt(S.R, g.position, g.quaternion, 0, P, Q); handPose(rig.HR, g.position, g.quaternion, d.R.at, d.R.f, d.R.p, P, Q, R.q.haR); }; gR(o.gun, kd, _wp, _wq);

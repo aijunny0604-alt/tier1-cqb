@@ -159,7 +159,7 @@ function swapGun(u, wid) { // 총 객체를 버리지 않고 멜빵·권총집�
 let fitN = (Math.random() * HEAVY) | 0; const nextFit = () => (fitN = (fitN + 1) % HEAVY); // 복장은 돌아가며 섞는다
 function makeModel(team, tag, wid, force, fit) {
   const ENEMY_TINT = [0xb08a6a, 0x8f8f96, 0xa87868, 0x7d8a70];
-  const ch = (force && makeChar(force)) || makeChar(team === 'blue' ? 'operator_t1' : team === 'red' ? 'enemy_thug' : 'civilian_suit') // 실사 모델 우선
+  const ch = (force && makeChar(force)) || makeChar(team === 'blue' ? 'operator_t2' : team === 'red' ? 'enemy_thug' : 'civilian_suit') // 실사 모델 우선
     || makeChar(team === 'blue' ? 'swat' : team === 'red' ? (Math.random() < 0.5 ? 'punk' : 'hoodie') : Math.random() < 0.5 ? 'civilian-casual' : 'civilian-suit');
   if (!ch) return makeBoxModel(team, tag);
   const g = new THREE.Group(), body = new THREE.Group(); body.add(ch.root); g.add(body); g.userData = { body, ch };
