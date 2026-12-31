@@ -166,7 +166,7 @@ Fonts:
 - 수직 손잡이 — "FREE Tactical grip" by r4m — https://sketchfab.com/3d-models/cccb429647ad4101b128488751b007ad
 - 소염기·보정기 — "10 Lowpoly Muzzle Brakes" by valterjherson1 — https://sketchfab.com/3d-models/2c11b7ad550448f0bc67284af358e798
 - 격납고 장갑차 — "Lenco BearCat G3" by Stas_SayHallo — https://sketchfab.com/3d-models/fc9d85ead28d4756ae7bc2a44c63d731
-- 격납고 상자 — "Military crate" by Noahouou — https://sketchfab.com/3d-models/b658f15a9708442c956f5d0baa0ea665
+- 격납고 상자, 도시의 보급 상자 — "Military crate" by Noahouou — https://sketchfab.com/3d-models/b658f15a9708442c956f5d0baa0ea665
 - 탄약통 — "Ammo Can" by caboose3d — https://sketchfab.com/3d-models/975d4155d0fc4602984b14084e51ce82
 - 작업대 — "Workbench" by jjchalupnik — https://sketchfab.com/3d-models/9634d6a81a494925a909512c8048f446
 - 총기 거치대 — "Gun Rack" by Javier.Fernandez — https://sketchfab.com/3d-models/394e6e2958e04c3bbc8bc7c305e48f4c
