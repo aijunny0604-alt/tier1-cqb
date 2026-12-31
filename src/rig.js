@@ -311,7 +311,7 @@ function poseRig(rig, dt, o) {
     else { _gp.set(_sp.x + 0.075, _sp.y - 0.018, _sp.z + 0.05 - bz); _wp.set(_sp.x + 0.075, _sp.y - (pro ? 0.215 : 0.13), _sp.z + (pro ? 0.075 : 0.1) - bz * 0.85); }
     eq(0.62, pistol ? 0.1 : 0.42, 0.12, _wq); // 로우 레디
     if (sprint > 0.01) { _wp.lerp(_k.set(-0.1, _sp.y - 0.2, 0.2), sprint); _wq.slerp(eq(0.55, 1.05, 0.25, _q), sprint); }
-    rig.hi = damp(rig.hi || 0, o.hi ? 1 - sprint : 0, 9, dt); if (rig.hi > 0.01) { const h = sm(rig.hi); _wp.lerp(pistol ? _k.set(-0.05, _sp.y - 0.12, _sp.z + 0.2) : _k.set(_sp.x + 0.085, _sp.y - 0.235, _sp.z + 0.13 - bz * 0.55), h); _wq.slerp(eq(pistol ? -0.95 : -0.82, 0.2, 0.14, _q), h); } // 하이 레디: 개머리판을 옆구리로 내리고 총구를 눈높이 위로
+    rig.hi = damp(rig.hi || 0, o.hi ? 1 - sprint : 0, 9, dt); rig.hv = damp(rig.hv || 0, o.hv ? 1 : 0, 12, dt); if (rig.hi > 0.01) { const h = sm(rig.hi); _wp.lerp(pistol ? _k.set(-0.05, _sp.y - 0.12, _sp.z + 0.2) : _k.set(_sp.x + 0.085, _sp.y - 0.235, _sp.z + 0.13 - bz * 0.55), h); _wq.slerp(eq((pistol ? -0.95 : -0.82) - 0.42 * rig.hv, 0.2 * (1 - rig.hv), 0.14, _q), h); } // 하이 레디: 개머리판을 옆구리로 내리고 총구를 눈높이 위로
     if (o.shd && pistol) { _gp.x -= 0.2; _wp.x -= 0.17; } // 방패 오른쪽 옆으로 권총을 내민다
     _gp.lerpVectors(_wp, _gp, AW); if (PR > 0) _gp.y -= 0.05 * PR; _gq.copy(_wq).slerp(eq(swY, swX, -GYw * 0.9 - LX * 0.5, _q), AW); _gp.y += GY;
     // 재장전: 총을 눈앞 작업 공간으로 끌어올려 탄창 삽입구를 몸 안쪽으로 기울인다. 삽입·타격 순간 총이 밀린다
