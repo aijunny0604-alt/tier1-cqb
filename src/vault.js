@@ -7,7 +7,7 @@ import { brk } from './breaksnd.js';
 import { MATP } from './spec.js';
 import { Kit } from './theme.js';
 const hyp = Math.hypot, PI = Math.PI, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, rnd = (a, b) => a + Math.random() * (b - a), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-export const SILL = 0.88, COST = { blue: 9, red: 6, zed: 34 };
+export const SILL = 0.88, COST = { blue: 9, red: 3.5, rush: 1.2, zed: 34 };
 // 도시 건물의 진짜 창문 칸. 방과 길 사이의 한 겹 벽만 쓴다
 const WCELL = [[22, 20], [27, 19], [63, 22], [52, 19], [94, 22], [82, 22], [9, 56], [15, 42], [79, 49], [70, 49], [83, 52], [129, 21], [109, 22]];
 // 넘을 만한 것만 고른다: 바퀴 달린 것, 쉽게 넘어가는 것, 위에 물건이 놓인 것은 뺀다
@@ -36,8 +36,16 @@ export function windowMeshes(scene, G, WALLH, wSide, paint) {
 
 // ── 자세 곡선: 단조 3차 보간(지나쳐 담을 뚫지 않는다) ──
 const track = (K) => { const n = K.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0])); for (let i = 0; i < n; i++) m.push(i === 0 || i === n - 1 ? 0 : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])); return (t) => { if (t <= K[0][0]) return K[0][1]; if (t >= K[n - 1][0]) return K[n - 1][1]; let i = 0; while (t > K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h, u2 = u * u, u3 = u2 * u; return K[i][1] * (2 * u3 - 3 * u2 + 1) + m[i] * h * (u3 - 2 * u2 + u) + K[i + 1][1] * (3 * u2 - 2 * u3) + m[i + 1] * h * (u3 - u2); }; };
+// 침대처럼 낮고 넓은 것: 짚지 않고 두 손으로 총을 든 채 밟고 올라가 건넌다. 발은 앞 모서리에 닿기 전에 윗면보다 높이 든다
+function step2(L, s0, st, FL, FR, x0) {
+  const { N, F, top: T, E } = L, H = Math.max(L.h, T), up = H + 0.12, P = Math.min(N + 0.24, (N + F) / 2), G = Math.max(P + 0.02, F - 0.2), hy = T + 0.66, Q = { dur: 1.2, hand: [2, 3, 4, 5], land: [0.84, 0.94], hs: P, hx: 0.27, low: 1 }, Y = (k, v) => { Q[k] = track(v); };
+  Y('s', [[0, s0], [0.12, N - 0.44], [0.24, N - 0.32], [0.38, N + 0.02], [0.52, P + 0.12], [0.66, G - 0.02], [0.8, F + 0.22], [0.92, E - 0.04], [1, E]]); Y('y', [[0, st], [0.12, st - 0.03], [0.24, st + 0.02], [0.38, hy - 0.04], [0.52, hy + 0.02], [0.66, hy - 0.02], [0.8, (hy + st) / 2 - 0.14], [0.9, st - 0.12], [1, st]]);
+  Y('cp', [[0, 0.2], [0.2, 0.42], [0.4, 0.5], [0.66, 0.38], [0.88, 0.42], [1, 0.2]]); Y('cr', [[0, 0], [1, 0]]); Y('hp', [[0, 0.05], [0.3, 0.3], [0.66, 0.2], [1, 0.05]]); Y('hr', [[0, 0], [1, 0]]);
+  Y('Rs', [[0, FR[0]], [0.08, N - 0.38], [0.18, N - 0.26], [0.29, P], [0.56, P], [0.66, (P + F) / 2 + 0.1], [0.74, F + 0.2], [0.84, E + 0.02], [1, E + 0.03]]); Y('Ry', [[0, 0], [0.08, 0.05], [0.18, up], [0.29, T], [0.56, T], [0.66, up + 0.04], [0.74, up - 0.04], [0.84, 0], [1, 0]]); Y('Rx', [[0, FR[1]], [0.18, -0.15], [1, -0.13]]); Y('Rp', [[0, 0], [0.12, 0.3], [0.29, 0], [0.54, 0.1], [0.62, 0.5], [0.76, 0.2], [0.84, 0], [1, 0]]);
+  Y('Ls', [[0, FL[0]], [0.12, N - 0.42], [0.28, N - 0.42], [0.39, N - 0.38], [0.47, N - 0.12], [0.58, G], [0.74, G], [0.83, F + 0.2], [0.94, E - 0.08], [1, E - 0.06]]); Y('Ly', [[0, 0], [0.06, 0.05], [0.12, 0], [0.28, 0.03], [0.39, up], [0.47, up + 0.04], [0.58, T], [0.74, T], [0.83, up], [0.94, 0], [1, 0]]); Y('Lx', [[0, FL[1]], [0.12, 0.12], [1, 0.12]]); Y('Lp', [[0, 0], [0.24, 0.3], [0.36, 1.1], [0.47, 0.5], [0.58, 0], [0.72, 0.2], [0.8, 0.5], [0.94, 0], [1, 0]]); Y('rx', [[0, x0], [0.22, 0], [1, 0]]); return Q;
+}
 function motion(L, s0, x0, st, FL, FR) { // st 선 골반 높이, FL·FR 지금 발 자리 [s, x]
-  const N = L.N, F = L.F, T = L.top, H = Math.max(L.h, T), M = (N + F) / 2, E = L.E, Q = {}, hs = Math.min(L.t0 + 0.17, (L.t0 + L.t1) / 2), Y = (k, v) => { Q[k] = track(v); };
+  if (L.big && L.top < 0.68) return step2(L, s0, st, FL, FR, x0); const N = L.N, F = L.F, T = L.top, H = Math.max(L.h, T), M = (N + F) / 2, E = L.E, Q = {}, hs = Math.min(L.t0 + 0.17, (L.t0 + L.t1) / 2), Y = (k, v) => { Q[k] = track(v); };
   if (!L.big) { const hy = Math.max(T + 0.24, st), up = H + 0.13; Q.dur = L.soft ? 0.95 : 0.88; Q.hand = [0.08, 0.2, 0.47, 0.62]; Q.hs = hs; Q.hx = 0.27; Q.land = [0.76, 0.86];
     Y('s', [[0, s0], [0.2, N - 0.43], [0.32, N - 0.28], [0.52, M], [0.66, F + 0.18], [0.8, E - 0.08], [1, E]]); Y('y', [[0, st], [0.16, st - 0.08], [0.35, hy], [0.5, hy + 0.05], [0.63, hy - 0.06], [0.8, st - 0.2], [1, st]]);
     Y('cp', [[0, 0.2], [0.2, 0.55], [0.36, 0.95], [0.55, 0.88], [0.78, 0.55], [1, 0.2]]); Y('cr', [[0, 0], [0.2, -0.08], [0.42, -0.34], [0.58, -0.28], [0.8, 0], [1, 0]]); Y('hp', [[0, 0.05], [0.36, 0.45], [0.55, 0.35], [0.8, 0.3], [1, 0.05]]); Y('hr', [[0, 0], [0.4, -0.3], [0.56, -0.25], [0.8, 0], [1, 0]]);
@@ -106,17 +114,25 @@ export function makeVault(X) {
     if (u.vl || !u.alive || u.down || u.act || u.shd || u.th != null || u.swT > 0 || taken(L, u) || !ok(L, true)) return false; const lx = L.fz, lz = -L.fx, dx = u.x - L.x, dz = u.z - L.z, s0 = dx * L.fx + dz * L.fz, x0 = dx * lx + dz * lz; if (s0 < -1.15 || Math.abs(x0) > 0.75) return false;
     if (u.reload > 0) { u.reload = 0; if (u.isPlayer) u.slots[u.slot].mags++; else if (u.mags != null) u.mags++; } u.heal = null; u.pr = false; const V = { L, t: 0, s0, x0, a0: u.va ?? u.ang, a1: Math.atan2(L.fx, L.fz), n: 0, lx, lz };
     const rig = u.mesh.userData.rig, foot = (k, x) => { const f = rig && rig.feet && rig.feet[k]; if (!f) return [s0, x]; const a = f.p.x - L.x, b = f.p.z - L.z; return [cl(a * L.fx + b * L.fz, s0 - 0.4, L.N - 0.16), cl(a * lx + b * lz, -0.5, 0.5)]; };
-    V.st = rig ? rig.R.p.hips.y - 0.07 : 0.88; V.Q = motion(L, s0, x0, V.st, foot('L', 0.12), foot('R', -0.13)); if (u.zed) { V.Q.dur = 2.6; V.Q.s = track([[0, s0], [0.14, L.N - 0.3], [0.34, L.N - 0.12], [0.52, (L.N + L.F) / 2 - 0.05], [0.66, L.F + 0.08], [0.78, L.F + 0.3], [0.9, L.E], [1, L.E]]); V.Q.hand = [0.1, 0.16, 0.5, 0.6]; V.Q.land = [0.76, 0.86]; } u.vl = V; on.add(u); u.path = null; u.moving = false; stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] = (stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] || 0) + 1; sfx.kit('kneel', vol(u, 0.4)); return true;
+    V.st = rig ? rig.R.p.hips.y - 0.07 : 0.88; V.Q = motion(L, s0, x0, V.st, foot('L', 0.12), foot('R', -0.13)); if (u.zed) { V.Q.dur = 3.1; V.Q.s = track([[0, s0], [0.14, L.N - 0.3], [0.32, L.N - 0.12], [0.47, (L.N + L.F) / 2], [0.58, L.F + 0.12], [0.67, L.F + 0.38], [0.74, Math.min(L.E, L.F + 0.52)], [0.84, L.E], [1, L.E]]); V.Q.hand = [0.1, 0.16, 0.5, 0.6]; V.Q.land = [0.76, 0.86]; } u.vl = V; on.add(u); u.path = null; u.moving = false; stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] = (stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] || 0) + 1; sfx.kit('kneel', vol(u, 0.4)); return true;
+  }
+  // 싸우는 적: 돌격하는 적은 자주, 나머지는 가끔 눈앞의 담을 넘어 파고든다. 참이면 이번에는 여기서 움직였다
+  function rush(e, dt) {
+    if (e.vg) { const g = e.vg, L = g.L, x = L.x - L.fx * 0.36, z = L.z - L.fz * 0.36; if ((g.t -= dt) <= 0 || !ok(L, true) || taken(L, e)) { e.vg = null; return false; } if (hyp(x - e.x, z - e.z) < 0.24) { e.vg = null; return start(e, L); } X.go(e, x, z, dt, 3.2); return true; }
+    if (e.nvT > S.time || e.shd || e.role || e.heavy || e.esc) return false; if ((e.vgT = (e.vgT ?? rnd(0.6, 2)) - dt) > 0) return false; e.vgT = rnd(1.6, 3); if (Math.random() > (e.kind === 'rusher' ? 0.85 : 0.3)) return false; for (const o of on) if (o.vl && o.team === 'red') return false;
+    const cx = Math.floor(e.x), cz = Math.floor(e.z), dx = e.lkx - e.x, dz = e.lkz - e.z, d = hyp(dx, dz); let b = null, bs = 2.6; if (!(d > 3 && d < 16)) return false;
+    for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) for (const L of by.get(cx + a + (cz + c) * W) || []) { if ((dx * L.fx + dz * L.fz) / d < 0.7 || (e.lkx - L.x) * L.fx + (e.lkz - L.z) * L.fz < L.E + 1.3 || !ok(L, true) || taken(L, e)) continue; const x = L.x - L.fx * 0.36, z = L.z - L.fz * 0.36, l = hyp(x - e.x, z - e.z); if (l < bs && G.walkLine(e.x, e.z, x, z, 0.26)) { bs = l; b = L; } }
+    if (!b) return false; e.vg = { L: b, t: 1.8 }; return true;
   }
   const vol = (u, v) => (u.isPlayer ? v : v * Math.max(0, 1 - X.hear(u.x, u.z).d / 14) * 0.7);
-  function done(u, s) { const V = u.vl; u.vl = null; on.delete(u); if (s != null) { u.vlx = { x: V.L.x + V.L.fx * s, z: V.L.z + V.L.fz * s, t: 0.3 }; on.add(u); } else { u.cs = 1.2; u.y = 0; u.vlT = S.time; } }
+  function done(u, s) { const V = u.vl; u.vl = null; on.delete(u); if (s != null) { u.vlx = { x: V.L.x + V.L.fx * s, z: V.L.z + V.L.fz * s, t: 0.3 }; on.add(u); } else { u.cs = 1.2; u.y = 0; u.vlT = S.time; if (u.team === 'red' && !u.zed) u.nvT = S.time + 7; } }
   function step(dt) {
     if (dt <= 0) return; for (const u of on) {
       if (u.vlx) { const q = u.vlx, k = Math.min(1, dt / Math.max(q.t, dt)); u.x += (q.x - u.x) * k; u.z += (q.z - u.z) * k; if (u.y) u.y *= 1 - k; if ((q.t -= dt) <= 0) { u.x = q.x; u.z = q.z; u.vlx = null; on.delete(u); } continue; }
       const V = u.vl; if (!V) { on.delete(u); continue; } const { L, Q } = V; if (!u.alive || u.down) { const s = (u.x - L.x) * L.fx + (u.z - L.z) * L.fz; done(u, s < (L.N + L.F) / 2 ? -0.34 : L.k + 0.34); continue; } // 도중에 쓰러지면 가까운 쪽 바닥으로 미끄러진다
       const t0 = V.t / Q.dur; V.t += dt * (u.speedMul && u.speedMul < 1 ? Math.max(0.8, u.speedMul) : 1); const t = Math.min(1, V.t / Q.dur), at = (k) => t0 < k && t >= k; if (L.win && !L.win.open && t >= 0.12) smash(L.win, L.fx, L.fz, u);
       const s = Q.s(t), x = Q.rx(t); u.x = L.x + L.fx * s + V.lx * x; u.z = L.z + L.fz * s + V.lz * x; u.ang = V.a0 + wrap(V.a1 - V.a0) * sm(t / 0.16); if (u.va != null) u.va = u.ang; u.faceAng = V.a1; u.mvA = V.a1; u.moving = false; u.fireCd = Math.max(u.fireCd || 0, 0.12); if (u.vx != null) u.vx = u.vz = 0;
-      if (at(Q.hand[1])) { brk(L.soft ? 'soft' : 'knock', X.hear(u.x, u.z), 0.22, L.soft ? 1.3 : 0.8); sfx.kit('turn', vol(u, 0.4)); } if (!u.zed) for (const k of Q.land) if (at(k)) X.foot(u, 3.4); if (at(Q.land[0])) { sfx.kit('stop', vol(u, 0.55)); X.noise(u.x, u.z, 3.2, u); }
+      if (Q.low && !u.zed) { if (at(0.29) || at(0.58)) { brk('soft', X.hear(u.x, u.z), 0.24, 0.8); X.foot(u, 2.2); } } else if (at(Q.hand[1])) { brk(L.soft ? 'soft' : 'knock', X.hear(u.x, u.z), 0.22, L.soft ? 1.3 : 0.8); sfx.kit('turn', vol(u, 0.4)); } if (!u.zed) for (const k of Q.land) if (at(k)) X.foot(u, 3.4); if (at(Q.land[0])) { sfx.kit('stop', vol(u, 0.55)); X.noise(u.x, u.z, 3.2, u); }
       if (t >= 1) { done(u); if (u.isPlayer) { u.vx = L.fx * 1.4; u.vz = L.fz * 1.4; } }
     }
   }
@@ -124,13 +140,13 @@ export function makeVault(X) {
   const v3 = () => new THREE.Vector3();
   function pose(u, ank) {
     const V = u.vl, Q = V.Q, t = Math.min(1, V.t / Q.dur), o = V.o || (V.o = { c: v3(), fl: v3(), fr: v3(), pl: v3(), pr: v3(), hand: v3() }), rs = Q.s(t), rx = Q.rx(t); o.w = sm(t / 0.1) * (1 - sm((t - 0.93) / 0.07)); o.c.set(0, Q.y(t), 0); o.fl.set(Q.Lx(t) - rx, Q.Ly(t), Q.Ls(t) - rs); o.fr.set(Q.Rx(t) - rx, Q.Ry(t), Q.Rs(t) - rs); o.lp = Q.Lp(t); o.rp = Q.Rp(t); o.cp = Q.cp(t); o.cr = Q.cr(t); o.hp = Q.hp(t); o.hr = Q.hr(t);
-    const mid = sm(t / 0.25) * (1 - sm((t - 0.65) / 0.2)); o.pl.set(0.1 + 0.25 * mid, 0.9 * mid, 1); o.pr.set(-0.1 - 0.3 * mid, 0.9 * mid, 1); const [a, b, c, d] = Q.hand; o.hw = V.L.big && V.L.top < 0.68 ? 0 : sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c))); o.hand.set(Q.hx - rx, V.L.top, Q.hs - rs); return o;
+    const mid = Q.low ? 0.12 : sm(t / 0.25) * (1 - sm((t - 0.65) / 0.2)); o.pl.set(0.1 + 0.25 * mid, 0.9 * mid, 1); o.pr.set(-0.1 - 0.3 * mid, 0.9 * mid, 1); const [a, b, c, d] = Q.hand; o.hw = Q.low ? 0 : sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c))); o.gn = Q.low ? 1 : 0; o.hand.set(Q.hx - rx, V.L.top, Q.hs - rs); return o;
   }
   function feet(u, rig) { const F = rig.feet, V = u.vl, o = V && V.o; if (!F || !o || o.w < 0.5) return; const s = Math.sin(u.va), c = Math.cos(u.va); for (const [k, p] of [['L', o.fl], ['R', o.fr]]) { const f = F[k]; f.p.set(u.x + p.x * c + p.z * s, 0, u.z - p.x * s + p.z * c); f.y = u.va; f.t = 1; f.lk = false; } rig.steps.length = 0; } // 디딤 계산이 넘는 발을 따라오게
-  // 사람이 창문·담 앞에 섰을 때 화면 표시
-  const tag = X.label('F', '#e9e6dd'); { const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = 256; cv.height = 96; x.fillStyle = 'rgba(16,18,20,0.78)'; x.fillRect(4, 12, 248, 72); x.fillStyle = '#e9e6dd'; x.fillRect(4, 12, 72, 72); x.font = '700 50px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#15181a'; x.fillText('F', 40, 50); x.fillStyle = '#e9e6dd'; x.fillText('넘기', 164, 50); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; tag.material = tag.material.clone(); tag.material.map = t; } tag.scale.set(0.8, 0.3, 1); tag.renderOrder = 60; tag.visible = false; scene.add(tag); let near = null;
-  function hint(dt) { const p = S.player; near = null; if (p && !p.down && !p.vl && !p.act && !p.pr && S.state === 'play' && !S.cine && !X.busy()) near = pick(p, p.ang, p.vx, p.vz); tag.visible = !!near; if (near) { const m = near.win ? 0.5 : (near.N + near.F) / 2; tag.position.set(near.x + near.fx * m, near.top + 0.42, near.z + near.fz * m); if (!seenTip) { seenTip = 1; if (X.tip) X.tip('F 넘기 — 낮은 담이나 창문 앞에서'); } } }
+  // 창문·담 앞에 서면 문과 같은 자리(화면 아래)에 'F 넘기'를 띄운다(game.js 가 near 를 읽는다)
+  let near = null;
+  function hint(dt) { const p = S.player; near = null; if (p && !p.down && !p.vl && !p.act && !p.pr && S.state === 'play' && !S.cine && !X.busy()) near = pick(p, p.ang, p.vx, p.vz); if (near) { if (!seenTip) { seenTip = 1; if (X.tip) X.tip('F 넘기 — 낮은 담이나 창문 앞에서'); } } }
   function use() { const p = S.player; hint(0); return near ? start(p, near) : false; }
   function table() { const o = {}; for (const L of all) { const q = o[L.nm] || (o[L.nm] = { n: 0, lo: 9, hi: 0, big: 0 }); q.n += 0.5; q.lo = Math.min(q.lo, +L.top.toFixed(2)); q.hi = Math.max(q.hi, +L.top.toFixed(2)); if (L.big) q.big += 0.5; } return o; }
-  return { scan, step, pose, feet, start, use, hint, pick, smash, pierce, blast, table, ok, all, by, stat, on, get near() { return near; } };
+  return { scan, step, pose, feet, start, rush, use, hint, pick, smash, pierce, blast, table, ok, all, by, stat, on, get near() { return near; } };
 }

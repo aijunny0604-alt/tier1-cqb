@@ -35,6 +35,7 @@ export class Bodies {
   imp(c, nx, ny, nz, j) { const a = c.a, b = c.b, x = nx * j, y = ny * j, z = nz * j; a.vx += x * a.im; a.vy += y * a.im; a.vz += z * a.im; a.spin(c.ry * z - c.rz * y, c.rz * x - c.rx * z, c.rx * y - c.ry * x); if (b) { b.vx -= x * b.im; b.vy -= y * b.im; b.vz -= z * b.im; b.spin(-(c.sy * z - c.sz * y), -(c.sz * x - c.sx * z), -(c.sx * y - c.sy * x)); } }
   // 물건 표면의 대표 점들
   pts(b, f) {
+    if (b.ball) { const r = b.hx; f(b.x, b.y - r, b.z); f(b.x + r, b.y, b.z); f(b.x - r, b.y, b.z); f(b.x, b.y, b.z + r); f(b.x, b.y, b.z - r); return; }
     const R = b.R; if (!b.cyl) { for (let i = 0; i < 8; i++) { const x = i & 1 ? b.hx : -b.hx, y = i & 2 ? b.hy : -b.hy, z = i & 4 ? b.hz : -b.hz; f(b.x + R[0] * x + R[1] * y + R[2] * z, b.y + R[3] * x + R[4] * y + R[5] * z, b.z + R[6] * x + R[7] * y + R[8] * z); } return; }
     // 원통: 양 끝 테에서 가장 낮은 점, 서 있으면 둘레 네 점, 벽에 닿을 옆 점
     const ax = R[1], ay = R[4], az = R[7], s = Math.sqrt(Math.max(0, 1 - ay * ay)); let dx, dy, dz; if (s > 1e-3) { dx = ay * ax / s; dy = -(1 - ay * ay) / s; dz = ay * az / s; } else { dx = R[0]; dy = R[3]; dz = R[6]; }
@@ -68,7 +69,7 @@ export class Bodies {
   sub() {
     const L = this.L, A = []; for (const b of L) if (!b.sleep) A.push(b); this.moving = A.length; if (!A.length) return; this.nc = 0;
     for (const b of A) { b.keep(); b.age += H; if (b.force) b.force(b, H); b.vy -= 9.8 * H; const k = 1 - 0.12 * H, w = 1 - (b.roll ? 0.9 : 0.5) * H; b.vx *= k; b.vz *= k; b.wx *= w; b.wy *= w; b.wz *= w; b.hits = 0; b.rot(); }
-    for (const b of A) { const c0 = this.nc; this.gather(b); b.gr = this.nc > c0; if (b.nob) continue; for (const o of L) { if (o === b || o.nob || (!o.sleep && o.id < b.id)) continue; const dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, r = b.rad + o.rad; if (dx * dx + dy * dy + dz * dz > r * r) continue; const c1 = this.nc; this.poke(b, o); this.poke(o, b); if (this.nc > c1) { b.gr = true; if (o.sleep && hyp(b.vx, b.vy, b.vz) > 0.35 * Math.max(1, o.m / b.m)) { o.wake(); o.rot(); } } } }
+    for (const b of A) { const c0 = this.nc; this.gather(b); b.gr = this.nc > c0; if (b.nob) continue; for (const o of L) { if (o === b || o.nob || (!o.sleep && o.id < b.id) || (b.grp && b.grp === o.grp && b.age < 0.28)) continue; /* 방금 갈라진 조각끼리는 잠깐 서로를 붙들지 않는다 */ const dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, r = b.rad + o.rad; if (dx * dx + dy * dy + dz * dz > r * r) continue; const c1 = this.nc; this.poke(b, o); this.poke(o, b); if (this.nc > c1) { b.gr = true; if (o.sleep && hyp(b.vx, b.vy, b.vz) > 0.35 * Math.max(1, o.m / b.m)) { o.wake(); o.rot(); } } } }
     const C = this.C, n = this.nc; for (let i = 0; i < n; i++) if (C[i].b && C[i].b.sleep) C[i].b = null; // 자는 것은 바닥처럼 버틴다
     for (let t = 0; t < ITER; t++) for (let i = 0; i < n; i++) { const c = C[i];
       let j = (c.bn - this.rel(c, c.nx, c.ny, c.nz)) * c.kn, o = c.jn; c.jn = Math.max(0, o + j); j = c.jn - o; if (j) this.imp(c, c.nx, c.ny, c.nz, j); const mx = c.mu * c.jn;

@@ -18,7 +18,7 @@ import { LZ } from './gunkit.js';
 import { attachGear, thugSteps, warmWorn } from './gear.js';
 import { FITS, HEAVY, LEAD, VET } from './outfit.js';
 import { NV, FLIP, nvStep, makeLasers } from './nvg.js';
-import { giStart, giUpdate, giCompile, giStop, injectGI, giLamp } from './gi.js';
+import { giStart, giUpdate, giCompile, giStop, injectGI, giLamp, giDark } from './gi.js';
 import { makeBreaks, setMats } from './breaks.js'; import { makeVault, openWindows, windowMeshes, COST } from './vault.js';
 import { mats as streetMats } from './streetlife.js';
 import { MT as KITM } from './theme.js';
@@ -281,7 +281,7 @@ function* buildWorld() {
     const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthTest: false })); line.frustumCulled = false; line.renderOrder = 30; line.visible = false;
     const ring = new THREE.Mesh(new THREE.RingGeometry(4.42, 4.5, 64), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.renderOrder = 30; ring.visible = false;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), ring.material); ring.add(dot); scene.add(line, ring); S.thr = { line, ring }; }
-  yield; S.FX = createFX(scene); yield; S.blood = makeBlood({ scene, G, wallN, smoke: (o) => S.FX.smoke(o) }); S.FX.gun.soft = (x, z) => isSoft(surfAt(x, z)); yield; setMats(KITM, streetMats()); S.pr = makeBreaks({ scene, G, S, FX: S.FX, hear, lamps, giLamp, solid: fxSolid, ship: (x) => x > 142.8 && !!S.mission.field, shipSolid, steel: ST ? /steel|blast|lab/.test(ST.door) : false, zeds: () => S.z && S.z.list }); yield* S.pr.scan(); S.vt = makeVault({ scene, G, S, sfx, hear, label, noise: alertNoise, foot: footfall, busy: fBusy, tip: (t) => { if (S.time > 20) hud.hint(t); } }); yield* S.vt.scan(); // 부서지고 넘어지는 물건(breaks.js)
+  yield; S.FX = createFX(scene); yield; S.blood = makeBlood({ scene, G, wallN, smoke: (o) => S.FX.smoke(o) }); S.FX.gun.soft = (x, z) => isSoft(surfAt(x, z)); yield; setMats(KITM, streetMats()); S.pr = makeBreaks({ scene, G, S, FX: S.FX, hear, lamps, giLamp, giDark, solid: fxSolid, ship: (x) => x > 142.8 && !!S.mission.field, shipSolid, steel: ST ? /steel|blast|lab/.test(ST.door) : false, zeds: () => S.z && S.z.list }); yield* S.pr.scan(); S.vt = makeVault({ go: (e, x, z, dt, sp) => { navTo(e, x, z, dt, sp); if (e.moving) turnTo(e, e.mvA, 7, dt); }, scene, G, S, sfx, hear, label, noise: alertNoise, foot: footfall, busy: fBusy, tip: (t) => { if (S.time > 20) hud.hint(t); } }); yield* S.vt.scan(); // 부서지고 넘어지는 물건(breaks.js)
   S.flashLight = new THREE.PointLight(0xffd9a0, 0, 9, 1.5); S.flashLight.position.y = 1.3; S.mzl = []; S.mzS = 0; // 장면에 넣지 않고 조명맵(gi.js)이 읽는다 → 벽을 통과하지 않음
 }
 // 미확인 방: 새까만 구멍 대신, 벽 가까이는 바닥이 비치고 안쪽으로 갈수록 어두워지는 장막
@@ -558,7 +558,7 @@ function sidestep(u, dx, dz, l) {
   const ok = (s) => !G.circleBlocked(b.x - dz * s * 0.68, b.z + dx * s * 0.68, 0.29) && !G.circleBlocked(u.x - dz * s * 0.2, u.z + dx * s * 0.2, 0.29), s0 = b_la > 0 ? 1 : -1, s = ok(s0) ? s0 : ok(-s0) ? -s0 : 0; if (s) { u.ssK = s; u.ssT = S.time + 0.4; } return s;
 }
 let b_la = 0;
-const vaultK = (u) => (!G.vl || u.isPlayer || u.shd || u.esc || u.nvT > S.time || (u.team !== 'blue' && (u.team !== 'red' || u.state === 'idle')) ? 0 : u.team === 'blue' && S.player.vlT > S.time - 9 ? 3 : COST[u.team]); // 대원은 멀리 돌아가야 할 때만, 적은 싸움 중에만 담을 넘는다
+const vaultK = (u) => (!G.vl || u.isPlayer || u.shd || u.esc || u.nvT > S.time || (u.team !== 'blue' && (u.team !== 'red' || u.state === 'idle')) ? 0 : u.team === 'blue' && S.player.vlT > S.time - 9 ? 3 : u.team === 'red' && (u.kind === 'rusher') ? COST.rush : COST[u.team]); // 대원은 멀리 돌아가야 할 때만, 적은 싸움 중에만 담을 넘는다
 function navTo(u, gx, gz, dt, sp) {
   if (u.vl || u.vlx) { u.moving = false; return false; }
   const d = Math.hypot(gx - u.x, gz - u.z);
@@ -1344,6 +1344,7 @@ function updateEnemy(e, dt) {
     else if (best) { if (e.state !== 'engage') { e.react = e.state === 'idle' ? e.reactBase + 0.12 : e.reactBase * 0.6; if (S.time - (e.doorT ?? -9) < 2.2) e.react += 0.35; e.engT = S.time + e.react; if (e.state !== 'alert' && (S.yellT || 0) < S.time) { S.yellT = S.time + 1.2; sfx.fx('effort', { h: hear(e.x, e.z), v: 0.9, r: 0.92 + ((e.idx || 0) % 5) * 0.04 }); } e.state = 'engage'; e.burst = 0; e.pause = 0; alertNoise(e.x, e.z, 8, best); } e.target = best; e.lost = 0; e.lkx = best.x; e.lkz = best.z; }
   }
   if (e.role && S.fo.act(e, dt)) return;
+  if ((e.state === 'engage' || e.state === 'alert') && !(e.fleeT > S.time) && !(e.react > 0) && S.vt.rush(e, dt)) return; // 담을 넘어 파고든다
   if (e.state === 'engage') {
     if (!e.sees && (e.lost += dt) > 1.6) e.state = 'alert';
     if (!e.fled && !e.heavy && e.hp < e.maxHp * 0.5) { e.fled = true; e.fleeT = S.time + 2.5; e.state = 'alert'; e.goal = null; e.coverDone = false; e.coverT = 5; } // 부상 시 엄폐로 후퇴
@@ -1460,7 +1461,7 @@ function updateHud() {
   if (!d && S.squad.mode === 'stack' && !S.squad.door.gone && dist(p, { x: S.squad.door.x + 0.5, z: S.squad.door.z + 0.5 }) < 5.5) d = S.squad.door; // 스택 맨 뒤에서도 그 문에 명령할 수 있다
   if (!d) { let ba = 0.32; for (const o of G.doors) { if ((o.gone && !(o.brT > S.time)) || (o.open && !o.gone && !o.rooms.some((id) => id >= 0 && !G.rooms[id].cleared && !G.rooms[id].corridor))) continue; const x = o.x + 0.5, z = o.z + 0.5, l = dist(p, { x, z }); if (l > (o.brT > S.time ? 10 : 5)) continue; const a = Math.abs(angDiff(Math.atan2(x - p.x, z - p.z), p.ang)); if (a < ba && G.los(p.x, p.z, o.ns ? x : x + Math.sign(p.x - x) * 0.75, o.ns ? z + Math.sign(p.z - z) * 0.75 : z)) { ba = a; d = o; } } } // 조금 떨어져도 겨눈 문에는 명령할 수 있다
   S.ctxDoor = d;
-  { const o = orderHud(), sq = S.squad, act = sq.mode === 'stack' && !sq.auto && sq.door === d ? { stack: 1, open: 2, bang: 3, breach: 4 }[sq.plan] : 0; hud.door(d ? { home: d.home, locked: d.locked, open: d.open, bangs: S.teamBangs, charges: S.charges, act } : null, mode, d && S.fd && S.fd.talkTo ? S.fd.talkTo() : null); hud.order(o, mode); S.doorAct = act; goalMarks(); }
+  { const o = orderHud(), sq = S.squad, act = sq.mode === 'stack' && !sq.auto && sq.door === d ? { stack: 1, open: 2, bang: 3, breach: 4 }[sq.plan] : 0; const vn = S.vt && S.vt.near; hud.door(vn ? { home: 1, vn: vn.win ? '창문 넘기' : '넘기' } : d ? { home: d.home, locked: d.locked, open: d.open, bangs: S.teamBangs, charges: S.charges, act } : null, mode, d && S.fd && S.fd.talkTo ? S.fd.talkTo() : null); hud.order(o, mode); S.doorAct = act; goalMarks(); }
   hud.mini(G, S); { const n = placeName(G, p.x, p.z); if (n) hud.place(n); }
 }
 const _fl = [], _fz = [];

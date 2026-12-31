@@ -30,6 +30,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 export class Chips {
   constructor(scene, solid) { this.solid = solid; this.live = []; this.P = []; for (const k in KIND) { const d = KIND[k]; d.g.forEach((g, j) => { const n = Math.ceil(d.n / d.g.length), im = new THREE.InstancedMesh(g, matOf(k), n); im.setColorAt(0, _c.set(0xffffff)); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.visible = false; im.frustumCulled = false; im.receiveShadow = true; im.matrixAutoUpdate = false; im.userData.noLod = true; if (k === 'glass') im.renderOrder = 3; scene.add(im); this.P.push({ k, j, d, im, n, i: 0, c: [] }); }); } this.by = {}; for (const p of this.P) (this.by[p.k] = this.by[p.k] || []).push(p); }
   warm() { for (const p of this.P) if (!p.c.length) { _m.makeScale(1e-4, 1e-4, 1e-4).setPosition(0, -50, 0); p.im.setMatrixAt(0, _m); p.im.count = 1; p.im.visible = true; p.im.instanceMatrix.needsUpdate = true; } }
+  cool() { for (const p of this.P) if (!p.c.length) p.im.visible = false; } // 예열용으로 그리던 빈 묶음은 쓸 때까지 그리지 않는다
   // 한 번에 뿌린다: 자리, 미는 방향, 개수, 색(여럿이면 섞어서), 세기, 퍼지는 넓이
   burst(k, x, y, z, dx, dy, dz, n, cols, sp = 2, r = 0.05, sc = 1) {
     const L = this.by[k]; if (!L) return; cols = [].concat(cols); for (let i = 0; i < n; i++) { const p = L[(Math.random() * L.length) | 0], a = rnd(0, 6.28), u = rnd(-1, 1), w = Math.sqrt(1 - u * u), v = sp * rnd(0.25, 1.1), s = rnd(p.d.s[0], p.d.s[1]) * sc * (p.d.flat ? 1 : Math.random() < 0.6 ? 0.7 : 1); this.put(p, { x: x + Math.cos(a) * w * r, y: Math.max(0.02, y + u * r), z: z + Math.sin(a) * w * r, vx: dx * v + Math.cos(a) * w * v * 0.55, vy: dy * v + rnd(-0.1, 0.8) * sp * 0.45, vz: dz * v + Math.sin(a) * w * v * 0.55, s, col: cols[(Math.random() * cols.length) | 0] }); }
@@ -66,6 +67,8 @@ export class Holes {
   drop(own) { for (const h of this.H) for (let i = 0; i < h.im.count; i++) if (h.own[i] === own) { h.own[i] = null; _m.makeScale(0, 0, 0); h.im.setMatrixAt(i, _m); h.im.instanceMatrix.needsUpdate = true; } }
   // 가구에 붙어 있던 구멍을 그 가구가 넘어질 때 함께 옮긴다
   move(P, b) { b.mesh.updateMatrix(); _e.set(0, 0, 0); const inv = b.mesh.matrix.clone().invert(); for (const h of this.H) for (let i = 0; i < h.im.count; i++) if (h.own[i] === P) { h.own[i] = b; b.holed = 1; h.m[i].premultiply(inv); } }
+  cool() { for (const h of this.H) if (!h.own.length) h.im.visible = false; }
+  shift(P, x, z) { for (const h of this.H) for (let i = 0; i < h.im.count; i++) if (h.own[i] === P) { h.m[i].elements[12] += x; h.m[i].elements[14] += z; h.im.setMatrixAt(i, h.m[i]); h.im.instanceMatrix.needsUpdate = true; } }
   warm() { for (const h of this.H) { if (h.im.count) continue; _m.makeScale(1e-4, 1e-4, 1e-4).setPosition(0, -50, 0); h.im.setMatrixAt(0, _m); h.im.count = 1; h.im.visible = true; } }
 }
 import { share } from './mem_free.js'; share(() => [MATS, Object.values(KIND).map((d) => d.g), HM ? [HM] : [], HG || []]);

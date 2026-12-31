@@ -40,12 +40,12 @@ export function panels(b, col, k) {
 // 조각 목록을 만든다. o: { units 부재들, max 조각 수, wood 나무인가, card 종이 상자인가, col 속살 색, glb 모델인가 }
 export function* shatter(o) {
   let U = o.units.map((s) => ({ s, c: [] })); for (const u of U) { u.b = boxOf(u.s); u.d = dims(u.b); u.v = (u.d[0] + 0.01) * (u.d[1] + 0.01) * (u.d[2] + 0.01); }
-  U.sort((a, b) => b.v - a.v); yield; const cap = o.wood ? K.wood : o.card ? null : o.solid ? K.wood : null, main = [], rest = []; for (const u of U) (Math.max(...u.d) > 0.2 && main.length < Math.max(1, Math.round(o.max * 0.66)) ? main : rest).push(u);
+  U.sort((a, b) => b.v - a.v); yield; const cap = o.wood ? K.wood : o.card ? null : o.solid ? K.wood : null, main = [], rest = []; for (const u of U) (Math.max(...u.d) > 0.2 && main.length < Math.max(1, Math.round(o.max * (o.main || 0.66))) ? main : rest).push(u);
   if (!main.length && rest.length) main.push(rest.shift());
   // 작은 부품은 가장 가까운 큰 부재에 붙어 다닌다
   for (const r of rest) { const c = [0, 2, 4].map((k) => (r.b[k] + r.b[k + 1]) / 2); let best = null, bd = 9; for (const m of main) { const d = hyp(...[0, 1, 2].map((k) => Math.max(0, m.b[k * 2] - c[k], c[k] - m.b[k * 2 + 1]))); if (d < bd) { bd = d; best = m; } } if (best && bd < 0.3) for (const v of r.s) best.s.push(v); } yield;
   // 긴 것부터 끊는다
   let guard = 0; const size = (m) => { const q = m.s.length ? m.s : m.c; m.b = boxOf(q); m.d = dims(m.b); m.l = Math.max(...m.d); return m; }; main.forEach(size);
-  while (main.length < o.max && guard++ < 20) { main.sort((a, b) => (b.s[9] === K.m) - (a.s[9] === K.m) ? (a.s[9] === K.m) - (b.s[9] === K.m) : b.l - a.l); const m = main[0]; if (m.l < (o.min || 0.34) || m.s[9] === K.m && !o.solid) break; const k = m.d.indexOf(m.l), n = [rnd(-0.32, 0.32), rnd(-0.32, 0.32), rnd(-0.32, 0.32)]; n[k] = 1; const l = hyp(...n); for (let i = 0; i < 3; i++) n[i] /= l; const t = rnd(0.32, 0.68), c = [0, 1, 2].map((i) => m.b[i * 2] + m.d[i] * (i === k ? t : 0.5)), [A, B] = split(m, n, c[0] * n[0] + c[1] * n[1] + c[2] * n[2], cap, o.col, Math.min(1.4, 0.7 + m.l * 0.5)); main.shift(); for (const p of [A, B]) if (p.s.length + p.c.length > 12 * ST) main.push(size(p)); yield; }
+  const key = (m) => m.l < (o.min || 0.34) || m.s[9] === K.m && !o.solid ? -1 : m.l + (m.d[0] + m.d[1] + m.d[2] - m.l) * 0.6; /* 길고 두툼한 것부터 */ while (guard++ < 24) { main.sort((a, b) => key(b) - key(a)); const m = main[0]; if (key(m) < 0 || main.length >= o.max + (Math.min(...m.d) > 0.18 ? 4 : 0)) break; const k = m.d.indexOf(m.l), n = [rnd(-0.32, 0.32), rnd(-0.32, 0.32), rnd(-0.32, 0.32)]; n[k] = 1; const l = hyp(...n); for (let i = 0; i < 3; i++) n[i] /= l; const t = rnd(0.32, 0.68), c = [0, 1, 2].map((i) => m.b[i * 2] + m.d[i] * (i === k ? t : 0.5)), [A, B] = split(m, n, c[0] * n[0] + c[1] * n[1] + c[2] * n[2], cap, o.col, Math.min(1.4, 0.7 + m.l * 0.5)); main.shift(); for (const p of [A, B]) if (p.s.length + p.c.length > 12 * ST) main.push(size(p)); yield; }
   return main;
 }

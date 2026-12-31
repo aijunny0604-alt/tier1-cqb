@@ -11,17 +11,17 @@ float occ(ivec2 c){ if (c.x < 0 || c.y < 0 || c.x >= int(uWH.x) || c.y >= int(uW
 float vis(vec2 a, vec2 b){ // 격자 DDA: a→b 사이 벽을 정확히 따라간다
   vec2 d = b - a; float L = length(d); if (L < 1e-4) return 1.; d /= L; vec2 ad = max(abs(d), vec2(1e-5)); ivec2 c = ivec2(floor(a)), st = ivec2(sign(d)); vec2 t = (mix(fract(a), 1. - fract(a), step(0., d))) / ad, dt = 1. / ad; float v = 1.;
   for (int i = 0; i < 40; i++) { if (min(t.x, t.y) >= L) break; if (t.x < t.y) { t.x += dt.x; c.x += st.x; } else { t.y += dt.y; c.y += st.y; } v *= 1. - occ(c); if (v < 0.02) return 0.; } return v; }`;
-const FS_STATIC = TRACE + `uniform vec4 uL[${MAXS}]; uniform vec3 uC[${MAXS}]; uniform int uN;
+const FS_STATIC = TRACE + `uniform sampler2D tDK; uniform vec4 uL[${MAXS}]; uniform vec3 uC[${MAXS}]; uniform int uN;
 void main(){ vec2 p = vUv * uWH; vec3 E = vec3(0.); if (occ(ivec2(floor(p))) < .5) for (int i = 0; i < ${MAXS}; i++) { if (i >= uN) break; vec2 q = uL[i].xy; float h = uL[i].z, d = distance(p, q); if (d > uL[i].w) continue;
   float s = 0.; for (int k = 0; k < 8; k++) { float a = float(k) * 2.39996, r = .42 * sqrt((float(k) + .5) / 8.); s += vis(p, q + r * vec2(cos(a), sin(a))); }
-  float w = 1. - smoothstep(uL[i].w * .6, uL[i].w, d); E += uC[i] * (s / 8.) * w * h * h * h / pow(h * h + d * d, 1.5); } gl_FragColor = vec4(E, 1.); }`;
+  float w = 1. - smoothstep(uL[i].w * .6, uL[i].w, d); E += uC[i] * (s / 8.) * w * h * h * h / pow(h * h + d * d, 1.5); } gl_FragColor = vec4(E, texture2D(tDK, vUv).r); }`; // 투명 값 자리에는 등이 꺼진 방의 바탕 밝기를 담는다
 const FS_DYN = TRACE + `uniform sampler2D tS; uniform vec4 uL[${MAXD}]; uniform vec4 uD[${MAXD}]; uniform vec3 uC[${MAXD}]; uniform int uN; uniform vec3 uB[${MAXB}]; uniform int uNB;
 float body(vec2 p, vec2 q){ // 섬광 앞을 막은 사람의 그림자
   vec2 v = p - q; float L = length(v), s = 1.; v /= max(L, 1e-3); for (int i = 0; i < ${MAXB}; i++) { if (i >= uNB) break; vec2 b = uB[i].xy - q; float t = dot(b, v), r = uB[i].z; if (t < .15 || t > L - r * 1.5) continue; float o = abs(b.x * v.y - b.y * v.x), w = .03 + .05 * (L - t); s *= mix(1., smoothstep(r - w, r + w, o), .85); } return s; }
-void main(){ vec2 p = vUv * uWH; vec3 E = texture2D(tS, vUv).rgb; if (occ(ivec2(floor(p))) < .5) for (int i = 0; i < ${MAXD}; i++) { if (i >= uN) break; vec2 q = uL[i].xy, v = p - q; float d = length(v), h = uL[i].z; if (d > uL[i].w) continue;
+void main(){ vec2 p = vUv * uWH; vec4 E0 = texture2D(tS, vUv); vec3 E = E0.rgb; if (occ(ivec2(floor(p))) < .5) for (int i = 0; i < ${MAXD}; i++) { if (i >= uN) break; vec2 q = uL[i].xy, v = p - q; float d = length(v), h = uL[i].z; if (d > uL[i].w) continue;
   float c = 1.; if (uD[i].z > 0.) { c = smoothstep(uD[i].z, uD[i].w, dot(v / max(d, 1e-3), uD[i].xy)) * smoothstep(.25, 1.1, d); if (c <= 0.) continue; }
   vec2 n = vec2(-v.y, v.x) / max(d, 1e-3) * .1; float s = (vis(p, q) + vis(p, q + n) + vis(p, q - n)) / 3.; if (uD[i].w < 0. && s > 0.) s *= body(p, q);
-  E += uC[i] * s * c * (1. - smoothstep(uL[i].w * .5, uL[i].w, d)) * h * h / (h * h + d * d); } gl_FragColor = vec4(E, 1.); }`;
+  E += uC[i] * s * c * (1. - smoothstep(uL[i].w * .5, uL[i].w, d)) * h * h / (h * h + d * d); } gl_FragColor = vec4(E, E0.a); }`;
 const FS_BOUNCE = TRACE + `uniform sampler2D tD, tP, tAlb; uniform float uT, uK;
 float h(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void main(){ vec2 p = vUv * uWH; vec3 E = vec3(0.); vec3 prev = texture2D(tP, vUv).rgb; if (occ(ivec2(floor(p))) > .5) { gl_FragColor = vec4(0.); return; }
@@ -45,7 +45,8 @@ export function injectGI(sh) {
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vGiW; uniform sampler2D tGD, tGI, tSV; uniform float uSV; uniform vec4 uGS; uniform int uYN; uniform vec4 uYL[8], uYD[8]; uniform vec3 uYC[8];\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   if (uGS.z > 0.0) {
     vec3 wn = inverseTransformDirection(normal, viewMatrix), gn = inverseTransformDirection(nonPerturbedNormal, viewMatrix); vec2 hv = gn.xz; float hl = length(hv); vec2 gp = vGiW.xz + (hl > 0.3 ? hv / hl * 0.16 : vec2(0.0));
-    vec3 gd = texture2D(tGD, gp * uGS.xy).rgb, gi = texture2D(tGI, gp * uGS.xy).rgb; const vec3 lw = vec3(0.3, 0.6, 0.1);
+    vec4 g4 = texture2D(tGD, gp * uGS.xy); vec3 gd = g4.rgb; reflectedLight.directDiffuse *= g4.a; reflectedLight.indirectDiffuse *= g4.a; reflectedLight.directSpecular *= g4.a; reflectedLight.indirectSpecular *= g4.a; // 등이 꺼진 방은 하늘빛도 낮춘다(라이트와 섬광은 그대로 비춘다)
+    vec3 gi = texture2D(tGI, gp * uGS.xy).rgb; const vec3 lw = vec3(0.3, 0.6, 0.1);
     vec2 e = vec2(0.4, 0.0); float gx = dot(texture2D(tGD, (gp + e.xy) * uGS.xy).rgb - texture2D(tGD, (gp - e.xy) * uGS.xy).rgb, lw), gz = dot(texture2D(tGD, (gp + e.yx) * uGS.xy).rgb - texture2D(tGD, (gp - e.yx) * uGS.xy).rgb, lw);
     vec2 g = vec2(gx, gz) / (0.8 * dot(gd, lw) + 0.02) * 2.2; g *= min(1.0, 2.0 / max(length(g), 1e-3)); vec3 Lw = normalize(vec3(g.x, 1.0, g.y)), Lv = normalize((viewMatrix * vec4(Lw, 0.0)).xyz); // 밝기 기울기 → 빛이 오는 방향
     float nl = dot(wn, Lw), wrapD = max(0.0, (nl + 0.25) / 1.25) / max(Lw.y, 0.45); vec3 ir = gd * wrapD;
@@ -67,7 +68,7 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   const s = Math.min(8, 1024 / Math.max(W, H)), w = Math.round(W * s), h = Math.round(H * s), occT = T(occ), uWH = { value: new THREE.Vector2(W, H) }, base = { tOcc: { value: occT }, uWH };
   R = { G, occ, occT, albT: T(alb), lamps, S: rt(w, h), D: rt(w, h), I: [rt(w >> 1, h >> 1), rt(w >> 1, h >> 1)], k: 0, dirty: true, t: 0, warm: 40, dyn: [], sw: G.doors.map(() => -1) };
   if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
-  M.s = mk(FS_STATIC, { ...base, uL: { value: arr(MAXS, THREE.Vector4) }, uC: { value: arr(MAXS, THREE.Vector3) }, uN: { value: Math.min(MAXS, lamps.length) } });
+  R.dk = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat); R.dk.needsUpdate = true; M.s = mk(FS_STATIC, { ...base, tDK: { value: R.dk }, uL: { value: arr(MAXS, THREE.Vector4) }, uC: { value: arr(MAXS, THREE.Vector3) }, uN: { value: Math.min(MAXS, lamps.length) } });
   lamps.slice(0, MAXS).forEach((l, i) => { M.s.uniforms.uL.value[i].set(l.x, l.z, l.h, l.r); M.s.uniforms.uC.value[i].set(l.c.r, l.c.g, l.c.b); });
   M.d = mk(FS_DYN, { ...base, tS: { value: R.S.texture }, uL: { value: arr(MAXD, THREE.Vector4) }, uD: { value: arr(MAXD, THREE.Vector4) }, uC: { value: arr(MAXD, THREE.Vector3) }, uN: { value: 0 }, uB: { value: arr(MAXB, THREE.Vector3) }, uNB: { value: 0 } });
   M.b = mk(FS_BOUNCE, { ...base, tD: { value: R.D.texture }, tP: { value: null }, tAlb: { value: R.albT }, uT: { value: 0 }, uK: { value: 0.1 } });
@@ -75,8 +76,10 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
 }
 // 조명 계산용 셰이더를 미리 만들게 맡기고 그 목록을 돌려준다(entry.js 가 다 될 때까지 기다린다)
 export function giLamp(i, on) { if (!R || !M.s || i >= MAXS || on) return; M.s.uniforms.uC.value[i].set(0, 0, 0); R.dirty = true; } // 전등이 깨지면 그 자리가 실제로 어두워진다
+// 방마다의 바탕 밝기(칸을 셋으로 나눈 그림). 전등이 깨질 때만 새로 올린다
+export function giDark(d, w, h) { if (!R || !M.s) return; if (R.dk.image.width !== w) { R.dk.dispose(); R.dk = new THREE.DataTexture(d, w, h, THREE.RedFormat); R.dk.minFilter = R.dk.magFilter = THREE.LinearFilter; M.s.uniforms.tDK.value = R.dk; } R.dk.needsUpdate = true; R.dirty = true; }
 export function giCompile(renderer) { if (!R) return []; const old = renderer.getRenderTarget(); const L = [[M.s, R.S], [M.d, R.D], [M.b, R.I[0]]].map(([m, t]) => { q.material = m; renderer.setRenderTarget(t); renderer.compile(q, cam); return renderer.properties.get(m).currentProgram; }); renderer.setRenderTarget(old); return L; }
-export function giStop() { GIU.uGS.value.z = 0; GIU.uSV.value = 0; GIU.uYN.value = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
+export function giStop() { GIU.uGS.value.z = 0; GIU.uSV.value = 0; GIU.uYN.value = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT, R.dk]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
 // dyn: [{x,z,h,r,c:[r,g,b], dx,dz,c0,c1}]  c0/c1 = 원뿔 바깥/안쪽 코사인 (없으면 점광원)
 export function giUpdate(renderer, dyn, bodies = [], fast = 0) { // l.body = 사람 그림자를 만드는 섬광, fast = 간접광이 바로 따라오게(0~1)
   if (!R) return; const run = (m, t) => { q.material = m; renderer.setRenderTarget(t); renderer.render(q, cam); }, old = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
