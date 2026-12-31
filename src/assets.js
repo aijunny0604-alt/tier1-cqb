@@ -76,14 +76,6 @@ export function texMat(name, tint = 0xffffff) {
   return new THREE.MeshStandardMaterial({ map: t.color, normalMap: t.normal || null, roughnessMap: t.roughness || null, aoMap: t.ao || null, aoMapIntensity: 1, color: tint, roughness: 1, envMapIntensity: 0.35 });
 }
 // 대원 몸: 파일에 든 번호표 세 벌(가까이 | 게임 화면 | 그림자)을 lod.js 가 쓰는 꼴로 이어 붙인다
-// 헬멧 끈에 눌린 자국이 남은 복면 뒤통수를 둥글게 편다
-function smoothBack(g) {
-  const p = g.attributes.position, nr = g.attributes.normal, ix = g.index.array, id = new Map(), rep = [], N = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 5e3)).join(); if (!id.has(k)) id.set(k, i); rep[i] = id.get(k); }
-  const P = (i) => new THREE.Vector3().fromBufferAttribute(p, i), X = new Map(), st = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; for (const i of id.values()) { X.set(i, P(i)); N.set(i, new Set()); } for (let i = 0; i < ix.length; i += 3) for (let j = 0; j < 3; j++) { const a = rep[ix[i + j]], b = rep[ix[i + (j + 1) % 3]]; if (a !== b) { N.get(a).add(b); N.get(b).add(a); } }
-  const w = (v) => st(0, -0.03, v.z) * st(1.625, 1.65, v.y) * st(1.85, 1.81, v.y); for (let k = 0; k < 30; k++) { const Y = new Map(); for (const [i, v] of X) { const q = w(v), c = new THREE.Vector3(), n = N.get(i); if (!q || !n.size) continue; for (const j of n) c.add(X.get(j)); c.divideScalar(n.size); const s = k % 2 ? -0.52 : 0.5; Y.set(i, v.clone().lerp(c, q * s)); } for (const [i, v] of Y) X.set(i, v); }
-  const F = new Map(); for (const i of X.keys()) F.set(i, new THREE.Vector3()); for (let i = 0; i < ix.length; i += 3) { const q = [0, 1, 2].map((j) => rep[ix[i + j]]), [a, b, c] = q.map((j) => X.get(j)), f = b.clone().sub(a).cross(c.clone().sub(a)); for (const j of q) F.get(j).add(f); }
-  const n = new THREE.Vector3(); const Q = new Float32Array(p.count * 3), M = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = X.get(rep[i]), q = Math.min(1, w(v) * 2); n.fromBufferAttribute(nr, i).lerp(F.get(rep[i]).clone().normalize(), q).normalize(); Q.set([v.x, v.y, v.z], i * 3); M.set([n.x, n.y, n.z], i * 3); } g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M, 3));
-}
 // 복면 뒤통수의 뚫린 데를 메운다: 가장 큰 두 구멍(눈, 목)만 남기고 가장자리를 이어 면을 채운다
 function patchHoles(g, ix) {
   const p = g.attributes.position, id = new Map(), rep = [], key = (i) => { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 5e3)).join(); if (!id.has(k)) id.set(k, i); return id.get(k); }, E = new Map(); for (let i = 0; i < p.count; i++) rep[i] = key(i);
@@ -92,7 +84,7 @@ function patchHoles(g, ix) {
   const len = (l) => l.reduce((a, q, i) => { const r = l[(i + 1) % l.length]; return a + Math.hypot(p.getX(q) - p.getX(r), p.getY(q) - p.getY(r), p.getZ(q) - p.getZ(r)); }, 0); loops.sort((a, b) => len(b) - len(a)); const out = Array.from(ix);
   for (const l of loops.slice(2)) { const q = l.slice(); while (q.length > 3) { let b = 0, bd = 9; for (let i = 0; i < q.length; i++) { const a = q[(i + q.length - 1) % q.length], c = q[(i + 1) % q.length], d = Math.hypot(p.getX(a) - p.getX(c), p.getY(a) - p.getY(c), p.getZ(a) - p.getZ(c)); if (d < bd) { bd = d; b = i; } } out.push(q[(b + q.length - 1) % q.length], q[b], q[(b + 1) % q.length]); q.splice(b, 1); } out.push(...q); } return out;
 }
-const bodyLod = async (g) => { const L = []; g.scene.traverse((o) => { if (o.isMesh && o.geometry.userData.lod) L.push([o.geometry, o.material.name]); }); for (const [q, name] of L) { const d = q.userData.lod, [a, b] = await Promise.all([d.far, d.shadow].map((i) => g.parser.getDependency('accessor', i))); if (name === 'mask_op') { const f = patchHoles(q, a.array); q.setIndex(patchHoles(q, q.index.array)); smoothBack(q); lodSet(q, f, b.array); } else lodSet(q, a.array, b.array); if (name === 'hsetband_op') { const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, (p.getY(i) - 1.76) / 0.1)); p.setY(i, p.getY(i) - 0.01 * t * t * (3 - 2 * t)); } } } };
+const bodyLod = async (g) => { const L = []; g.scene.traverse((o) => { if (o.isMesh && o.geometry.userData.lod) L.push([o.geometry, o.material.name]); }); for (const [q, name] of L) { const d = q.userData.lod, [a, b] = await Promise.all([d.far, d.shadow].map((i) => g.parser.getDependency('accessor', i))); if (name === 'mask_op') { const f = patchHoles(q, a.array); q.setIndex(patchHoles(q, q.index.array)); lodSet(q, f, b.array); } else lodSet(q, a.array, b.array); } };
 // 리깅 캐릭터 인스턴스 (스켈레톤 복제 + 애니메이션 믹서)
 const tintCache = {};
 // 실사 군인 리그: 조준·사망 클립이 없어 팔 자세와 쓰러짐은 코드로 처리한다
