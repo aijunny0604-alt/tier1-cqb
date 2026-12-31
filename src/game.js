@@ -390,6 +390,7 @@ import { updateMarks } from './marks.js';
 import { skillMul, skillHit, skillSig } from './skills.js';
 import { PAL as CIVC, LOOKS as FOLKL, CROWD } from './folk.js';
 import { makeBlood } from './blood.js';
+import { eyeWarm } from './eyewear.js';
 import { DOLL, drawDoll, snapOp, warmOp, PORT as PIX } from './doll.js';
 import { gunSrc, heldSrc, gunPicStep, gunPicBusy } from './gunpic.js';
 // 장면에 없는 대원도 화면에 보여 준다: 모습이 바뀔 때만 새로 만든다
@@ -491,7 +492,7 @@ function* prewarm(st) {
   if (st) { const L = []; scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) { yield* lodPre(o); yield; } } lodify(scene); yield 0.62; if (S.obj.bombs && S.obj.bombs.length) warmEod(); yield;
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
-  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); for (const b of [bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
+  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); for (const b of [...eyeWarm(), bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
  
   if (st) yield* programsReady(S.giW); giUpdate(renderer, giDyn()); if (st) { yield* gpuDone(renderer); yield* textureSteps(renderer, scene, 0.62, 0.75); yield 0.75; yield* compileSteps(renderer, scene, camera, () => !PX.on && GFX.q ? postTarget(renderer) : null, 0.75, 0.92); yield* textureSteps(renderer, scene, 0.92, 0.94); yield 0.94; } else try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
   if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)

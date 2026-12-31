@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A } from './assets.js';
 import { fabric } from './fabric.js';
+import { eyewear, nvgOver } from './eyewear.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const FACE = [['o1', '1번'], ['o2', '2번'], ['o3', '3번'], ['o4', '4번'], ['o5', '5번'], ['o6', '6번'], ['o7', '7번'], ['o8', '8번']];
 export const SKIN = { o1: 0x9a765c, o2: 0x93705a, o3: 0x86604c, o4: 0x9c7863, o5: 0x865d45, o6: 0x8f6853, o7: 0x8a6643, o8: 0x8c6856 }; // 걷은 소매 아래 살색
@@ -20,7 +21,7 @@ const UP = 0.036, TONE = { o7: [0.9, 0.93, 1.12] }; const parts = {}; // 얼굴 
 function facePart(id, squash) {
   const key = id + (squash || ''); if (parts[key]) return parts[key]; const src = A.chars.heads && A.chars.heads.scene.getObjectByName(id); if (!src) return null; const out = []; src.updateWorldMatrix(true, true);
   src.traverse((o) => { if (!o.isMesh) return; const hair = /opacity/.test(o.material.name); if (squash && hair) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld).translate(0, UP, 0), p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (squash) { const k = squash === 'c' ? sm(1.742, 1.768, y) : sm(1.722, 1.75, y), cp = squash === 'c', q = Math.hypot(x / (cp ? 0.078 : 0.08), (z - 0.018) / (cp ? 0.097 : 0.106)); if (q > 1) { const f = 1 + (1 / q - 1) * k; x *= f; z = 0.018 + (z - 0.018) * f; } if (cp && y > 1.79) y = 1.79 + (y - 1.79) * 0.6; if (squash === 'g' && y > 1.7 && y < 1.765) z = Math.min(z, 0.134 - 12.4 * x * x); p.setXYZ(i, x, y, z); } const w = sm(1.59, 1.67, y), c = sm(1.58, 1.52, y); si.set([0, 1, 2, 0], i * 4); sw.set([c, (1 - c) * (1 - w), (1 - c) * w, 0], i * 4); }
+    for (let i = 0; i < n; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (squash) { const k = squash === 'c' ? sm(1.742, 1.768, y) : sm(1.722, 1.75, y), cp = squash === 'c', q = Math.hypot(x / (cp ? 0.078 : 0.08), (z - 0.018) / (cp ? 0.097 : 0.106)); if (q > 1) { const f = 1 + (1 / q - 1) * k; x *= f; z = 0.018 + (z - 0.018) * f; } if (cp && y > 1.79) y = 1.79 + (y - 1.79) * 0.6; p.setXYZ(i, x, y, z); } const w = sm(1.59, 1.67, y), c = sm(1.58, 1.52, y); si.set([0, 1, 2, 0], i * 4); sw.set([c, (1 - c) * (1 - w), (1 - c) * w, 0], i * 4); }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); const m = o.material.clone(); m.envMapIntensity = 0.3; m.metalness = 0; if (TONE[id]) m.color.setRGB(...TONE[id]); m.name = (hair ? 'hair' : 'face') + '_real'; if (hair) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; m.roughness = 0.75; } else m.roughness = 0.62; out.push({ g, m }); });
   return (parts[key] = out);
 }
@@ -46,15 +47,16 @@ function setGeo(k) { // 귀덮개·머리띠·마이크
 }
 const capMat = (c) => capM[c] || (capM[c] = Object.assign(fabric(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0, envMapIntensity: 0.22, side: THREE.DoubleSide, vertexColors: true }), { weave: 3 }), { name: 'cap' }));
 let setM = null; const setMat = () => setM || (setM = new THREE.MeshStandardMaterial({ color: 0x33362f, roughness: 0.62, metalness: 0.05, envMapIntensity: 0.4, vertexColors: true, name: 'headset' }));
-const noGog = new WeakMap(); // 고글을 벗으면 테두리도 뺀다
+const noGog = new WeakMap(); // 모델에 붙은 검은 띠 고글의 테두리는 늘 뺀다(보안경은 eyewear.js)
 function noGoggle(g) { if (noGog.has(g)) return noGog.get(g); const p = g.attributes.position, n = Math.min(g.index.count, g.drawRange.count), a = g.index.array, r = []; for (let i = 0; i < n; i += 3) if (p.getY(a[i]) < 1.68) r.push(a[i], a[i + 1], a[i + 2]); const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(r); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; h.userData = { own: g }; noGog.set(g, h); return h; }
 export function setHead(mesh, rig, L, { hd = false, night = false, cap = 0x3d4233 } = {}) {
-  const ud = mesh.userData; for (const m of ud.face || []) m.parent && m.parent.remove(m); ud.face = []; const helm = hd || night || L.top === 'helm', half = helm && L.cover === 'half', F = half ? null : facePart(L.who, helm ? (L.eye === 'on' ? 'g' : 'h') : L.top === 'cap' ? 'c' : ''), B = BODY[L.bod] || BODY.std; mesh.scale.set(B[1], B[2], B[3]);
-  mesh.traverse((o) => { const n = o.isMesh && ((o.userData.lk0 || o.material).name || ''); if (!n) return;
-    if (/^head_op/.test(n)) { const full = (o.geometry.userData && o.geometry.userData.own) || o.geometry; o.geometry = F && helm ? helmOnly(full) : full; o.visible = !F || helm; }
-    else if (/^lens_op/.test(n)) o.visible = L.eye === 'on'; else if (/^gearhard__all/.test(n)) { const full = (o.geometry.userData && o.geometry.userData.own) || o.geometry; o.geometry = L.eye === 'on' ? full : noGoggle(full); } else if (/^nvg/.test(n) && !helm) o.visible = false; });
-  if (!F) return; const P = rig.P0, K = ['chest', 'neck', 'head'], sk = new THREE.Skeleton(K.map((k) => rig.B[k]), K.map((k) => new THREE.Matrix4().compose(P[k], rig.R.q[k], V(1, 1, 1)).invert()));
+  const ud = mesh.userData; for (const m of ud.face || []) m.parent && m.parent.remove(m); ud.face = []; const helm = hd || night || L.top === 'helm', half = helm && L.cover === 'half', F = half ? null : facePart(L.who, helm ? 'h' : L.top === 'cap' ? 'c' : ''), B = BODY[L.bod] || BODY.std; mesh.scale.set(B[1], B[2], B[3]);
+  const eye = L.eye === 'on' && !/bite|heavy/.test(hd); let headG = null; mesh.traverse((o) => { const n = o.isMesh && ((o.userData.lk0 || o.material).name || ''); if (!n) return;
+    if (/^head_op/.test(n)) { const full = (o.geometry.userData && o.geometry.userData.own) || o.geometry; headG = full; o.geometry = F && helm ? helmOnly(full) : full; o.visible = !F || helm; }
+    else if (/^lens_op/.test(n)) o.visible = false; else if (/^gearhard__all/.test(n)) { const full = (o.geometry.userData && o.geometry.userData.own) || o.geometry; o.geometry = noGoggle(full); } else if (/^nvg/.test(n)) { if (!helm) o.visible = false; else if (eye) o.material = nvgOver(o.material); } });
+  if (!F && !eye) return; const P = rig.P0, K = ['chest', 'neck', 'head'], sk = new THREE.Skeleton(K.map((k) => rig.B[k]), K.map((k) => new THREE.Matrix4().compose(P[k], rig.R.q[k], V(1, 1, 1)).invert()));
   const put = (g, m, sh) => { const q = new THREE.SkinnedMesh(g, m); q.bind(sk, new THREE.Matrix4()); q.frustumCulled = false; q.castShadow = sh; q.receiveShadow = true; mesh.add(q); ud.face.push(q); };
-  for (const p of F) put(p.g, p.m, true); if (!helm) { if (L.top === 'cap') put(capGeo(), capMat(cap), true); put(setGeo(L.top === 'cap' ? 1 : 0), setMat(), true); }
+  if (eye) { const f = F ? F.map((p) => p.g) : [headG]; for (const [g, m, sh] of eyewear(L.who, helm, half, L.gear, f, helm && F ? [helmOnly(headG)] : [])) put(g, m, sh); }
+  if (!F) return; for (const p of F) put(p.g, p.m, true); if (!helm) { if (L.top === 'cap') put(capGeo(), capMat(cap), true); put(setGeo(L.top === 'cap' ? 1 : 0), setMat(), true); }
 }
 import { share } from './mem_free.js'; share(() => [parts, capG, setG, capM, setM]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */
