@@ -69,14 +69,14 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   // 첫 기체를 꺼낼 때 멈칫하지 않게 그림을 한 장씩 나눠 미리 올린다
   loadTech().then(() => { const Q = new Set(); for (const k of TECHK) if (M[k]) M[k].traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const i in m) if (m[i] && m[i].isTexture && m[i].image) Q.add(m[i]); }); const L = [...Q], go = () => { const t = !T.off && L.shift(); if (!t) return; X.R.initTexture(t); setTimeout(go, 90); }; go(); let i = 0; const wm = () => { if (T.off || i >= TECHK.length) return; if (!T.ctl && !S.bld && !S.ldHold) { const k = TECHK[i++]; if (!TECH[k].bot) { feedOf(k).warm(X.R).then(() => prep(k)).then(() => setTimeout(wm, 300)); return; } T.botWarm(); } setTimeout(wm, 700); }; const w0 = () => { if (T.off) return; if (S.bld || S.ldHold) { setTimeout(w0, 300); return; } soak(X.R, miniMat(), screenLike()).then(() => T.padWarm()).then(wm, wm); }; setTimeout(w0, 1200); });
   // 창문: 창이 붙은 벽 칸은 창 높이에서 들여다볼 수 있다
-  const WIN = new Map(); if (town) for (const [x, z, w, a] of S.town.wins || []) { if (a) continue; for (let i = Math.floor(x - w / 2 + 0.3); i <= Math.floor(x + w / 2 - 0.3); i++) { const c = i + (Math.round(z) - 1) * W; if (G.t[c] === 1 && !(G.big && G.big[c])) WIN.set(c, { x: i + 0.5, z: Math.round(z), in: G.room[c - W] }); } }
+  const WIN = new Map(); if (town) for (const [x, z, w, a] of S.town.wins || []) { if (a) continue; for (let i = Math.floor(x - w / 2 + 0.3); i <= Math.floor(x + w / 2 - 0.3); i++) { const c = i + (Math.round(z) - 1) * W; if ((G.t[c] === 1 || (G.win && G.win.has(c))) && !(G.big && G.big[c])) WIN.set(c, { x: i + 0.5, z: Math.round(z), in: G.room[c - W] }); } }
 
   // ───────── 개수: 도시에서는 가방, 다른 작전에서는 작전마다 정해진 지급품 ─────────
   const n = (k) => (S.fd && S.fd.tcount ? S.fd.tcount(k) : T.have[k] || 0), set = (k, v) => { if (S.fd && S.fd.tset) S.fd.tset(k, v); else T.have[k] = v; }, out = (k) => (k === 'fpv' ? (n(k) > 0 ? undefined : T.list.filter((u) => u.k === k && u.mode === 'idle').sort((a, b) => b.bat - a.bat)[0]) : T.list.find((u) => u.k === k && u.mode !== 'dead' && !u.by)); // 자폭 드론은 가진 것을 먼저 띄우고, 다 떨어지면 내려놓은 것에 다시 연결한다
   T.count = n; T.total = (k) => n(k) + T.list.filter((u) => u.k === k && u.mode !== 'dead').length;
   T.room = (k) => T.total(k) < TECH[k].cap;
   // ───────── 막힘과 시선 ─────────
-  const wallH = (x, z) => { if (!inB(x, z)) return 99; const i = cell(x, z); if (G.t[i] === 1) return town && G.big[i] ? BIG : town ? WH : 99; const d = G.door[i]; if (d >= 0) { const D = G.doors[d]; if (!D.open && !D.gone && !T.thru) return town ? WH : 99; } return 0; };
+  const wallH = (x, z) => { if (!inB(x, z)) return 99; const i = cell(x, z); if (G.t[i] === 1 || (G.win && G.win.has(i) && !G.win.get(i).open)) return town && G.big[i] ? BIG : town ? WH : 99; const d = G.door[i]; if (d >= 0) { const D = G.doors[d]; if (!D.open && !D.gone && !T.thru) return town ? WH : 99; } return 0; };
   const coverH = (x, z) => { if (!inB(x, z)) return 0; const i = cell(x, z); if (G.t[i] !== 2) return 0; return town && S.town.carAt && S.town.carAt(i) >= 0 ? 1.4 : 0.82; };
   function hitAt(x, z, y, r, fly) { // 기체가 이 자리에 있을 수 없으면 까닭을 돌려준다
     for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++) for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++) { const cx = i + 0.5, cz = j + 0.5, h = wallH(cx, cz); if (y < h + (fly ? 0.12 : 0)) return 'wall'; if (y < coverH(cx, cz)) return 'cover'; if (fly && covered(cx, cz) && y > ROOF - 0.14 && y < ROOF + 0.2) return 'roof'; }
@@ -376,6 +376,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   };
   T.spotsAt = () => [...S.reds.filter((e) => !e.zed && spotted(e)), ...(S.z ? S.z.list.filter(spotted) : [])].map((e) => ({ x: e.x, z: e.z, z0: !!e.zed || !S.reds.includes(e) }));
   const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && (u.mode === 'idle' || u.k === 'rover' && u.mode === 'back') && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
+  T.can = () => !!(B.pickable() || near());
   T.use = () => { const u = B.pickable() || near(); if (!u) return false; if (u.mode === 'dead') { T.salvage(u, drop); return true; } X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
   T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); T.ed.clear(); T.hand.put(1); T.bat.jam = T.bat.radar = 1; };
   T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.hand.put(1); T.bat = {}; T.botReset(); T.ed.clear(); };
