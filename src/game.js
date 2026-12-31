@@ -162,7 +162,7 @@ function swapGun(u, wid) { // 총 객체를 버리지 않고 멜빵·권총집�
 let fitN = (Math.random() * HEAVY) | 0; const nextFit = () => (fitN = (fitN + 1) % HEAVY); // 복장은 돌아가며 섞는다
 function makeModel(team, tag, wid, force, fit) {
   const ENEMY_TINT = [0xb08a6a, 0x8f8f96, 0xa87868, 0x7d8a70];
-  const ch = (force && makeChar(force)) || makeChar(team === 'blue' ? 'operator_t1' : team === 'red' ? 'enemy_thug' : 'civilian_suit') // 실사 모델 우선
+  const ch = (force && makeChar(force)) || makeChar(team === 'blue' ? 'operator_t2' : team === 'red' ? 'enemy_thug' : 'civilian_suit') // 실사 모델 우선
     || makeChar(team === 'blue' ? 'swat' : team === 'red' ? (Math.random() < 0.5 ? 'punk' : 'hoodie') : Math.random() < 0.5 ? 'civilian-casual' : 'civilian-suit');
   if (!ch) return makeBoxModel(team, tag);
   const g = new THREE.Group(), body = new THREE.Group(); body.add(ch.root); g.add(body); g.userData = { body, ch };
@@ -1453,7 +1453,7 @@ function updateHud() {
   hud.squad(S.blues.map((b) => ({ img: b.idx, name: b.op && b.op.name, hpN: Math.max(0, Math.ceil(b.hp)), call: b.call, role: b.role, hp: Math.max(0, b.hp / b.maxHp), ar: b.maxArmor ? b.armor / b.maxArmor : 0, status: b.isPlayer ? (b.down ? '전투 불능' : b.reload > 0 ? '재장전' : b.cr ? (b.cvA != null ? (low(b) ? '엄폐 중' : '엄폐 사격') : b.pr ? '엎드림' : '앉음') : '지휘') : b.status, down: b.down, me: b.isPlayer })));
   { const q = S.obj.bomb; if (q && !q.done && q.mesh.visible && !S.eod && dist(q, p) < 1.6 && S.time > (q.tip || 0)) { q.tip = S.time + 7; hud.hint('F 폭발물 해체'); } }
   { const bm = S.obj.bomb, bl = S.bleed, q = scr(p.x, p.z); let fr = null, lb = '';
-    if (bl) { fr = 1 - bl.t / (bl.t0 || (bl.t0 = bl.t)); lb = '응급 처치'; } else if (p.gCh != null) { const a = throwAim(p); fr = a.k; lb = `투척 ${a.d.toFixed(1)}m${a.d < a.want - 0.3 ? ' · 벽' : ''}`; } else if (p.act) { const A = p.act, q = ACTDONE[A.kind]; if (A.k < q) { fr = A.k / q; lb = ACTN[A.kind]; } } else if (p.heal) { fr = p.heal.t; lb = p.heal.who === p ? '치료' : `${p.heal.who.call} 치료`; } else if (bm && bm.defusing) { fr = bm.prog; lb = '해체'; } else if (p.reload > 0) { fr = 1 - p.reload / (p.w.reload * p.reloadMul); lb = '재장전'; }
+    if (bl) { fr = 1 - bl.t / (bl.t0 || (bl.t0 = bl.t)); lb = '응급 처치'; } else if (p.gCh != null) { const a = throwAim(p); fr = a.k; lb = `투척 ${a.d.toFixed(1)}m${a.d < a.want - 0.3 ? ' · 벽' : ''}`; } else if (S.fd && S.fd.box && S.fd.box.prog() >= 0) { fr = S.fd.box.prog(); lb = '상자 여는 중'; } else if (p.act) { const A = p.act, q = ACTDONE[A.kind]; if (A.k < q) { fr = A.k / q; lb = ACTN[A.kind]; } } else if (p.heal) { fr = p.heal.t; lb = p.heal.who === p ? '치료' : `${p.heal.who.call} 치료`; } else if (bm && bm.defusing) { fr = bm.prog; lb = '해체'; } else if (p.reload > 0) { fr = 1 - p.reload / (p.w.reload * p.reloadMul); lb = '재장전'; }
     hud.prog(fr, lb, q.x, q.y + 44); }
   tips(); hud.weapon({ hg: p.hg ? S.tech.hand.hud() : '', id: p.w.id, pic: heldSrc(p.w), name: p.w.name, ammo: p.ammo, mag: p.w.mag, mags: sl.mags, reload: p.reload > 0, nv: !!S.nv, lt: S.tac.l, lz: hasLz(p) ? (S.tac.z ? 1 : 0) : -1, st: p.pr ? 2 : p.cr ? 1 : 0, ex: S.reds.some((e) => e.alive && e.sees && e.target === p) ? 3 : S.reds.some((e) => e.alive && e.state === 'idle' && e.sus > 0.15 && S.time - e.susT < 0.6) ? 2 : low(p) && p.cvA != null ? 4 : p.cr ? 1 : 0 }); S.qk.hud();
   const mode = { follow: '추종 대형', hold: '대기', stack: '도어 스택', entry: '룸 클리어' }[S.squad.mode] + (S.hf ? ' · 사격 중지' : '');

@@ -6,10 +6,9 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - AK-47 (wood) — Billy Jackman (Sketchfab @billyjackman3d) — https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f
 - Uzi (stock folded) — creationwasteland (Sketchfab @creationwasteland) — https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f
 - Remington 870 Police Magnum (pistol-grip stock) — 8sianDude (Sketchfab @haoliu95) — https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
-- Operator uniform, boots, gloves (retextured, kitbash) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
-- Operator head, helmet, balaclava (retextured, kitbash) — weedlog (CC BY 4.0) — https://sketchfab.com/3d-models/mich-helmet-ddda4052253241f88861ce79e7b76160
+- Operator uniform, boots, gloves (resimulated, retextured, kitbash) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
 - Quad night-vision goggles — VassKacsoHunor (CC BY 4.0) — https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e
-- Military Character Kit: carriers, pouches, packs, belt, holster (recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
+- Military Character Kit: helmet, headset, carrier, pouches, packs, belt, holster (refitted, rebaked, recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
 - Balaclava militant body (recoloured, new clothing added on top) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
 - Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
 
@@ -167,7 +166,7 @@ Fonts:
 - 수직 손잡이 — "FREE Tactical grip" by r4m — https://sketchfab.com/3d-models/cccb429647ad4101b128488751b007ad
 - 소염기·보정기 — "10 Lowpoly Muzzle Brakes" by valterjherson1 — https://sketchfab.com/3d-models/2c11b7ad550448f0bc67284af358e798
 - 격납고 장갑차 — "Lenco BearCat G3" by Stas_SayHallo — https://sketchfab.com/3d-models/fc9d85ead28d4756ae7bc2a44c63d731
-- 격납고 상자 — "Military crate" by Noahouou — https://sketchfab.com/3d-models/b658f15a9708442c956f5d0baa0ea665
+- 격납고 상자, 도시의 보급 상자 — "Military crate" by Noahouou — https://sketchfab.com/3d-models/b658f15a9708442c956f5d0baa0ea665
 - 탄약통 — "Ammo Can" by caboose3d — https://sketchfab.com/3d-models/975d4155d0fc4602984b14084e51ce82
 - 작업대 — "Workbench" by jjchalupnik — https://sketchfab.com/3d-models/9634d6a81a494925a909512c8048f446
 - 총기 거치대 — "Gun Rack" by Javier.Fernandez — https://sketchfab.com/3d-models/394e6e2958e04c3bbc8bc7c305e48f4c
@@ -255,6 +254,7 @@ Fonts:
 == 시민과 대원 얼굴 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
 https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명 + 대원 얼굴 8개)
 뼈 이름을 바꾸고 표정 뼈를 머리로 합쳤으며, 걷기 동작을 옮기고 텍스처를 줄임. MIT 전문: public/assets/models/v2/civ/LICENSE.txt
+대원 얼굴 8개는 여러 얼굴을 섞고 모양을 새로 다듬었으며, 눈·머리카락·수염·흉터를 새로 만들고 피부를 다시 구움(특정 인물을 본뜨지 않음). 복면·목토시·모자는 자체 제작
 
 == 작전 지도 사진(ui/map_a, map_b) ==
 - 게임 속 도시를 위에서 찍은 자체 제작 그림

@@ -225,21 +225,20 @@
   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
  },
  {
-  "path": "assets/models/v2/chars/operator_t1.glb",
+  "path": "assets/models/v2/chars/operator_t2.glb",
   "kind": "operator",
-  "name": "Tier One operator (kitbash)",
-  "tris": 181559,
+  "name": "Tier One operator (combat uniform, high-cut helmet, carrier, role pouches)",
+  "tris": 62000,
   "rigged": true,
   "boneNaming": "mixamorig",
   "license": "CC-BY 4.0",
-  "author": "deymar, weedlog, VassKacsoHunor, britdawgmasterfunk",
+  "author": "deymar, VassKacsoHunor, britdawgmasterfunk",
   "source": [
    "https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3",
-   "https://sketchfab.com/3d-models/mich-helmet-ddda4052253241f88861ce79e7b76160",
    "https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e",
    "https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d"
   ],
-  "modified": "combined, re-rigged, recoloured, decimated, AO baked, retargeted CC0 animations"
+  "modified": "uniform resimulated from the original body, gear refitted, decimated, rebaked as neutral base + region masks, retargeted CC0 animations"
  },
  {
   "path": "assets/models/v2/chars/enemy_thug.glb",
@@ -563,6 +562,6 @@
   "license": "MIT",
   "author": "Microsoft (Microsoft-Rocketbox)",
   "source": "https://github.com/microsoft/Microsoft-Rocketbox",
-  "modified": "heads only, fitted to the operator model"
+  "modified": "heads only: reshaped, blended, new eyes and hair, aged and weathered skin, fitted to the operator model"
  }
 ]
