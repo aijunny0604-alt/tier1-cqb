@@ -632,7 +632,7 @@ function shoot(u, ang) {
   const pd0 = dist(u, S.player), n = w.pellets || 1, sp0 = spreadOf(u, w), sp = Math.hypot(sp0, rk);
   for (let k = 0; k < n; k++) {
     const a = ang + (Math.random() + Math.random() - 1) * sp * 1.4, dx = Math.sin(a), dz = Math.cos(a);
-    let dW = G.ray(u.x, u.z, dx, dz, w.range), best = null, bt = dW;
+    let dW = G.ray(u.x, u.z, dx, dz, w.range), best = null; if (G.cut) dW = Math.min(dW, G.cut(u.x, u.z, dx, dz, dW, u)); let bt = dW;
     for (const e of S.units) {
       if (e === u || !e.alive || e.down || !hostileTo(u, e)) continue;
       const px = e.x - u.x, pz = e.z - u.z, t = px * dx + pz * dz; if (t < 0 || t > bt) continue;
@@ -684,7 +684,7 @@ function shotFx(u, dx, dz, bt, best, k, n) { // 예광은 3발에 1발만 밝게
   if (!k) { shotN++; if (S.rec) S.rec.shot(u.x, u.z, Math.atan2(dx, dz), bt, u.team === 'blue'); } const m = muzzlePos(u, u.ang ?? 0), bx = u.x + dx * bt, bz = u.z + dz * bt, by = best ? rnd(1.05, 1.4) : rnd(0.8, 1.45), sup = isSup(u.w);
   if (!sup || shotN % 3 === 0) S.FX.gun.tracer(m.x + dx * 0.15, m.y, m.z + dz * 0.15, bx, by, bz, !sup && (n > 1 ? k % 3 === 0 : shotN % 3 === 0));
   if (best || bt >= u.w.range - 0.01) return; if (n > 1 && k > 4) return;
-  if (G.t[Math.floor(bx) + Math.floor(bz) * G.W] === 2) { S.FX.gun.wall(bx, rnd(0.3, 0.75), bz, -dx, -dz, Math.random() < 0.1); return; } // 가구에 박힌 탄: 먼지와 파편만(허공에 탄흔을 남기지 않는다)
+  if (G.t[Math.floor(bx) + Math.floor(bz) * G.W] === 2 || (G.box && G.box(bx, bz, 0.08))) { S.FX.gun.wall(bx, rnd(0.3, 0.75), bz, -dx, -dz, Math.random() < 0.1); return; } // 가구에 박힌 탄: 먼지와 파편만(허공에 탄흔을 남기지 않는다)
   const X = wallN(bx, bz, dx, dz);
   S.FX.gun.wall(bx, by, bz, X[0], X[1], Math.random() < 0.12); hole(bx, by, bz); if (Math.random() < 0.5) decal(bx, bz, 0x2a2826, rnd(0.04, 0.08));
 }

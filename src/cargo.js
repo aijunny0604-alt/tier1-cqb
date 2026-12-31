@@ -16,6 +16,7 @@ import { stow } from './rpg.js';
 import { KIND, KS, CAP, LVM, SHELF, SPOT, SALV, ASKS, askOf, toOf, supOf, lvOf } from './cargo_asks.js';
 import { crateMesh, makeRack, makePlaces, CH, CW } from './cargo_mesh.js';
 import { shelfUI } from './cargo_ui.js';
+import { makeConvoy } from './convoy.js';
 const PI = Math.PI, hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 const SLOW = 0.84, REACH = 1.55, MAXA = 2, MAXC = 14; // 든 사람의 걸음, 손이 닿는 거리, 한꺼번에 맡는 부탁, 도시에 저절로 놓이는 상자의 한도
 export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, opened, rewards, saveGame }) {
@@ -100,7 +101,7 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   // ───────── F 키 ─────────  참: 했다, 거짓: 문이 먼저, null: 할 일 없음
   const loose = () => L.filter((w) => !w.u && !w.fly && w.m.visible && near(w.c, p.x, p.z) < REACH && G.los(p.x, p.z, w.c.x, w.c.z)).sort((a, b) => near(a.c, p.x, p.z) - near(b.c, p.x, p.z))[0];
   C.use = (than = 1e9) => {
-    if (p.down || p.act || p.heal) return null; if (p.cg) { const D = sinkOf(p.cg, p); if (D && !D.full) { deliver(p.cg, D, p); return true; } const d = S.ctxDoor; if (d && !d.open && !d.gone && hyp(d.x + 0.5 - p.x, d.z + 0.5 - p.z) < 1.9) return false; if (D) hud.banner('', `${KIND[p.cg.c.k].n} 줄이 가득 찼다`); C.drop(p); return true; }
+    if (p.down || p.act || p.heal) return null; const cv = C.cv.use(than); if (cv != null) return cv; if (p.cg) { const D = sinkOf(p.cg, p); if (D && !D.full) { deliver(p.cg, D, p); return true; } const d = S.ctxDoor; if (d && !d.open && !d.gone && hyp(d.x + 0.5 - p.x, d.z + 0.5 - p.z) < 1.9) return false; if (D) hud.banner('', `${KIND[p.cg.c.k].n} 줄이 가득 찼다`); C.drop(p); return true; }
     if (airNear() && near(p, air.x, air.z) < than) { openAir(); return true; } const w = loose(); if (!w) return null; const d = near(w.c, p.x, p.z); if (d > than) return null; const s = F.station(); if (s && s.d < d) return null; X.gest(p, 'grab'); C.grab(w, p); return true;
   };
   // ───────── 대원에게 맡기기 ─────────
@@ -122,7 +123,7 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   // 막힘 살피기: 갈 곳이 남았는데 두 걸음도 못 가면 길을 다시 찾고, 그래도 안 되면 조금 앞의 발자국을 밟는다
   function stuck(m, dt) { const q = m.cgq || (m.cgq = { x: m.x, z: m.z, t: 0, n: 0 }); if (!m.goal || near(m, m.goal.x, m.goal.z) < 0.7 || near(m, q.x, q.z) > 0.4) { q.x = m.x; q.z = m.z; q.t = 0; q.n = 0; return; } q.t += dt; if (q.t > 0.5) m.slT = m.cgp = S.time + 0.8; if (q.t < 1.6) return; q.t = 0; q.n++; C.stuckN = Math.max(C.stuckN || 0, q.n); m.path = null; m.goal = null; m.cgN = 0; if (q.n > 1) { const t = X.trail(0.9) || p, a = around(t.x, t.z, 1, 0.1)[0]; if (a) m.goal = { x: a[0], z: a[1] }; m.cgN = 1.2; } }
   // 둘러싸 지키기: 걷는 동안 맨 뒤 대원은 상자 든 대원의 뒤를 본다
-  C.guard = () => { const b = bearer(); if (!b || !b.cg || !S.tk || S.tk.mode !== 'travel') { guardM = null; return; } const ms = S.mates.filter((m) => !m.down && !m.fly && !m.gdk && !C.busy(m)); if (ms.length < 2) return; const m = guardM && ms.includes(guardM) ? guardM : (guardM = ms[ms.length - 1]), a = b.mvA ?? b.ang; for (const [s, r] of [[0.35, 1.5], [-0.6, 1.3], [0, 1.1]]) { const x = b.x - Math.sin(a) * r + Math.cos(a) * s, z = b.z - Math.cos(a) * r - Math.sin(a) * s; if (!G.circleBlocked(x, z, 0.32) && G.walkLine(b.x, b.z, x, z)) { if (!m.goal || near(m.goal, x, z) > 0.25) m.goal = { x, z }; break; } } m.tst = '상자 엄호'; if (!m.moving) m.faceAng = a + PI; };
+  C.guard = () => { if (C.cv.guard()) return; const b = bearer(); if (!b || !b.cg || !S.tk || S.tk.mode !== 'travel') { guardM = null; return; } const ms = S.mates.filter((m) => !m.down && !m.fly && !m.gdk && !C.busy(m)); if (ms.length < 2) return; const m = guardM && ms.includes(guardM) ? guardM : (guardM = ms[ms.length - 1]), a = b.mvA ?? b.ang; for (const [s, r] of [[0.35, 1.5], [-0.6, 1.3], [0, 1.1]]) { const x = b.x - Math.sin(a) * r + Math.cos(a) * s, z = b.z - Math.cos(a) * r - Math.sin(a) * s; if (!G.circleBlocked(x, z, 0.32) && G.walkLine(b.x, b.z, x, z)) { if (!m.goal || near(m.goal, x, z) > 0.25) m.goal = { x, z }; break; } } m.tst = '상자 엄호'; if (!m.moving) m.faceAng = a + PI; };
   // ───────── 자세 ─────────  걸을 때는 두 손으로 앞에 안고, 쏠 때는 왼 어깨에 올리고 오른손으로 권총을 든다
   const _c = new THREE.Vector3(), _f = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, PI / 2, 0, 'YXZ')), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
   C.pose = (u, dt, o) => {
@@ -145,6 +146,7 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   }
   // ───────── 매 순간 ─────────
   C.step = (dt) => {
+    C.cv.step(dt);
     if (C.back && !p.down && !p.cg) { C.back = 0; if (p.slot === 1 && !(p.swT > 0)) flip(); }
     if (p.cg) { const w = p.cg; if (p.slot === 0) { if (p.swT > 0) { w.sl = 1; C.drop(p); } else { flip(); w.sl = 0; } } if (p.cg && (p.down || p.heal || p.th != null || p.gCh != null || p.act || p.hg || p.pad > 0.05 || (S.tech && S.tech.ctl) || S.bleed)) C.drop(p); if (p.cg) { p.speedMul *= SLOW; p.pr = false; } }
     for (const w of L.slice()) { const u = w.u; if (!u) continue; if (!S.blues.includes(u)) { u.cg = null; w.u = null; X.scene.add(w.m); w.fly = null; w.m.position.set(w.c.x, 0, w.c.z); w.m.quaternion.identity(); continue; } if (u.down || !u.alive || (u !== p && S.bleed)) { C.drop(u); continue; } const b = u.mesh.userData.body || u.mesh; if (w.m.parent !== b) b.add(w.m); w.c.x = +u.x.toFixed(2); w.c.z = +u.z.toFixed(2); press(u, dt); }
@@ -165,25 +167,26 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
     const far = (a) => now || near(p, a[0], a[1]) > 4; for (const q of ASKS) if (q.at && q.lv <= Math.max(1, lv()) && !own.some((o) => o.q === q) && far(q.at)) { const u = X.npc(...q.at, q.look); u.spot = -1; own.push({ q, u }); if (!now) return; }
     const SAY = { clerk: '침대가 하나 늘었어요. 이제 바닥에 눕히지 않아도 돼요.', student: '줄이 짧아졌어요. 어제는 해 질 때까지 섰거든요.', lady: '불이 켜져 있어서 찾아왔어요.' }; for (const s of look) if (s.on && s.npc) for (const a of s.npc) if (!own.some((o) => o.a === a) && far(a)) { const u = X.npc(...a); u.spot = -1; own.push({ a, u, t: SAY[a[3]] }); if (!now) return; }
   }
-  C.lights = (D) => { if (!look) return; for (const s of look) if (s.on && s.lamps) for (const [x, z] of s.lamps) if (near(p, x, z) < 24 && D.length < 15) D.push({ x, z, h: 2.1, r: 6.5, c: [1.5, 1.08, 0.62] }); };
+  C.lights = (D) => { C.cv.lights(D); if (!look) return; for (const s of look) if (s.on && s.lamps) for (const [x, z] of s.lamps) if (near(p, x, z) < 24 && D.length < 15) D.push({ x, z, h: 2.1, r: 6.5, c: [1.5, 1.08, 0.62] }); };
   // ───────── 화면 ─────────
-  C.rows = () => R.ask.on.map((o) => { const q = askOf(o.id), h = held(q.k); return `<span class="sub rq">${q.n} · ${h ? toOf(q).n : KIND[q.k].n + ' 상자'}</span><em>${o.n || 0}/${q.c}</em>`; }).concat(R.sv && !R.sv.d && !F.inBase ? [`<span class="sub">버려진 물자 · ${siteOf().n}</span><em>${left().length}상자</em>`] : []);
+  C.rows = () => C.cv.rows().concat(R.ask.on.map((o) => { const q = askOf(o.id), h = held(q.k); return `<span class="sub rq">${q.n} · ${h ? toOf(q).n : KIND[q.k].n + ' 상자'}</span><em>${o.n || 0}/${q.c}</em>`; }), R.sv && !R.sv.d && !F.inBase ? [`<span class="sub">버려진 물자 · ${siteOf().n}</span><em>${left().length}상자</em>`] : []);
   C.marks = (goal, O) => {
+    C.cv.marks(goal, O);
     const hold = p.cg && p.cg.c.k; for (const w of L) if (!w.u && w.m.visible) { const d = near(w.c, p.x, p.z), n = KIND[w.c.k].n + ' 상자', act = R.ask.on.some((o) => 'a:' + o.id === w.c.t); if (hold && !act) continue; if (act && !hold) goal(w.c.x, w.c.z, n, KIND[w.c.k].c, REACH, 0.55); else if (d < 12) O.push({ x: w.c.x, z: w.c.z, n, c: KIND[w.c.k].c, r: hold ? 0 : REACH, y: 0.55, q: 5 }); }
     for (const o of R.ask.on) { const q = askOf(o.id), t = toOf(q); if (held(q.k)) goal(t.x, t.z, t.n + (near(p, t.x, t.z) < 2 && hold === q.k ? ' · 전하기' : ''), F.pin && F.pin.key === 'sup:' + q.id ? '#9fd0ff' : '#eca05a', hold === q.k ? 2 : 0, 1.7); }
     if (hold && F.inBase) for (const s of SHELF) if (near(p, s.x, s.z) < 14) goal(s.rack[0], s.z - 0.9, R.sup[hold] >= CAP ? `${KIND[hold].n} 줄이 가득 참` : '선반에 넣기', '#8cc09d', 2.6, 1.4);
     if (R.sv && !R.sv.d && !F.inBase && !hold) { const s = siteOf(); if (near(p, s.x, s.z) > 12) goal(s.x, s.z, '버려진 물자', '#cfcbbd', 0, 1.5); } if (air && air.land && !air.open) goal(air.x, air.z, '보급 상자', '#e0b45c', 1.7, 0.7); if (C.extra) C.extra(goal, O);
   };
-  C.places = () => { const O = R.ask.on.map((o) => { const q = askOf(o.id), s = held(q.k) ? null : srcOf(q), t = s || toOf(q); return { t: { k: 'pt', x: t.x, z: t.z, n: q.n, at: s ? `${KIND[q.k].n} 상자` : toOf(q).n, key: 'sup:' + q.id }, l: '부탁' }; }); if (R.sv && !R.sv.d) { const s = siteOf(); O.push({ t: { k: 'pt', x: s.x, z: s.z, n: '버려진 물자', at: s.n }, l: '회수' }); } return O; };
+  C.places = () => { const O = C.cv.places().concat(R.ask.on.map((o) => { const q = askOf(o.id), s = held(q.k) ? null : srcOf(q), t = s || toOf(q); return { t: { k: 'pt', x: t.x, z: t.z, n: q.n, at: s ? `${KIND[q.k].n} 상자` : toOf(q).n, key: 'sup:' + q.id }, l: '부탁' }; })); if (R.sv && !R.sv.d) { const s = siteOf(); O.push({ t: { k: 'pt', x: s.x, z: s.z, n: '버려진 물자', at: s.n }, l: '회수' }); } return O; };
   // ───────── 선반 창 ─────────
   C.openShelf = () => { if (F.open) F.toggle(false); F.hq = 'sup'; S.hold = true; X.freeze(); sfx.click(); shelfUI.show({ R, close: C.closeShelf, take: (k) => { if (R.sup[k] < 1 || p.cg) { sfx.fx('err'); return; } R.sup[k]--; sync(); C.closeShelf(); const w = C.spawn(k, p.x, p.z); w.m.position.set(p.x + Math.sin(p.ang) * 0.6, 0.6, p.z + Math.cos(p.ang) * 0.6); C.grab(w, p); saveGame(save); } }); };
   C.closeShelf = () => { if (F.hq !== 'sup') return; F.hq = null; S.hold = false; shelfUI.hide(); X.freeze(); };
   C.fromBox = (s) => { if (!s.bx || L.length >= MAXC) return; const k = KS.slice().sort((a, b) => R.sup[a] - R.sup[b] || Math.random() - 0.5)[Math.random() < 0.6 ? 0 : 1], q = around(s.bx.x, s.bx.z, 1, 1.5)[0]; if (!q) return; C.spawn(k, q[0], q[1], 'box'); hud.hint(`${KIND[k].n} 상자가 하나 남아 있다 — 들고 가면 창고에 쌓인다`); };
-  C.fall = () => { for (const u of S.blues) if (u.cg) { const w = C.drop(u, 1); w.fly = null; w.m.position.set(w.c.x, 0, w.c.z); w.m.rotation.set(0, w.c.a, 0); } refund(); tidyRv(1); for (const m of S.mates) m.cgo = null; C.sv = 0; }; C.quit = () => { for (const u of S.blues) if (u.cg) C.drop(u, 1); if (F.hq === 'sup') C.closeShelf(); refund(); };
+  C.fall = () => { C.cv.fall(); for (const u of S.blues) if (u.cg) { const w = C.drop(u, 1); w.fly = null; w.m.position.set(w.c.x, 0, w.c.z); w.m.rotation.set(0, w.c.a, 0); } refund(); tidyRv(1); for (const m of S.mates) m.cgo = null; C.sv = 0; }; C.quit = () => { C.cv.leave(); for (const u of S.blues) if (u.cg) C.drop(u, 1); if (F.hq === 'sup') C.closeShelf(); refund(); };
   C.setup = function* () {
     refund(); for (const s of SHELF) { const r = makeRack(X.scene, s.rack); r.x = s.x; r.z = s.z; racks.push(r); for (const dx of [-0.5, 0.5]) { const i = Math.floor(s.rack[0] + dx) + Math.floor(s.rack[1]) * G.W; if (G.t[i] === 0) G.t[i] = 2; } yield; } look = makePlaces(X.scene); yield; sync(); for (const c of R.cg) wrap(c); yield;
-    { const g = new THREE.Group(); for (const k of KS) { const m = crateMesh(k); m.scale.setScalar(0.04); m.traverse((o) => { o.frustumCulled = false; }); g.add(m); } g.position.set(p.x, 0.02, p.z); X.scene.add(g); C.wm = g; } yield; people(1); yield; svT = S.time + 30;
+    { const g = new THREE.Group(); for (const k of KS) { const m = crateMesh(k); m.scale.setScalar(0.04); m.traverse((o) => { o.frustumCulled = false; }); g.add(m); } g.position.set(p.x, 0.02, p.z); X.scene.add(g); C.wm = g; } yield; yield* C.cv.setup(); people(1); yield; svT = S.time + 30;
   };
-  C.warmed = () => { if (C.wm) { X.scene.remove(C.wm); C.wm = null; } };
-  Object.defineProperty(C, 'air', { get: () => air }); Object.defineProperty(C, 'rivals', { get: () => rv }); return C;
+  C.warmed = () => { C.cv.warmed(); if (C.wm) { X.scene.remove(C.wm); C.wm = null; } };
+  C.cv = makeConvoy({ S, G, F, X, R, save, C, lv, lvUp, lvLine, opened, rewards, saveGame, sync, maxc: MAXC }); Object.defineProperty(C, 'air', { get: () => air }); Object.defineProperty(C, 'rivals', { get: () => rv }); return C;
 }

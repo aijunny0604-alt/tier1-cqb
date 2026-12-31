@@ -5,6 +5,7 @@ export class Grid {
     this.t = new Uint8Array(W * H); // 0 바닥, 1 벽, 2 엄폐물
     this.door = new Int16Array(W * H).fill(-1);
     this.room = new Int16Array(W * H).fill(-1);
+    this.dyn = null; this.box = null; this.cut = null; // 움직이는 차: dyn 은 길찾기가 피할 칸, box(x, z, r) 는 몸이 닿는지 (convoy.js)
     this.doors = []; this.rooms = []; this.spawn = { P: null, E: [], H: [] };
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
       const ch = rows[z][x] || '#', i = x + z * W;
@@ -56,7 +57,7 @@ export class Grid {
   free(cx, cz) { return !this.walkBlocked(cx, cz); }
   circleBlocked(x, z, r) {
     for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) if (this.walkBlocked(cx, cz)) return true;
-    return false;
+    return !!this.box && this.box(x, z, r);
   }
   // DDA 광선: 처음 막히는 지점까지의 거리
   ray(x, z, dx, dz, max) {
@@ -71,7 +72,7 @@ export class Grid {
     }
     return max;
   }
-  los(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az); if (d < 0.01) return true; return this.ray(ax, az, (bx - ax) / d, (bz - az) / d, d) >= d - 0.001; }
+  los(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az); if (d < 0.01) return true; return this.ray(ax, az, (bx - ax) / d, (bz - az) / d, d) >= d - 0.001 && !(this.cut && this.cut(ax, az, (bx - ax) / d, (bz - az) / d, d) < d); }
   walkLine(ax, az, bx, bz, r = 0.3) {
     const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.3);
     for (let i = 1; i <= n; i++) { const f = i / n; if (this.circleBlocked(ax + (bx - ax) * f, az + (bz - az) * f, r)) return false; }
@@ -81,7 +82,7 @@ export class Grid {
     const W = this.W, H = this.H, sx = Math.floor(ax), sz = Math.floor(az), tx = Math.floor(bx), tz = Math.floor(bz);
     const pass = (x, z) => {
       if (x < 0 || z < 0 || x >= W || z >= H) return false;
-      const i = x + z * W; if (this.t[i] !== 0) return false;
+      const i = x + z * W; if (this.t[i] !== 0 || (this.dyn && this.dyn[i] && (x !== tx || z !== tz))) return false;
       const d = this.door[i]; if (d < 0) return true;
       const D = this.doors[d]; return D.open || D.gone || (doorsOk && !D.locked);
     };

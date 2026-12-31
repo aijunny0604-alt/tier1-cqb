@@ -305,3 +305,7 @@ public/assets/audio/fo 의 pu- 로 시작하는 파일
 - "100 CC0 metal and wood SFX" rubberduck (opengameart.org) — metal_hit_01·03·04, metal_sheet_03·05, metal_spring_01·02, wood_hit_08, wood_misc_05
 - "Gun Reload Sounds" SpringySpringo, joaken (https://opengameart.org/content/gun-reload-sounds)
 - 이미 위에 적힌 이 게임의 CC0 녹음(guns, foley, steps 폴더)을 다시 잘라 씀
+
+== 물자 트럭 소리 (2026-12-31) == 모두 CC0(https://creativecommons.org/publicdomain/zero/1.0/). 잘라 이어 붙이고 음량을 맞춤
+public/assets/audio/x 의 truck- 로 시작하는 파일. FSD50K(https://huggingface.co/datasets/Fhrozen/FSD50k) 중 CC0 음원, 이름 뒤 숫자는 Freesound 번호
+- truck-idle: ReadeOnly 186935 / truck-roll: cognito perceptu 97605 / truck-horn: Adam_N 164625 / truck-door: josepharaoh99 361823 / truck-brake: bretbernhoft 131171
