@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { AMMO, RCOL, info } from './rpg.js';
 import { itemMesh } from './items.js';
+import { ration } from './ration.js';
 const PI = Math.PI, C = {}, mats = {}, geo = {};
 const mt = (c, r = 0.7, m = 0, o = {}) => { const k = c + '|' + r + '|' + m + (o.k || ''); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...(o.p || {}) })); };
 const rb = (w, h, d, r = 0.01) => { const k = [w, h, d, r].join(); return geo[k] || (geo[k] = new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))); }, cy = (a, b, h, n = 20) => { const k = 'c' + [a, b, h, n].join(); return geo[k] || (geo[k] = new THREE.CylinderGeometry(a, b, h, n)); };
@@ -25,6 +26,7 @@ const MK = {
     const S = { rifle: [0.024, 0.062, 0.17, 0.32], ak: [0.027, 0.07, 0.19, 0.78], smg: [0.02, 0.036, 0.19, 0.12], pistol: [0.022, 0.032, 0.11, 0] }[cls], bd = cls === 'ak' ? mt(0x3a2a20, 0.5, 0.25) : cls === 'rifle' ? POL() : BLK();
     const a = kit(), b = kit(); curved(a, S[0], S[1], S[2], S[3], bd, tip, band); curved(b, S[0], S[1], S[2], S[3], bd, tip, band); b.position.set(0.012, S[0] * 1.12, S[1] * 0.62); b.rotation.y = 0.24; g.add(a, b); g.scale.setScalar(cls === 'pistol' ? 2.4 : 1.9); return g;
   },
+  mre: ration,
   fl() { const g = kit(), m = mt(0x7f8583, 0.5, 0.35); g.p(cy(0.028, 0.028, 0.115, 26), m, 0, 0.07, 0); for (const y of [0.03, 0.05, 0.07, 0.09, 0.11]) for (let i = 0; i < 6; i++) g.p(cy(0.0055, 0.0055, 0.004, 10), BLK(), Math.sin(i * PI / 3) * 0.028, y, Math.cos(i * PI / 3) * 0.028, PI / 2, i * PI / 3, 0); g.p(cy(0.031, 0.031, 0.016, 6), BLK(), 0, 0.008, 0); g.p(cy(0.031, 0.031, 0.016, 6), BLK(), 0, 0.132, 0); g.p(cy(0.012, 0.016, 0.026, 14), STL(), 0, 0.152, 0); g.p(rb(0.013, 0.1, 0.006, 0.002), STL(), 0.034, 0.115, 0, 0, 0, 0.1); g.p(new THREE.TorusGeometry(0.014, 0.0018, 8, 22), STL(), -0.024, 0.155, 0, 0, PI / 2, 0); g.scale.setScalar(2.1); return g; },
   fr() { const g = kit(), m = mt(0x47503a, 0.72); const s = g.p(new THREE.SphereGeometry(0.034, 28, 20), m, 0, 0.036, 0); s.scale.y = 1.06; g.p(cy(0.0342, 0.0342, 0.007, 28), mt(0xb79a3a, 0.7), 0, 0.053, 0).scale.set(0.9, 1, 0.9); g.p(cy(0.012, 0.015, 0.024, 14), STL(), 0, 0.08, 0); g.p(rb(0.013, 0.07, 0.005, 0.002), STL(), 0.03, 0.062, 0, 0, 0, 0.32); g.p(new THREE.TorusGeometry(0.014, 0.0018, 8, 22), STL(), -0.024, 0.084, 0, 0, PI / 2, 0); g.scale.setScalar(2.5); return g; },
   ch() { const g = kit(); g.p(rb(0.075, 0.018, 0.3, 0.006), OD(), 0, 0.012, 0); for (const z of [-0.11, -0.04, 0.03, 0.1]) g.p(rb(0.055, 0.02, 0.052, 0.005), mt(0xb9b4a4, 0.8), 0, 0.028, z); for (const z of [-0.075, 0.066]) g.p(rb(0.08, 0.022, 0.014, 0.003), BLK(), 0, 0.026, z); g.p(cy(0.004, 0.004, 0.06, 12), STL(), 0.02, 0.043, 0.12, PI / 2, 0.3, 0); g.p(new THREE.TorusGeometry(0.045, 0.004, 8, 30), mt(0xa8562e, 0.6), 0.055, 0.008, 0.09, PI / 2, 0, 0); g.p(new THREE.TorusGeometry(0.036, 0.004, 8, 30), mt(0xa8562e, 0.6), 0.057, 0.014, 0.09, PI / 2, 0, 0); g.scale.setScalar(1.5); return g; },

@@ -4,6 +4,7 @@ import { sfx } from './audio.js';
 import { ROLE_PERK, xpNeed, squadOf, squadToggle, TECH } from './data.js';
 import { U, iconOf, CATN, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL, pic } from './doll.js';
+import { quick } from './quick.js';
 import { lookOf, lookRows } from './looks.js';
 import { TOWN } from './town.js';
 import { NOTES, CHAP, WHO, KEEP, TALK, chapOf } from './story.js';
@@ -24,17 +25,17 @@ export const invUI = {
     inv = $('#inv') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'inv' })); key = ''; inv.style.display = 'grid'; $('#hud').classList.add('bagon'); this.fit(); addEventListener('resize', this.fit);
     inv.onclick = (e) => { const b = e.target.closest('[data-all],[data-x]'); if (e.target === inv || (b && b.dataset.x)) return close(); if (b) act.all(); };
     const grab = (i, then) => { const e = F.items[i] && F.items[i].e, n = F.bag.length; const eqp = then && (e.k === 'gun' || isGear(e.k)); if (!act.take(+i, eqp)) return; const j = e.k === 'gun' ? F.bag.length - 1 : F.bag.findIndex((x) => x.k === e.k); if (j >= 0 && then && F.bag.length >= n) act.use(j); };
-    bindBag(inv, { redraw: () => { F.dirty = 1; }, eq: () => F.eq, ammo: (t) => { const i = F.bag.findIndex((x) => x.k === ammoKey(F.eq.gun.w, t)); if (i >= 0) act.use(i); else sfx.fx('err'); },
+    bindBag(inv, S.qk.wire({ redraw: () => { F.dirty = 1; }, eq: () => F.eq, ammo: (t) => { const i = F.bag.findIndex((x) => x.k === ammoKey(F.eq.gun.w, t)); if (i >= 0) act.use(i); else sfx.fx('err'); },
       use: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.use(+i); else sfx.click(); }, out: (s, i) => { if (s === 'gnd') act.take(+i); else if (s === 'bag') act.drop(+i); else act.off(i); },
-      move: (s, i, z) => { if (s === 'gnd') grab(i, z === 'eq'); else if (s === 'bag') z === 'gnd' ? act.drop(+i) : z === 'eq' && act.use(+i); else if (z !== 'eq') act.off(i, z === 'gnd'); } });
+      move: (s, i, z) => { if (s === 'gnd') grab(i, z === 'eq'); else if (s === 'bag') z === 'gnd' ? act.drop(+i) : z === 'eq' && act.use(+i); else if (z !== 'eq') act.off(i, z === 'gnd'); } }, (s, i) => { const e = s === 'gnd' ? F.items[i] && F.items[i].e : s === 'bag' ? F.bag[+i] : null, k = e && e.k; if (s === 'gnd' && k) act.take(+i); return k || (sfx.fx('err'), ''); }));
   },
   fit() { fitBox(inv); },
   hide() { if (inv) { inv.style.display = 'none'; inv.innerHTML = ''; } $('#hud').classList.remove('bagon'); removeEventListener('resize', this.fit); hideTip(); },
   draw(F, S, near) {
-    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([FL.n, near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
+    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([FL.n, S.qk.v, near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
     const mark = (e) => { const [t, a] = e.k.split(':'); return { on: e.k === cur, dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, e.k)) }; };
     inv.innerHTML = `<section class="gnd" data-z="gnd"><div class="ph"><b>주변</b>${near.length ? '<button class="lk2" data-all="1">모두 줍기</button>' : ''}</div><div class="ls">${near.length ? `<div class="tg">${near.map((i) => tile(i.e, 'gnd', F.items.indexOf(i), { dim: mark(i.e).dim })).join('')}</div>` : '<p class="nt">가까이 떨어진 물건이 없습니다.<br>여기로 끌어 놓으면 버립니다.</p>'}</div></section>
-      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div>${chips(F.bag, 'bag')}<div class="ls">${grid(F.bag, 'bag', mark)}</div></section>
+      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div>${chips(F.bag, 'bag')}<div class="ls">${grid(F.bag, 'bag', mark)}</div>${S.qk.bar(F.bag)}</section>
       ${dollPanel(F.op, F.eq, F.bag, { hp: p.hp, maxHp: p.maxHp, ar: p.armor, maxAr: p.maxArmor })}
       <section class="wp"><div class="ph"><b>무기</b><button class="lk2" data-x="1">닫기 <kbd>Tab</kbd></button></div><div class="ls">${gunPanel(F.eq, F.bag)}</div></section>`;
     inv.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = sc[i] || 0; });
@@ -98,7 +99,7 @@ function toBag(R, x, all) { const T = TECH[x.k], m = T ? T.cap - cnt(R.bag, x.k)
 function gear(save, R) {
   const e = R.eq[who], o = save.ops[who], g = e.gun.w, mark = (x) => { const [t, a] = x.k.split(':'); return { on: !who && x.k === ammoKey(g, e.am), dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, x.k)) }; }; DOLL.who = who;
   return `<div class="bg4" id="gearv"><section class="bp" data-z="st"><div class="ph"><b>보관함</b><span>${R.stash.length}종</span></div>${chips(R.stash, 'st')}<div class="ls">${R.stash.length ? grid(R.stash, 'st', mark) : '<p class="nt">비어 있습니다. 도시에서 물건을 가져오세요.</p>'}</div></section>
-    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div>${chips(R.bag, 'bag')}<div class="ls">${grid(R.bag, 'bag', mark)}</div><div class="ft">${got || 'Shift와 함께 누르면 묶음 전부'}</div></section>
+    <section class="bp" data-z="bag"><div class="ph"><b>가방</b><span>${R.bag.length}종</span></div>${chips(R.bag, 'bag')}<div class="ls">${grid(R.bag, 'bag', mark)}</div>${quick.cur.bar(R.bag)}<div class="ft">${got || 'Shift와 함께 누르면 묶음 전부'}</div></section>
     ${dollPanel(o, e, who ? null : R.bag, null, opTabs(save)).replace('class="dl"', 'class="bp dl"')}
     <section class="bp wp"><div class="ph"><b>무기</b></div><div class="ls">${gunPanel(e, R.bag, who > 0)}</div></section></div>`;
 }
@@ -129,11 +130,11 @@ function baseBind(save, redraw) {
   const root = $('#gearv'), R = rpg(save); if (!root) { hideTip(); return; } const e = R.eq[who]; if (!fieldSquad(save).includes(who)) { const q = $('#doll'); if (q) { q.classList.add('pic'); q.style.backgroundImage = `url(${pic('op', who)})`; } }
   const go = (d, ev) => { baseClick(save, d, ev); hideTip(); redraw(); }, wear = (x) => /^(gun|p)$/.test(x.k.split(':')[0]) || isGear(x.k);
   const stash = (i, ev) => { const x = R.bag[+i], n = R.stash.length; if (!x) return -1; baseClick(save, { b: 'bg', v: i }, ev); return x.k === 'gun' ? R.stash.length - 1 : R.stash.findIndex((y) => y.k === x.k); };
-  bindBag(root, { redraw, eq: () => R.eq[who], ammo: (t) => go({ b: 'am', v: t }, {}),
+  quick.cur.redraw = redraw; bindBag(root, quick.cur.wire({ redraw, eq: () => R.eq[who], ammo: (t) => go({ b: 'am', v: t }, {}),
     use: (s, i, ev) => { if (s === 'part') return sfx.click(); const x = (s === 'st' ? R.stash : R.bag)[+i]; if (!x) return; if (s === 'st') return go({ b: 'st', v: i }, ev); if (wear(x)) return go({ b: 'st', v: stash(i, {}) }, ev); if (x.k.startsWith('am:') && !who && x.k.split(':')[1] === CLS[e.gun.w]) return go({ b: 'am', v: x.k.split(':')[2] }, ev); go({ b: 'bg', v: i }, ev); },
     out: (s, i, ev) => go(s === 'part' ? { b: 'off', v: i } : s === 'bag' ? { b: 'bg', v: i } : { b: 'mv', v: i }, ev),
     move: (s, i, z, ev) => { const all = { shiftKey: true }; if (s === 'part') { const c = partKey(e.gun, i); if (z === 'eq') return; if (z === 'bag') { baseClick(save, { b: 'off', v: i }, {}); return go({ b: 'mv', v: R.stash.findIndex((y) => y.k === c) }, {}); } return go({ b: 'off', v: i }, ev); }
-      if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } });
+      if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } }, (s, i) => { const x = s === 'st' ? R.stash[+i] : s === 'bag' ? R.bag[+i] : null; return x ? x.k : (sfx.fx('err'), ''); }));
 }
 // 방금 판 물건: 최근 것이 앞. v 는 하나 값
 function soldOne(R, o) { const L = R.sold || (R.sold = []), v = sell(o), h = L.find((q) => q.v === v && q.e.k === o.k && o.k !== 'gun'); if (h) { h.e.n += o.n; L.splice(L.indexOf(h), 1); L.unshift(h); } else L.unshift({ e: { ...o, f: 0 }, v }); if (L.length > 8) L.length = 8; }
