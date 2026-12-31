@@ -7,7 +7,7 @@ import { hud } from './ui.js';
 import { sfx } from './audio.js';
 import { STATIONS, BASES } from './hq.js';
 import { talkUI } from './base.js';
-import { CHAP, TALK, STEPS, NOTES, NEXT, FOLKS, chapOf, nextMain, stepNote } from './story.js';
+import { CHAP, MAINQ, TALK, STEPS, NOTES, NEXT, FOLKS, chapOf, nextMain, stepNote } from './story.js';
 import { rpg, QUESTS, BLD, openQ, add, isMain, mainState } from './rpg.js';
 const hyp = Math.hypot, W = TOWN.W, PI = Math.PI, qOf = (id) => QUESTS.find((q) => q.id === id);
 const SIDE = ['q6', 'q7', 'q14', 'q15'];
@@ -19,7 +19,8 @@ export function cityLamps(save) {
 
 export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, opened, lvUp, lvLine, saveGame, folkNew }
   const { S, G, save, X } = K, R = rpg(save), p = S.player; let t = 0, wait = 0, mute = null, sug = null, calmT = 0;
-  const ml = R.ml = R.ml || { d: {}, card: chapOf(R) }; ml.d = ml.d || {}; if (R.cur && R.cur === nextMain(R)) ml.d[R.cur] = 1;
+  const old = !R.ml, ml = R.ml = R.ml || { d: {}, card: chapOf(R) }; ml.d = ml.d || {}; if (R.cur && R.cur === nextMain(R)) ml.d[R.cur] = 1;
+  if (old) { const id = nextMain(R), s = STEPS[id]; if (s && s.k === 'give' && !s.pick) ml.d[id] = 1; } // 메인 줄기가 없던 때의 저장: 고맙다는 무전까지 이미 들은 심부름은 지난 것으로 친다
   const st = () => mainState(save), C = city(X, G, S, R, F);
   const desk = () => { const b = F.homeB(), s = STATIONS.find((q) => q.k === 'quest' && (b.i ? q.x > 60 : q.x < 60)); return { k: 'pt', x: s.x, z: s.z + 0.5, n: s.n }; };
   const noteAt = (s) => { const n = NOTES.find((x) => x.id === s.note), it = F.items.find((i) => !i.got && i.e.k === 'note:' + s.note); return it || { x: n.at[0], z: n.at[1] }; };
@@ -93,8 +94,11 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   // 지도의 가는 곳 목록에 넣을 메인 자리(진행 중인 의뢰는 사건 목록에 이미 있다)
   const spotPin = () => { const m = st(); if (R.cur || m.k === 'end' || m.k === 'lv') return null; const w = target(); return w && { ...w, at: m.k === 'step' ? m.s.n : m.q.n }; };
   const fail = (id) => { if (isMain(id)) ml.re = id; }, off = (id) => { if (id && id === nextMain(R)) ml.off = id; }, took = (id) => { ml.d[id] = 1; if (ml.off === id) ml.off = 0; ml.re = 0; const s = ml.said === id; ml.said = 0; return s; };
-  const block = (b) => { const m = st(); return m.k === 'step' && m.s.note ? NOTES.find((n) => n.id === m.s.note).b === b : m.k === 'go' && m.q.b === b; }; // 메인이 곧 쓸 곳에는 새 사건을 만들지 않는다
-  return { state: st, resume: () => { mute = null; if (F.pin && !F.pin.auto) F.pinTo(null); pin(); }, target, todo, panel, use, near, spot, face, tick, clue, noted, ended, userPin, spotPin, fail, off, took, block, city: C, ml, setup: () => C.setup(ml) };
+  // 메인이 곧 쓸 곳(지금 의뢰와 그다음 의뢰, 그 앞에서 살필 기록)과 류건의 배에는 새 사건을 만들지 않는다
+  const block = (b) => { const m = st(); if (m.k === 'end') return false; if (b === 'deck' || b === 'ship') return true; const i = MAINQ.indexOf(m.q.id); return MAINQ.slice(i, i + 2).some((id) => { const s = STEPS[id]; return qOf(id).b === b || !!(s && s.note) && NOTES.find((n) => n.id === s.note).b === b; }); };
+  // 의뢰를 받을 때의 무전: 앞에서 고른 쪽에 따라 한마디가 먼저 붙는다
+  const brief = (id) => { const o = STEPS[id] && (STEPS[id].pick || []).find((x) => x.v === ml.v), a = (TALK[id] || {}).a || []; return o && o.lead ? [o.lead, ...a] : a; };
+  return { state: st, resume: () => { mute = null; if (F.pin && !F.pin.auto) F.pinTo(null); pin(); }, target, todo, panel, use, near, spot, face, tick, clue, noted, ended, userPin, spotPin, fail, off, took, brief, block, city: C, ml, setup: () => C.setup(ml) };
 }
 
 // ───────── 장마다 달라지는 도시 ─────────

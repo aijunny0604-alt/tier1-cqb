@@ -36,5 +36,5 @@ export const siteOf = (q) => BLD[q.b[0]].n;
 export const THANKS = ['고맙습니다. 이름이라도 알려 주세요. …알파요? 기억할게요.', '이제 끝난 줄 알았어요. 정말 고맙습니다.', '체육관으로 가면 된다고요. 네, 혼자 갈 수 있어요.', '이거 받아 주세요. 저보다 당신들한테 필요할 거예요.', '밖이 이렇게 밝은지 몰랐네요.'];
 // 시민 모습: 부탁하는 사람은 직업대로, 나머지는 겹치지 않게 돌아가며 쓴다
 export const LOOKS = { c1: 'taxi', c2: 'teacher', c3: 'electric', c4: 'fire', c5: 'docker', c6: 'sailor', f1: 'youth', f2: 'doctor', f3: 'radio', f4: 'chef', f5: 'police', f6: 'office' };
-export const CROWD = ['elder', 'woman', 'student', 'lady', 'clerk', 'manager', 'keeper', 'trader'];
+export const CROWD = ['trader', 'woman', 'student', 'lady', 'clerk', 'manager', 'keeper', 'elder'];
 export const PAL = [[0.052, 0.058, 0.07], [0.13, 0.085, 0.05], [0.05, 0.085, 0.06], [0.11, 0.1, 0.085], [0.12, 0.045, 0.04], [0.045, 0.07, 0.12]]; // 옷 색
