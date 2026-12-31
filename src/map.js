@@ -48,7 +48,7 @@ export class Grid {
   doorAt(x, z) { const cx = Math.floor(x), cz = Math.floor(z); if (cx < 0 || cz < 0 || cx >= this.W || cz >= this.H) return null; const id = this.door[cx + cz * this.W]; return id >= 0 ? this.doors[id] : null; }
   opaque(cx, cz) {
     if (cx < 0 || cz < 0 || cx >= this.W || cz >= this.H) return true;
-    const i = cx + cz * this.W; if (this.t[i] === 1) return true;
+    const i = cx + cz * this.W; if (this.t[i] === 1) return true; if (this.win && this.t[i] === 2) { const w = this.win.get(i); if (w && !w.open) return true; } // 닫힌 창은 벽과 같다
     const d = this.door[i]; if (d < 0) return false;
     const D = this.doors[d]; return !D.open && !D.gone;
   }
@@ -77,7 +77,7 @@ export class Grid {
     for (let i = 1; i <= n; i++) { const f = i / n; if (this.circleBlocked(ax + (bx - ax) * f, az + (bz - az) * f, r)) return false; }
     return true;
   }
-  path(ax, az, bx, bz, doorsOk) {
+  path(ax, az, bx, bz, doorsOk, vault = 0) { // vault: 담을 한 번 넘는 값(0이면 넘지 않는다)
     const W = this.W, H = this.H, sx = Math.floor(ax), sz = Math.floor(az), tx = Math.floor(bx), tz = Math.floor(bz);
     const pass = (x, z) => {
       if (x < 0 || z < 0 || x >= W || z >= H) return false;
@@ -95,7 +95,7 @@ export class Grid {
     while (open.length) {
       const cur = pop(); if (closed[cur]) continue; closed[cur] = 1;
       const cx = cur % W, cz = (cur / W) | 0;
-      if (cx === tx && cz === tz) { const out = []; let i = cur; while (i !== s0 && i >= 0) { out.push({ x: (i % W) + 0.5, z: ((i / W) | 0) + 0.5 }); i = from[i]; } return out.reverse(); }
+      if (cx === tx && cz === tz) { const out = []; let i = cur; while (i !== s0 && i >= 0) { const p = from[i], n = { x: (i % W) + 0.5, z: ((i / W) | 0) + 0.5 }; if (vault && p >= 0 && Math.abs((p % W) - (i % W)) + Math.abs(((p / W) | 0) - ((i / W) | 0)) > 1 && ((p % W) === (i % W) || ((p / W) | 0) === ((i / W) | 0))) n.v = (this.vl.get(p) || []).find((L) => L.b === i); out.push(n); i = p; } return out.reverse(); }
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dz) continue;
         const nx = cx + dx, nz = cz + dz; if (!pass(nx, nz)) continue;
@@ -104,6 +104,7 @@ export class Grid {
         const c = g[cur] + (dx && dz ? 1.41 : 1) + (isDoor(nx, nz) ? 2 : 0);
         if (c < g[ni]) { g[ni] = c; from[ni] = cur; push(ni, c + h(nx, nz)); }
       }
+      const V = vault && this.vl && this.vl.get(cur); if (V) for (const L of V) { if (closed[L.b] || !this.vlOk(L)) continue; const c = g[cur] + vault + L.k; if (c < g[L.b]) { g[L.b] = c; from[L.b] = cur; push(L.b, c + h(L.b % W, (L.b / W) | 0)); } }
     }
     return null;
   }

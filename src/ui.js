@@ -95,7 +95,7 @@ export const hud = {
   door(d, mode, talk) {
     if (hud._pk) return; const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
     el.style.display = 'flex'; if (talk) { const k = 't' + talk.q.who; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = `<button data-c="0"><kbd>F</kbd>대화 · ${talk.q.who}</button>`; } return; }
-    if (d.home) { if (el.dataset.k !== 'h' + d.open) { el.dataset.k = 'h' + d.open; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.open ? '문 닫기' : '문 열기'}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
+    if (d.home) { const hk = 'h' + (d.vn || d.open); if (el.dataset.k !== hk) { el.dataset.k = hk; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.vn || (d.open ? '문 닫기' : '문 열기')}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
       <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>5</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }

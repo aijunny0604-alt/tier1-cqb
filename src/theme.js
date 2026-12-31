@@ -6,6 +6,7 @@ import { A, loadProps, loadTex, loadEod } from './assets.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
 import { loadYard } from './yard.js';
+import { IT, table } from './tag.js';
 const PI = Math.PI;
 // top 벽 단면 [심재 색, 겉판 색, 방식 0 석고 1 벽돌 2 철판 3 콘크리트] · base 걸레받이 · frame 문틀 · lamp 전등 색 둘 · dark 소등 방 비율
 export const STYLE = {
@@ -61,7 +62,7 @@ export class Kit {
   a(m, g, h, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const o = new THREE.Object3D(); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.updateMatrix(); g.applyMatrix4(o.matrix); (this.q[m] = this.q[m] || []).push(col(g, h)); return this; }
   b(m, w, h, d, c, x, y, z, r = 0.012, ry = 0) { const s = Math.min(w, h, d); return this.a(m, s > 0.03 && r ? new RoundedBoxGeometry(w, h, d, 1, Math.min(r, s * 0.45)) : new THREE.BoxGeometry(w, h, d), c, x, y, z, 0, ry); }
   t(m, r, l, c, x, y, z, ax = 'y') { return this.a(m, new THREE.CylinderGeometry(r, r, l, 10), c, x, y, z, ax === 'z' ? PI / 2 : 0, 0, ax === 'x' ? PI / 2 : 0); }
-  done() { const G = new THREE.Group(); for (const k in this.q) { const o = new THREE.Mesh(mergeGeometries(this.q[k]), MT[k]); o.castShadow = k !== 'g' && k !== 'e'; o.receiveShadow = k !== 'e'; G.add(o); } return G; }
+  done() { const G = new THREE.Group(); for (const k in this.q) { const o = new THREE.Mesh(mergeGeometries(this.q[k]), MT[k]); o.geometry.userData.pr = table(this.q[k]); o.castShadow = k !== 'g' && k !== 'e'; o.receiveShadow = k !== 'e'; G.add(o); } return G; }
 }
 const rnd = (() => { let s = 11; return (a, b) => { s = (s * 16807) % 2147483647; return a + (s / 2147483647) * (b - a); }; })();
 const rackOn = (k, x) => { k.b('m', 0.62, 1.46, 0.8, 0x15181b, x, 0.73, 0); for (let i = 0; i < 15; i++) { const y = 0.12 + i * 0.088, t = rnd(0, 1); k.b('p', 0.54, 0.074, 0.02, t < 0.3 ? 0x2b3136 : 0x1d2125, x, y, 0.405, 0); if (t > 0.18) for (let j = 0; j < 5; j++) k.b('e', 0.011, 0.011, 0.006, [0x35d27a, 0x35d27a, 0x3aa0ff, 0xffb030][(rnd(0, 4)) | 0], x - 0.22 + j * 0.026, y + 0.012, 0.418, 0); for (let j = 0; j < 7; j++) k.b('p', 0.028, 0.044, 0.006, 0x090b0c, x + 0.0 + j * 0.037, y, 0.417, 0); } for (let j = 0; j < 6; j++) k.b('p', 0.5, 0.004, 0.05, 0x07090a, x, 1.462, -0.28 + j * 0.11, 0); k.t('c', 0.022, 0.5, 0x2a6bb0, x - 0.12, 1.48, 0, 'z').t('c', 0.018, 0.5, 0xc9b13a, x + 0.02, 1.478, 0, 'z'); };

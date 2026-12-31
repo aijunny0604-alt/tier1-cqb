@@ -35,3 +35,4 @@ export function lodify(root, min = 900) {
   });
 }
 export const weld = (g) => mergeVertices(g, 1e-5);
+export const lodOf = (g) => done.get(g) || null; // breaks.js: 멀리서 볼 때의 삼각형으로 조각을 만든다
