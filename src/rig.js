@@ -4,6 +4,7 @@ import { ragStart, ragStep } from './ragdoll.js';
 import * as THREE from 'three';
 import { gait, mkGait } from './gait.js';
 import { plant, newFeet, FT } from './weight.js';
+import { tuck } from './tuck.js';
 import { glide, swivel, untwist, limit } from './smooth.js';
 import { ACT, actShot, updateAction, recoilOf, recoilHit, recoilStep, newRecoil } from './action.js';
 import { measureHand, handAxes, solveGrip, gripKey, fingers as fingerPose, POLE } from './grip.js';
@@ -214,7 +215,7 @@ export function rigReady(rig) { if (rig && !rig.rdy) rig.rdy = { t: 0 }; } // �
 const spr = (r, n, imp, k, c, dt, lim) => { const s = r.sp[n] || (r.sp[n] = [0, 0]); s[1] += imp; const h = dt / 2; for (let i = 0; i < 2; i++) { s[1] += (-k * s[0] - c * s[1]) * h; s[0] += s[1] * h; } if (Math.abs(s[0]) > lim) { s[0] = Math.sign(s[0]) * lim; s[1] *= 0.3; } return s[0]; };
 const _gd = new THREE.Vector3(), _gf = new THREE.Vector3(), _gy = qt(), _gc = qt();
 function poseRig(rig, dt, o) {
-  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); const pro = o.pro ?? ch.name !== 'enemy_thug', ST = pro ? SQUARE : STANCE, yR = pro ? -0.32 : -0.5, yL = pro ? 0.06 : 0.12; rig.t += dt; rig.steps.length = 0; rig.fn = (rig.fn || 0) + 1; rig.dts = Math.max(0.5, dt * 60);
+  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); const pro = o.pro ?? ch.name !== 'enemy_thug', ST = pro ? SQUARE : STANCE, yR = pro ? -0.32 : -0.5, yL = pro ? 0.06 : 0.12; rig.t += dt; rig.steps.length = 0; if (o.vx * o.vx + o.vz * o.vz > 150) o.vx = o.vz = 0; rig.fn = (rig.fn || 0) + 1; rig.dts = Math.max(0.5, dt * 60);
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
   if (o.dead) {
     if (!rig.dead) { rig.dead = 1; rig.dt = 0; rig.gd = o.gun ? [o.gun.position.clone(), o.gun.quaternion.clone(), Math.random() < 0.5 ? 1 : -1, Math.random()] : null; root.position.y = 0; curl(rig.HL, 0.4); curl(rig.HR, 0.4); if (rig.props) for (const q in rig.props) rig.props[q].visible = false; if (o.gun && o.gun.userData.mags && o.gun.userData.mags.moved) magHome(o.gun.userData); ragStart(rig, RH_, o); }
@@ -245,7 +246,7 @@ function poseRig(rig, dt, o) {
   // ── 골반 ──
   rig.crouch = damp(rig.crouch, o.crouch || 0, 6, dt); rig.kneel = damp(rig.kneel, o.kneel || 0, 5, dt); const KN = sm(rig.kneel);
   const ank = R.p.ftL.y; mq(B.hips, root, _hipQ); eq(0, rig.legYaw, 0, _q); _hipQ.premultiply(_q); if (SP < 1) { _q2.copy(_q).multiply(GT.qh).multiply(R.q.hips); _hipQ.slerp(_q2, (1 - SP) * M); }
-  { const d = wrap(o.yaw - (rig.hy0 ?? o.yaw)); rig.hy0 = o.yaw; rig.hyl = cl((rig.hyl || 0) - d, -0.75, 0.75) * Math.exp(-10 * dt); } // 확 돌면 골반은 어깨보다 조금 늦게 따라온다
+  { const d = wrap(o.yaw - (rig.hy0 ?? o.yaw)); rig.hy0 = o.yaw; rig.hyl = cl((rig.hyl || 0) - d * 0.85, -0.8, 0.8) * Math.exp(-10 * dt); } // 확 돌면 골반은 어깨보다 조금 늦게 따라온다
   // 발 목표(클립) 저장: 골반 회전 전 위치를 이동 방향으로 돌린 값
   mp(B.ftL, root, _fl); mp(B.ftR, root, _fr); { const k = lerp(1, kS, M); _fl.z *= k; _fr.z *= k; if (k < 1) { _fl.y = ank + (_fl.y - ank) * (0.35 + 0.65 * k); _fr.y = ank + (_fr.y - ank) * (0.35 + 0.65 * k); } } eq(0, rig.stepYaw, 0, _q2); _fl.applyQuaternion(_q2); _fr.applyQuaternion(_q2); { const k = Math.abs(Math.sin(rig.stepYaw)) * 0.07; _fl.x += k; _fr.x -= k; } // 발 궤적은 실제 이동 방향, 골반은 일부만 돌아간다
   mq(B.ftL, root, _flq).premultiply(_q); mq(B.ftR, root, _frq).premultiply(_q);
@@ -333,7 +334,7 @@ function poseRig(rig, dt, o) {
     } else { rig.g0 = null; rig.swp = 0; if (sl) { sl.position.copy(_slp); sl.quaternion.copy(_slq); } (rig.gl || (rig.gl = { p: v3(), q: qt() })).p.copy(_gp); rig.gl.q.copy(_gq); }
     if (VW > 0) { _k.set(-0.03, -0.2, pistol ? 0.24 : 0.1 - bz * 0.45).applyQuaternion(_q2.identity().slerp(_dc, 0.6)).add(_sp); _gp.lerp(_k, VW); _gq.slerp(eq(-0.5, 0.42, 0.3, _q), VW); } // 총은 오른손만으로 가슴 옆에
     const AE = o.act ? o.act.w : 0; if (AE > 0) { if (pistol && rig.hol) { _slp.copy(_hop); _slq.copy(_hoq); } else slingPose(rig, M, g2, _slp, _slq); _gp.lerp(_slp, AE); _gq.slerp(_slq, AE); }
-    glide(rig, 'gun', _gp, _gq, dt, o.gun); o.gun.position.copy(_gp); o.gun.quaternion.copy(_gq);
+    if (!sw && AE < 0.3 && VW < 0.3) tuck(rig, dt, o, _gp, _gq, ud.mz || 0.45, bz, rig.trT < 0.35, o.near); glide(rig, 'gun', _gp, _gq, dt, o.gun); o.gun.position.copy(_gp); o.gun.quaternion.copy(_gq);
     // 오른손
     const gR = (g, d, P, Q) => { const S = g === o.gun ? SG : solveGrip(rig, g, g.userData.wid, pro ? 'c' : 'o', magAt(g, g.userData.wid)); if (S) return gripAt(S.R, g.position, g.quaternion, 0, P, Q); handPose(rig.HR, g.position, g.quaternion, d.R.at, d.R.f, d.R.p, P, Q, R.q.haR); }; gR(o.gun, kd, _wp, _wq);
     let cr = 1.05; if (sw) { const x = sw.k; if (sw.pistol && sl) { gR(sl, KD(sl), _tp, _tq); const e = sm(x / 0.3); _tp.lerp(_wp, e); _tp.x -= Math.sin(e * PI) * 0.05; _wp.copy(_tp); _wq.copy(_tq.slerp(_wq, e)); cr = 1.05 - 0.7 * Math.sin(cl(x / 0.36, 0, 1) * PI); } else if (sw.prev) { gR(sw.prev, GR.g19, _tp, _tq); const e = sm((x - 0.45) / 0.24); _wp.lerpVectors(_tp, _wp, e); slq(_tq, _wq, e); cr = 1.05 - 0.7 * Math.sin(cl((x - 0.42) / 0.3, 0, 1) * PI); } }

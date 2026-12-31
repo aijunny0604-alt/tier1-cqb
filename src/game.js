@@ -39,6 +39,7 @@ import { lodify, lodPre, lodReady, LOD } from './lod.js';
 import { runNow, boundSteps, textureSteps, compileSteps, shadowSteps, drawSteps, programsReady, gpuDone } from './entry.js';
 import { buildHangar, titleShot, SPOTS } from './hangar.js';
 import { recoilOf } from './action.js';
+import { crowd } from './tuck.js';
 import { warmGrip, createRig, updateRig, rigHit, rigKick, rigReady, gesture, bangModel, shellModel, bonePos } from './rig.js';
 import { A, makeChar, suitTint, playAnim, fitProp, makeGun, texMat, poseArms, gripArms } from './assets.js';
 
@@ -1642,6 +1643,7 @@ function poseUnit(u, dt) {
   o.shd = u.shd || null; o.solid = u.x > 142.8 && S.mission.field ? shipSolid : fxSolid; o.imp = u.imp || 2.2;
   if (rig.ges && (rig.ges.q || rig.ges.w)) touchAim(u, rig.ges);
   o.vl = u.vl && !dead ? S.vt.pose(u) : null; if (o.vl) { o.vx = o.vz = 0; o.crouch = o.kn1 = o.prone = 0; o.aim = 0; o.hi = 0; o.act = null; o.reload = null; }
+  { let n = 0; if (o.hands === 'gun' && !dead) for (const b of S.units) { if (b === u || !b.alive || b.down || n > 7) continue; const a = b.x - u.x, d = b.z - u.z; if (a * a + d * d < 1.1) { crowd.x[n] = b.x; crowd.z[n++] = b.z; } } crowd.n = n; o.near = crowd; }
   updateRig(rig, dt, o); if (o.vl) S.vt.feet(u, rig); if (!dead && S.state === 'play') { for (const n of rig.steps) footfall(u, n); if (!civ) kitSound(u, dt); } if (!dead) brassFeet(rig, dt); if (rig.ev.length) { const d = dist(u, S.player), los = u.isPlayer || G.los(u.x, u.z, S.player.x, S.player.z), v = u.isPlayer ? 0.62 : d < 13 ? Math.max(0.05, 0.42 - d / 32) * (los ? 1 : 0.5) : 0, pn = u.isPlayer ? 0 : Math.max(-0.8, Math.min(0.8, (u.x - S.player.x) / 8));
     for (const n of rig.ev) { if (n === 'pump' && !(u.reload > 0) && u.w.pellets) ejectBrass(u, u.ang); if (n === 'magdrop' && ud.gun.userData.mags && ud.gun.userData.mags.length) S.FX.gun.mag(ud.gun.userData.mags.map((m) => m.o), (u.svx || 0) * 0.6 + rnd(-0.2, 0.2), (u.svz || 0) * 0.6 + rnd(-0.2, 0.2), u.va ?? u.ang, magSnd); if (v) sfx.foley(n, ud.gun.userData.wid, v, { pan: pn, lp: los ? 0 : 900 }); } rig.ev.length = 0; }
   if (u.heat > 0) { u.heat = Math.max(0, u.heat - dt * 2.2); const since = S.time - (u.fireT || -9); if (!dead && u.heat > 4 && since > 0.12 && since < 2.2 && (u.wsT = (u.wsT || 0) - dt) <= 0) { u.wsT = 0.07; S.FX.gun.wisp(muzzlePos(u, u.ang)); } }
@@ -1687,7 +1689,7 @@ const dazzled = (e) => { const p = S.player; return e.team === 'red' && S.missio
 const _la = [], _lv = Array.from({ length: 16 }, () => new THREE.Vector3());
 function lasers() { // 총구 → 벽 또는 사람
   tacStep(); const ir = NV.on.value > 0.5, on = !(S.tech && S.tech.ctl) && S.blues.some((u) => u.lzOn && hasLz(u)); S.las.m.visible = on; if (!on) return; S.las.ir(ir); _la.length = 0;
-  S.blues.forEach((u, i) => { if (i > 7 || !u.lzOn || !hasLz(u) || !u.alive || u.down || u.reload > 0 || u.act || u.heal || u.swT > 0 || u.rd === 2 || !u.mesh.visible) return; const a = u.va ?? u.ang, dx = Math.sin(a), dz = Math.cos(a), m = _lv[i * 2].copy(muzzlePos(u, a)); let d = G.ray(u.x, u.z, dx, dz, 22) - 0.02; if (u.rd === 1) { const s = Math.min(d, Math.hypot(m.x - u.x, m.z - u.z) + 0.95); _la.push({ a: m.setY(0.72), b: _lv[i * 2 + 1].set(u.x + dx * s, 0.03, u.z + dz * s) }); return; } // 로우 레디: 점이 발 앞 바닥에 찍힌다
+  S.blues.forEach((u, i) => { if (i > 7 || !u.lzOn || !hasLz(u) || !u.alive || u.down || u.reload > 0 || u.act || u.heal || u.swT > 0 || u.rd === 2 || !u.mesh.visible) return; const a = u.va ?? u.ang, dx = Math.sin(a), dz = Math.cos(a), m = _lv[i * 2].copy(muzzlePos(u, a)); if (m.y > 1.45) m.y = 1.45; let d = G.ray(u.x, u.z, dx, dz, 22) - 0.02; if (u.rd === 1) { const s = Math.min(d, Math.hypot(m.x - u.x, m.z - u.z) + 0.95); _la.push({ a: m.setY(0.72), b: _lv[i * 2 + 1].set(u.x + dx * s, 0.03, u.z + dz * s) }); return; } // 로우 레디: 점이 발 앞 바닥에 찍힌다
     for (const e of S.units) { if (e === u || !e.alive || e.down) continue; const px = e.x - u.x, pz = e.z - u.z, t = px * dx + pz * dz; if (t > 0.6 && t < d && Math.abs(px * dz - pz * dx) < 0.24) d = t - 0.16; }
     const s = Math.hypot(m.x - u.x, m.z - u.z); if (d < s + 0.1) return; _la.push({ a: m, b: _lv[i * 2 + 1].set(u.x + dx * d, m.y - 0.02 * d, u.z + dz * d) }); });
   S.las.set(_la, camera, S.time, renderer.domElement.height);

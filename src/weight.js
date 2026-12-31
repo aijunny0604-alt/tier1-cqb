@@ -13,7 +13,7 @@ export const FT = { P: [null, null], Q: [null, null], c: [1, 1], M: 0, SP: 0, sp
 /* D.P 발목 자리(캐릭터 좌표), D.Q 발목 방향, D.c 디딤 정도 0~1 를 받아 P·Q·골반 높이를 고쳐 쓴다 */
 export function plant(rig, dt, o, D) {
   const F = rig.feet, S = sole(rig), sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), vx = o.vx, vz = o.vz, M = D.M, free = D.VW > 0;
-  if (rig.fx != null && Math.hypot(o.x - rig.fx, o.z - rig.fz) > 0.7) F.L.init = F.R.init = 0; rig.fx = o.x; rig.fz = o.z; let drop = 0;
+  if (rig.fx != null && Math.hypot(o.x - rig.fx, o.z - rig.fz) > 0.7) { F.L.init = F.R.init = 0; rig.fn += 2; rig.sp = {}; } rig.fx = o.x; rig.fz = o.z; let drop = 0;
   for (let n = 0; n < 2; n++) { const k = KS[n], f = F[k], g = F[KS[1 - n]], P = D.P[n], Q = D.Q[n], s = S[n];
     const dx = o.x + P.x * cy + P.z * sy, dz = o.z - P.x * sy + P.z * cy; _a.copy(s.f).applyQuaternion(Q); const ym = Math.atan2(_a.x, _a.z), dy = o.yaw + ym; // D 의 세계 자리와 발끝 방향
     if (!f.init) { f.init = 1; f.nq = 0; f.kn = null; f.on = true; f.own = 0; f.st = 9; f.sw = 9; f.ly = dy; f.oy = 0; f.ox = f.oz = f.hs = 0; f.hp = f.hl = 0; for (let i = 0; i < 2; i++) { _b.copy(s.p[i]).applyQuaternion(Q); f.sx[i] = dx + _b.x * cy + _b.z * sy; f.sz[i] = dz - _b.x * sy + _b.z * cy; } f.pv = 1; f.px = f.sx[1]; f.pz = f.sz[1]; f.ax = dx; f.az = dz; f.ay = P.y; }

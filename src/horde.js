@@ -75,6 +75,8 @@ function* bake(ch) {
   for (const k in B) { B[k].position.copy(L0[k]); setMQ(B[k], root, R.q[k]); }
   for (const k of BN) if (B[k]) setMQ(B[k], root, R.q[k]); root.updateWorldMatrix(true, true);
   const data = new Float32Array(rows.length * NB * 8); rows.forEach((r, i) => data.set(r, i * NB * 8)); const tex = new THREE.DataTexture(data, NB * 2, rows.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+  let lo = 9; for (let f = 0; f < CLIP.walk0.n; f++) for (const k of ['ftL', 'ftR']) lo = Math.min(lo, rows[CLIP.walk0.r0 + f][BN.indexOf(k) * 8 + 5]); lo += 0.028; // 디딘 발목의 높이
+  { const fl = BN.indexOf('ftL') * 8, fr = BN.indexOf('ftR') * 8; for (const n in CLIP) { const c = CLIP[n]; if (!c.loop || !c.v || c.fv) continue; const raw = []; for (let f = 0; f < c.n; f++) { const a = rows[c.r0 + f], b = rows[c.r0 + ((f + 1) % c.n)], i = a[fl + 5] + b[fl + 5] < a[fr + 5] + b[fr + 5] ? fl : fr; { const v = (a[i + 6] - b[i + 6]) * c.fps; raw.push(a[i + 5] < lo && v > 0.55 * c.v ? v : 0.92 * c.v); } } c.fv = raw.map((x, f) => Math.max(0.6, Math.min(1.3, (raw[(f + c.n - 1) % c.n] + 2 * x + raw[(f + 1) % c.n]) / 4 / c.v)) * c.v); } } // 걷는 동작마다 디딘 발이 뒤로 가는 속도(프레임별): 실제 나아간 거리에 맞춰 돌리면 발이 바닥에서 밀리지 않는다
   // 형상: 기준 자세의 모델 공간 좌표로 펴고 뼈 번호를 20개로 줄인다
   const idx = new Map(); names.forEach((k, i) => { if (B[k] && !idx.has(B[k])) idx.set(B[k], i); }); const find = (b) => { for (let p = b; p; p = p.parent) if (idx.has(p)) return idx.get(p); return 0; }, parts = [], inv = root.matrixWorld.clone().invert();
   const SM = []; root.traverse((o) => { if (o.isSkinnedMesh) SM.push(o); }); for (const o of SM) { yield; o.updateWorldMatrix(true, false); o.skeleton.update(); const s = o.geometry, n = s.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), F = new Float32Array(n * 3), I = new Uint8Array(n * 4), W = new Float32Array(n * 4), m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), a = V(), b = V(), mp_ = o.skeleton.bones.map(find);
@@ -82,7 +84,7 @@ function* bake(ch) {
       const w = {}; for (let k = 0; k < 4; k++) { const x = s.attributes.skinWeight.getComponent(i, k); if (x > 0) { const j = mp_[s.attributes.skinIndex.getComponent(i, k)]; w[j] = (w[j] || 0) + x; } } let t = 0; const e = Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 4); for (const x of e) t += x[1]; e.forEach(([j, x], k) => { I[i * 4 + k] = +j; W[i * 4 + k] = x / t; }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aF', new THREE.BufferAttribute(F, 3)); if (s.attributes.uv) g.setAttribute('uv', s.attributes.uv); g.setAttribute('hI', new THREE.BufferAttribute(I, 4)); g.setAttribute('hW', new THREE.BufferAttribute(W, 4));
     const ix = s.index, cnt = s.userData.n0 || (ix ? ix.count : n); g.setIndex(ix ? Array.from(ix.array.slice(0, Math.min(cnt, s.drawRange.count === Infinity ? cnt : s.drawRange.count))) : Array.from({ length: n }, (_, i) => i)); parts.push({ geo: g, mat: o.userData.m0 || o.material, cl: !!o.userData.cl }); }
-  return { tex, parts, rest: names.map((k) => R.p[k].clone()) };
+  return { lo, tex, parts, rest: names.map((k) => R.p[k].clone()) };
 }
 // ── 셰이더: 인스턴스별 두 동작을 섞어 뼈대를 적용 ──
 const VSH = `uniform highp sampler2D hT; uniform vec3 hR[${NB}]; attribute vec4 hI, hW, iP, iQ; 
@@ -122,8 +124,18 @@ let ONE = null; export function* hordeSteps() { if (!ONE) { const K = yield* kin
 export const getHorde = (scene) => { if (!ONE) ONE = new Horde(); for (const k of ONE.kinds) for (const m of k.ms) scene.add(m); return ONE; }; // 형상·간략화는 한 번만 만들고 장면만 옮겨 다닌다
 function* kindsOf(max) {
   const L = []; for (const k of ['civ', 'hood', 'thug']) { const b = yield* body(k); if (!b) continue; yield; const A = {}; for (const [n, s] of [['iP', 4], ['iQ', 4], ['iT', 3], ['iB', 3], ['iH', 3], ['iS', 4]]) { A[n] = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); A[n].setUsage(THREE.DynamicDrawUsage); } let im = null; const ms = []; for (const p of b.parts) { const g = p.geo.clone(); for (const n in A) g.setAttribute(n, A[n]); const m = new THREE.InstancedMesh(g, p.mat, max); if (im) m.instanceMatrix = im; else { im = m.instanceMatrix; im.setUsage(THREE.DynamicDrawUsage); } m.customDepthMaterial = b.dm; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 1; m.matrixAutoUpdate = false; lodify(m, 300); ms.push(m); yield; }
-      im.setXYZW(0, 0, 0, 0, 0); L.push({ k, A, ms, im, n: 0 }); }
+      im.setXYZW(0, 0, 0, 0, 0); L.push({ k, A, ms, im, n: 0, d: b.tex.image.data, lo: b.lo }); }
   return L;
+}
+const IL = BN.indexOf('ftL') * 8 + 4, IR = BN.indexOf('ftR') * 8 + 4, SLIP = 0.07;
+/* 디딘 발 붙들기: 낮은 쪽 발이 바닥에서 밀린 만큼 그리는 몸을 되돌려 놓고(최대 7cm), 발을 바꿔 디디는 사이에 풀어 준다. 실제 자리(맞는 자리)는 그대로다 */
+function pin(z, K, dt) {
+  const D = K.d;
+  const a = z.an, c = a.c, P = z.pn || (z.pn = { x: 0, z: 0, s: -1, fx: 0, fz: 0, v: 0 }); if (!c.fv || a.w > 0.5 || z.rate <= 0) { P.s = -1; const k = Math.exp(-7 * dt); P.x *= k; P.z *= k; return P; }
+  let f = ((a.t * c.fps) % c.n + c.n) % c.n; const i = Math.floor(f), r0 = (c.r0 + i) * NB * 8, r1 = (c.r0 + (i + 1) % c.n) * NB * 8, u = f - i, yl = D[r0 + IL + 1] + (D[r1 + IL + 1] - D[r0 + IL + 1]) * u, yr = D[r0 + IR + 1] + (D[r1 + IR + 1] - D[r0 + IR + 1]) * u, s = yl < yr ? 0 : 1, I = s ? IR : IL;
+  const w = z.sc * (z.fat || 1), X = (D[r0 + I] + (D[r1 + I] - D[r0 + I]) * u) * w, Z = (D[r0 + I + 2] + (D[r1 + I + 2] - D[r0 + I + 2]) * u) * w, sy = Math.sin(z.va), cy = Math.cos(z.va), x = z.x + X * cy + Z * sy, q = z.z - X * sy + Z * cy, on = (s ? yr : yl) < K.lo;
+  if (!on || s !== P.s) { const k = Math.exp(-(on ? 0 : 16) * dt); P.x *= k; P.z *= k; } else if (Math.abs(x + P.x - P.fx) + Math.abs(q + P.z - P.fz) < 0.12) { P.x = P.fx - x; P.z = P.fz - q; const l = Math.hypot(P.x, P.z); if (l > SLIP) { P.x *= SLIP / l; P.z *= SLIP / l; } }
+  P.s = on ? s : -1; P.fx = x + P.x; P.fz = q + P.z; return P;
 }
 export class Horde {
   constructor(max = 150, K = runNow(kindsOf(max))) { this.max = max; this.kinds = K; }
@@ -133,8 +145,8 @@ export class Horde {
   // list: { x, z, y, va, sc, an, look, lx, lz(기울기) }
   update(dt, list, cx, cz, R) {
     for (const k of this.kinds) k.n = 0;
-    for (const z of list) { const a = z.an; a.t += dt * (z.rate || 1); if (a.w > 0) { a.w = Math.max(0, a.w - dt * a.fd); a.ot += dt; } if (z.hide || Math.abs(z.x - cx) > R || Math.abs(z.z - cz) > R * 0.8) continue; const K = z.look.k, i = K.n; if (i >= this.max) continue; K.n++;
-      _e.set(z.lx || 0, z.va, z.lz || 0); _m.compose(_p.set(z.x, z.y || 0, z.z), _q.setFromEuler(_e), _s.set(z.sc * (z.fat || 1), z.sc, z.sc * (z.fat || 1))); _m.toArray(K.im.array, i * 16); this.row(a.c, a.t, K.A.iP, i, a.w > 0 && a.o ? a.w * a.w * (3 - 2 * a.w) : 0); if (a.w > 0 && a.o) this.row(a.o, a.ot, K.A.iQ, i, 0);
+    for (const z of list) { const a = z.an; a.t += dt * (z.rate || 1); if (a.w > 0) { a.w = Math.max(0, a.w - dt * a.fd); a.ot += dt; } if (z.hide || Math.abs(z.x - cx) > R || Math.abs(z.z - cz) > R * 0.8) continue; const K = z.look.k, i = K.n; if (i >= this.max) continue; K.n++; const pn = pin(z, K, dt);
+      _e.set(z.lx || 0, z.va, z.lz || 0); _m.compose(_p.set(z.x + pn.x, z.y || 0, z.z + pn.z), _q.setFromEuler(_e), _s.set(z.sc * (z.fat || 1), z.sc, z.sc * (z.fat || 1))); _m.toArray(K.im.array, i * 16); this.row(a.c, a.t, K.A.iP, i, a.w > 0 && a.o ? a.w * a.w * (3 - 2 * a.w) : 0); if (a.w > 0 && a.o) this.row(a.o, a.ot, K.A.iQ, i, 0);
       const L = z.look; K.A.iT.set(L.t, i * 3); K.A.iB.set(L.b, i * 3); K.A.iH.set(L.h, i * 3); K.A.iS.setXYZW(i, L.s, L.sk, z.heat || 0, 0); }
     for (const k of this.kinds) { for (const m of k.ms) { m.count = k.n; m.visible = k.n > 0; } k.im.needsUpdate = true; for (const n in k.A) { k.A[n].clearUpdateRanges(); k.A[n].addUpdateRange(0, k.n * k.A[n].itemSize); k.A[n].needsUpdate = true; } }
   }

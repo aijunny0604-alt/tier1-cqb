@@ -153,11 +153,12 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function turn(e, a, r, dt) { const d = wrap(a - e.va), m = r * dt; e.va += Math.abs(d) < m ? d : Math.sign(d) * m; e.ang = e.va; }
   // 걸음: 발을 끄는 박자에 맞춰 울컥울컥 나아가고, 멀리 있을 때는 좌우로 비틀거린다
   function step(e, dx, dz, v, dt) {
-    const run = e.kind === 'run', far = Math.min(1, Math.max(0, ((e.td ?? 9) - 2.5) / 3)), n = v < 0.6 && run ? 'walk1' : e.clip, c = CLIP[n], ph = e.an.c === c ? e.an.t * c.fps / c.n : 0;
+    const run = e.kind === 'run', far = Math.min(1, Math.max(0, ((e.td ?? 9) - 2.5) / 3)), n = v < 0.6 && run ? 'walk1' : e.clip, c = CLIP[n], ph = e.an.c === c ? (e.gt ?? e.an.t) * c.fps / c.n : 0;
     if (e.stT > 0) e.stT -= dt; else if (!run && Math.random() < dt * 0.05) e.stT = 0.5; const tr = e.stT > 0 ? Math.sin(e.stT / 0.5 * PI) : 0; e.lx += (tr * 0.2 - e.lx) * Math.min(1, dt * 9) * (tr > 0 ? 1 : 0); // 가끔 발이 걸린다
     const a = Math.atan2(dx, dz) + Math.sin(S.time * e.wf * (run ? 2 : 1) + e.wv) * (run ? 0.16 : 0.34) * far, su = 1 + e.lu * (run ? 0.4 : 1) * Math.sin(ph * 4 * PI + 0.6);
     turn(e, a, run ? 6 : 3.4, dt); const x0 = e.x, z0 = e.z, f = Math.max(0.35, Math.cos(wrap(Math.atan2(dx, dz) - e.va))), s = v * f * su * (1 - 0.6 * tr), w = 0.55 * far; X.move(e, (dx * (1 - w) + Math.sin(e.va) * w) * s * dt, (dz * (1 - w) + Math.cos(e.va) * w) * s * dt); e.blk = hyp(e.x - x0, e.z - z0) < v * dt * 0.15;
-    HD.play(e, n, rnd(0, 2)); e.rate = Math.max(0.6, Math.min(run ? 2.1 : 1.75, v * (0.75 + 0.25 * su) / Math.max(0.2, c.v * e.sc)));
+    const same = e.an.c === c; HD.play(e, n, rnd(0, 2)); const rt = Math.max(0.6, Math.min(run ? 2.1 : 1.75, v * (0.75 + 0.25 * su) / Math.max(0.2, c.v * e.sc))); e.gt = (same && e.gt != null ? e.gt : e.an.t) + dt * rt; // 울컥거리는 박자는 그대로 두고, 다리는 실제로 나아간 만큼 돌린다
+    { const go = Math.min(4.5, hyp(e.x - (e.qx ?? x0), e.z - (e.qz ?? z0)) / (dt || 1)); e.qv = same && e.qv != null ? e.qv + (go - e.qv) * Math.min(1, dt * 22) : v; e.qx = e.x; e.qz = e.z; const f = Math.floor(e.an.t * c.fps) % c.n; e.rate = c.fv ? Math.max(0.25, Math.min(3, e.qv / (c.fv[f < 0 ? f + c.n : f] * e.sc))) : rt; }
   }
   function direct(dt) { // 무리 연출
     const n = nAlive(), T = S.time; if (Zm.queue > 0 && (Zm.qt -= dt) <= 0) { Zm.qt = 0.3; if (n < MAXA) { const sd = Zm.seed || (Zm.seed = [null, null]), q = (Zm.qi = (Zm.qi | 0) ^ 1); if (!sd[q] || Math.random() < 0.1) sd[q] = spot(14, 32); const s = sd[q]; // 두 방향에서 번갈아 온다
