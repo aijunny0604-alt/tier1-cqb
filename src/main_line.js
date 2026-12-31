@@ -58,7 +58,7 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   }
   function finish(id, s, o) {
     ml.d[id] = 1; if (s.npc) C.hush(s.npc); if (s.a) ml.said = id; const z = (TALK[s.after] || {}).z || [], L = s.k === 'look' ? z.slice(s.hold) : s.last ? z.slice(s.last) : [];
-    if (o) { ml.v = o.v; for (const g of o.gift) add(R.stash, JSON.parse(JSON.stringify(g))); L.push(...z, o.say); }
+    if (o) { ml.v = o.v; for (const g of o.gift) add(R.stash, JSON.parse(JSON.stringify(g))).nw = 1; L.push(...z, o.say); }
     const was = K.opened(), up = K.lvLine(K.lvUp(s.xp), was); hud.hint(up || (o ? '받은 물건은 보관함에 있다' : `경험치 +${s.xp}`)); F.tq.push(...L); F.tk = 0.7; wait = 1.4; K.saveGame(save); sfx.confirm();
   }
   const clue = () => { const m = st(); return m.k === 'step' && m.s.note && !R.cur ? 'note:' + m.s.note : null; };

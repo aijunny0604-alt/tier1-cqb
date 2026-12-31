@@ -98,8 +98,9 @@ export function weaponOf(g, ammo = 'std') {
 export const same = (a, b) => a.k === b.k && a.k !== 'gun';
 export function add(L, e) { const h = same(e, e) && L.find((x) => same(x, e)); if (h) { h.n += e.n; h.f = (h.f || 0) + (e.f || 0); return h; } const c = { ...e }; if (e.m) c.m = { ...e.m }; L.push(c); return c; }
 export const cnt = (L, k) => { const h = L.find((x) => x.k === k); return h ? h.n : 0; };
+export const stow = (R, e) => { const c = add(R.stash, e); c.nw = 1; return c; }; // 보관함에 새로 들어온 물건(주황 점)
 export function take(L, e, n = 1) { // 꺼내기: 이번에 주운 것부터 쓴다. 꺼낸 묶음을 돌려준다
-  const h = e.k === 'gun' ? e : L.find((x) => x.k === e.k), i = L.indexOf(h); if (i < 0) return null; n = Math.min(n, h.n); const f = Math.min(h.f || 0, n); h.n -= n; h.f = (h.f || 0) - f; if (h.n <= 0) L.splice(i, 1); return { ...h, n, f };
+  const h = e.k === 'gun' ? e : L.find((x) => x.k === e.k), i = L.indexOf(h); if (i < 0) return null; n = Math.min(n, h.n); const f = Math.min(h.f || 0, n); h.n -= n; h.f = (h.f || 0) - f; if (h.n <= 0) L.splice(i, 1); const o = { ...h, n, f }; delete o.nw; return o;
 }
 
 // ───────── 저장 ─────────
@@ -126,9 +127,9 @@ export const EV = {
   trap: { n: '두고 간 사람', z: 1, h: 1, t: (b) => `조직이 시민을 묶어 둔 채 ${b}에서 달아났다. 감염자들이 문 앞에 모인다.`, e: [6, 9], xp: 100, m: 230, ok: '시민 구출' },
   grab: { n: '길거리 납치', out: 1, h: 1, t: (b) => `${b}에서 무장한 자들이 시민을 끌고 간다. 사격에 주의하라.`, e: [3, 4], xp: 105, m: 240, ok: '시민 구출' },
   nest: { n: '감염 둥지', z: 1, t: (b) => `${b} 안에서 감염자 무리의 소리가 난다.`, e: [9, 13], big: 1, xp: 80, m: 200, ok: '둥지 제거' },
-  cache: { n: '버려진 보급품', z: 1, t: (b) => `철수한 부대가 ${b}에 보급품을 두고 갔다.`, e: [5, 7], rich: 3, xp: 50, m: 80, ok: '보급품 확보' },
+  cache: { n: '버려진 보급품', z: 1, t: (b) => `철수한 부대가 ${b}에 보급 상자를 두고 갔다.`, e: [5, 7], box: 1, xp: 50, m: 80, ok: '보급품 확보' },
   road: { n: '무장 검문소', out: 1, t: (b) => `${b}에 무장한 자들이 길을 막고 사람들을 털고 있다.`, e: [3, 4], rich: 1, xp: 75, m: 210, ok: '검문소 제거' },
-  drop: { n: '보급 투하', out: 1, z: 1, t: (b) => `길 잃은 보급품이 ${b}에 떨어졌다. 감염자들이 소리를 듣고 모인다.`, e: [7, 9], rich: 3, xp: 60, m: 90, ok: '보급품 확보' },
+  drop: { n: '보급 투하', out: 1, z: 1, t: (b) => `낙하산을 단 보급 상자가 ${b}에 떨어졌다. 감염자들이 소리를 듣고 모인다.`, e: [7, 9], box: 2, xp: 60, m: 90, ok: '보급품 확보' },
   sky: { n: '드론 순찰대', out: 1, lv: 6, dr: 2, t: (b) => `${b} 위로 드론이 난다. 조종하는 자를 막으면 모두 떨어진다.`, e: [3, 4], xp: 115, m: 290, ok: '드론 순찰대 제압' },
   swarm: { n: '거리 무리', out: 1, z: 1, t: (b) => `${b}에 감염자 무리가 모여 길이 막혔다.`, e: [12, 16], big: 1, xp: 85, m: 230, ok: '무리 해산' },
 };
@@ -139,12 +140,12 @@ export const QUESTS = [
   { id: 'q4', b: 'north', lv: 3, th: 4, z: 1, n: '둥지 청소', who: '방역대', d: '북쪽 주택이 감염 둥지가 됐다. 덩치 큰 개체까지 모두 제거하라. 산탄총과 소이탄을 권한다.', e: 24, big: 3, xp: 320, m: 1100, gift: [{ k: 'gun', n: 1, w: 'm1014', q: 1, m: {} }, { k: 'hd:bite', n: 1 }, { k: 'am:shot:inc', n: 4 }] },
   { id: 'q5', b: 'police', lv: 4, th: 5, n: '경찰서 탈환', who: '작전 본부', d: '조직의 간부가 경찰서를 차지했다. 중장갑 경비를 뚫고 들어가 건물을 되찾아라. 철갑탄을 준비하라.', e: 11, heavy: 2, sp: 'shield', xp: 480, m: 2200, gift: [{ k: 'gun', n: 1, w: 'hk416', q: 2, m: { optic: 'holo', muzzle: 'suppk' } }, { k: 'hd:heavy', n: 1 }] },
   { id: 'q6', b: 'cross', lv: 5, th: 4, n: '사거리 봉쇄 해제', who: '작전 본부', d: '남은 조직원들이 중앙 사거리를 틀어막고 통행료를 걷는다. 차 뒤에 숨은 자들까지 모두 몰아내라.', e: 5, heavy: 1, xp: 520, m: 1900, gift: [{ k: 'ar:heavy', n: 1 }, { k: 'kn:heavy', n: 1 }] },
-  { id: 'q7', b: 'park', lv: 6, th: 5, z: 1, n: '공원 투하물', who: '의무대', d: '수송기가 의약품 상자 4개를 공원에 떨어뜨렸다. 소리를 들은 무리가 이미 몰려 있다. 상자를 모두 회수하라.', e: 26, big: 3, crate: 4, xp: 600, m: 2300, gift: [{ k: 'gl:elite', n: 1 }, { k: 'plate', n: 3 }] },
+  { id: 'q7', b: 'park', lv: 6, th: 5, z: 1, n: '공원 투하물', who: '의무대', d: '수송기가 의약품 상자 4개를 공원에 떨어뜨렸다. 소리를 들은 무리가 이미 몰려 있다. 상자를 모두 회수하라.', e: 26, big: 3, crate: 4, xp: 600, m: 2300, gift: [{ k: 'gl:heavy:2', n: 1 }, { k: 'plate', n: 3 }] },
   { id: 'q8', need: 'q5', b: 'gate', lv: 5, th: 4, n: '봉쇄선 돌파', who: '한서윤', d: '군이 버리고 간 동쪽 봉쇄선을 검은 부두가 차지했다. 모래주머니 뒤의 경비를 몰아내고 항구로 가는 길을 열어라.', e: 8, heavy: 1, sp: 'toss', xp: 560, m: 2300, gift: [{ k: 'bt:elite', n: 1 }, { k: 'am:rifle:ap', n: 6 }, { k: 'plate', n: 2 }] },
   { id: 'q9', need: 'q8', b: 'ware', lv: 6, th: 4, n: '3번 창고의 장부', who: '백만호', d: '밤마다 불이 켜지는 3번 창고에 거래 장부가 있다. 무장 인원을 정리하고 장부 상자 2개를 찾아라.', e: 10, heavy: 1, crate: 2, cn: '장부 상자', xp: 640, m: 2600, gift: [{ k: 'gun', n: 1, w: 'marsl', q: 1, m: { optic: 'lpvo' } }] },
-  { id: 'q10', need: 'q9', b: 'cold', lv: 7, th: 5, z: 1, n: '얼지 않은 것', who: '문정아', d: '세관 냉동고에 첫 컨테이너의 표본이 남아 있다. 안의 감염자를 뚫고 표본 상자 3개를 가져와라.', e: 26, big: 3, crate: 3, cn: '표본 상자', xp: 720, m: 2900, gift: [{ k: 'hd:elite', n: 1 }, { k: 'am:shot:inc', n: 6 }, { k: 'chip', n: 3 }] },
+  { id: 'q10', need: 'q9', b: 'cold', lv: 7, th: 5, z: 1, n: '얼지 않은 것', who: '문정아', d: '세관 냉동고에 첫 컨테이너의 표본이 남아 있다. 안의 감염자를 뚫고 표본 상자 3개를 가져와라.', e: 26, big: 3, crate: 3, cn: '표본 상자', xp: 720, m: 2900, gift: [{ k: 'hd:heavy:3', n: 1 }, { k: 'am:shot:inc', n: 6 }, { k: 'chip', n: 3 }] },
   { id: 'q11', need: 'q10', b: 'office', lv: 8, th: 5, n: '사라진 연구원', who: '한서윤', d: '표본의 정체를 아는 연구원 서재윤이 오스렌 물류 사무소에 갇혀 있다. 류건이 배에 태우기 전에 살려서 데려와라.', e: 10, heavy: 2, h: 1, sp: 'shield', xp: 800, m: 3300, gift: [{ k: 'ar:elite', n: 1 }] },
-  { id: 'q12', need: 'q11', b: 'deck', lv: 9, th: 5, n: '갑판을 비워라', who: '백만호', d: '화물선이 떠날 준비를 마쳤다. 연결 다리를 건너 갑판의 경비를 모두 무력화하라. 컨테이너 사이를 조심하라.', e: 8, heavy: 2, sp: 'toss', xp: 1060, m: 3800, gift: [{ k: 'kn:elite', n: 1 }, { k: 'data', n: 2 }, { k: 'am:rifle:ap', n: 6 }] },
+  { id: 'q12', need: 'q11', b: 'deck', lv: 9, th: 5, n: '갑판을 비워라', who: '백만호', d: '화물선이 떠날 준비를 마쳤다. 연결 다리를 건너 갑판의 경비를 모두 무력화하라. 컨테이너 사이를 조심하라.', e: 8, heavy: 2, sp: 'toss', xp: 1060, m: 3800, gift: [{ k: 'kn:heavy:3', n: 1 }, { k: 'data', n: 2 }, { k: 'am:rifle:ap', n: 6 }] },
   { id: 'q13', need: 'q12', b: 'ship', lv: 10, th: 5, n: '마지막 배', who: '한서윤', d: '류건이 표본을 들고 선실에 있다. 류건을 막고 표본 상자를 되찾아라. 살려서 데려올지는 현장에서 판단한다.', e: 6, heavy: 2, boss: 1, crate: 1, cn: '원본 표본', xp: 1300, m: 7000, gift: [{ k: 'gun', n: 1, w: 'hk416', q: 3, m: { optic: 'holo3', muzzle: 'supp' } }] },
   { id: 'q14', need: 'q8', b: 'garage', lv: 7, th: 4, n: '보고 들어가라', who: '한서윤', d: '검은 부두의 남은 조가 정비소 문 뒤에서 기다린다. 들어가기 전에 안의 네 명을 먼저 확인하면 보상이 늘어난다. 드론 · 로봇 · 벽 투시 레이더 · 문 밑 거울 어느 것이든 좋고, 그냥 들어가도 된다.', e: 9, heavy: 1, sn: 4, xp: 660, m: 2500, gift: [{ k: 'radar', n: 1 }, { k: 'scout', n: 1 }, { k: 'am:rifle:ap', n: 4 }] },
   { id: 'q15', need: 'q14', b: 'cont', lv: 8, th: 5, n: '하늘의 눈', who: '백만호', d: '컨테이너 야적장에 숨은 조종사가 항구의 드론을 모두 띄운다. 머리 위 소리를 듣고 지붕이나 벽 옆으로 움직여라. 조종사를 막으면 드론은 모두 떨어진다. 살려서 데려오면 보상이 늘어난다.', e: 7, heavy: 1, dr: 5, xp: 780, m: 3000, gift: [{ k: 'jam', n: 1 }, { k: 'p:optic:therm', n: 1 }, { k: 'chip', n: 2 }] },
@@ -163,14 +164,14 @@ export function mainState(save) {
   if (R.cur === id) return { ...b, k: 'on' }; if (s) return { ...b, k: 'step', s, ch: CHAP.findIndex((c) => c.q.includes(s.after)) }; // 단계는 앞 의뢰의 장에 속한다
   return q.lv > o.lvl ? { ...b, k: 'lv', xp: xpTo(o, q.lv) } : { ...b, k: 'go', off: !!R.ml && R.ml.off === id };
 }
-// 의뢰 → 주 사건. 다시 받으면 더 어렵고 보상은 줄어든다
-export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, sn: q.sn || 0, dr: q.dr || 0, sp: q.sp || 0, rich: 1, xp: Math.round(q.xp * (again ? 0.7 : 1)), m: Math.round(q.m * (again ? 0.55 : 1)), ok: q.n }; }
+// 의뢰 → 주 사건. 끝낸 의뢰를 다시 받으면 farm.js 의 hiEv 가 이것을 고위험으로 바꾼다
+export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, sn: q.sn || 0, dr: q.dr || 0, sp: q.sp || 0, rich: 1, xp: q.xp, m: q.m, ok: q.n }; }
 // 저절로 생기는 사건 열 번에 서너 번만 새 적이 한 명 섞인다: 레벨 4부터 방패, 5부터 투척
 export const mixIn = (lv) => (lv >= 4 && rnd() < 0.35 ? (lv >= 5 && rnd() < 0.5 ? 'toss' : 'shield') : 0);
 // 저절로 생기는 사건: 비어 있는 곳 하나를 골라 레벨에 맞게 키운다. not: 지금 있거나 방금 나온 종류
 export function sideEv(places, lv, not = []) {
   const T = Object.keys(EV).filter((t) => !(EV[t].lv > lv) && !not.includes(t) && places.some((b) => !!BLD[b].out === !!EV[t].out)); if (!T.length) return null; const t = pick(T), E = EV[t], b = pick(places.filter((p) => !!BLD[p].out === !!E.out)), far = BLD[b].far ? 1 : 0, up = (1 + 0.09 * (lv - 1)) * (far ? 1.4 : 1);
-  return { t, b, z: !!E.z, n: E.n, text: E.t(BLD[b].n), e: ri(...E.e) + far * (E.z ? 3 : 1) + Math.floor((lv - 1) / (E.z ? 2 : 4)), heavy: !E.z && (lv >= 5 || far) && rnd() < 0.35 + far * 0.2 ? 1 : 0, big: E.big || 0, h: E.h || 0, crate: 0, rich: E.rich || 0, dr: E.dr || 0, sp: E.z ? 0 : mixIn(lv), xp: Math.round(E.xp * up), m: Math.round(E.m * up), ok: E.ok };
+  return { t, b, z: !!E.z, n: E.n, text: E.t(BLD[b].n), e: ri(...E.e) + far * (E.z ? 3 : 1) + Math.floor((lv - 1) / (E.z ? 2 : 4)), heavy: !E.z && (lv >= 5 || far) && rnd() < 0.35 + far * 0.2 ? 1 : 0, big: E.big || 0, h: E.h || 0, crate: 0, rich: E.rich || 0, box: E.box || 0, dr: E.dr || 0, sp: E.z ? 0 : mixIn(lv), xp: Math.round(E.xp * up), m: Math.round(E.m * up), ok: E.ok };
 }
 // 경험치를 나눠 준다. 레벨이 오른 대원을 돌려준다
 export function grant(save, ids, xp) { return ids.map((i) => { const o = save.ops[i], t0 = tierOf(o); let ups = 0; o.xp += xp; while (o.xp >= xpNeed(o.lvl)) { o.xp -= xpNeed(o.lvl); o.lvl++; o.sp++; ups++; } return { idx: i, name: o.name, ups, lvl: o.lvl, tier: tierOf(o), up: tierOf(o) < t0 }; }).filter((r) => r.ups); }
@@ -193,7 +194,7 @@ export function growAll(save, first = []) {
 // 은신처에 도착: 소모품은 가방에 두고, 나머지 새 물건은 보관함으로, 현금은 돈으로
 export function bank(save, F) {
   const R = rpg(save), out = { n: 0, cash: 0, v: 0 }, cls = CLS[F.eq.gun.w], bag = []; for (const e of F.bag) { const i = info(e), f = Math.min(e.f || 0, e.n), old = e.n - f; if (i.cat === 'quest') continue; const mine = i.cat === 'use' || (i.cat === 'am' && e.k.split(':')[1] === cls);
-    if (e.k === 'cash') { out.cash += e.n * 100; continue; } if (f) { out.n += f; out.v += sell(e) * f; } const x = { ...e, f: 0 }; if (mine) { add(bag, x); continue; } if (old > 0) add(bag, { ...x, n: old }); if (f > 0) add(R.stash, { ...x, n: f }); }
+    if (e.k === 'cash') { out.cash += e.n * 100; continue; } if (f) { out.n += f; out.v += sell(e) * f; } const x = { ...e, f: 0 }; if (mine) { add(bag, x); continue; } if (old > 0) add(bag, { ...x, n: old }); if (f > 0) stow(R, { ...x, n: f }); }
   R.bag = bag; R.money += out.cash; const g = { ...F.eq.gun, f: 0 }; delete g.pf; R.eq[0] = { am: F.eq.am, gun: g }; for (const s of GSLOT) if (F.eq[s]) R.eq[0][s] = F.eq[s]; out.up = issue(R); return out;
 }
 
@@ -205,16 +206,25 @@ let SQG = []; // 분대가 든 총. 떨어지는 부품의 절반은 이 가운�
 export const rollPart = (lk = 0, w = SQG.length ? pick(SQG) : '') => { let c = PARTS.filter((p) => pq(PV[p.o.id]) <= (rnd() < 0.3 + lk * 0.15 ? 2 : 1)); if (w && rnd() < 0.5) { const f = c.filter((p) => fits(w, p.k)); if (f.length) c = f; } return { k: pick(c).k, n: 1 }; };
 export const rollGun = (lk = 0) => { const w = W([['mk18', 4], ['mpx', 4], ['m870', 4], ['mp7', 2], ['hk416', 2], ['m1014', 1], ['marsl', 1], ['aksu', 2], ['ak74m', 2], ['ak105', 1], ['ak12', 0.7]]), q = rq(lk), m = {}; if (q) for (let i = 0; i < q; i++) { const p = rollPart(q, w); if (fits(w, p.k)) { const [, s, o] = p.k.split(':'); m[s] = o; } } return { ...newGun(w, q, m), ...(rnd() < 0.12 + lk * 0.06 ? { u: rnd() < 0.25 ? 2 : 1 } : {}), a: ri(4, 18) }; };
 export const rollAmmo = (lk = 0, z) => { const c = W([['rifle', 5], ['smg', 4], ['ak', 2.5], ['shot', z ? 5 : 3]]), t = rnd() < 0.55 - lk * 0.1 ? 'std' : pick(AMMOS[c].slice(1).filter((x) => (z ? x !== 'ap' : x !== 'inc')).concat('std')); return ST(`am:${c}:${t}`, 1, 2); };
-// 방어구: 부위·계열을 뽑고, 가끔 이미 손본 물건이 나온다
-export const rollGear = (lk = 0, z) => { const s = W([['hd', 2], ['ar', 1.6], ['gl', 2], ['kn', 2], ['bt', 2]]), a = W([['light', 4 - lk], ['bite', z ? 4 : 2], ['heavy', z ? 1.5 : 3], ['elite', 0.35 + lk * 0.45]]), r = rnd(), u = r < 0.04 + lk * 0.02 ? 2 : r < 0.18 + lk * 0.05 ? 1 : 0; return { k: `${s}:${a}${u ? ':' + u : ''}`, n: 1 }; };
+// 방어구: 부위·계열을 뽑고, 가끔 이미 손본 물건이 나온다. 티어 원 방어구는 여기서 나오지 않는다(고위험 의뢰, 보급 투하, 류건에서만)
+export const rollGear = (lk = 0, z) => { const s = W([['hd', 2], ['ar', 1.6], ['gl', 2], ['kn', 2], ['bt', 2]]), a = W([['light', 4 - lk], ['bite', z ? 4 : 2], ['heavy', (z ? 1.5 : 3) + lk * 0.4]]), r = rnd(), u = r < 0.04 + lk * 0.02 ? 2 : r < 0.18 + lk * 0.05 ? 1 : 0; return { k: `${s}:${a}${u ? ':' + u : ''}`, n: 1 }; };
 // 방 수색: 건물마다 나오는 물건이 다르다
 const ROOM = {
-  police: [['radar', 0.3], ['rover', 0.6], ['scout', 0.4], ['ammo', 7], ['gun', 2], ['part', 3], ['plate', 3], ['fl', 2], ['data', 0.7], ['ar', 2.2], ['med', 1], ['mre', 1]], pharm: [['med', 6], ['pill', 7], ['cash', 1], ['plate', 0.5]], radio: [['jam', 0.45], ['radar', 0.3], ['scout', 0.9], ['rover', 0.8], ['chip', 6], ['part', 4], ['data', 1], ['cash', 1.5], ['watch', 1]],
-  garage: [['tool', 5], ['ch', 3], ['ammo', 3], ['plate', 2], ['part', 1.5], ['part', 0.6]], north: [['cash', 4], ['watch', 3], ['pill', 2], ['ammo', 2], ['gold', 0.35], ['gun', 0.6], ['part', 0.6], ['ar', 0.8], ['mre', 1.8]], south: [['mre', 1.8], ['cash', 4], ['watch', 3], ['med', 1.5], ['ammo', 2], ['gold', 0.35], ['part', 1], ['part', 0.6], ['ar', 0.8]],
-  ware: [['jam', 0.3], ['fpv', 0.9], ['ammo', 7], ['gun', 2.5], ['part', 3], ['tool', 2], ['plate', 2], ['ch', 1.5], ['ar', 2.4], ['mre', 1.2]], cold: [['med', 5], ['pill', 4], ['samp', 4], ['cash', 2], ['watch', 2], ['gold', 0.6]], office: [['scout', 0.5], ['data', 2.4], ['chip', 4], ['cash', 3], ['watch', 2], ['part', 2]], ship: [['fpv', 0.8], ['rover', 0.5], ['gun', 3], ['gold', 1.2], ['cash', 3], ['ammo', 4], ['data', 1.5], ['ar', 2.4]],
+  police: [['radar', 0.3], ['rover', 0.6], ['scout', 0.4], ['ammo', 8], ['gun', 2], ['part', 1.5], ['plate', 3.5], ['fl', 2], ['data', 0.5], ['ar', 3.4], ['med', 0.6]], pharm: [['med', 6], ['pill', 7], ['cash', 1], ['plate', 0.5]], radio: [['jam', 0.45], ['radar', 0.3], ['scout', 0.9], ['rover', 0.8], ['chip', 6], ['part', 4], ['data', 1], ['cash', 1.5], ['watch', 1]],
+  garage: [['tool', 6], ['chip', 1.6], ['ch', 2.4], ['ammo', 1.6], ['plate', 1], ['part', 4]], north: [['cash', 5], ['watch', 2.6], ['mre', 5], ['pill', 1], ['ammo', 1], ['gold', 0.35], ['gun', 0.5], ['part', 0.4], ['ar', 0.7]], south: [['mre', 5], ['cash', 5], ['watch', 2.6], ['med', 0.8], ['ammo', 1], ['gold', 0.35], ['part', 0.6], ['ar', 0.7]],
+  ware: [['jam', 0.3], ['fpv', 0.8], ['tool', 4], ['chip', 2.4], ['part', 6], ['ammo', 3], ['gun', 1.8], ['plate', 1], ['ch', 1], ['ar', 1.4]], cold: [['chip', 3.4], ['tool', 2.6], ['part', 4], ['samp', 3], ['med', 1.6], ['pill', 1.2], ['watch', 0.8], ['gold', 0.4]], office: [['scout', 0.5], ['chip', 5], ['tool', 1], ['part', 4], ['data', 2], ['cash', 2], ['watch', 1]], ship: [['fpv', 0.8], ['rover', 0.5], ['part', 5], ['tool', 2.4], ['chip', 2.4], ['gun', 2.4], ['gold', 1], ['ammo', 1.6], ['data', 1], ['ar', 1.6]],
 };
+// 장소마다 '자주 나오는 것': 위 표에서 비중이 큰 갈래 셋까지
+const OFT = { ammo: '탄창', ar: '방탄 장비', plate: '방탄 장비', gun: '총', part: '총 부품', tool: '강화 재료', chip: '강화 재료', med: '약', pill: '약', mre: '식량', cash: '돈과 귀중품', watch: '돈과 귀중품', gold: '돈과 귀중품', data: '저장장치', samp: '감염 표본', ch: '폭약', fl: '섬광탄' };
+export function often(b) { const g = {}, T = ROOM[b]; if (!T) return ''; let s = 0; for (const [k, w] of T) { s += w; if (OFT[k]) g[OFT[k]] = (g[OFT[k]] || 0) + w; } return Object.entries(g).filter(([, w]) => w / s > 0.17).sort((a, c) => c[1] - a[1]).slice(0, 3).map(([n]) => n).join(' · '); }
 const make = (t, lk, z) => (t === 'ammo' ? rollAmmo(lk, z) : t === 'gun' ? rollGun(lk) : t === 'part' ? rollPart(lk) : t === 'ar' ? rollGear(lk, z) : t === 'cash' ? ST('cash', 1, 2) : t === 'pill' ? ST('pill', 1, 2) : ST(t));
 export const rollRoom = (b, lk, z) => { const e = make(W(ROOM[b] || ROOM.south), lk, z); return e.k === 'fl' && z ? { ...e, k: 'fr' } : e; };
+// 보급 상자 속: 좋은 물건 셋과 소모품 하나. 하늘에서 떨어진 상자에는 가끔 티어 원 방어구가 든다(고르는 일은 farm.js)
+export const rollBox = (lk, z) => [rollRich(lk, z), rollRich(lk, z), rollRich(lk, z), rnd() < 0.5 ? ST('plate', 1, 2) : ST('med', 1, 2)];
+export const rollTop = (w = SQG.length ? pick(SQG) : 'mk18', hi = 0) => { // 특수 등급 이상이 확실한 총이나 부품
+  if (!hi && rnd() < 0.4) { const c = PARTS.filter((p) => pq(PV[p.o.id]) >= 2), f = c.filter((p) => fits(w, p.k)); return { k: pick(f.length && rnd() < 0.8 ? f : c).k, n: 1 }; }
+  const g = W([['mk18', 3], ['mpx', 2], ['mp7', 3], ['hk416', 3], ['m1014', 2], ['marsl', 3], ['ak74m', 2], ['ak105', 2], ['ak12', 2]]), q = hi || rnd() < 0.14 ? 3 : 2, m = {}; for (let i = 0; i < 12 && Object.keys(m).length < q; i++) { const p = rollPart(2, g); if (fits(g, p.k)) { const [, s, o] = p.k.split(':'); m[s] = o; } } return newGun(g, q, m);
+};
 export const rollRich = (lk, z) => make(W([['gun', 4], ['part', 4], ['ammo', 2], ['ar', 3], ['data', 1.2], ['gold', 0.6], ['part', 1]]), lk + 1, z);
 // 쓰러진 적이 떨구는 것
 export function rollKill(e, lk) {
