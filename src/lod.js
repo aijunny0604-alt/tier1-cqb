@@ -20,6 +20,10 @@ function* steps(g, min) {
   const A = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, all = new A(N + a.length + b.length); all.set(ix); all.set(a, N); all.set(b, N + a.length);
   g.index = new THREE.BufferAttribute(all, 1); const L = { full: [0, N], far: [N, a.length], sh: [N + a.length, b.length] }; g.setDrawRange(0, N); done.set(g, L); return L;
 }
+// 파일에서 미리 만들어 온 번호표를 쓴다. keep(a, b, c) 를 주면 그 면만 남긴다
+export function lodSet(g, far, sh) { const n = g.index.array, A = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, all = new A(n.length + far.length + sh.length); all.set(n); all.set(far, n.length); all.set(sh, n.length + far.length); g.index = new THREE.BufferAttribute(all, 1); const L = { full: [0, n.length], far: [n.length, far.length], sh: [n.length + far.length, sh.length] }; g.setDrawRange(0, n.length); done.set(g, L); return g; }
+export function lodSame(g, h) { const L = done.get(g); h.index = g.index; h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; if (L) { done.set(h, L); h.setDrawRange(...L.full); } return h; } // 번호표는 그대로 나눠 쓴다
+export function lodPick(g, keep) { const a = g.index.array, L = done.get(g), h = new THREE.BufferGeometry(), S = L ? [L.full, L.far, L.sh] : [[0, a.length]], R = S.map(([o, n]) => { const r = []; for (let i = o; i < o + n; i += 3) if (keep(a[i], a[i + 1], a[i + 2])) r.push(a[i], a[i + 1], a[i + 2]); return r; }); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; h.setIndex(R[0]); return L ? lodSet(h, R[1], R[2]) : h; }
 const v = new THREE.Vector3();
 export function* lodPre(o, min = 900) { if (o.isMesh && !o.userData.noLod && !Array.isArray(o.material)) yield* steps(o.geometry, min); } // 그리는 갈고리 없이 번호표만 미리 만든다
 export function lodify(root, min = 900) {

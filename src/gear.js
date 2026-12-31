@@ -13,7 +13,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, C = (h) => new 
 let MAT = null; const mats = () => MAT || (MAT = {
   cloth: fabric(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.25 }), { weave: 3 }),
   camo: fabric(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, envMapIntensity: 0.22 }), { camo: 'multi', k: 0.28 }),
-  hard: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.05, envMapIntensity: 0.6 }),
+  hard: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.02, envMapIntensity: 0.38 }),
   metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.85, envMapIntensity: 0.9 }),
 });
 const rb = (w, h, d, r = 0.008) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), cy = (r1, r2, h, n = 14) => new THREE.CylinderGeometry(r1, r2, h, n);
@@ -47,18 +47,18 @@ const BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'uaR', 'faL', 'faR', 'haL',
 const HELP = { knL: 'caL', knR: 'caR', elL: 'faL', elR: 'faR' }; // 관절 보조뼈: 무릎·팔꿈치가 굽을 때 절반만 회전
 // 몸 표면을 12cm 구역으로 나눈다: 광선이 스치는 구역의 면만 검사하므로 장비를 훨씬 빨리 맞춘다
 function chunks(m) {
-  const g = m.geometry, P = g.attributes.position, I = g.index, by = new Map(), n = I ? I.count : P.count, ix = (i) => (I ? I.getX(i) : i), S = 1 / 0.12, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0);
+  const g = m.geometry, P = g.attributes.position, I = g.index, by = new Map(), n = Math.min(g.drawRange.count, I ? I.count : P.count), ix = (i) => (I ? I.getX(i) : i), S = 1 / 0.12, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0);
   for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, ix(i)); const k = `${Math.floor(a.x * S)},${Math.floor(a.y * S)},${Math.floor(a.z * S)}`; if (!by.has(k)) by.set(k, { i: [], b: new THREE.Box3() }); const q = by.get(k); q.i.push(ix(i), ix(i + 1), ix(i + 2)); q.b.expandByPoint(a).expandByPoint(b.fromBufferAttribute(P, ix(i + 1))).expandByPoint(c.fromBufferAttribute(P, ix(i + 2))); }
   return [...by.values()].map((q) => { const h = new THREE.BufferGeometry(); for (const k of ['position', 'skinIndex', 'skinWeight']) h.setAttribute(k, g.attributes[k]); h.setIndex(q.i); h.boundingBox = q.b; h.boundingSphere = q.b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(h, m.material); o.userData.arm = m.userData.arm; return o; });
 }
 class Kit {
-  constructor(name, rig) {
+  constructor(name, rig, heavy = false) {
     this.rig = rig; this.parts = {}; this.pat = [];
-    if (!bodyCache[name]) { const g = []; rig.root.updateMatrixWorld(true); rig.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.cl) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); m.userData.arm = o.skeleton.bones.map((b) => { for (let q = b; q; q = q.parent) if (q === rig.B.uaL || q === rig.B.uaR) return true; return false; }); g.push(...chunks(m)); } }); bodyCache[name] = g; }
-    this.body = bodyCache[name].concat(this.extra(rig)); this.rc = new THREE.Raycaster();
+    const op = name === 'operator_t2', bk = name + (heavy ? 'Y' : ''); if (!bodyCache[bk]) { const g = []; rig.root.updateMatrixWorld(true); rig.root.traverse((o) => { const mn = op && o.isMesh && (o.userData.lk0 || o.material).name || ''; if (o.isSkinnedMesh && !o.userData.cl && (!op || SKIN0.test(mn) || heavy && mn === 'gear__heavy')) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); m.userData.arm = o.skeleton.bones.map((b) => { for (let q = b; q; q = q.parent) if (q === rig.B.uaL || q === rig.B.uaR) return true; return false; }); const l = chunks(m); for (const c of l) c.userData.nm = mn; g.push(...l); } }); bodyCache[bk] = g; }
+    this.body = bodyCache[bk].concat(this.extra(rig)); this.rc = new THREE.Raycaster();
   }
   extra(rig) { const r = []; rig.root.traverse((o) => { if (o.userData.cl) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.userData.arm = o.skeleton.bones.map(() => false); r.push(m); } }); return r; } // 겉옷 위에 장비를 멘다
-  hit(o, d) { this.rc.set(o, d.clone().normalize()); const h = this.rc.intersectObjects(this.body, false).find((i) => { const g = i.object.geometry.attributes, w = g.skinWeight, s = g.skinIndex, v = i.face.a; let b = 0; for (let k = 1; k < 4; k++) if (w.getComponent(v, k) > w.getComponent(v, b)) b = k; return !!i.object.userData.arm[s.getComponent(v, b)] === !!this.arm; }); return h ? { p: h.point, n: h.face.normal.clone().multiplyScalar(h.face.normal.dot(d) > 0 ? -1 : 1) } : null; }
+  hit(o, d) { this.rc.set(o, d.clone().normalize()); const h = this.rc.intersectObjects(this.body, false).find((i) => { if (this.only ? i.object.userData.nm !== this.only : i.object.userData.nm === 'mask_op') return false; const g = i.object.geometry.attributes, w = g.skinWeight, s = g.skinIndex, v = i.face.a; let b = 0; for (let k = 1; k < 4; k++) if (w.getComponent(v, k) > w.getComponent(v, b)) b = k; return !!i.object.userData.arm[s.getComponent(v, b)] === !!this.arm; }); return h ? { p: h.point, n: h.face.normal.clone().multiplyScalar(h.face.normal.dot(d) > 0 ? -1 : 1) } : null; }
   at(o, d, { up = V(0, 1, 0), mix = 0.5, off = 0 } = {}) { // 표면 좌표계: z=바깥, y=위
     const h = this.hit(o, d) || { p: o.clone().addScaledVector(d, 0.8), n: d.clone().negate() }, z = d.clone().normalize().negate().lerp(h.n, mix).normalize(), x = up.clone().cross(z).normalize(), y = z.clone().cross(x);
     return new THREE.Matrix4().makeBasis(x, y, z).setPosition(h.p.clone().addScaledVector(z, off));
@@ -127,12 +127,14 @@ function thug(K, v) { // 적: AK 탄창 체스트 리그 + 어깨끈 + (변형) 
   }
   if (f.armor) { K.knee('L', 0x2c2d28, 0.95); K.knee('R', 0x2c2d28, 0.95); } if (f.pack) K.pouch('chest', K.at(V(0, P.chest.y + 0.02, -0.8), BK, { mix: 0.2 }), 0.25, 0.3, 0.1, 0x3d3a2e, { flap: 0.3, web: 2 }); if (f.lead || v === 1) K.radio('spine', K.at(V(0.7, P.hips.y + 0.08, P.hips.z), V(-1, 0, 0), { mix: 0.3 }), col, 0.16);
 }
-const PACK = { '팀 리더': 'lead', '포인트맨': 'point', '브리처': 'breach', '메딕': 'medic', '지정사수': 'point', '지원사수': 'breach', '드론병': 'medic' };
+const PACK = { '팀 리더': ['f_point', 'b_lead'], '포인트맨': ['f_point', 'b_point'], '브리처': ['f_breach', 'b_breach'], '메딕': ['f_medic', 'b_medic'], '지정사수': ['f_point', 'b_point'], '지원사수': ['f_support', 'b_support'], '드론병': ['f_medic', 'b_medic'] }; // [앞 주머니, 등 짐]
+const SKIN0 = /^(uniform_op|uniform_long_op|boots_op|glove_op|helm_op|hset_op|mask_op|gear__all)$/; // 장비를 붙일 때 재는 겉면(골라 쓰는 부위는 뺀다)
+const HOL = [-0.224, 0.9, -0.045];
 function operator(K, idx, role, patch) { // 천 패치: 어깨 부대 마크 + 등 식별표
   const P = K.rig.P0; K.arm = true;
   for (const [k, s] of [['L', 1], ['R', -1]]) { const a = P['ua' + k], e = P['fa' + k], ax = a.clone().sub(e).normalize(), out = V(s, 0, 0).addScaledVector(ax, -ax.x * s).normalize(), b = K.at(a.clone().lerp(e, 0.3).addScaledVector(out, 0.35), out.clone().negate(), { up: ax, mix: 0.7 }); K.add('ua' + k, b, 'cloth', rb(0.066, 0.074, 0.005, 0.002), 0x23261e, M(0, 0, 0.002)); K.patch('ua' + k, b, 0.058, 0.066, patch, 0.0055); }
   K.arm = false; const b = K.at(V(0, P.head.y + 0.1, -0.8), BK, { mix: 0.8 }); if (K.helm) K.patch('head', b, 0.05, 0.025, 'b' + idx, 0.006);
-  const h = K.at(V(-0.8, P.hips.y - 0.012, P.hips.z + 0.018), V(1, 0, 0), { mix: 0.1, off: 0.028 }); K.gun = { bone: 'hips', m: K.inv('hips').multiply(h).multiply(M(0.0, 0.055, 0)).multiply(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(-1, 0, 0), V(0, -1, 0))) };
+  const m = new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)).setPosition(...HOL); K.gun = { bone: 'thR', m: K.inv('thR').multiply(m) }; // 허벅지 권총집: 총구 아래, 손잡이 뒤
 }
 // 방어구 한 점의 형상은 한 번만 만들고, 갖춰 입은 조합대로 합친다
 const pieces = {}; function wornPart(rig, slot, id) { const k = rig.ch.name + slot + id; if (!pieces[k]) { const K = new Kit(rig.ch.name, rig); try { piece(K, slot, id, { V, M, rb, cy, pad, soft, PI }); } catch (e) { console.warn('방어구 형상 실패', k, e); } pieces[k] = K.parts; } return pieces[k]; }
@@ -144,12 +146,12 @@ export function* thugSteps(ch, rig, L) {
 }
 export function attachGear(mesh, { role, idx = 1, armor, variant, look = null, night = false, eq = null }) { // look: 저장된 의상 (looks.js)
   const ud = mesh.userData, rig = ud.rig; if (!rig || !rig.P0) return; for (const m of ud.gear || []) m.parent && m.parent.remove(m); ud.gear = []; if (!rig.help) addHelpers(rig);
-  let LK = null; if (!role) wear(mesh, variant); let key; const heavy = armor === 'heavy', E = eq ? Object.keys(LOOKS).concat('kn').filter((s) => eq[s]).map((s) => [s, eq[s].split(':')[0]]) : []; key = rig.ch.name + (role ? 'op' + idx + (LK = lookOf({ look }, idx - 1)).patch : 'v' + variant) + E.join('|'); const HM = LK && (night || (eq && eq.hd) || LK.top === 'helm'); if (HM) key += 'H'; if (LK) for (const [s, a] of E) Object.assign(LK, LOOKS[s] && LOOKS[s][a]);
-  if (role) mesh.traverse((o) => { const t = o.isMesh && o.material && /__(\w+)$/.exec(o.material.name || ''); if (!t) return; o.visible = t[1] === 'all' || t[1] === (heavy ? 'heavy' : 'light') || (t[1] === PACK[role] && LK.pack !== 'off'); o.castShadow = !/hard/.test(o.material.name); }); let c = cache[key];
-  if (!c) { const K = new Kit(rig.ch.name, rig); K.helm = HM; try { if (role) operator(K, idx, role, LK.patch === 'arrow' ? 'unit' : LK.patch); else thug(K, variant); for (const [s, a] of E) { const q = wornPart(rig, s, a); for (const k in q) (K.parts[k] = K.parts[k] || []).push(...q[k].map((g) => g.clone())); } } catch (e) { console.warn('장비 생성 실패', key, e); } c = cache[key] = { list: K.build(), gun: K.gun }; }
+  let LK = null; if (!role) wear(mesh, variant); let key; const heavy = armor === 'heavy', E = eq ? Object.keys(LOOKS).concat('kn').filter((s) => eq[s]).map((s) => [s, eq[s].split(':')[0]]) : []; key = rig.ch.name + (role ? 'op' + idx + (LK = lookOf({ look }, idx - 1)).patch : 'v' + variant) + E.join('|'); const HM = LK && (night || (eq && eq.hd) || LK.top === 'helm'); if (HM) key += 'H'; if (role && heavy) key += 'Y'; if (LK) for (const [s, a] of E) Object.assign(LK, LOOKS[s] && LOOKS[s][a]);
+  if (role) mesh.traverse((o) => { const t = o.isMesh && o.material && /__(\w+)$/.exec(o.material.name || ''); if (!t) return; const pk = PACK[role] || PACK['포인트맨']; o.visible = t[1] === 'all' || (t[1] === 'heavy' && heavy) || t[1] === pk[0] || (t[1] === pk[1] && LK.pack !== 'off'); o.castShadow = !/^f_/.test(t[1]); }); let c = cache[key];
+  if (!c) { const K = new Kit(rig.ch.name, rig, !!role && heavy); K.helm = HM; try { if (role) operator(K, idx, role, LK.patch === 'arrow' ? 'unit' : LK.patch); else thug(K, variant); for (const [s, a] of E) { const q = wornPart(rig, s, a); for (const k in q) (K.parts[k] = K.parts[k] || []).push(...q[k].map((g) => g.clone())); } } catch (e) { console.warn('장비 생성 실패', key, e); } c = cache[key] = { list: K.build(), gun: K.gun }; }
   if (role) dress(mesh, LK, rig, night, eq && eq.hd ? eq.hd.split(':')[0] : false);
   const bones = BN.map((n) => rig.B[n] || rig.help[n] || rig.B.hips), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   for (const p of c.list) { const m = new THREE.SkinnedMesh(p.geo, p.mat); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = p.sh; m.receiveShadow = true; mesh.add(m); ud.gear.push(m); }
-  if (c.gun) { const g = makeGun('g19'); if (g) { const h = new THREE.Group(); h.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.matrixAutoUpdate = false; h.matrix.copy(c.gun.m); rig.B[c.gun.bone].add(h); ud.gear.push(h); ud.holG = h; h.visible = !(ud.gun && ud.gun.userData.wid === 'g19'); const w = new THREE.Matrix4().compose(rig.P0.hips, rig.R.q.hips, V(1, 1, 1)).multiply(c.gun.m); rig.hol = { p: new THREE.Vector3().setFromMatrixPosition(w), q: new THREE.Quaternion().setFromRotationMatrix(w) }; } }
+  if (c.gun) { const g = makeGun('g19'); if (g) { const h = new THREE.Group(); h.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.matrixAutoUpdate = false; h.matrix.copy(c.gun.m); rig.B[c.gun.bone].add(h); ud.gear.push(h); ud.holG = h; h.visible = !(ud.gun && ud.gun.userData.wid === 'g19'); const w = new THREE.Matrix4().compose(rig.P0[c.gun.bone], rig.R.q[c.gun.bone], V(1, 1, 1)).multiply(c.gun.m); rig.hol = { b: c.gun.bone, p: new THREE.Vector3().setFromMatrixPosition(w), q: new THREE.Quaternion().setFromRotationMatrix(w) }; } }
 }
 import { share } from './mem_free.js'; share(() => [bodyCache, cache, texCache, PMAT, pieces]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */
