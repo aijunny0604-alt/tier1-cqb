@@ -29,12 +29,13 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   function suggest() {
     if (sug && sug.ok()) return sug; const e = F.ev.filter((s) => s.know && s.state === 'open' && !s.main).sort((a, b) => K.dist2(a) - K.dist2(b))[0];
     if (e) return (sug = { t: `${e.n} · ${BLD[e.b].n}`, d: () => K.dist2(e), pin: { k: 'ev', b: e.b }, key: 'e' + e.id, ok: () => e.state === 'open' && !e.off });
-    const j = cvj(); if (j) { const D = R.cv ? F.cargo.cv.pt() || desk() : desk(); return (sug = { t: `운송 '${j.n}'`, d: () => hyp(D.x - p.x, D.z - p.z), pin: { k: 'pt', x: D.x, z: D.z, n: D.n || '물자 트럭' }, key: 'v' + (R.cv ? 1 : 0) + D.x, ok: () => cvj() === j && !(F.ev.some((s) => s.know && !s.main && s.state === 'open') && !R.cv) && (R.cv ? sug.key[1] === '1' && R.cv.st === 0 : sug.key[1] === '0' && desk().x === D.x) }); }
+    const j = cvj(); if (j) { const go = cvOn() || j; const D = R.cv ? F.cargo.cv.pt() || desk() : desk(); return (sug = { t: `운송 '${go.n}'`, d: () => hyp(D.x - p.x, D.z - p.z), pin: { k: 'pt', x: D.x, z: D.z, n: D.n || '물자 트럭' }, key: 'v' + (R.cv ? 1 : 0) + D.x, ok: () => cvj() === j && !(F.ev.some((s) => s.know && !s.main && s.state === 'open') && !R.cv) && (R.cv ? sug.key[1] === '1' && R.cv.st === 0 : sug.key[1] === '0' && desk().x === D.x) }); }
     const q = SIDE.map(qOf).find((x) => openQ(save, x) && !R.done[x.id]), f = !q && K.folkNew();
     if (q) { const D = desk(); return (sug = { t: `의뢰 '${q.n}'`, d: () => hyp(D.x - p.x, D.z - p.z), pin: D, key: 's' + q.id + D.x, ok: () => openQ(save, q) && !R.done[q.id] && !F.ev.some((s) => s.know && !s.main && s.state === 'open') && desk().x === D.x }); }
     if (f) return (sug = { t: `${f.q.who}의 부탁 · ${f.q.where}`, d: () => hyp(f.u.x - p.x, f.u.z - p.z), pin: { k: 'pt', x: f.u.x, z: f.u.z, n: f.q.who }, key: 'f' + f.q.id, ok: () => K.folkNew() === f });
     F.next = Math.min(F.next, 6); sug = null; return { t: F.inBase ? '거리로 나가 신고 받기' : '거리에서 새 신고 기다리기', d: () => -1, pin: null, key: 'w' };
   }
+  const cvOn = () => (R.cv ? F.cargo.cv.jobs().on : null);
   const cvj = () => (F.cargo && F.cargo.cv ? F.cargo.cv.main() : null); // 메인 줄기에 걸린 운송 작전(convoy_data.js)
   // 길 안내가 가리킬 곳
   function target() {
@@ -87,14 +88,14 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   const dd = (d) => (d < 0 ? '' : d < 2 ? '여기' : `${Math.round(d)}m`), tag = (m) => `<small class="mlt">메인 · ${m.ch + 1}장</small>`;
   // 목표 칸: 다른 의뢰를 하는 동안에는 비운다
   function panel() {
-    const m = st(), j = m.k === 'end' && cvj(); if (R.cur || (m.k === 'end' && !j)) return null; if (j) { const D = desk(); return { t: `<small class="mlt">${NEXT.n}</small>${j.n}`, L: R.cv ? '' : `<div class="ob"><span>게시판에서 운송 받기</span><em>${dd(hyp(D.x - p.x, D.z - p.z))}</em></div>` }; } const ob = (a, b, c = '') => `<div class="ob"><span class="${c}">${a}</span>${b ? `<em>${b}</em>` : ''}</div>`;
+    const m = st(), j = m.k === 'end' && cvj(); if (R.cur || (m.k === 'end' && !j)) return null; if (j) { const D = desk(), on = cvOn(); if (on && on !== j) return { t: `<small class="mlt">운송</small>${on.n}`, L: '' }; return { t: `<small class="mlt">${NEXT.n}</small>${j.n}`, L: R.cv ? '' : `<div class="ob"><span>게시판에서 운송 받기</span><em>${dd(hyp(D.x - p.x, D.z - p.z))}</em></div>` }; } const ob = (a, b, c = '') => `<div class="ob"><span class="${c}">${a}</span>${b ? `<em>${b}</em>` : ''}</div>`;
     if (m.k === 'step') { const s = m.s, a = s.k === 'look' ? noteAt(s) : { x: s.at[0], z: s.at[1] }; return { t: tag(m) + s.n, L: ob(s.t, dd(hyp(a.x - p.x, a.z - p.z))) }; }
     if (m.k === 'lv') { const g = suggest(); return { t: tag(m) + m.q.n, L: ob(`레벨 ${m.q.lv}에 시작`, `경험치 ${m.xp} 남음`) + ob(`지금 할 일: ${g.t}`, dd(g.d())), ev: g.pin && g.pin.k === 'ev' ? g.pin.b : 0 }; }
     const D = desk(); if (m.off || (F.inBase && m.q.id === 'q1')) return { t: tag(m) + m.q.n, L: ob('게시판에서 의뢰 받기', dd(hyp(D.x - p.x, D.z - p.z))) };
     const B = BLD[m.q.b], d = K.dist2({ r: B.r }); return { t: tag(m) + m.q.n, L: ob(ml.re === m.q.id ? `${B.n}에서 물러나면 다시 시작` : `${B.n}까지 이동`, dd(d)) };
   }
   // 게시판과 지도에 쓰는 한 줄
-  function todo() { const m = st(); if (m.k === 'end') { const j = cvj(); return j ? { n: j.n, t: R.cv ? '물자 트럭을 의무대까지' : '게시판에서 운송 받기' } : null; } if (m.k === 'step') return { n: m.s.n, t: m.s.t }; if (m.k === 'lv') return { n: m.q.n, t: `레벨 ${m.q.lv}에 시작 · 경험치 ${m.xp} 남음 · 지금 할 일: ${suggest().t}` }; return { n: m.q.n, t: BLD[m.q.b].n }; }
+  function todo() { const m = st(); if (m.k === 'end') { const j = cvj(); return j ? { n: (cvOn() || j).n, t: R.cv && R.cv.id !== j.id ? '검은 부두 트럭을 세운다' : R.cv ? '물자 트럭을 의무대까지' : '게시판에서 운송 받기' } : null; } if (m.k === 'step') return { n: m.s.n, t: m.s.t }; if (m.k === 'lv') return { n: m.q.n, t: `레벨 ${m.q.lv}에 시작 · 경험치 ${m.xp} 남음 · 지금 할 일: ${suggest().t}` }; return { n: m.q.n, t: BLD[m.q.b].n }; }
   // 지도의 가는 곳 목록에 넣을 메인 자리(진행 중인 의뢰는 사건 목록에 이미 있다)
   const spotPin = () => { const m = st(), j = m.k === 'end' && !R.cv && !R.cur && cvj(); if (j) return { key: 'cvb', ...desk(), at: j.n }; if (R.cur || m.k === 'end' || m.k === 'lv') return null; const w = target(); return w && { ...w, at: m.k === 'step' ? m.s.n : m.q.n }; };
   const fail = (id) => { if (isMain(id)) ml.re = id; }, off = (id) => { if (id && id === nextMain(R)) ml.off = id; }, took = (id) => { ml.d[id] = 1; if (ml.off === id) ml.off = 0; ml.re = 0; const s = ml.said === id; ml.said = 0; return s; };
