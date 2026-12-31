@@ -235,21 +235,22 @@ function vNext() {
   const c = ac(), b = buf['vo:' + it.key]; if (!b) { vBusy = false; return vNext(); }
   play(['radio-in'], 0.06 + 0.12 * nz0, 1, { rev: 0, dest: voG });
   setTimeout(() => { try {
-    const s = play('vo:' + it.key, 1, RATE[it.who] || 1, { rev: 0, dest: voG, exact: true }); if (!s) { vBusy = false; return vNext(); } vCur = { s, key: it.key };
+    const s = play('vo:' + it.key, it.q > 0 ? 0.6 : it.q < 0 ? 1.12 : 1, (RATE[it.who] || 1) * (it.q > 0 ? 0.985 : 1), { rev: 0, dest: voG, exact: true, lp: it.q > 0 ? 3600 : 0 }); if (!s) { vBusy = false; return vNext(); } vCur = { s, key: it.key };
     if (nz0 > 0.01) { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = buf['radio-static'] || nbuf; n.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.6; g.gain.value = (buf['radio-static'] ? 0.3 : 0.09) * nz0; n.connect(f).connect(g).connect(voG); n.start(c.currentTime, Math.random() * 0.5); n.stop(c.currentTime + b.duration + 0.05); } // 무전 잡음(옵션)
     s.onended = () => { vCur = null; try { if (nz0 > 0.01) play('radio-out-2', 0.05 + 0.2 * nz0, 1, { rev: 0, dest: voG }); } catch (e) { /* 무시 */ } setTimeout(vNext, 140); };
   } catch (e) { vBusy = false; } }, 70);
 }
 // 작전 흐름 대사: 대장 명령(ord-)·복창(ack-)·실행 보고. 플레이어가 명령이 먹혔는지 아는 데 필요하므로 '핵심만'에서도 들린다
 const FLOW = /^(ord|ack)-|^(bang-ready|bang-out|charge-on|fire-in|stack-set|stack-ready|left-clear|right-clear|no-door|covering|sec-set|moving|cuff-cmd|free-cmd|heal-me|aid-on|plate-out)$/;
+let vMood = 0; export const voTone = (q) => { vMood = q; }; // 1 들키기 전: 낮은 목소리, 0 보통, -1 교전: 크게
 export const voice = safe((key, who, urgent) => {
   if (!key || !has('vo:' + key)) return false;
   if (chat0 <= 0 || (chat0 < 2 && !key.startsWith('hq-') && !ESS.has(key) && !FLOW.test(key))) return false; // 대사 빈도 옵션
   const now = performance.now(); if (!urgent && now - (said[key] || -1e9) < (FLOW.test(key) ? 700 : key === 'go-go' ? 2500 : 7000)) return false; said[key] = now; // 같은 대사 연속 방지
-  if (key.startsWith('ord-')) { for (let i = vq.length - 1; i >= 0; i--) if (!vq[i].key.startsWith('hq-')) vq.splice(i, 1); vq.unshift({ key, who }); if (vCur && !/^(ord-|leader-down|man-down)/.test(vCur.key)) try { vCur.s.stop(); } catch (e) { /* */ } if (!vBusy) vNext(); return true; } // 새 명령이 나오면 밀린 대사는 버린다
-  if (/^(bang-out|fire-in|go-go)$/.test(key)) { for (let i = vq.length - 1; i >= 0; i--) if (FLOW.test(vq[i].key) && !vq[i].key.startsWith('ord-')) vq.splice(i, 1); vq.push({ key, who }); if (!vBusy) vNext(); return true; } // 순간이 중요한 신호는 밀린 복창보다 먼저
+  if (key.startsWith('ord-')) { for (let i = vq.length - 1; i >= 0; i--) if (!vq[i].key.startsWith('hq-')) vq.splice(i, 1); vq.unshift({ key, who, q: vMood }); if (vCur && !/^(ord-|leader-down|man-down)/.test(vCur.key)) try { vCur.s.stop(); } catch (e) { /* */ } if (!vBusy) vNext(); return true; } // 새 명령이 나오면 밀린 대사는 버린다
+  if (/^(bang-out|fire-in|go-go)$/.test(key)) { for (let i = vq.length - 1; i >= 0; i--) if (FLOW.test(vq[i].key) && !vq[i].key.startsWith('ord-')) vq.splice(i, 1); vq.push({ key, who, q: vMood }); if (!vBusy) vNext(); return true; } // 순간이 중요한 신호는 밀린 복창보다 먼저
   if (vq.some((q) => q.key === key)) return false;
-  if (urgent) vq.unshift({ key, who }); else { if (vq.length >= 2) vq.shift(); vq.push({ key, who }); }
+  if (urgent) vq.unshift({ key, who, q: vMood }); else { if (vq.length >= 2) vq.shift(); vq.push({ key, who, q: vMood }); }
   if (!vBusy) vNext(); return true;
 });
 
