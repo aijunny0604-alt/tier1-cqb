@@ -74,6 +74,7 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   GIU.tGD.value = R.D.texture; GIU.tGI.value = R.I[0].texture; GIU.uGS.value.set(1 / W, 1 / H, 1, 0);
 }
 // 조명 계산용 셰이더를 미리 만들게 맡기고 그 목록을 돌려준다(entry.js 가 다 될 때까지 기다린다)
+export function giLamp(i, on) { if (!R || !M.s || i >= MAXS || on) return; M.s.uniforms.uC.value[i].set(0, 0, 0); R.dirty = true; } // 전등이 깨지면 그 자리가 실제로 어두워진다
 export function giCompile(renderer) { if (!R) return []; const old = renderer.getRenderTarget(); const L = [[M.s, R.S], [M.d, R.D], [M.b, R.I[0]]].map(([m, t]) => { q.material = m; renderer.setRenderTarget(t); renderer.compile(q, cam); return renderer.properties.get(m).currentProgram; }); renderer.setRenderTarget(old); return L; }
 export function giStop() { GIU.uGS.value.z = 0; GIU.uSV.value = 0; GIU.uYN.value = 0; if (!R) return; for (const x of [R.S, R.D, ...R.I, R.occT, R.albT]) x.dispose(); for (const k in M) M[k].dispose(); R = null; }
 // dyn: [{x,z,h,r,c:[r,g,b], dx,dz,c0,c1}]  c0/c1 = 원뿔 바깥/안쪽 코사인 (없으면 점광원)

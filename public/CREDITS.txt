@@ -305,3 +305,7 @@ public/assets/audio/fo 의 pu- 로 시작하는 파일
 - "100 CC0 metal and wood SFX" rubberduck (opengameart.org) — metal_hit_01·03·04, metal_sheet_03·05, metal_spring_01·02, wood_hit_08, wood_misc_05
 - "Gun Reload Sounds" SpringySpringo, joaken (https://opengameart.org/content/gun-reload-sounds)
 - 이미 위에 적힌 이 게임의 CC0 녹음(guns, foley, steps 폴더)을 다시 잘라 씀
+
+== 물건 깨지는 소리(audio/brk) ==
+- "Impact Sounds" Kenney (kenney.nl, https://kenney.nl/assets/impact-sounds, CC0): impactGlass, impactPlate, impactWood, impactPlank, impactTin, impactMetal, impactSoft, impactGeneric 을 겹쳐 만듦
+- hiss, spark, gritg·gritw 의 자글거림은 계산으로 만든 소리
