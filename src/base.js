@@ -7,13 +7,13 @@ import { DOLL, pic } from './doll.js';
 import { quick } from './quick.js';
 import { lookOf, lookRows } from './looks.js';
 import { TOWN } from './town.js';
-import { NOTES, CHAP, WHO, KEEP, TALK, chapOf } from './story.js';
+import { NOTES, CHAP, WHO, KEEP, TALK, RECAP, NEXT, chapOf, nextMain } from './story.js';
 import { skillRows, freePicks, pickSkill } from './skills.js';
 import { REQS, reqOf, siteOf } from './folk.js';
 import { BASES } from './hq.js';
 import { UI, fitBox, cvDpr, cvFont } from './scale.js';
 import { drawOp, loadMap, gridRef, placeAt } from './opmap.js';
-import { growAll, isAuto, lockWhy, rpg, info, sell, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, QUESTS, openQ, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
+import { growAll, isAuto, lockWhy, rpg, info, sell, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, QUESTS, openQ, mainState, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
 const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
@@ -43,11 +43,11 @@ export const invUI = {
 };
 
 // ───────── 기지 ─────────
-const SQM = { id: 'field', rows: TOWN.rows }; let at = 0, tab = 'quest', qi = -1, who = 0, fs = 'e:gun', qf = '', qr = null, tm = 'sk', live = () => []; const sq0 = (save) => fieldSquad(save);
+const SQM = { id: 'field', rows: TOWN.rows }; let at = 0, tab = 'quest', qi = -1, who = 0, fs = 'e:gun', qf = '', qr = null, tm = 'sk', live = () => [], todo = () => null; const sq0 = (save) => fieldSquad(save);
 export { iconOf };
 export const fieldSquad = (save) => squadOf(save, SQM);
 function baseHTML(save) {
-  const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { const nx = (f) => QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id] && f(q)); qi = nx((q) => !!CHAP[chapOf(R)]?.q.includes(q.id)); if (qi < 0) qi = nx(() => true); if (qi < 0) qi = 0; }
+  const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { qi = R0(save); }
   const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', forge: '정비대', shop: `보급 담당 · ${KEEP[at][0]}`, team: '작전 탁자' }[tab]}</h1>${tab === 'gear' || tab === 'forge' ? `<div class="gtb"><button class="${tab === 'gear' ? 'on' : ''}" data-b="tab" data-v="gear">장비</button><button class="${tab === 'forge' ? 'on' : ''}" data-b="tab" data-v="forge">강화</button></div>` : ''}<span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
   return `<div class="base">${tabs}${{ quest, gear, forge, shop: store, team }[tab](save, R, sq, lead)}</div>`;
 }
@@ -62,22 +62,29 @@ function brief(q, R, ev) {
 }
 const stars = (n) => `<span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'x' : ''}"></i>`).join('')}</span>`;
 const gifts = (L) => `<div class="tg gf">${L.map((e) => tile(e, 'gift', 0)).join('')}</div>`;
+// 메인 자리: 장, 지금까지의 줄거리, 다음 임무 하나
+function mainSlot(save, R, line) {
+  const m = mainState(save), c = CHAP[m.ch], t = todo(); if (!c) return `<div class="mq end"><div class="mqh"><b>메인</b><span>이야기 끝 · 도시는 계속된다</span></div><p>${R.fin === 'cuff' || R.end === 'cuff' ? '배는 멈췄고 류건은 이름을 말하기 시작했다.' : '배는 부두를 떠나지 못했다.'}</p><p class="nx"><b>${NEXT.n}</b>${NEXT.d}</p></div>`;
+  return `<div class="mq"><div class="mqh"><b>메인</b><span>${m.ch + 1}장 · ${c.n}</span><em>${c.q.filter((id) => R.done[id]).length}/${c.q.length}</em></div><p>${m.s ? m.s.w : RECAP[m.q.id]}</p>${m.k === 'step' || m.k === 'lv' ? `<button class="mqs" data-b="mlgo"><small>지금 할 일</small><b>${t ? t.t.replace(/^.*지금 할 일: /, '') : m.s ? m.s.t : ''}</b><u>길 안내</u></button>` : ''}${line(m.q)}</div>`;
+}
 function quest(save, R, sq) {
   const rq = qr && reqOf(qr), q0 = QUESTS[qi], q = rq ? { ...rq, b: (live().find((s) => s.req === rq) || { b: rq.b[0] }).b } : q0, n = rq ? 0 : R.done[q.id] || 0, ok = rq || openQ(save, q), on = rq ? R.req.includes(q.id) : R.cur === q.id, ev = live().find((s) => (rq ? s.req === rq : s.main && s.q.id === q.id)), B = brief(q, R, on ? ev : null), T = rq ? [`${rq.who} · ${rq.r}`, rq.ask.join('<br>')] : (TALK[q.id] || { a: [] }).a[0], fin = rq && R.folk[q.id], met = REQS.filter((r) => R.req.includes(r.id) || R.folk[r.id]);
   const line = (x) => { const i = QUESTS.indexOf(x), o = openQ(save, x), c = R.cur === x.id; return `<button class="qr${!rq && i === qi ? ' on' : ''}${o ? '' : ' lk'}${c ? ' cur' : ''}" data-b="q" data-v="${i}"><i class="${x.z ? 'z' : ''}"></i><span><b>${x.n}</b><small>${o ? `${x.who} · ${BLD[x.b].n}` : lockWhy(save, x)}</small></span><em>${c ? '진행 중' : R.done[x.id] ? '완료' : o ? '신규' : ic('lock')}</em></button>`; };
   const rl = (r) => `<button class="qr${rq === r ? ' on' : ''}${R.folk[r.id] ? '' : ' cur'}" data-b="rq" data-v="${r.id}"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.n}</b><small>${r.who} · ${r.r.replace('구출한 시민 · ', '')}</small></span><em>${R.folk[r.id] ? '완료' : '진행 중'}</em></button>`;
-  const near = REQS.filter((r) => r.at && !met.includes(r) && r.lv <= save.ops[0].lvl), st = !qf || qf === 'st', ci = !qf || qf === 'ci', ch = CHAP.findIndex((c) => c.q.includes(q.id));
-  return `<div class="bg3 q3"><section class="bp"><div class="fls q">${[['', '전체'], ['st', '의뢰'], ['ci', '시민 부탁']].map(([k, t]) => `<button class="${qf === k ? 'on' : ''}" data-b="qf" data-v="${k}">${t}</button>`).join('')}</div><div class="ls">
-      ${!qf && (R.cur || R.req.length) ? `<div class="gh gq"><span>진행 중</span></div>${R.cur ? line(QUESTS.find((x) => x.id === R.cur)) : ''}${R.req.map((id) => rl(reqOf(id))).join('')}` : ''}
-      ${st ? CHAP.map((c, i) => `<div class="gh gq"><span>${i + 1}장 · ${i <= chapOf(R) ? c.n : '아직 모름'}</span><em>${c.q.filter((id) => R.done[id]).length}/${c.q.length}</em></div>` + c.q.map((id) => line(QUESTS.find((x) => x.id === id))).join('')).join('') + `<div class="gh gq"><span>옆 의뢰</span></div>` + ['q6', 'q7', 'q14', 'q15'].map((id) => line(QUESTS.find((x) => x.id === id))).join('') : ''}
-      ${ci ? `<div class="gh gq"><span>시민 부탁</span><em>${Object.keys(R.folk).length}/${REQS.length}</em></div>${met.map(rl).join('')}${near.map((r) => `<div class="qr hint"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.who}</b><small>${r.where}에서 도움을 찾는다</small></span></div>`).join('')}<p class="nt">거리에서 만난 사람이나 구출한 시민에게 말을 걸면 부탁을 받습니다.</p>` : ''}</div></section>
+  const near = REQS.filter((r) => r.at && !met.includes(r) && r.lv <= save.ops[0].lvl), st = !qf || qf === 'st', ci = !qf || qf === 'ci', ch = CHAP.findIndex((c) => c.q.includes(q.id)), m0 = mainState(save);
+  return `<div class="bg3 q3"><section class="bp"><div class="fls q">${[['', '전체'], ['mn', '메인'], ['st', '옆 의뢰'], ['ci', '부탁']].map(([k, t]) => `<button class="${qf === k ? 'on' : ''}" data-b="qf" data-v="${k}">${t}</button>`).join('')}</div><div class="ls">
+      ${!qf || qf === 'mn' ? mainSlot(save, R, line) : ''}
+      ${!qf && ((R.cur && R.cur !== nextMain(R)) || R.req.length) ? `<div class="gh gq"><span>진행 중</span></div>${R.cur && R.cur !== nextMain(R) ? line(QUESTS.find((x) => x.id === R.cur)) : ''}${R.req.map((id) => rl(reqOf(id))).join('')}` : ''}
+      ${st ? `<div class="gh gq"><span>옆 의뢰</span></div>` + ['q6', 'q7', 'q14', 'q15'].map((id) => line(QUESTS.find((x) => x.id === id))).join('') : ''}
+      ${ci ? `<div class="gh gq"><span>시민 부탁</span><em>${Object.keys(R.folk).length}/${REQS.length}</em></div>${met.map(rl).join('')}${near.map((r) => `<div class="qr hint"><i class="${r.z ? 'z' : ''}"></i><span><b>${r.who}</b><small>${r.where}에서 도움을 찾는다</small></span></div>`).join('')}<p class="nt">거리에서 만난 사람이나 구출한 시민에게 말을 걸면 부탁을 받습니다.</p>` : ''}
+      ${!qf || qf === 'mn' ? CHAP.map((c, i) => { const D = c.q.filter((id) => R.done[id]); return D.length ? `<div class="gh gq"><span>지난 메인 · ${i + 1}장 ${c.n}</span><em>${D.length}/${c.q.length}</em></div>${D.map((id) => line(QUESTS.find((x) => x.id === id))).join('')}` : ''; }).join('') : ''}</div></section>
     <section class="bp mid"><div class="qh"><small>${rq ? '시민 부탁' : ch >= 0 ? `${ch + 1}장 · ${CHAP[ch].n}` : '옆 의뢰'}</small><h2>${q.n}</h2><div class="qn"><span class="${q.z ? 'z' : 'a'}">${q.z ? '감염 구역' : '무장 조직'}</span><span>${BLD[q.b].n}</span><span>위험도</span>${stars(q.th)}</div></div>
       ${ok ? `${rq ? '' : `<p class="qd">${q.d}</p>`}${T ? `<blockquote>${T[1]}<cite>${T[0]}</cite></blockquote>` : ''}` : `<p class="qd">${lockWhy(save, q)}</p>`}
       <canvas id="qmap" data-k="${q.b}"></canvas>
       <div class="q3c"><div><div class="sec">목표</div>${B.G.map(([t, v, d]) => `<div class="gl${d ? ' ok' : d === null ? ' wn' : ''}"><u></u><span>${t}</span><b>${v}</b></div>`).join('')}</div><div><div class="sec">예상 적</div>${B.E.map(([t, v]) => `<div class="gl e"><span>${t}</span><b>${v}</b></div>`).join('')}</div></div></section>
     <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">보상${n ? '<em>다시 하기 · 더 어렵고 보상은 줄어듦</em>' : ''}</div><div class="rw"><span><b>${won(q.m * (n ? 0.55 : 1))}</b>돈</span><span><b>+${Math.round(q.xp * (n ? 0.7 : 1))}</b>경험치</span></div>${n ? '' : gifts(q.gift)}
       <div class="sec">챙길 물건<em>가방 기준</em></div><div class="pk">${B.P.map(([k, t, v, w]) => `<div class="${v >= w ? 'ok' : v ? '' : 'no'}"><img src="${iconOf({ k, n: 1 })}" alt=""><span>${t}</span><b>${v}</b></div>`).join('')}</div>
-      <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img data-pt="hd${i}" src="${pic('hd', i)}" alt=""><span>${o.name}<small>${o.role} · ${o.lvl}</small></span></button>`).join('')}</div></div>${fin ? '<button class="cta off">끝낸 부탁</button>' : rq ? `<button class="cta off2" data-b="rdrop" data-v="${q.id}">부탁 그만두기</button>` : on ? '<button class="cta off2" data-b="quit">진행 중 · 의뢰 포기</button>' : ok ? `<button class="cta deploy" data-b="go" data-v="${qi}">의뢰 받기${ic('arrow')}</button>` : '<button class="cta off">아직 열리지 않은 의뢰</button>'}</section></div>`;
+      <div class="sec">투입 분대<em>${sq.length}명</em></div><div class="sqd">${save.ops.map((o, i) => `<button class="${sq.includes(i) ? 'on' : sq.length >= 4 ? 'full' : ''}" data-b="sq" data-v="${i}"><img data-pt="hd${i}" src="${pic('hd', i)}" alt=""><span>${o.name}<small>${o.role} · ${o.lvl}</small></span></button>`).join('')}</div></div>${fin ? '<button class="cta off">끝낸 부탁</button>' : rq ? `<button class="cta off2" data-b="rdrop" data-v="${q.id}">부탁 그만두기</button>` : on ? '<button class="cta off2" data-b="quit">진행 중 · 의뢰 포기</button>' : ok ? `<button class="cta deploy" data-b="go" data-v="${qi}">의뢰 받기${ic('arrow')}</button>` : m0.q === q && m0.k !== 'on' && !R.cur ? '<button class="cta deploy" data-b="mlgo">지금 할 일로 길 안내' + ic('arrow') + '</button>' : '<button class="cta off">아직 열리지 않은 의뢰</button>'}</section></div>`;
 }
 // 의뢰 장소 약도: 건물 평면을 크게, 도시 안의 위치를 구석에 작게
 function drawSite(cv) {
@@ -189,13 +196,13 @@ export const mapUI = {
     const hit = (v) => { const cv = $('#wmap'); if (!cv || !M) return null; const r = cv.getBoundingClientRect(), a = (v.clientX - r.left) / r.width * cv.width, b = (v.clientY - r.top) / r.height * cv.height; if (a < M.L || b < M.T || a > M.L + M.vw || b > M.T + M.vh) return null; const x = (a - M.ox) / M.s, z = (b - M.oy) / M.s, g = 1.2, on = (q) => x >= q[0] - g && x < q[2] + 1 + g && z >= q[1] - g && z < q[3] + 1 + g;
       const s = evs().filter((q) => on(q.r)).sort((q, w) => (q.r[2] - q.r[0]) * (q.r[3] - q.r[1]) - (w.r[2] - w.r[0]) * (w.r[3] - w.r[1]))[0]; if (s) return ofEv(s); const h = BASES.find((q) => on(q.r)); if (h) return ofBase(h); const k = Object.keys(BLD).find((q) => !BLD[q].out && on(BLD[q].r)); if (k) { const q = BLD[k].r; return { k: 'bld', b: k, n: BLD[k].n, at: gridRef((q[0] + q[2]) / 2, (q[1] + q[3]) / 2), x: (q[0] + q[2] + 1) / 2, z: (q[1] + q[3] + 1) / 2 }; } const c = placeAt(x, z); return { k: 'pt', n: c ? BLD[c].n : '지정한 곳', at: gridRef(x, z), x, z }; };
     const tip = () => { const el = $('#mtip'); if (!el) return; const P = F.pin; el.className = 'mtip' + (P ? ' on' : ''); el.innerHTML = P ? `<i></i><span><b>${P.n}</b>${P.at ? ` ${P.at}` : ''}</span><em>${F.guide.len ? Math.round(F.guide.len) + 'm' : '도착'}</em><button class="lk2" data-m="off">안내 끄기</button>` : `<span>${hov ? `<b>${hov.n}</b> ${hov.at || ''}` : '갈 곳을 누르면 그곳까지 길을 안내합니다'}</span><small>휠 확대 · 끌어서 이동</small>`; };
-    const list = () => { const el = $('#mgo'); if (!el) return; const d = (t) => Math.round(Math.hypot(t.x - o.p.x, t.z - o.p.z)), L = evs().sort((a, b) => !!b.main - !!a.main || !!b.req - !!a.req || d(a) - d(b)).slice(0, 5).map((s) => [ofEv(s), s.main ? 'm' : '', s.main ? '의뢰' : s.req ? '부탁' : '사건']).concat(BASES.map((b) => [ofBase(b), 'b', '거점'])); this.go = L.map((q) => q[0]);
+    const list = () => { const el = $('#mgo'); if (!el) return; const d = (t) => Math.round(Math.hypot(t.x - o.p.x, t.z - o.p.z)), L = evs().sort((a, b) => !!b.main - !!a.main || !!b.req - !!a.req || d(a) - d(b)).slice(0, 5).map((s) => [ofEv(s), s.main ? 'm' : '', s.main ? '의뢰' : s.req ? '부탁' : '사건']).concat(BASES.map((b) => [ofBase(b), 'b', '거점'])); if (o.main) L.unshift([o.main, 'm', '메인']); this.go = L.map((q) => q[0]);
       el.innerHTML = L.map(([t, c, l], i) => `<button class="${c}${key(F.pin) === key(t) ? ' on' : ''}" data-m="go" data-v="${i}"><small>${l}</small><b>${t.n}</b><span>${t.at} · 직선 ${d(t)}m</span></button>`).join(''); };
     const pin = (t) => { const P = F.pin, same = t && P && key(P) === key(t) && (t.k !== 'pt' || Math.hypot(P.x - t.x, P.z - t.z) < 2.5); F.setPin(same ? null : t); if (same || !t) sfx.click(); else sfx.confirm(); hov = null; map(); tip(); list(); };
     const draw = () => {
-      const ch = chapOf(R), c = CHAP[ch], n = note && NOTES.find((x) => x.id === note), st = e.querySelector('.ls') ? e.querySelector('.ls').scrollTop : 0, qs = c ? c.q.map((id) => QUESTS.find((q) => q.id === id)) : []; e.className = 'lobby h-map';
+      const ch = mainState(save).ch ?? chapOf(R), c = CHAP[ch], n = note && NOTES.find((x) => x.id === note), st = e.querySelector('.ls') ? e.querySelector('.ls').scrollTop : 0, qs = c ? c.q.map((id) => QUESTS.find((q) => q.id === id)) : []; e.className = 'lobby h-map';
       e.innerHTML = `<div class="base"><div class="btabs"><h1>작전 지도</h1><button class="lk2" data-m="x">닫기 <kbd>M</kbd></button></div><div class="bgm"><section class="bp mp">${n ? `<article class="paper"><small>${n.w}</small><h2>${n.n}</h2>${n.x.map((t) => `<p>${t}</p>`).join('')}<button class="lk2" data-m="map">지도 보기</button></article>` : '<canvas id="wmap"></canvas><div id="mtip"></div><div id="mgo"></div>'}</section>
-        <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">${c ? `${ch + 1}장<em>${qs.filter((q) => R.done[q.id]).length}/${qs.length}</em>` : '이야기 끝'}</div><h2>${c ? c.n : '도시는 계속된다'}</h2><p>${c ? c.d : '화물선은 멈췄다. 남은 의뢰와 새로 들어오는 사건은 계속된다.'}</p><div class="stp">${qs.map((q) => `<span class="${R.done[q.id] ? 'ok' : R.cur === q.id ? 'on' : ''}">${R.done[q.id] || R.cur === q.id || openQ(save, q) ? q.n : '아직 모름'}</span>`).join('')}</div>
+        <section class="bp"><div class="ls"><div class="sec" style="margin-top:0">${c ? `${ch + 1}장<em>${qs.filter((q) => R.done[q.id]).length}/${qs.length}</em>` : '이야기 끝'}</div><h2>${c ? c.n : '도시는 계속된다'}</h2><p>${c ? c.d : `화물선은 멈췄다. 남은 의뢰와 새로 들어오는 사건은 계속된다. ${NEXT.d}`}</p>${o.todo ? `<div class="mqs fix"><small>지금 할 일</small><b>${o.todo.n}</b><span>${o.todo.t}</span></div>` : ''}<div class="stp">${qs.map((q) => `<span class="${R.done[q.id] ? 'ok' : R.cur === q.id ? 'on' : ''}">${R.done[q.id] || R.cur === q.id || openQ(save, q) ? q.n : '아직 모름'}</span>`).join('')}</div>
         <div class="sec">기록<em>${R.notes.length}/${NOTES.length}</em></div><div class="nts">${NOTES.map((x) => (R.notes.includes(x.id) ? `<button class="${note === x.id ? 'on' : ''}" data-m="n" data-v="${x.id}"><b>${x.n}</b><small>${x.w}</small></button>` : `<button class="lk" disabled><b>찾지 못한 기록</b><small>${BLD[x.b].n}</small></button>`)).join('')}</div>
         <div class="sec">인물</div>${WHO.filter((x) => x.ch <= ch).map((x) => `<div class="who"><b>${x.n}</b><small>${x.r}</small><p>${x.d}</p></div>`).join('')}</div></section></div></div>`;
       e.querySelector('.bp:last-child .ls').scrollTop = st; tip(); list(); map();
@@ -213,13 +220,20 @@ export const mapUI = {
 // ───────── 시민과 대화 ─────────
 export const talkUI = { // o: { q, u, on, full, take, close }
   show(o) {
-    const q = o.q, e = box0(); this.o = o; DOLL.unit = o.u; DOLL.yaw = 0.18; e.className = 'lobby h-talk'; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit(); const can = !o.on && !o.full;
+    const q = o.q, e = box0(); this.o = o; DOLL.unit = o.u; DOLL.yaw = 0.18; e.className = 'lobby h-talk'; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit(); this.t0 = performance.now(); if (o.main) return this.line(o); const can = !o.on && !o.full;
     e.innerHTML = `<div class="tk"><div id="doll" class="face"></div><section><div class="tkh"><b>${q.who}</b><small>${q.r}</small></div>${(o.on ? [q.wait] : q.ask).map((t) => `<p>${t}</p>`).join('')}
       <div class="tkq"><div><small>부탁</small><b>${q.n}</b><span>${siteOf(q)} · ${q.z ? '감염자' : '무장 조직'}${q.crate ? ` · ${q.cn} ${q.crate}개` : ''}${q.h ? ` · ${q.h}명 구출` : ''}</span>${stars(q.th)}</div><div class="tkr"><small>보답</small><span><b>${won(q.m)}</b>경험치 +${q.xp}</span></div>${gifts(q.gift)}</div>
       ${o.full ? '<p class="nt">맡은 부탁이 이미 두 개입니다. 하나를 끝내고 다시 오세요.</p>' : ''}<div class="tkb">${can ? '<button class="cta deploy" data-t="y">맡겠다 <kbd>F</kbd></button>' : ''}<button class="cta off2" data-t="n">${can ? '다음에' : '대화 끝'} <kbd>${can ? 'Esc' : 'F'}</kbd></button></div></section></div>`;
     this.t0 = performance.now(); e.onclick = (v) => { const t = v.target.closest('[data-t]'); if (t) (t.dataset.t === 'y' ? o.take : o.close)(); };
   },
-  key(c) { if (c !== 'KeyF' || performance.now() - this.t0 < 350) return; (!this.o.on && !this.o.full ? this.o.take : this.o.close)(); },
+  // 메인 단계: 두세 마디와 단추 하나. 고를 것이 있으면 단추가 둘
+  line(o) {
+    const s = o.main, e = box0(), w = WHO.find((x) => x.n === s.who); e.className = 'lobby h-talk h-line'; o.yes = (i) => o.done(s.pick ? s.pick[i] : null);
+    e.innerHTML = `<div class="tk"><div id="doll" class="face"></div><section><div class="tkh"><b>${s.who}</b><small>${w ? w.r : ''}</small><em>메인 · ${s.ch + 1}장</em></div>${s.L.map((t) => `<p>${t}</p>`).join('')}
+      ${s.pick ? `<div class="tpk">${s.pick.map((x, i) => `<button data-t="${i}"><b><kbd>${i + 1}</kbd>${x.n}</b><span>${x.d}</span></button>`).join('')}</div><p class="nt">어느 쪽을 골라도 이야기는 이어집니다.</p>` : ''}<div class="tkb">${s.pick ? '' : `<button class="cta deploy" data-t="0">${s.ok} <kbd>F</kbd></button>`}<button class="cta off2" data-t="n">다음에 <kbd>Esc</kbd></button></div></section></div>`;
+    e.onclick = (v) => { const t = v.target.closest('[data-t]'); if (t) (t.dataset.t === 'n' ? o.close() : o.yes(+t.dataset.t)); };
+  },
+  key(c) { if (performance.now() - this.t0 < 350) return; if (this.o.main) { const k = this.o.main.pick; if (k ? /^Digit[12]$/.test(c) : c === 'KeyF') this.o.yes(k ? +c[5] - 1 : 0); return; } if (c !== 'KeyF') return; (!this.o.on && !this.o.full ? this.o.take : this.o.close)(); },
   hide() { DOLL.unit = null; DOLL.yaw = 0.42; hqUI.hide(); },
 };
 // 이야기 카드: 장이 바뀔 때와 끝날 때
@@ -229,12 +243,12 @@ card.close = () => {};
 let hq = null;
 export const hqUI = { // api: { close, accept(q), drop(), sync() }
   show(save, k, api) {
-    at = api.at || 0; tab = k; got = ''; qi = R0(save); qr = null; live = api.live || (() => []); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
+    at = api.at || 0; tab = k; got = ''; qi = R0(save); qr = null; live = api.live || (() => []); todo = api.todo || (() => null); if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
     const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab + (tab === 'team' && tm === 'lk' ? ' h-look' : ''); hq.innerHTML = baseHTML(save); drawSite($('#qmap')); baseBind(save, () => { api.sync(); draw(); }); const dl = tab === 'team' && $('#doll'); if (dl) dl.onpointerdown = (e) => { let x = e.clientX; dl.setPointerCapture(e.pointerId); dl.onpointermove = (v) => { DOLL.yaw -= (v.clientX - x) * 0.011; x = v.clientX; }; dl.onpointerup = dl.onpointercancel = () => { dl.onpointermove = null; }; }; hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
-    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); if (/^lk0?$/.test(d.b) && api.look) api.look(who); };
+    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'close') return api.close(); if (d.b === 'mlgo') { sfx.confirm(); return api.guide ? api.guide() : api.close(); } if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); draw(); if (/^lk0?$/.test(d.b) && api.look) api.look(who); };
     this.fit(); addEventListener('resize', this.fit); draw();
   },
   fit() { fitBox(hq); },
   hide() { if (hq) { hq.style.display = 'none'; hq.innerHTML = ''; } $('#hud').classList.remove('hqon'); removeEventListener('resize', this.fit); hideTip(); },
 };
-const R0 = (save) => { const R = rpg(save), i = QUESTS.findIndex((q) => q.id === R.cur), n = QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id]); return i >= 0 ? i : n >= 0 ? n : 0; };
+const R0 = (save) => { const R = rpg(save), i = QUESTS.findIndex((q) => q.id === R.cur), m = QUESTS.findIndex((q) => q.id === nextMain(R)), n = QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id]); return i >= 0 ? i : m >= 0 ? m : n >= 0 ? n : 0; };

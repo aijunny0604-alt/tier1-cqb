@@ -269,7 +269,7 @@ function* buildWorld() {
       lamps.push({ x: lx, z: lz, h: 2.4, r: 12, c: new THREE.Color(ST ? ST.lamp[r.id % 3 ? 0 : 1] : r.id % 3 ? 0xffd2a0 : 0xd6e4ff).multiplyScalar((r.corridor ? 1.05 : 1.45) * (ST && ST.lk || 1)) });
     }
   }
-  if (TW) { S.town = yield* buildTown(scene, G); yield; { const w = (x, z, h, r, k, c = 0xffd9ae) => ({ x, z, h, r, c: new THREE.Color(c).multiplyScalar(k) }); lamps.unshift(...S.town.lamps); lamps.unshift(w(28.4, 52.6, 2.4, 12, 1.5), w(31.3, 56.2, 1.9, 5, 0.9), w(35.6, 51.2, 2.4, 9, 1.35, 0xe4ecff), w(35.6, 56.2, 2.2, 7, 0.8, 0xffd9ae)); } if (lamps.length > 88) lamps.splice(88); }
+  if (TW) { S.town = yield* buildTown(scene, G); yield; { const w = (x, z, h, r, k, c = 0xffd9ae) => ({ x, z, h, r, c: new THREE.Color(c).multiplyScalar(k) }); lamps.unshift(...S.town.lamps, ...(S.mission.world ? cityLamps(S.save) : [])); lamps.unshift(w(28.4, 52.6, 2.4, 12, 1.5), w(31.3, 56.2, 1.9, 5, 0.9), w(35.6, 51.2, 2.4, 9, 1.35, 0xe4ecff), w(35.6, 56.2, 2.2, 7, 0.8, 0xffd9ae)); } if (lamps.length > 88) lamps.splice(88); }
   S.yard = ST && !TW ? 1 : null; if (S.yard) scene.background.setHex(0x0a0d12); yield; dress(scene, G, WALLH, ST); yield; if (ST && ST.lines) floorLines(scene, G, ST.lines); giStart(G, lamps, wallCol); if (S.bld) S.giW = giCompile(renderer); yield; { const t = topStart(G, lamps); if (t.mesh) scene.add(t.mesh); wl.onBeforeRender = t.scan; } if (TW) sightStop(); else sightStart(G); yield; if (S.yard) S.yard = buildYard(scene, G, S.mission.id, ST); // 벽에 막히는 실시간 조명
   // 문 선택 표시
   S.doorMark = makeDoorMark(scene, WALLH);
@@ -390,6 +390,7 @@ import { rpg, armed, arOf, GSLOT, DEFM, CLS } from './rpg.js';
 import { lootMesh, ring as lootRing } from './loot.js';
 import { updateMarks } from './marks.js';
 import { skillMul, skillHit, skillSig } from './skills.js';
+import { cityLamps } from './main_line.js';
 import { PAL as CIVC, LOOKS as FOLKL, CROWD } from './folk.js';
 import { makeBlood } from './blood.js';
 import { eyeWarm } from './eyewear.js';

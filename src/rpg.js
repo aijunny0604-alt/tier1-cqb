@@ -1,6 +1,6 @@
 // 도시 임무: 물건·등급·의뢰·사건·성장 규칙과 저장. 화면이나 3D에 기대지 않는 순수한 규칙만 둔다
 import { WEAPONS, ARMORS, xpNeed, TECH, TECHK, HANDK } from './data.js';
-import { NOTES } from './story.js';
+import { NOTES, CHAP, STEPS, chapOf, nextMain, stepOf } from './story.js';
 import { SLOTS, slotsFor, applyMods, modsOf } from './gunmods.js';
 import { KV } from './gunkit.js';
 const rnd = Math.random, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -144,14 +144,25 @@ export const QUESTS = [
   { id: 'q9', need: 'q8', b: 'ware', lv: 6, th: 4, n: '3번 창고의 장부', who: '백만호', d: '밤마다 불이 켜지는 3번 창고에 거래 장부가 있다. 무장 인원을 정리하고 장부 상자 2개를 찾아라.', e: 10, heavy: 1, crate: 2, cn: '장부 상자', xp: 640, m: 2600, gift: [{ k: 'gun', n: 1, w: 'marsl', q: 1, m: { optic: 'lpvo' } }] },
   { id: 'q10', need: 'q9', b: 'cold', lv: 7, th: 5, z: 1, n: '얼지 않은 것', who: '문정아', d: '세관 냉동고에 첫 컨테이너의 표본이 남아 있다. 안의 감염자를 뚫고 표본 상자 3개를 가져와라.', e: 26, big: 3, crate: 3, cn: '표본 상자', xp: 720, m: 2900, gift: [{ k: 'hd:elite', n: 1 }, { k: 'am:shot:inc', n: 6 }, { k: 'chip', n: 3 }] },
   { id: 'q11', need: 'q10', b: 'office', lv: 8, th: 5, n: '사라진 연구원', who: '한서윤', d: '표본의 정체를 아는 연구원 서재윤이 오스렌 물류 사무소에 갇혀 있다. 류건이 배에 태우기 전에 살려서 데려와라.', e: 10, heavy: 2, h: 1, sp: 'shield', xp: 800, m: 3300, gift: [{ k: 'ar:elite', n: 1 }] },
-  { id: 'q12', need: 'q11', b: 'deck', lv: 9, th: 5, n: '갑판을 비워라', who: '백만호', d: '화물선이 떠날 준비를 마쳤다. 연결 다리를 건너 갑판의 경비를 모두 무력화하라. 컨테이너 사이를 조심하라.', e: 8, heavy: 2, sp: 'toss', xp: 900, m: 3800, gift: [{ k: 'kn:elite', n: 1 }, { k: 'data', n: 2 }, { k: 'am:rifle:ap', n: 6 }] },
+  { id: 'q12', need: 'q11', b: 'deck', lv: 9, th: 5, n: '갑판을 비워라', who: '백만호', d: '화물선이 떠날 준비를 마쳤다. 연결 다리를 건너 갑판의 경비를 모두 무력화하라. 컨테이너 사이를 조심하라.', e: 8, heavy: 2, sp: 'toss', xp: 1060, m: 3800, gift: [{ k: 'kn:elite', n: 1 }, { k: 'data', n: 2 }, { k: 'am:rifle:ap', n: 6 }] },
   { id: 'q13', need: 'q12', b: 'ship', lv: 10, th: 5, n: '마지막 배', who: '한서윤', d: '류건이 표본을 들고 선실에 있다. 류건을 막고 표본 상자를 되찾아라. 살려서 데려올지는 현장에서 판단한다.', e: 6, heavy: 2, boss: 1, crate: 1, cn: '원본 표본', xp: 1300, m: 7000, gift: [{ k: 'gun', n: 1, w: 'hk416', q: 3, m: { optic: 'holo3', muzzle: 'supp' } }] },
   { id: 'q14', need: 'q8', b: 'garage', lv: 7, th: 4, n: '보고 들어가라', who: '한서윤', d: '검은 부두의 남은 조가 정비소 문 뒤에서 기다린다. 들어가기 전에 안의 네 명을 먼저 확인하면 보상이 늘어난다. 드론 · 로봇 · 벽 투시 레이더 · 문 밑 거울 어느 것이든 좋고, 그냥 들어가도 된다.', e: 9, heavy: 1, sn: 4, xp: 660, m: 2500, gift: [{ k: 'radar', n: 1 }, { k: 'scout', n: 1 }, { k: 'am:rifle:ap', n: 4 }] },
   { id: 'q15', need: 'q14', b: 'cont', lv: 8, th: 5, n: '하늘의 눈', who: '백만호', d: '컨테이너 야적장에 숨은 조종사가 항구의 드론을 모두 띄운다. 머리 위 소리를 듣고 지붕이나 벽 옆으로 움직여라. 조종사를 막으면 드론은 모두 떨어진다. 살려서 데려오면 보상이 늘어난다.', e: 7, heavy: 1, dr: 5, xp: 780, m: 3000, gift: [{ k: 'jam', n: 1 }, { k: 'p:optic:therm', n: 1 }, { k: 'chip', n: 2 }] },
 ];
 export const avgLv = (save, sq) => sq.reduce((a, i) => a + save.ops[i].lvl, 0) / Math.max(1, sq.length);
-export const openQ = (save, q) => q.lv <= save.ops[0].lvl && (!q.need || !!rpg(save).done[q.need]);
-export const lockWhy = (save, q) => (q.need && !rpg(save).done[q.need] ? `${QUESTS.find((x) => x.id === q.need).n} 완료 후 열림` : `팀 리더 레벨 ${q.lv}에 열림`);
+// 메인 의뢰 앞에 남은 단계(만나기 · 살피기 · 전하기). 그 단계를 지나야 의뢰가 열린다
+const waitStep = (save, q) => { const R = rpg(save); return R.cur !== q.id && nextMain(R) === q.id ? stepOf(R, q.id) : null; };
+export const openQ = (save, q) => q.lv <= save.ops[0].lvl && (!q.need || !!rpg(save).done[q.need]) && !waitStep(save, q);
+export const lockWhy = (save, q) => (q.need && !rpg(save).done[q.need] ? `${QUESTS.find((x) => x.id === q.need).n} 완료 후 열림` : q.lv > save.ops[0].lvl ? `팀 리더 레벨 ${q.lv}에 열림` : `먼저: ${(waitStep(save, q) || { t: '' }).t}`);
+export const isMain = (id) => CHAP.some((c) => c.q.includes(id));
+export const xpTo = (o, lv) => { let n = -o.xp; for (let l = o.lvl; l < lv; l++) n += xpNeed(l); return Math.max(0, n); };
+// 지금 메인이 어디까지 왔나. k: on 의뢰 중, step 단계, lv 레벨 모자람, go 바로 시작, end 끝. busy: 다른 의뢰를 하는 중
+export function mainState(save) {
+  const R = rpg(save), id = nextMain(R), busy = !!R.cur && R.cur !== id; if (!id) return { k: 'end', busy };
+  const q = QUESTS.find((x) => x.id === id), ch = chapOf(R), o = save.ops[0], s = stepOf(R, id), b = { q, ch, busy };
+  if (R.cur === id) return { ...b, k: 'on' }; if (s) return { ...b, k: 'step', s, ch: CHAP.findIndex((c) => c.q.includes(s.after)) }; // 단계는 앞 의뢰의 장에 속한다
+  return q.lv > o.lvl ? { ...b, k: 'lv', xp: xpTo(o, q.lv) } : { ...b, k: 'go', off: !!R.ml && R.ml.off === id };
+}
 // 의뢰 → 주 사건. 다시 받으면 더 어렵고 보상은 줄어든다
 export function questEv(R, q) { const again = R.done[q.id] || 0, k = 1 + Math.min(0.6, again * 0.15); return { main: true, q, t: 'main', b: q.b, z: !!q.z, n: q.n, text: q.d, e: Math.round(q.e * k), heavy: (q.heavy || 0) + (again > 1 ? 1 : 0), big: q.big || 0, h: q.h || 0, crate: q.crate || 0, cn: q.cn, boss: q.boss, sn: q.sn || 0, dr: q.dr || 0, sp: q.sp || 0, rich: 1, xp: Math.round(q.xp * (again ? 0.7 : 1)), m: Math.round(q.m * (again ? 0.55 : 1)), ok: q.n }; }
 // 저절로 생기는 사건 열 번에 서너 번만 새 적이 한 명 섞인다: 레벨 4부터 방패, 5부터 투척
