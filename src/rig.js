@@ -312,6 +312,7 @@ function poseRig(rig, dt, o) {
     eq(0.62, pistol ? 0.1 : 0.42, 0.12, _wq); // 로우 레디
     if (sprint > 0.01) { _wp.lerp(_k.set(-0.1, _sp.y - 0.2, 0.2), sprint); _wq.slerp(eq(0.55, 1.05, 0.25, _q), sprint); }
     rig.hi = damp(rig.hi || 0, o.hi ? 1 - sprint : 0, 9, dt); if (rig.hi > 0.01) { const h = sm(rig.hi); _wp.lerp(pistol ? _k.set(-0.05, _sp.y - 0.12, _sp.z + 0.2) : _k.set(_sp.x + 0.085, _sp.y - 0.235, _sp.z + 0.13 - bz * 0.55), h); _wq.slerp(eq(pistol ? -0.95 : -0.82, 0.2, 0.14, _q), h); } // 하이 레디: 개머리판을 옆구리로 내리고 총구를 눈높이 위로
+    if (o.shd && pistol) { _gp.x -= 0.2; _wp.x -= 0.17; } // 방패 오른쪽 옆으로 권총을 내민다
     _gp.lerpVectors(_wp, _gp, AW); if (PR > 0) _gp.y -= 0.05 * PR; _gq.copy(_wq).slerp(eq(swY, swX, -GYw * 0.9 - LX * 0.5, _q), AW); _gp.y += GY;
     // 재장전: 총을 눈앞 작업 공간으로 끌어올려 탄창 삽입구를 몸 안쪽으로 기울인다. 삽입·타격 순간 총이 밀린다
     const rl = o.reload, seq = rl == null ? null : kd.shell ? 'shell' : o.rlE ? 'empty' : 'keep', RL = rl == null ? 0 : sm(Math.min(rl / 0.1, (1 - rl) / 0.13));
@@ -360,6 +361,7 @@ function poseRig(rig, dt, o) {
     else if (o.heal != null && rl == null && !sw) { cu = keyed(rig, KEYS.heal, o.heal, kd, _wpL, _wqL); prop = o.heal > 0.2 && o.heal < 0.92 ? 'wrap' : null; }
     else if (rig.ges && rl == null && !sw) { const G = rig.ges; G.t += dt; const K = GES[G.n], x = G.t / K.d; if (x >= 1) rig.ges = null; else { target(rig, G.n, kd, _tp, _tq); const e = sm(Math.min(x / 0.24, (1 - x) / 0.26)); if (K.wave) _tp.add(_k.set(Math.sin(G.t * 11) * 0.07, Math.cos(G.t * 11) * 0.04, 0)); if (K.push) _tp.z += 0.12 * sm((x - 0.25) / 0.2) - 0.1; _wpL.lerp(_tp, e); _wpL.x += Math.sin(e * PI) * 0.06; _wqL.slerp(_tq, e); cu = lerp(1, K.c, e); gw = 1 - e; } }
     if (rig.stun > 0.02) { mp(B.head, root, _e); _e.add(_k.set(0.1, 0.05, 0.17)); _wpL.lerp(_e, rig.stun); basis(_hf.set(-0.75, 0.6, 0.1), _hn.set(0, -0.1, -1), _q).multiply(rig.HL.inv).multiply(R.q.haL); _wqL.slerp(_q, rig.stun); gw *= 1 - rig.stun; }
+    if (o.shd) { _wpL.copy(o.shd.L); basis(_hf.set(-0.62, 0.5, 0.6), _hn.set(-0.35, 0.2, -0.9), _q).multiply(rig.HL.inv).multiply(R.q.haL); _wqL.copy(_q); _k.copy(_hf).normalize(); _wpL.addScaledVector(_k, -rig.HL.len * 0.6); gw = 0; cu = 1.05; prop = null; } // 왼손은 방패 손잡이
     if (AE > 0) for (const [W, P, Q, H, sg, h] of [[o.act.L, _wpL, _wqL, rig.HL, 1, 'haL'], [o.act.R, _wp, _wq, rig.HR, -1, 'haR']]) { // 상대 몸에 손을 댄다: 손목이 닿을 점에서 손 길이만큼 뒤로
       _k.copy(W); mp(B[sg > 0 ? 'uaL' : 'uaR'], root, _e); _hf.copy(_k).sub(_e); _hf.x -= sg * 0.12; _hf.normalize(); _hn.set(-sg * 0.75, o.act.kn ? -0.9 : -0.45, 0.2); basis(_hf, _hn, _tq).multiply(H.inv).multiply(R.q[h]); _k.addScaledVector(_hf, -H.len * 0.8); P.lerp(_k, AE); slq(Q, _tq, AE); Q.copy(_tq); }
     if (AE > 0) { cu = lerp(cu, 0.75, AE); cr = lerp(cr, o.act.knife ? 1.15 : 0.75, AE); } knife(rig, o.gun, !!(o.act && o.act.knife), _wp, _wq);

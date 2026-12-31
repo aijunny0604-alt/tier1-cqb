@@ -106,6 +106,10 @@ export const hud = {
     m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
   pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; pauseKeys(false); $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
+  boss(o) { // 화면 위의 가는 체력 줄: 이름, 체력, 토막이 바뀌는 두 자리, 남은 대치 시간
+    let d = this._bs; if (!o) { if (d && d._on) { d._on = 0; d.classList.remove('on'); $('#hud').classList.remove('bs'); } return; }
+    if (!d) { d = this._bs = document.createElement('div'); d.id = 'boss'; d.innerHTML = '<b></b><em></em><div><u></u><i></i><s></s><s></s><q></q></div>'; $('#hud').appendChild(d); d._q = ['b', 'em', 'u', 'i', 'q'].map((k) => d.querySelector(k)); }
+    if (!d._on) { d._on = 1; d.classList.add('on'); $('#hud').classList.add('bs'); } const [b, e, u, i, q] = d._q, w = Math.max(0, Math.min(1, o.hp)) * 100, k = `${w.toFixed(1)}|${o.s}|${o.k == null ? '' : o.k.toFixed(3)}`; if (d._k === k) return; d._k = k; b.textContent = o.n; e.textContent = o.s || ''; u.style.width = i.style.width = w + '%'; q.style.display = o.k == null ? 'none' : ''; q.style.width = (o.k || 0) * 100 + '%'; },
   hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
   place([a, b]) {
