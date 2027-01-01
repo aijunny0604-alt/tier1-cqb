@@ -95,7 +95,7 @@ export function makeVault(X) {
           const R = Math.min(60, Math.max(1, Math.ceil(Math.max(hyp(v[0] - v[3], v[2] - v[5]), hyp(v[6] - v[3], v[8] - v[5]), hyp(v[0] - v[6], v[2] - v[8])) * 16))); for (let a = 0; a <= R; a++) for (let b = 0; b <= R - a; b++) { const s = a / R, t = b / R, r = 1 - s - t, y = v[1] * r + v[4] * s + v[7] * t; if (y > 2.05) continue; const x = v[0] * r + v[3] * s + v[6] * t, z = v[2] * r + v[5] * s + v[8] * t, cx = Math.floor(x), cz = Math.floor(z), c = idx.get(cx + cz * W); if (c == null || cx < 0 || cx >= W) continue; const h = c * 100 + (((x - cx) * 10) | 0) + (((z - cz) * 10) | 0) * 10; if (y > M[h] && (y < 1.25 || G.t[cx + cz * W] === 2)) M[h] = y; } } } }
   }
   // 지금 넘을 수 있나. glass: 닫힌 창도 된다
-  const ok = (L, glass) => G.t[L.a] === 0 && G.t[L.b] === 0 && L.cs.every((c) => G.t[c] === 2) && (!L.win || L.win.open || glass);
+  const ok = (L, glass) => G.t[L.a] === 0 && G.t[L.b] === 0 && L.cs.every((c) => G.t[c] === 2) && (!L.win || L.win.open || glass) && !(G.box && (G.box(L.x - L.fx * 0.36, L.z - L.fz * 0.36, 0.3) || G.box(L.x + L.fx * L.E, L.z + L.fz * L.E, 0.34))); // 트럭이 앞이나 내려설 자리를 막고 있으면 넘지 않는다
   G.vlOk = ok;
   // ── 유리 ──
   function smash(w, dx, dz, u, loud = 1) {
@@ -111,7 +111,7 @@ export function makeVault(X) {
   const taken = (L, u) => { const ex = L.x + L.fx * L.E, ez = L.z + L.fz * L.E; for (const o of on) if (o !== u && o.vl.L.cs[0] === L.cs[0]) return true; for (const o of S.units) if (o !== u && o.alive && !o.down && hyp(o.x - ex, o.z - ez) < 0.4) return true; return false; };
   // ── 넘기 ──
   function start(u, L) {
-    if (u.vl || !u.alive || u.down || u.act || u.shd || u.th != null || u.swT > 0 || taken(L, u) || !ok(L, true)) return false; const lx = L.fz, lz = -L.fx, dx = u.x - L.x, dz = u.z - L.z, s0 = dx * L.fx + dz * L.fz, x0 = dx * lx + dz * lz; if (s0 < -1.15 || Math.abs(x0) > 0.75) return false;
+    if (u.vl || u.cg || !u.alive || u.down || u.act || u.shd || u.th != null || u.swT > 0 || taken(L, u) || !ok(L, true)) return false; const lx = L.fz, lz = -L.fx, dx = u.x - L.x, dz = u.z - L.z, s0 = dx * L.fx + dz * L.fz, x0 = dx * lx + dz * lz; if (s0 < -1.15 || Math.abs(x0) > 0.75) return false;
     if (u.reload > 0) { u.reload = 0; if (u.isPlayer) u.slots[u.slot].mags++; else if (u.mags != null) u.mags++; } u.heal = null; u.pr = false; const V = { L, t: 0, s0, x0, a0: u.va ?? u.ang, a1: Math.atan2(L.fx, L.fz), n: 0, lx, lz };
     const rig = u.mesh.userData.rig, foot = (k, x) => { const f = rig && rig.feet && rig.feet[k]; if (!f) return [s0, x]; const a = f.p.x - L.x, b = f.p.z - L.z; return [cl(a * L.fx + b * L.fz, s0 - 0.4, L.N - 0.16), cl(a * lx + b * lz, -0.5, 0.5)]; };
     V.st = rig ? rig.R.p.hips.y - 0.07 : 0.88; V.Q = motion(L, s0, x0, V.st, foot('L', 0.12), foot('R', -0.13)); if (u.zed) { V.Q.dur = 3.1; V.Q.s = track([[0, s0], [0.14, L.N - 0.3], [0.32, L.N - 0.12], [0.47, (L.N + L.F) / 2], [0.58, L.F + 0.12], [0.67, L.F + 0.38], [0.74, Math.min(L.E, L.F + 0.52)], [0.84, L.E], [1, L.E]]); V.Q.hand = [0.1, 0.16, 0.5, 0.6]; V.Q.land = [0.76, 0.86]; } u.vl = V; on.add(u); u.path = null; u.moving = false; stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] = (stat.jump[u.zed ? 'zed' : u.isPlayer ? 'me' : u.team] || 0) + 1; sfx.kit('kneel', vol(u, 0.4)); return true;
@@ -145,7 +145,7 @@ export function makeVault(X) {
   function feet(u, rig) { const F = rig.feet, V = u.vl, o = V && V.o; if (!F || !o || o.w < 0.5) return; const s = Math.sin(u.va), c = Math.cos(u.va); for (const [k, p] of [['L', o.fl], ['R', o.fr]]) { const f = F[k]; f.p.set(u.x + p.x * c + p.z * s, 0, u.z - p.x * s + p.z * c); f.y = u.va; f.t = 1; f.lk = false; } rig.steps.length = 0; } // 디딤 계산이 넘는 발을 따라오게
   // 창문·담 앞에 서면 문과 같은 자리(화면 아래)에 'F 넘기'를 띄운다(game.js 가 near 를 읽는다)
   let near = null;
-  function hint(dt) { const p = S.player; near = null; if (p && !p.down && !p.vl && !p.act && !p.pr && S.state === 'play' && !S.cine && !X.busy()) near = pick(p, p.ang, p.vx, p.vz); if (near) { if (!seenTip) { seenTip = 1; if (X.tip) X.tip('F 넘기 — 낮은 담이나 창문 앞에서'); } } }
+  function hint(dt) { const p = S.player; near = null; if (p && !p.down && !p.cg && !p.vl && !p.act && !p.pr && S.state === 'play' && !S.cine && !X.busy()) near = pick(p, p.ang, p.vx, p.vz); if (near) { if (!seenTip) { seenTip = 1; if (X.tip) X.tip('F 넘기 — 낮은 담이나 창문 앞에서'); } } }
   function use() { const p = S.player; hint(0); return near ? start(p, near) : false; }
   function table() { const o = {}; for (const L of all) { const q = o[L.nm] || (o[L.nm] = { n: 0, lo: 9, hi: 0, big: 0 }); q.n += 0.5; q.lo = Math.min(q.lo, +L.top.toFixed(2)); q.hi = Math.max(q.hi, +L.top.toFixed(2)); if (L.big) q.big += 0.5; } return o; }
   return { scan, step, pose, feet, start, rush, use, hint, pick, smash, pierce, blast, table, ok, all, by, stat, on, get near() { return near; } };
