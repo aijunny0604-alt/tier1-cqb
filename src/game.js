@@ -407,7 +407,7 @@ import { retShot, retDry, retFrame, foeFrame, foeClear } from './reticle.js';
 import { makeFoes, ROLE } from './foes.js';
 export const startMission = (...a) => runNow(missionSteps(...a));
 // 작전 준비 전체. st: 불러오기 화면 뒤에서 여러 화면에 나눠 하는 중(그동안 그리기·조작을 멈춘다)
-export function* missionSteps(mission, save, onEnd, onAbort, st = false) { bigTex(renderer, false, true); faceFree(); // 가까이용 큰 그림은 돌려놓고 들어간다
+export function* missionSteps(mission, save, onEnd, onAbort, st = false) { bigTex(renderer, false); faceFree(); // 가까이용 큰 그림은 돌려놓고 들어간다
  
   if (S && S.tech) S.tech.dispose(); if (S && S.eod) S.eod.close(); setGrade(mission.id.replace('_h', '')); cineClear();
   L = null; retire(scene); scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); const team = squadOf(save, mission); if (mission.zombie || mission.town) townRooms(G); else { const f = PLACE[mission.id.replace('_h', '')]; if (f) for (const r of G.rooms) { const [floor, theme, pal] = f(r, r.cells.length); Object.assign(r, { floor, theme, pal }); } nameRooms(G, mission.id.replace('_h', '')); } if (!mission.zombie && !mission.town) scatter(Math.max(0, team.length - 4));

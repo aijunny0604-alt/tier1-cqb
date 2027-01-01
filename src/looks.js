@@ -50,7 +50,7 @@ export function dress(mesh, look, rig, night, hd) { // 모델의 부위별 재�
     else if (/^hset/.test(n)) m = make('hs', b, (c) => opMat(c, solid(0x343a2c), { g: v3(0x2d3227), b: v3(0x2f3329), env: 0.4 }));
     else if (/^(helm|cap)/.test(n)) m = make(`h${hh}`, b, (c) => opMat(c, cam(hh), { g: mul(main(hh), 0.7), b: mul(main(hh), 0.62), env: 0.35 }));
     else if (/^nvg/.test(n)) { const go = L.eye === 'on' && !/bite|heavy/.test(hd) ? 1 : 0; m = make(`n${go}`, b, (c) => opMat(c, solid(0x343a2c), { g: v3(0x2d3227), b: v3(0x2f3329), env: 0.5, nv: go })); }
-    else if (/^(glove|boots)/.test(n)) { const id = /^glove/.test(n) ? L.glove : L.boot; m = make(`b${id}`, b, (c) => { opMat(c, solid(0x6b6148), { env: 0.28 }); if (id !== 'std') c.color.set({ black: 0x3a3a3c, tan: 0xe8d2a4, green: 0x8d9a74, brown: 0x8a6446 }[id]); return c; }); }
+    else if (/^(glove|boots)/.test(n)) { const id = /^glove/.test(n) ? L.glove : L.boot; m = make(`b${n[0]}${id}`, b, (c) => { const h = { black: 0x26272a, tan: 0x8d7a58, green: 0x4a5040, brown: 0x4e3625 }[id] || (/^glove/.test(n) ? 0x6b6148 : 0x8d7458); return opMat(c, solid(h), { b: mul(v3(h), 0.42), env: 0.28 }); }); }
     o.material = m;
     if (/^nvg/.test(n)) { o.visible = night || L.nv !== 'off'; const g = o.geometry.userData.own || o.geometry; if (L.nv === 'dual') { if (!g.userData.g2) { const p = g.attributes.position, h = g.userData.g2 = lodPick(g, (a, d, e) => Math.max(Math.abs(p.getX(a)), Math.abs(p.getX(d)), Math.abs(p.getX(e))) < 0.056); h.userData.own = g; } o.geometry = g.userData.g2; } else o.geometry = g; }
   });
