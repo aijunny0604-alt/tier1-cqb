@@ -63,8 +63,8 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   const route = C.route = (q) => { const s = held(q.k) ? null : srcOf(q), t = s || toOf(q); F.pinTo({ k: 'pt', x: t.x, z: t.z, n: s ? `${KIND[q.k].n} 상자` : toOf(q).n, key: 'sup:' + q.id }); };
   function picked(w) { for (const o of R.ask.on) { const q = askOf(o.id); if (q.k === w.c.k && (!F.pin || String(F.pin.key || '').startsWith('sup:'))) { route(q); return; } } }
   function paid(q) {
-    const o0 = opened(); R.ask.on = R.ask.on.filter((o) => o.id !== q.id); R.ask.done[q.id] = (R.ask.done[q.id] || 0) + 1; if (R.ask.part) delete R.ask.part[q.id]; R.money += q.m; const U = lvUp(q.xp); for (const g of q.gift) stow(R, { ...g }); R.ask.w[q.pl || q.id] = q.id; F.tq.push([q.who, q.end]); F.tk = 1.6; sfx.confirm();
-    hud.banner('부탁 해결', '', { p: 2, rew: { n: q.n, it: rewards(q.gift), m: q.m, xp: q.xp, cuffs: 0, lv: lvLine(U, o0, false) } }); if (F.pin && F.pin.key === 'sup:' + q.id) F.pinTo(null);
+    const o0 = opened(); R.ask.on = R.ask.on.filter((o) => o.id !== q.id); R.ask.done[q.id] = (R.ask.done[q.id] || 0) + 1; if (R.ask.part) delete R.ask.part[q.id]; R.money += q.m; const U = lvUp(q.xp); for (const g of q.gift) stow(R, { ...g }); R.ask.w[q.pl || q.id] = q.id; F.tq.push([q.who, q.end]); F.tk = 1.6;
+    hud.banner('부탁 해결', '', { p: 2, rew: { n: q.n, it: rewards(q.gift), m: q.m, xp: q.xp, cuffs: 0, lv: lvLine(U, o0, false), w: R.money, ...F.gain } }); if (F.pin && F.pin.key === 'sup:' + q.id) F.pinTo(null);
   }
   const unitOf = (q) => (q.pl === 'clinic' ? F.line && F.line.city.unit('doc') : q.pl === 'shop' ? F.keeper : q.pl === 'post' ? F.trader : (own.find((o) => o.q === q) || {}).u);
   C.askers = () => ASKS.filter((q) => st(q) === 'on' || can(q)).map((q) => ({ q, u: unitOf(q) })).filter((t) => t.u);

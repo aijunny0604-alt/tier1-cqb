@@ -9,7 +9,7 @@ import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squa
 import { modsOf } from './gunmods.js';
 import { gunsmith } from './gunsmith.js';
 import { ic } from './icons.js';
-import { sym } from './kinds.js';
+import { RW } from './reward.js';
 import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, leadTo } from './camp.js';
 import { player } from './replay.js';
 import './ui.css';
@@ -28,19 +28,20 @@ const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭
 const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
-  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock();
-  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt="">${e.k ? sym(e.k) : ''}</i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
-  a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
+  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock(); RW.clear();
+  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = hud.shot; RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
+  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : ''); a.className = 'bb on'; b.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
-const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; };
+const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; RW.off(); };
 // 가방 따위에 가려진 동안에도 게임은 흐른다: 예사 글은 게임 시간으로 재서 제때 지우고, 의뢰·사건 결과는 남겨 둔다
 function bnTick() {
-  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0]; if (bnHid()) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
-  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.p > c.p ? 1.1 : c.m)) || (c.rew && hud.hot && BN.t >= 2.8)) { bnOff(); BN.gap = 0.35; } return; }
+  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0], hid = bnHid(); RW.pause(hid); if (hid) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
+  if (c && c.rew) { if (hud.shot > c.sh) RW.quick(); RW.rush(w && w.rew); if (RW.done) { bnOff(); BN.gap = 0.4; } return; }
+  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.rew ? 0.2 : w.p > c.p ? 1.1 : c.m))) { bnOff(); BN.gap = 0.35; } return; }
   if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || hud.clock() - o.g < 9) { bnShow(o); return; } }
   clearInterval(BN.iv); BN.iv = 0;
 }
-const bnClear = () => { BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
+const bnClear = () => { RW.clear(); BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
@@ -48,7 +49,7 @@ const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 1
 function pauseKeys(v) { const p = $('#pause .pp'), k = $('#pk'); p.classList.toggle('kv', v); if (v && !k.firstChild) k.innerHTML = keysHTML(); $('[data-p=keys]').textContent = v ? '소리 설정' : '조작'; }
 export const hud = {
   onCmd: null,
-  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) { $('#radio').innerHTML = ''; } },
+  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) RW.load(); if (v) { $('#radio').innerHTML = ''; } },
   objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html.replace(/<em>(?=[가-힣])/g, '<em class="k">'); } },
   radio(who, msg) {
     const d = document.createElement('div'); d.innerHTML = `<b>${who}</b> ${msg}`;
@@ -154,11 +155,11 @@ export const hud = {
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
   eod(on) { $('#hud').classList.toggle('eod', on); },
-  clock: () => performance.now() / 1000,
+  clock: () => performance.now() / 1000, cut: bnClear, // 쓰러지면 떠 있던 완료 판과 밀린 글을 지운다
   // 큰 글자가 없는 짧은 알림은 큰 글자 아래에 따로 뜬다
   banner(big, small, o = {}) {
     if (!big) { const n = bnParts()[2]; n.innerHTML = `<p>${small}</p>`; n.classList.add('on'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('on'), 1600); return; }
-    const e = { big, small, p: 0, d: o.rew ? 5.8 : 3.2, m: o.rew ? 3.8 : o.p ? 2.8 : 1.8, g: hud.clock(), ...o }, c = BN.cur;
+    const e = { big, small, p: 0, d: 3.2, m: o.p ? 2.8 : 1.8, g: hud.clock(), ...o }, c = BN.cur;
     if (e.p > 2) { BN.q.length = 0; bnShow(e); } else if (c && c.big === big && !c.rew && !e.rew) bnShow(e);
     else { const k = BN.q.findIndex((x) => x.big === big && !x.rew && !e.rew); if (k >= 0) BN.q[k] = e; else { const j = BN.q.findIndex((x) => x.p < e.p); BN.q.splice(j < 0 ? BN.q.length : j, 0, e); } if (!c && BN.gap <= 0 && !bnHid()) bnShow(BN.q.shift()); }
     if (!BN.iv) { BN.last = performance.now(); BN.iv = setInterval(bnTick, 80); }
