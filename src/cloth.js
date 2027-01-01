@@ -19,7 +19,7 @@ export function makeCloth({ S, G, chips, lampPush, papers, trees }) {
   }
   const push = (o, fx, fz) => { const f = fx * o.wx + fz * o.wz; o.v += f; if (Math.abs(f) > 0.02) o.on = 1; };
   // 터진 자리에서 바깥으로 민다
-  function blast(x, z, size, fb) { const R = fb ? 4 : 7.5 + size; for (const o of L) { const dx = o.x - x, dz = o.z - z, d = hyp(dx, dz); if (d < R) { const k = (fb ? 3 : 9) * (1 - d / R) / (d + 0.3); push(o, dx * k, dz * k); } } }
+  function blast(x, z, size, fb) { const R = fb ? 4 : 7.5 + size; for (const o of L) { const dx = o.x - x, dz = o.z - z, d = hyp(dx, dz); if (d < R) { const op = d < 0.8 || G.ray(x, z, dx / d, dz / d, d) > d - 0.75, k = (op ? 1 : 0.18) * (fb ? 3 : 9) * (1 - d / R) / (d + 0.3); push(o, dx * k, dz * k); } } }
   // 총알이 천을 스치고 지나갔나
   function shot(x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, l = hyp(dx, dz) || 1, ux = dx / l, uz = dz / l; for (const o of L) { if (o.K.h < 0.15) continue; const px = o.x - x0, pz = o.z - z0, q = px * ux + pz * uz; if (q < 0 || q > l + 0.4) continue; if (Math.abs(px * uz - pz * ux) < o.R * Math.abs(ux * o.wx + uz * o.wz) + 0.1) push(o, ux * 1.15, uz * 1.15); } }
   function wash(dt) { // 프로펠러 바람: 아래의 종이·잎을 밀어내고 천과 등을 흔든다

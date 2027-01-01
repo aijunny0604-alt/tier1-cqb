@@ -75,6 +75,7 @@ export function giStart(G, lamps, wallCol) { // lamps: {x,z,h,r,c:Color(세기 �
   GIU.tGD.value = R.D.texture; GIU.tGI.value = R.I[0].texture; GIU.uGS.value.set(1 / W, 1 / H, 1, 0);
 }
 // 조명 계산용 셰이더를 미리 만들게 맡기고 그 목록을 돌려준다(entry.js 가 다 될 때까지 기다린다)
+export function giDim(i, k) { if (!R || !M.s || i >= MAXS || !R.lamps[i]) return; const c = R.lamps[i].c; M.s.uniforms.uC.value[i].set(c.r * k, c.g * k, c.b * k); R.dirty = true; } // 폭발에 전등이 잠깐 깜빡인다
 export function giLamp(i, on) { if (!R || !M.s || i >= MAXS || on) return; M.s.uniforms.uC.value[i].set(0, 0, 0); R.dirty = true; } // 전등이 깨지면 그 자리가 실제로 어두워진다
 // 방마다의 바탕 밝기(칸을 셋으로 나눈 그림). 전등이 깨질 때만 새로 올린다
 export function giDark(d, w, h) { if (!R || !M.s) return; if (R.dk.image.width !== w) { R.dk.dispose(); R.dk = new THREE.DataTexture(d, w, h, THREE.RedFormat); R.dk.minFilter = R.dk.magFilter = THREE.LinearFilter; M.s.uniforms.tDK.value = R.dk; } R.dk.needsUpdate = true; R.dirty = true; }

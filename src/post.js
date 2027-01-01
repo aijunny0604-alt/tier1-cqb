@@ -11,8 +11,9 @@ const GR = { s: { value: new THREE.Vector3() }, h: { value: new THREE.Vector3() 
   bunker: [[.008, -.001, -.002], [1.05, .985, .92], .2, .95], blackout: [[-.006, .002, .012], [1, 1, 1], .1, 1], field: [[-.005, .001, .011], [1.05, 1, .93], .1, 1.03], outbreak: [[-.006, .001, .014], [1.05, .995, .92], .12, 1.05], device: [[-.010, .005, .016], [.98, 1.005, 1.02], .2, .9] };
 export function setGrade(id) { const g = GRADE[id] || GRADE.base; GR.s.value.set(...g[0]); GR.h.value.set(...g[1]); GR.k.value.set(g[2], g[3]); } setGrade();
 const wp = new THREE.Vector3();
-export function shock(x, y, z, a, fl) { WAVE.p.set(x, y, z); WAVE.t = 0; WAVE.a = a; WAVE.fl.value = Math.max(WAVE.fl.value, fl); }
-export function shockStep(dt, cam) { const W = WAVE; W.t += dt; W.fl.value *= Math.exp(-dt * 21); if (W.fl.value < 0.004) W.fl.value = 0; const f = W.t / 0.34; if (f >= 1) { W.w.value.w = 0; return; } wp.copy(W.p).project(cam); W.w.value.set(wp.x * 0.5 + 0.5, wp.y * 0.5 + 0.5, 0.03 + 0.62 * Math.pow(f, 0.62), W.a * (1 - f) * (1 - f)); }
+const wq = new THREE.Vector3(); // R: 공기가 밀려 나가는 끝(m). 화면이 아니라 세상 크기로 퍼진다
+export function shock(x, y, z, a, fl, R = 7) { WAVE.p.set(x, y, z); WAVE.t = 0; WAVE.a = a; WAVE.R = R; WAVE.fl.value = Math.max(WAVE.fl.value, fl); }
+export function shockStep(dt, cam, rdt = dt) { const W = WAVE; W.t += rdt; W.fl.value *= Math.exp(-dt * 21); if (W.fl.value < 0.004) W.fl.value = 0; const f = W.t / 0.34; if (f >= 1) { W.w.value.w = 0; return; } cam.updateMatrixWorld(); wq.set(0, W.R * 1.04 * (1 - Math.exp(-3.2 * f)), 0).applyQuaternion(cam.quaternion).add(W.p).project(cam); wp.copy(W.p).project(cam); W.w.value.set(wp.x * 0.5 + 0.5, wp.y * 0.5 + 0.5, 0.01 + Math.abs(wq.y - wp.y) * 0.5, W.a * (1 - f) * (1 - f)); }
 const VS = 'varying vec2 vUv; uniform float uS; void main(){ vUv = uv * uS; gl_Position = vec4(position.xy, 0., 1.); }';
 const mk = (fs, u, tm) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.assign(u, { uS: US }), depthTest: false, depthWrite: false, toneMapped: !!tm });
 const AO = `precision highp float; uniform float uS; varying vec2 vUv; uniform sampler2D tDep; uniform mat4 uPI; uniform vec2 uTx; uniform float uP, uA;
