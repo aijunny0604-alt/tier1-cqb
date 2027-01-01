@@ -102,13 +102,17 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   const airNear = () => air && air.land && !air.open && near(p, air.x, air.z) < 1.7;
   // ───────── F 키 ─────────  참: 했다, 거짓: 문이 먼저, null: 할 일 없음
   const loose = () => L.filter((w) => !w.u && !w.fly && w.m.visible && near(w.c, p.x, p.z) < REACH && G.los(p.x, p.z, w.c.x, w.c.z)).sort((a, b) => near(a.c, p.x, p.z) - near(b.c, p.x, p.z))[0];
+  C.what = (than = 1e9) => { // use 가 할 일(같은 순서)
+    if (p.down || p.act || p.heal) return null; const cv = C.cv.what(than); if (cv) return cv; if (p.cg) { const D = sinkOf(p.cg, p), n = KIND[p.cg.c.k].n; if (D && !D.full) return D.x == null ? { k: 'chip', n: `${n} 상자 넘기기` } : { k: 'cargo', x: D.x, z: D.z, n: `${n} 상자 넘기기`, y: 1.5 }; const d = S.ctxDoor; if (d && !d.open && !d.gone && hyp(d.x + 0.5 - p.x, d.z + 0.5 - p.z) < 1.9) return false; return { k: 'chip', n: `${n} 상자 내려놓기` }; }
+    if (airNear() && near(p, air.x, air.z) < than) return { k: 'cargo', x: air.x, z: air.z, n: '보급 상자 열기', y: 0.9 }; const w = loose(); if (!w) return null; const d = near(w.c, p.x, p.z); if (d > than) return null; const s = F.station(); return s && s.d < d ? null : { k: 'cargo', x: w.c.x, z: w.c.z, n: `${KIND[w.c.k].n} 상자 들기`, y: 0.9 };
+  };
   C.use = (than = 1e9) => {
     if (p.down || p.act || p.heal) return null; const cv = C.cv.use(than); if (cv != null) return cv; if (p.cg) { const D = sinkOf(p.cg, p); if (D && !D.full) { deliver(p.cg, D, p); return true; } const d = S.ctxDoor; if (d && !d.open && !d.gone && hyp(d.x + 0.5 - p.x, d.z + 0.5 - p.z) < 1.9) return false; if (D) hud.banner('', `${KIND[p.cg.c.k].n} 줄이 가득 찼다`); C.drop(p); return true; }
     if (airNear() && near(p, air.x, air.z) < than) { openAir(); return true; } const w = loose(); if (!w) return null; const d = near(w.c, p.x, p.z); if (d > than) return null; const s = F.station(); if (s && s.d < d) return null; X.gest(p, 'grab'); C.grab(w, p); return true;
   };
   // ───────── 대원에게 맡기기 ─────────
   const free = () => S.mates.filter((m) => !m.down && !m.fly && !m.gdk && !m.cg && !m.cgo && !m.act), bearer = () => S.mates.find((m) => m.cg || m.cgo), aimed = (k) => { const O = L.filter((w) => !w.u && w.m.visible && near(w.c, p.x, p.z) < 11); return O.sort((a, b) => hyp(a.c.x - k.x, a.c.z - k.z) - hyp(b.c.x - k.x, b.c.z - k.z))[0]; };
-  C.orderInfo = (k) => { const b = bearer(), w = p.cg || aimed(k), n = free().length; return b && !w ? { t: '상자 내리기', n: '상자 내리기', s: `${b.call}가 내려놓는다`, on: true } : { t: '상자', n: '상자 맡기기', s: w ? `${KIND[w.c.k].n} · 대원이 들고 따라온다` : '', no: !w ? '가까이에 상자가 없다' : !n ? '맡길 대원이 없다' : '', on: !!b }; };
+  C.orderInfo = (k) => { const b = bearer(), w = p.cg || aimed(k), n = free().length; return b && !w ? { n: '상자 내리기', s: `${b.call}가 내려놓는다`, on: true } : { n: '상자 맡기기', s: w ? `${KIND[w.c.k].n} · 대원이 들고 따라온다` : '', no: !w ? '가까이에 상자가 없다' : !n ? '맡길 대원이 없다' : '', on: !!b }; };
   C.order = (k) => { const w = p.cg ? C.drop(p) : aimed(k), b = bearer(); if (!w) { if (b) { b.cgo = null; b.cg && C.drop(b); X.radio(b.call, '내려놨다.'); } return; } const m = free().sort((a, c) => near(a, w.c.x, w.c.z) - near(c, w.c.x, w.c.z))[0]; if (!m) return; m.cgo = w; m.cgT = 0; m.path = null; X.gest(p, 'point'); X.radio(m.call, `${KIND[w.c.k].n} 상자, 내가 든다.`); };
   C.busy = (m) => !!(m.cg || m.cgo); // liveMates 에서 빠진다: 돌입과 엄호는 두 손이 빈 대원이 한다
   function carrier(m, dt) {

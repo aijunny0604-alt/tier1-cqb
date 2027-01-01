@@ -25,7 +25,7 @@ export function makeQuick(X) { // X: { S, keys, mouse, kit, pill, throwKey, door
   const say = (t) => { T.msg = t; clearTimeout(mt); mt = setTimeout(() => { T.msg = ''; bump(); }, 3600); bump(); }, no = (t) => { sfx.fx('err'); hud.banner('', t); return true; };
   // 지금 쓸 수 있는 수. 도시는 가방에서, 다른 작전은 지급품에서 센다
   const n = (k) => (TECH[k] ? S.tech.count(k) : S.fd && S.fd.tcount ? S.fd.tcount(k) : k === 'med' ? S.medkits : k === 'pill' ? S.pills : k === 'ch' ? S.charges : k === 'fl' ? (S.z ? 0 : S.bangCount) : k === 'fr' ? (S.z ? S.bangCount : 0) : k === 'mre' ? S.mre || 0 : 0);
-  const fix = (k) => (k === 'med' ? 'H' : k === 'pill' ? 'Z' : k === 'fl' ? (S.fd || !S.z ? 'G' : '') : k === 'fr' ? (S.fd ? 'T' : S.z ? 'G' : '') : '');
+  const fix = (k) => (k === 'med' ? 'H' : k === 'pill' ? 'Z' : k === 'fl' ? (S.fd || !S.z ? 'G' : '') : k === 'fr' ? (S.fd || S.z ? 'T' : '') : '');
   // ── 전투 식량: 싸움이 멎은 틈에 먹으면 몇 초에 걸쳐 체력이 돌아온다. 맞거나 쏘면 거기서 끝난다 ──
   const near = () => { const p = P(); return S.time - (p.hurtT ?? -99) < 5 || S.time - (p.fireT ?? -99) < 3 || S.reds.some((e) => e.alive && !e.cuffed && e.state !== 'surrender' && (e.zed ? Math.hypot(e.x - p.x, e.z - p.z) < 7 : e.state === 'engage' && Math.hypot(e.x - p.x, e.z - p.z) < 26)); };
   T.eat = () => {

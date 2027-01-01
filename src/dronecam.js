@@ -39,7 +39,7 @@ void main(){
   Y += clamp((L3(c0) * .5 + L3(a1 + a2) * .25 - Yb * .55 - L3(g2 + f1) * .225) * 1.55 + dt * .3, -.15, .17) * (1. - nd); // 고글 카메라 특유의 과한 선명화: 경계에 흰 테와 검은 테
   vec3 C = yiq((c0 + a2 + f1 * 1.3 + f2 + f3) / 5.3); vec2 iq = C.yz * 1.12; float ph = p.x * uN * 2.96 + li * 3.14159 + t * 3.14159; iq += dt * vec2(sin(ph), cos(ph)) * .34; // 색은 넓게 번지고 오른쪽으로 밀린다, 잔무늬에는 무지개가 낀다
   float low = clamp((EX - 3.) / 14., 0., 1.); iq *= 1. - low * .7;
-  vec4 o = texture2D(tO, vec2(p.x, p.y)) * uOs; Y = mix(Y, o.r * .98, o.a); iq *= 1. - o.a; // 글자는 드론에서 얹혀 영상과 함께 날아온다
+  vec4 o = texture2D(tO, vec2(p.x, p.y)) * uOs; Y = mix(Y, o.r * .98, o.a); iq = iq * (1. - o.a) + vec2(.596 * o.r - .274 * o.g - .322 * o.b, .211 * o.r - .523 * o.g + .312 * o.b) * step(.12, o.r - o.b) * o.a; // 글자는 드론에서 얹혀 영상과 함께 날아온다
   float kl = smoothstep(.42, .8, w + (h2(vec2(floor(li / 5.), floor(uT * 9.))) - .5) * .5); iq *= 1. - kl; iq = mix(iq, iq.yx * vec2(1., -1.), bt * w); // 약해지면 색이 먼저 빠진다
   float nx = p.x * uN * .86, n0 = mix(h2(vec2(floor(nx), li + t * 7.)), h2(vec2(floor(nx) + 1., li + t * 7.)), fract(nx)) - .5, n1 = h2(vec2(floor(p.x * uN * .22), li * 1.7 + t * 3.)) - .5;
   Y += n0 * (.052 + .17 * low * (1. - Y * .6) + .5 * wb + .25 * uJ) * uGain + n1 * (.012 + .16 * wb) * uGain; iq += vec2(n1, h2(vec2(floor(p.x * uN * .16), li + t * 5.)) - .5) * (.03 + .09 * low + .16 * w * (1. - kl)) * uGain;
@@ -98,12 +98,13 @@ let arC = null; function arrow(g, a, x, y) { if (!arC) arC = mkC(20, 20); const 
 const clock = (t) => `${pad(t / 60)}:${pad(t % 60)}`, tick = (t, hz = 1.3) => (t * hz) % 1 < 0.68; // 경고는 천천히 깜빡인다(켜진 때가 더 길다)
 function osdFpv(g, o, mini) { // 실제 고글 글자판처럼 칸에 맞춰 가장자리로 흩어 놓는다(큰 화면 440x330, 작은 창 360x270)
   let wl = 0; const W = mini ? 360 : 440, H = mini ? 270 : 330, m = mini ? 16 : 22, cx = W / 2, cy = H / 2, B = H - (mini ? 26 : 30), T = mini ? 9 : 12; g.clearRect(0, 0, W, H); const on = tick(o.t), lo = o.cell < 3.5;
-  if (!(o.lq < 0.4 && !on)) put(g, `신호 ${Math.round(o.lq * 100)}`, m, T); if (!(lo && !on)) { const f = clamp((o.cell - 3.3) / 0.85, 0, 1) * 8; rods(g, [[m + 1, B + 3, 12, 2], [m + 1, B + 13, 12, 2], [m + 1, B + 3, 2, 12], [m + 11, B + 3, 2, 12], [m + 14, B + 6, 2, 6]]); g.fillStyle = '#fff'; g.fillRect(m + 3, B + 5, Math.round(f), 8); put(g, `${o.volt.toFixed(1)}V`, m + 21, B); }
+  if (!(o.lq < 0.4 && !on)) put(g, `신호 ${Math.round(o.lq * 100)}`, m, T); if (!(lo && !on)) { const f = clamp((o.cell - 3.3) / 0.85, 0, 1) * 8; rods(g, [[m + 1, B + 3, 12, 2], [m + 1, B + 13, 12, 2], [m + 1, B + 3, 2, 12], [m + 11, B + 3, 2, 12], [m + 14, B + 6, 2, 6]]); g.fillStyle = '#fff'; g.fillRect(m + 3, B + 5, Math.round(f), 8); put(g, `${Math.round(o.bat * 100)}%`, m + 21, B); }
   arrow(g, o.home, cx - 24, T + 9); put(g, `${Math.round(o.d)}m`, cx - 10, T); rods(g, [[cx - 13, cy, 8, 2], [cx + 6, cy, 8, 2], [cx - 1, cy - 1, 3, 3]]);
   if (o.arm != null) put(g, o.arm ? '기폭 준비' : '안전', cx, B, 1);
-  if (o.warn && (o.warn[0] !== 2 || on)) { const L = []; for (const q of o.warn[1].split(' — ')) { let r = ''; for (const w of q.split(' · ')) { const n = r ? r + ' · ' + w : w; if (r && wide(n) > W - m * 2 - 24) { L.push(r); r = w; } else r = n; } L.push(r); } const y = mini ? B - 30 : B - 46; wl = L.length; L.forEach((q, i) => put(g, q, cx, y - (L.length - 1 - i) * 20, 1)); } // 양옆 전압·전류 줄보다 위에 둔다
+  if (o.warn && o.warn[0] === 2) { const [a, b] = o.warn[1].split(' — '), z = mini ? 24 : 32, y = mini ? B - 34 : B - 56; wl = b ? 3 : 2; hdText(g, a, cx, y, 'center', z, 800, '#ff4a36'); if (b) hdText(g, b, cx, y + z * 0.82, 'center', z * 0.68, 700, '#ff8a76'); } // 폭발 반경 경고는 붉고 크게, 깜빡이지 않는다
+  else if (o.warn) { const L = []; for (const q of o.warn[1].split(' — ')) { let r = ''; for (const w of q.split(' · ')) { const n = r ? r + ' · ' + w : w; if (r && wide(n) > W - m * 2 - 24) { L.push(r); r = w; } else r = n; } L.push(r); } const y = mini ? B - 30 : B - 46; wl = L.length; L.forEach((q, i) => put(g, q, cx, y - (L.length - 1 - i) * 20, 1)); } // 아래 줄보다 위에 둔다
   if (mini) return; put(g, clock(o.ft), W - m, T, 2); put(g, '내 몸', W - m - 44, T + 20, 2); put(g, Math.round(o.me * 100), W - m, T + 20, 2); put(g, `추력 ${Math.round(o.thr * 100)}`, m, T + 20);
-  put(g, `${o.cell.toFixed(2)}V`, m + 21, B - 20); put(g, `${o.amp.toFixed(0)}A`, W - m, B - 20, 2); put(g, `${Math.round(o.mah)}mAh`, W - m, B, 2);
+
   put(g, Math.round(o.sp * 3.6), m + 36, cy - 20, 2); put(g, 'km/h', m, cy); put(g, '고도', W - m, cy - 30, 2); put(g, `${o.alt.toFixed(1)}m`, W - m, cy - 10, 2);
   { const c = Math.cos(o.roll), z = Math.sin(o.roll), L = []; for (let i = -5; i <= 5; i++) { if (Math.abs(i) < 2) continue; const X = i * 13, py = cy + o.pitch / 0.785 * cy + X * z; if (py > 52 && py < H - 84 - (wl ? wl * 20 - 4 : 0)) L.push([cx + X * c - 4, py, 9, 2]); } rods(g, L); } // 인공 수평선: 실제 지평선에 맞는다
 }
