@@ -395,7 +395,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   // 불러오는 화면이 떠 있는 동안 기체·로봇·실내 벽·조종 화면의 셰이더를 한꺼번에 맡긴다. 들어간 뒤의 나눠 그리기(stage)는 이미 만들어진 것을 쓴다
   const preM = Promise.all([loadTech(), ...['dog', 'ugv'].filter((k) => T.count(k) > 0).map((k) => loadBot(k))]).catch(() => {});
   T.pre = function* () {
-    yield Promise.race([preM, nap(2500)]); let t0 = performance.now(); const full = () => performance.now() - t0 > 12 && (t0 = performance.now(), true), P = [], keep = T.preK = [], put = (g) => { keep.push(g); P.push(compile(g)); };
+    let t0 = performance.now(); yield Promise.race([preM, nap(1000)]); T.preT = Math.max(0, 1000 - (performance.now() - t0)); t0 = performance.now(); /* 기다림은 여기와 prewarm 끝을 합쳐 1초까지. 남은 것은 들어간 뒤 나눠 그린다 */ const full = () => performance.now() - t0 > 12 && (t0 = performance.now(), true), P = [], keep = T.preK = [], put = (g) => { keep.push(g); P.push(compile(g)); };
     for (const m of TECHK.filter((k) => !TECH[k].bot || T.count(k) > 0)) { for (const [q, t] of feedOf(m).soaks()) P.push(soak(X.R, q, t)); if (full()) yield; } P.push(soak(X.R, miniMat(), screenLike()));
     for (const k of TECHK) { if (TECH[k].bot || !M[k]) continue; const g = body(k).g; if (k === 'fpv') g.add(noseKit()); put(g); if (full()) yield; }
     for (const g of T.bot.shapes()) { if (g.then) yield g; else { put(g); if (full()) yield; } } if (!capB) { cabBuild(); capB.visible = false; } P.push(compile(capB)); P.push(compile(T.padMesh())); T.preW = Promise.all(P);

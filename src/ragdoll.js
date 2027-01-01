@@ -41,7 +41,7 @@ function thickOf(rig, p) {
 }
 const grab = (G, o) => { G.bx.length = 0; G.on.length = 0; if (o.boxes) for (const b of o.boxes(o.x, o.z, 2.4)) if (b[3] > 0.07 && b[2] < 1.9) G.bx.push(b); G.fresh = 1; };
 // 얹혀 있던 가구가 부서지면 다시 떨어진다
-export function ragWake(rig, dt, o) { const G = rig.rag; if (!G.on.length || !o.boxes) return false; G.wk = (G.wk || 0) + dt; if (G.wk < 0.5) return false; G.wk = 0; const L = o.boxes(o.x, o.z, 2.4); for (const b of G.on) if (!L.includes(b)) { G.done = false; G.still = 0; G.t = 0.8; grab(G, o); return true; } return false; }
+export function ragWake(rig, dt, o) { const G = rig.rag; if (!G.on.length || !o.boxes) return false; G.wk = (G.wk || 0) + dt; if (G.wk < 0.5) return false; G.wk = 0; const L = o.boxes(o.x, o.z, 2.4); for (const b of G.on) if (!L.includes(b)) { G.done = false; G.still = G.calm = 0; G.t = 0.8; grab(G, o); return true; } return false; }
 export function ragStart(rig, H, o) {
   const { B, root } = rig, p = K.map((k) => (k === 'top' ? V() : H.mp(B[k], root, V()))); H.mq(B.head, root, q1); p[5].copy(p[4]).add(b.addVectors(p[2], p[3]).multiplyScalar(-0.5).add(p[4]).normalize().multiplyScalar(0.2));
   const L = LINK.map(([i, j]) => p[i].distanceTo(p[j])), S = {}; for (const k in B) S[k] = H.mq(B[k], root, Q()); const hip = H.mp(B.hips, root, V());
@@ -50,7 +50,7 @@ export function ragStart(rig, H, o) {
   const mid = (i, j) => p[i].clone().add(p[j]).multiplyScalar(0.5), up0 = mid(2, 3).sub(mid(0, 1)), dir = (i, j) => p[j].clone().sub(p[i]).normalize();
   rig.rag = { p, prev, L, S, t: 0, acc: 0, still: 0, hipOff: hip.sub(mid(0, 1)), pel: frame(p[0], p[1], up0, Q()).invert(), chs: frame(p[2], p[3], up0, Q()).invert(), d: { thL: dir(0, 6), caL: dir(6, 7), thR: dir(1, 8), caR: dir(8, 9), uaL: dir(2, 10), faL: dir(10, 11), uaR: dir(3, 12), faR: dir(12, 13), head: dir(4, 5) }, yaw: o.yaw, land: 0, calm: 0, tip: rnd(0, 6.28), bx: [], on: [], fresh: 0, hx: 0, hz: 0, thick: o.boxes ? thickOf(rig, p) : THIN };
 }
-export function ragKick(rig, ang, F) { const G = rig && rig.rag; if (!G) return; G.still = 0; G.done = false; G.fresh = 0; G.t = Math.min(G.t, 0.8); const A = ang - G.yaw, h = 1 / 120; G.p.forEach((v, i) => { const k = F * rnd(0.6, 1.2); G.prev[i].copy(v).sub(a.set(Math.sin(A) * k, F * rnd(0.3, 0.7), Math.cos(A) * k).multiplyScalar(h)); }); }
+export function ragKick(rig, ang, F) { const G = rig && rig.rag; if (!G) return; G.still = G.calm = 0; G.done = false; G.fresh = 0; G.t = Math.min(G.t, 0.8); const A = ang - G.yaw, h = 1 / 120; G.p.forEach((v, i) => { const k = F * rnd(0.6, 1.2); G.prev[i].copy(v).sub(a.set(Math.sin(A) * k, F * rnd(0.3, 0.7), Math.cos(A) * k).multiplyScalar(h)); }); }
 export function ragStep(rig, H, dt, o) {
   const G = rig.rag; if (!G || G.done) return; const { p, prev, L } = G, h = 1 / 120, sy = Math.sin(G.yaw), cy = Math.cos(G.yaw), damp = G.t < 1.3 ? 0.9965 : Math.max(0.94, 0.9965 - (G.t - 1.3) * 0.03); if (!G.fresh) grab(G, o); G.acc = Math.min(G.acc + dt, 0.06); G.t += dt; let mv = 0;
   while (G.acc >= h) { G.acc -= h;

@@ -15,7 +15,7 @@ export function makeCloth({ S, G, chips, lampPush, papers, trees }) {
     const dx = b[1] - b[0], dz = b[5] - b[4], len = hyp(dx, dz) || 1, line = kind === 'wire', first = [base[0], base[1], base[2]], fl = line && (first[0] - b[0] < 0.1) === (first[2] - b[4] < 0.1) ? 1 : -1, ux = line ? dx / len : dx >= dz ? 1 : 0, uz = line ? fl * dz / len : dx >= dz ? 0 : 1, w = new Float32Array(m), u = new Float32Array(m), cx = (b[0] + b[1]) / 2, cz = (b[4] + b[5]) / 2;
     for (let i = 0; i < m; i++) { u[i] = (base[i * 3] - cx) * ux + (base[i * 3 + 2] - cz) * uz; if (line) { const q = u[i] / len + 0.5; w[i] = Math.max(0, 4 * q * (1 - q)); } else w[i] = Math.min(1, (b[3] - base[i * 3 + 1]) / (b[3] - b[2] || 1)); }
     mesh.updateWorldMatrix(true, false); _p.set(cx, (b[2] + b[3]) / 2, cz).applyMatrix4(mesh.matrixWorld); const e = mesh.matrixWorld.elements, nx = -uz, nz = ux, wx = e[0] * nx + e[8] * nz, wz = e[2] * nx + e[10] * nz, wl = hyp(wx, wz) || 1, r = G.roomAt(_p.x, _p.z);
-    L.push({ mesh, E, lo, m, base, w, u, nx, nz, x: _p.x, y: _p.y, z: _p.z, wx: wx / wl, wz: wz / wl, K, H: line ? 0.9 : b[3] - b[2], R: len / 2, out: !r || r.outdoor || r.hq ? 1 : 0, a: 0, v: 0, p: rnd(0, 6), on: 0 });
+    L.push({ mesh, E, lo, m, base, w, u, nx, nz, x: _p.x, y: _p.y, z: _p.z, wx: wx / wl, wz: wz / wl, K, H: line ? 0.9 : b[3] - b[2], R: len / 2, out: !r || r.outdoor || r.hq ? 1 : 0, a: 0, v: 0, p: rnd(0, 6), on: 0, rg: { start: 0, count: 0 } });
   }
   const push = (o, fx, fz) => { const f = fx * o.wx + fz * o.wz; o.v += f; if (Math.abs(f) > 0.02) o.on = 1; };
   // 터진 자리에서 바깥으로 민다
@@ -37,7 +37,7 @@ export function makeCloth({ S, G, chips, lampPush, papers, trees }) {
       if (!o.on) continue; o.v += (-K.k * o.a - K.c * o.v) * dt; o.a += o.v * dt; if (o.a > K.lim) { o.a = K.lim; o.v *= -0.2; } else if (o.a < -K.lim) { o.a = -K.lim; o.v *= -0.2; } if (Math.abs(o.a) + Math.abs(o.v) * 0.3 < 0.002) { o.a = o.v = 0; o.on = 0; }
       if (o.E && o.E.cut) { L.splice(L.indexOf(o), 1); break; } if (!vis(o.mesh)) continue; const P2 = o.mesh.geometry.attributes.position, A = P2.array, B = o.base, s = Math.sin(o.a) * o.H, up = (1 - Math.cos(o.a)) * o.H, e = Math.min(1, Math.abs(o.a) * 2.5 + Math.abs(o.v) * 0.25) * K.rip; let j = o.lo * 3;
       for (let i = 0; i < o.m; i++, j += 3) { const w = o.w[i], d = w * s + (e ? w * e * Math.sin(o.u[i] * K.f - t * 6.5 + w * 2) : 0); A[j] = B[i * 3] + o.nx * d; A[j + 1] = B[i * 3 + 1] + w * up; A[j + 2] = B[i * 3 + 2] + o.nz * d; }
-      P2.addUpdateRange(o.lo * 3, o.m * 3); P2.needsUpdate = true;
+      o.rg.start = o.lo * 3; o.rg.count = o.m * 3; if (!P2.updateRanges.includes(o.rg)) P2.updateRanges.push(o.rg); P2.needsUpdate = true; /* 화면 밖이라 아직 올리지 않은 범위는 다시 쌓지 않는다 */
     }
   }
   const vis = (m) => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; };

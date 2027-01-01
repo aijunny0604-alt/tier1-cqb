@@ -6,8 +6,8 @@ const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 export function glide(rig, key, P, Q, dt, id, dp = 0.03, da = 0.14, k = 17) {
   const G = rig.gld || (rig.gld = {}), s = G[key] || (G[key] = { p: v3(), q: qt(), op: v3(), oq: qt(), lp: v3(), lq: qt(), v: v3(), g: 0, id: null, n: -9 }), n = rig.fn;
   if (s.id !== id || s.n < n - 1) { s.id = id; s.op.set(0, 0, 0); s.oq.copy(ID); s.v.set(0, 0, 0); s.g = 0; } else {
-    const h = Math.max(1, dt * 60); _p.copy(P).sub(s.p); if (_a.copy(_p).sub(s.v).length() > dp * h) { s.op.copy(s.lp).add(s.v.clampLength(0, 0.05 * h)).sub(P); s.v.set(0, 0, 0); } else s.v.copy(_p); const g = s.q.angleTo(Q); if (Math.abs(g - s.g) > da * h) { s.oq.copy(s.lq).multiply(_q.copy(Q).invert()); s.g = 0; } else s.g = g; // 빠른 것과 뛴 것을 가른다: 속도가 한순간에 바뀔 때만 뛴 것으로 본다
-    const e = Math.exp(-k * dt), l = s.op.length(); if (l > 1e-4) { s.op.multiplyScalar(Math.max(e, 1 - (0.075 * h) / l)); } const w = Math.abs(s.oq.w); if (w < 0.999999) { const a = 2 * Math.acos(Math.min(1, w)); s.oq.slerp(ID, Math.min(1 - e, (0.33 * h) / a)); } }
+    const h = Math.max(1, dt * 60), r = Math.max(0.2, dt * 60); /* h: 뛴 것을 가려내는 문턱, r: 화면 박자와 상관없이 초당 같은 빠르기로 푸는 몫 */ _p.copy(P).sub(s.p); if (_a.copy(_p).sub(s.v).length() > dp * h) { s.op.copy(s.lp).add(s.v.clampLength(0, 0.05 * r)).sub(P); s.v.set(0, 0, 0); } else s.v.copy(_p); const g = s.q.angleTo(Q); if (Math.abs(g - s.g) > da * h) { s.oq.copy(s.lq).multiply(_q.copy(Q).invert()); s.g = 0; } else s.g = g; // 빠른 것과 뛴 것을 가른다: 속도가 한순간에 바뀔 때만 뛴 것으로 본다
+    const e = Math.exp(-k * dt), l = s.op.length(); if (l > 1e-4) { s.op.multiplyScalar(Math.max(e, 1 - (0.075 * r) / l)); } const w = Math.abs(s.oq.w); if (w < 0.999999) { const a = 2 * Math.acos(Math.min(1, w)); s.oq.slerp(ID, Math.min(1 - e, (0.33 * r) / a)); } }
   s.p.copy(P); s.q.copy(Q); s.n = n; P.add(s.op); Q.premultiply(s.oq); s.lp.copy(P); s.lq.copy(Q);
 }
 /* 무릎·팔꿈치가 향하는 쪽: 축 둘레로 갑자기 뒤집히지 않게 한 번에 도는 각을 묶는다. pl 은 n 에 수직인 단위 벡터 */

@@ -28,11 +28,11 @@ export function swayStep(rig, dt, ox, oz, yaw) {
   }
   // 배낭·앞주머니·야시경: 몸 좌표에서 매단 자리를 축으로 돌린 행렬 → 화면 좌표로
   rig.root.updateWorldMatrix(true, false); const rw = rig.root.matrixWorld;
-  for (const k of ['b', 'f', 'n']) { const s = W[k]; if (!s.live) continue; const K = KIND[k]; v2.set(0, K.y, K.z); pivot(k === 'n' ? B.head : B.chest, rig, v2, v1); turn(s, v1, M2); s.S.multiplyMatrices(rw, M2).multiply(M3.copy(rw).invert()); }
+  for (const k of BFN) { const s = W[k]; if (!s.live) continue; const K = KIND[k]; v2.set(0, K.y, K.z); pivot(k === 'n' ? B.head : B.chest, rig, v2, v1); turn(s, v1, M2); s.S.multiplyMatrices(rw, M2).multiply(M3.copy(rw).invert()); }
   // 얹은 장비(허리 주머니·등짐): 뼈에 매단 보조뼈를 돌린다
   const H = rig.help; if (H && H.swB) for (const [n, k, b] of HS) { const s = W[k], g = H[n]; if (!s.live) { if (g.matrixAutoUpdate || g.userData.on) { g.matrixAutoUpdate = false; g.matrix.identity(); g.matrixWorldNeedsUpdate = true; g.userData.on = 0; } continue; } g.matrixAutoUpdate = false; g.userData.on = 1; const K = KIND[k]; v2.set(0, K.y, K.z); pivot(B[b], rig, v2, v1); turn(s, v1, M2); const c = chain(B[b], rig.root); M3.copy(c).invert(); g.matrix.multiplyMatrices(M3, M2).multiply(c); g.matrixWorldNeedsUpdate = true; }
 }
-const HS = [['swB', 'b', 'chest'], ['swF', 'f', 'spine'], ['swH', 'h', 'hips']];
+const BFN = ['b', 'f', 'n'], HS = [['swB', 'b', 'chest'], ['swF', 'f', 'spine'], ['swH', 'h', 'hips']];
 const C = [new THREE.Matrix4(), new THREE.Matrix4()]; let ci = 0;
 function chain(b, root) { const m = C[ci ^= 1]; m.copy(b.matrix.compose(b.position, b.quaternion, b.scale)); for (let p = b.parent; p && p !== root; p = p.parent) m.premultiply(p.matrix.compose(p.position, p.quaternion, p.scale)); return m; } // 뼈 → 몸 좌표
 function pivot(b, rig, off, out) { out.setFromMatrixPosition(chain(b, rig.root)).add(off); }
