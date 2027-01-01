@@ -1,11 +1,12 @@
 // 상점 화면: 글(HTML)을 만드는 parts 는 화면 없이도 불린다. 바뀐 칸만 갈아 끼워 깜빡이지 않고 스크롤도 그대로다
-import { info, sell as worth, RAR, RCOL } from './rpg.js';
+import { info, sell as worth, RAR, RCOL, kin } from './rpg.js';
+import { sym } from './kinds.js';
 import { SORTS, TABS, look, newView, trade, own, fitted, inBag, compare, forGuns, setInfo, many, wearable, trimSold, DBL, HOLD } from './shop.js';
 export const won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const img = (C, x) => `<span class="im"><img src="${C.icon(x)}" alt="" draggable="false" decoding="sync"></span>`;
 function card(C, r) {
   const R = C.R, i = info(r.x), o = own(R, r.x), h = o.bag + o.st, buy = r.p === 'b';
-  return `<button class="sc${r.p !== 's' && r.v > R.money ? ' poor' : ''}" data-b="pick" data-v="${r.id}" style="--q:${RCOL[r.q]}">${img(C, r.x)}<b>${i.n}</b><span class="pr"><em>${won(r.v)}</em><small>${buy ? (h ? `보유 ${h}` : '') : `${r.n}개`}</small></span>${r.one && buy ? '<i class="sp">특가</i>' : ''}${buy && o.on ? '<i class="eq">착용 중</i>' : ''}</button>`;
+  return `<button class="sc${r.p !== 's' && r.v > R.money ? ' poor' : ''}" data-b="pick" data-v="${r.id}" style="--q:${kin(r.x).c}">${img(C, r.x)}<b>${sym(kin(r.x).k)}${i.n}</b><span class="pr"><em>${won(r.v)}</em><small>${buy ? (h ? `보유 ${h}` : '') : `${r.n}개`}</small></span>${r.one && buy ? '<i class="sp">특가</i>' : ''}${buy && o.on ? '<i class="eq">착용 중</i>' : ''}</button>`;
 }
 // 총·탄약·소모품은 사면 가방으로 간다. 팔려면 보관함으로 옮겨야 한다
 const none = (R, W) => { const n = inBag(R, W.T.k); return `보관함에 팔 물건이 없습니다${n ? `<br>가방에 ${n}개 있습니다. 장비 보관함에서 옮기면 팔 수 있습니다` : ''}`; };
@@ -13,7 +14,7 @@ function detail(C, V, W) {
   const r = W.sel, R = C.R; if (!r) return `<div class="sno">${V.msg ? '<b>거래를 마쳤습니다</b>' : ''}<span>${W.groups[0][1].length ? '물건을 고르면 여기에 자세히 나옵니다' : V.page === 'sell' ? none(R, W) : '이 종류는 지금 팔지 않습니다'}</span></div>`;
   const x = r.x, i = info(x), o = own(R, x), T = TABS.find((t) => t.k === r.tab), s = T.subs.find((q) => q[0] === r.sub), c = compare(R, x), G = forGuns(R, x), S = setInfo(R, x), mn = many(r), n = W.n, sum = r.v * n, sell = r.p === 's', ok = n <= W.max, P = fitted(x).map((k) => ({ k, n: 1 })), pv = sell ? P.reduce((a, q) => a + worth(q), 0) : 0;
   const word = sell ? '팔기' : r.p === 'r' ? '되사기' : '사기', lack = !sell && R.money < sum, qb = (k, t, no) => `<button class="${V.qty === k ? 'on' : ''}${no ? ' no' : ''}" data-b="qty" data-v="${k}">${t}</button>`;
-  return `<div class="sdh" style="--q:${RCOL[r.q]}">${img(C, x)}<h2>${i.n}</h2><small><u>${RAR[r.q]}</u> · ${T.n}${s && s[1] !== T.n ? ` · ${s[1]}` : ''}${r.one && r.p === 'b' ? ' · <em>특가</em>' : ''}</small></div><div class="ls">${i.d ? `<p>${i.d}</p>` : ''}
+  return `<div class="sdh" style="--q:${kin(x).c}">${img(C, x)}<h2>${sym(kin(x).k)}${i.n}</h2><small><u style="color:${RCOL[r.q]}">${RAR[r.q]}</u> · ${T.n}${s && s[1] !== T.n ? ` · ${s[1]}` : ''}${r.one && r.p === 'b' ? ' · <em>특가</em>' : ''}</small></div><div class="ls">${i.d ? `<p>${i.d}</p>` : ''}
     ${c.L.length ? `<div class="sec">${c.all ? '갈아 꼈을 때' : '능력치'}<em>${c.to} 대비</em></div><div class="sst">${c.L.map((q) => `<div><span>${q.n}</span><i><i style="width:${(q.f * 100).toFixed(1)}%"></i><u style="left:${(q.f0 * 100).toFixed(1)}%"></u></i><b>${q.v}</b><em class="${q.d ? (q.up ? 'up' : 'dn') : ''}">${q.d}</em></div>`).join('')}</div>` : ''}${c.no ? `<p class="nt">${c.no}</p>` : ''}
     ${S ? `<div class="sec">${S.n} 세트<em>${S.c}/5</em></div>${S.L.map(([k, t, on]) => `<p class="set${on ? ' on' : ''}">${k}개 · ${t}</p>`).join('')}` : ''}${P.length ? `<div class="sec">달린 부품</div><p>${P.map((q) => info(q).n).join(' · ')}</p>${pv ? `<p class="nt">부품값은 들어가지 않습니다. 먼저 떼어 따로 팔면 ${won(pv)}</p>` : ''}` : ''}${G.length ? `<div class="sec">낄 수 있는 총<em>${G.length}정</em></div><p>${G.slice(0, 12).join(' · ')}${G.length > 12 ? ` 외 ${G.length - 12}정` : ''}</p>` : ''}</div>
     <div class="sdf"><div class="own"><span>가방 <b>${o.bag}</b></span><span>보관함 <b>${o.st}</b></span>${o.on ? '<span class="on">착용 중</span>' : ''}</div>${mn ? `<div class="sqt">${qb(1, '1개')}${qb(5, '5개', W.max < 5)}${qb('m', `최대 ${W.max}개`, W.max < 1)}</div><p class="dbh">카드를 두 번 눌러도 고른 수량만큼 ${word}${r.p === 'b' ? '' : ' · Shift와 함께 누르면 전부'}</p>` : ''}<div class="sum"><span>${n > 1 ? `${won(r.v)} × ${n}` : sell ? '받을 돈' : '값'}</span><b class="${lack ? 'lack' : ''}">${won(sum)}</b></div>

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { nvgMat } from './nvg.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { loadSounds, registerMusic, music } from './audio.js';
+import { firstGuns, loadSounds, needGun, registerMusic, music } from './audio.js';
 import { foleyList } from './foley.js';
 import { VO } from './vo.js';
 import { lodReady, lodSet } from './lod.js';
@@ -61,7 +61,7 @@ export async function loadAssets(onProg) {
   for (const k of new Set(Object.values(VO))) list.push({ name: 'vo:' + k, url: `${B}audio/voice/ko/${k}.ogg` }); // 무전 음성
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
-  jobs.push(loadSounds(list).then(tick).then(() => { loadSounds(foleyList(B)); })); /* 가까운 소리 묶음은 뒤에서 받는다(그동안은 원래 소리) */
+  jobs.push(loadSounds(list).then(tick).then(() => { loadSounds(foleyList(B)).then(firstGuns); })); /* 가까운 소리 묶음은 뒤에서 받는다(그동안은 원래 소리) */
   jobs.push(lodReady, loadBlood(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
 // 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다
@@ -142,7 +142,7 @@ function splitMag(root, wid) {
     const mg = new THREE.Mesh(part(B1), o.material); mg.name = 'MAG'; mg.castShadow = true; mg.receiveShadow = true; mg.position.copy(o.position); mg.quaternion.copy(o.quaternion); mg.scale.copy(o.scale); o.parent.add(mg); o.geometry = part(A1);
   }
 }
-export function makeGun(wid) {
+export function makeGun(wid) { needGun(wid); // 들거나, 무기고에서 보거나, 작전에 누가 들고 나오면 그 총의 소리도 받아 둔다
   if (HOST[wid] && HOST[wid].f && PARTS[HOST[wid].f]) { const w = new THREE.Group(); w.userData.v2 = true; w.userData.wid = wid; w.userData.mags = []; attachMods(w, wid, null); return w; } // 조립식 실물 총
   const g2 = A.guns2[GUN2[wid]]; // 실사 모델: 미터 단위, 원점 = 권총손잡이, 총구 +X
   if (g2) { splitMag(g2.scene, wid); splitScene(g2.scene, wid); const m2 = g2.scene.clone(true), w2 = new THREE.Group(); m2.rotation.y = -Math.PI / 2; w2.add(m2); w2.userData.v2 = true; w2.userData.wid = wid; const bb = new THREE.Box3().setFromObject(w2); w2.userData.mz = bb.max.z; w2.userData.bz = bb.min.z; w2.userData.top = bb.max.y; w2.updateMatrixWorld(true); w2.userData.mags = []; w2.traverse((o) => { if (o.name === 'MAG') { o.updateMatrix(); o.matrixAutoUpdate = false; w2.userData.mags.push({ o, m0: o.matrix.clone(), pm: w2.matrixWorld.clone().invert().multiply(o.parent.matrixWorld) }); } else if (o.name.startsWith('ACT_')) { o.userData.noLod = true; addPiece(w2.userData, o, o.name.slice(4), w2.matrixWorld.clone().invert().multiply(o.parent.matrixWorld)); } }); return w2; }
