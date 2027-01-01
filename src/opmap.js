@@ -75,9 +75,9 @@ export function miniTown(x, G, s, ox, oy, cw, ch) {
   x.fillStyle = 'rgba(8,13,16,.12)'; x.fillRect(0, 0, cw, ch); gridOn(x, ox, oy, s, 1, 0.13); return true;
 }
 // 도시가 아닌 작전의 미니맵: 확인한 방만 평면도로
-export function miniPlan(y, G, s, bx, by) {
+export function miniPlan(y, G, s, bx, by, photo = null) { // photo: 현장 사진을 깔 수 있으면 깔고 참을 돌려준다 (opsmap.js)
   const at = (x, z) => x >= 0 && z >= 0 && x < G.W && z < G.H ? G.rooms[G.room[x + z * G.W]] : null, open = (x, z) => { const r = at(x, z); return !!r && r.revealed && G.t[x + z * G.W] !== 1; };
   y.strokeStyle = 'rgba(190,212,214,.07)'; y.lineWidth = 1; y.beginPath(); for (let i = 0; i <= G.W; i += 5) { y.moveTo(bx + i * s, by); y.lineTo(bx + i * s, by + G.H * s); } for (let j = 0; j <= G.H; j += 5) { y.moveTo(bx, by + j * s); y.lineTo(bx + G.W * s, by + j * s); } y.stroke();
-  for (const r of G.rooms) { if (!r.revealed) { if (G.town && !r.outdoor) { y.fillStyle = '#39434a'; for (const c of r.cells) y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } continue; } for (const c of r.cells) { const f = G.t[c.x + c.z * G.W] === 2; y.fillStyle = r.outdoor ? (f ? '#46525a' : '#232b30') : r.cleared ? (f ? '#5b7268' : '#33473f') : f ? '#5a6266' : '#30383d'; y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } }
+  const ph = photo && photo(y, bx, by); if (!ph) for (const r of G.rooms) { if (!r.revealed) { if (G.town && !r.outdoor) { y.fillStyle = '#39434a'; for (const c of r.cells) y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } continue; } for (const c of r.cells) { const f = G.t[c.x + c.z * G.W] === 2; y.fillStyle = r.outdoor ? (f ? '#46525a' : '#232b30') : r.cleared ? (f ? '#5b7268' : '#33473f') : f ? '#5a6266' : '#30383d'; y.fillRect(bx + c.x * s, by + c.z * s, s + 0.4, s + 0.4); } }
   y.strokeStyle = 'rgba(222,232,230,.78)'; y.lineWidth = 1.6; y.lineCap = 'square'; y.beginPath(); for (const r of G.rooms) { if (!r.revealed || r.outdoor) continue; for (const c of r.cells) { const a = bx + c.x * s, b = by + c.z * s; if (!open(c.x - 1, c.z)) { y.moveTo(a, b); y.lineTo(a, b + s); } if (!open(c.x + 1, c.z)) { y.moveTo(a + s, b); y.lineTo(a + s, b + s); } if (!open(c.x, c.z - 1)) { y.moveTo(a, b); y.lineTo(a + s, b); } if (!open(c.x, c.z + 1)) { y.moveTo(a, b + s); y.lineTo(a + s, b + s); } } } y.stroke();
 }
