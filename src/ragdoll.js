@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { solePts } from './weight.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), rnd = (a, b) => a + Math.random() * (b - a);
-const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.17, 0.178, 0.085, 0.11, 0.085, 0.11, 0.065, 0.05, 0.065, 0.05], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
+const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.18, 0.195, 0.085, 0.11, 0.085, 0.11, 0.065, 0.05, 0.065, 0.05], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
 const LINK = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [2, 4], [3, 4], [4, 5], [2, 5], [3, 5], [0, 6], [6, 7], [1, 8], [8, 9], [2, 10], [10, 11], [3, 12], [12, 13]];
 const a = V(), b = V(), c = V(), x = V(), y = V(), z = V(), m4 = new THREE.Matrix4(), q1 = Q(), q2 = Q(), q3 = Q();
 const THIN = [[-0.1, 0.05]];
@@ -35,10 +35,11 @@ function collide(G, o, sy, cy, last) {
   x.subVectors(p[2], p[3]); y.addVectors(p[2], p[3]).sub(p[0]).sub(p[1]); bn.crossVectors(x, y).normalize();
   for (const [d, r] of G.thick) { mid.addVectors(p[2], p[3]).multiplyScalar(0.36).addScaledVector(p[0], 0.14).addScaledVector(p[1], 0.14).addScaledVector(bn, d); let k = touch(G, o, mid, r, sy, cy); if (!k) N.set(0, 0, 0); if (mid.y + N.y < r) { N.y = Math.min(0.03, r - mid.y); k = 2; } if (k) for (let i = 2; i < 4; i++) shift(G, i, 1.36, last ? (k > 1 ? 0.3 : 0.02) : 0); }
 }
+const nameOf = (b) => b.name || (b.parent && b.parent.name) || ''; // 등짐이 매달린 보조뼈는 이름이 없다 → 달린 뼈 이름으로
 // 등짐 두께: 입은 것에서 가슴·등에 붙은 점을 조금 뽑아 앞뒤로 얼마나 나왔는지 잰다 (한 사람에 한 번)
 function thickOf(rig, p) {
   if (rig.thick) return rig.thick; x.subVectors(p[2], p[3]); y.addVectors(p[2], p[3]).sub(p[0]).sub(p[1]); bn.crossVectors(x, y).normalize(); mid.addVectors(p[2], p[3]).multiplyScalar(0.36).addScaledVector(p[0], 0.14).addScaledVector(p[1], 0.14); let lo = -0.13, hi = 0.13;
-  (rig.root.parent || rig.root).traverse((m) => { if (!m.isSkinnedMesh || !m.visible) return; const P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, w = m.geometry.attributes.skinWeight, st = Math.max(1, (P.count / 90) | 0); m.skeleton.update(); for (let i = 0; i < P.count; i += st) { if (w.getX(i) < 0.6 || !/chest|spine/i.test(m.skeleton.bones[I.getX(i)].name)) continue; m.applyBoneTransform(i, a.fromBufferAttribute(P, i)); rig.root.worldToLocal(m.localToWorld(a)); const d = a.sub(mid).dot(bn); if (d < lo) lo = d; if (d > hi) hi = d; } });
+  (rig.root.parent || rig.root).traverse((m) => { if (!m.isSkinnedMesh || !m.visible) return; const P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, w = m.geometry.attributes.skinWeight, st = Math.max(1, (P.count / 90) | 0); m.skeleton.update(); for (let i = 0; i < P.count; i += st) { if (w.getX(i) < 0.6 || !/chest|spine/i.test(nameOf(m.skeleton.bones[I.getX(i)]))) continue; m.applyBoneTransform(i, a.fromBufferAttribute(P, i)); rig.root.worldToLocal(m.localToWorld(a)); const d = a.sub(mid).dot(bn); if (d < lo) lo = d; if (d > hi) hi = d; } });
   return rig.thick = [[Math.max(-0.31, lo) + 0.06, 0.08], [Math.min(0.21, hi) - 0.06, 0.08]];
 }
 const grab = (G, o) => { G.bx.length = 0; G.on.length = 0; if (o.boxes) for (const b of o.boxes(o.x, o.z, 2.4)) if (b[3] > 0.07 && b[2] < 1.9) G.bx.push(b); G.fresh = 1; };
@@ -59,6 +60,7 @@ export function ragStep(rig, H, dt, o) {
   while (G.acc >= h) { G.acc -= h;
     for (let i = 0; i < 14; i++) { const v = p[i], o1 = prev[i], g = G.t < 0.18 ? 6.5 : 9.8, k = damp; const X = v.x + (v.x - o1.x) * k, Y = v.y + (v.y - o1.y) * k - g * h * h, Z = v.z + (v.z - o1.z) * k; o1.copy(v); v.set(X, Y, Z); }
     if (G.t > 1 && p[5].y > 1.1) for (let i = 2; i < 6; i++) { prev[i].x -= Math.sin(G.tip) * 0.00035; prev[i].z -= Math.cos(G.tip) * 0.00035; } // 가구 사이에 끼어 선 채로 멎지 않게 한쪽으로 기울인다
+    if (G.t > 0.9 && !G.on.length && p[0].y + p[1].y > 0.8) for (const i of [0, 1, 6, 8]) { prev[i].x -= Math.sin(G.tip) * 0.00045; prev[i].z -= Math.cos(G.tip) * 0.00045; } // 받친 것도 없이 엉덩이를 든 채 멎지 않게 옆으로 넘긴다
     for (let n = 0; n < 7; n++) {
       LINK.forEach(([i, j], k) => { a.subVectors(p[j], p[i]); const l = a.length() || 1e-4, w = IM[i] + IM[j], s = (l - L[k]) / l / w * (k === 4 || k === 5 ? 0.55 : 1); p[i].addScaledVector(a, s * IM[i]); p[j].addScaledVector(a, -s * IM[j]); });
       const min = (i, j, d) => { a.subVectors(p[j], p[i]); const l = a.length() || 1e-4; if (l < d) { const s = (l - d) / l * 0.5; p[i].addScaledVector(a, s); p[j].addScaledVector(a, -s); } };

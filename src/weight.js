@@ -20,11 +20,12 @@ export const solePts = (rig, k) => sole(rig)[k === 'ftL' ? 0 : 1].p;
 const low = (s, Q) => { let m = 0; for (let i = 0; i < s.p.length; i++) { LY[i] = _b.copy(s.p[i]).applyQuaternion(Q).y; if (LY[i] < LY[m]) m = i; } return m; }, LY = []; // 지금 방향에서 가장 낮은 점
 export const FT = { P: [null, null], Q: [null, null], c: [1, 1], M: 0, SP: 0, spd: 0, dph: 1, PR: 0, VW: 0, KN: 0, hip: null, hipQ: null, L: 0 };
 /* D.P 발목 자리(캐릭터 좌표), D.Q 발목 방향, D.c 디딤 정도 0~1 를 받아 P·Q·골반 높이를 고쳐 쓴다 */
+// K: 사람마다 다른 체격(그림을 키우거나 줄인 비율). 발은 줄이기 전 크기로 세어야 줄인 뒤에도 바닥에 붙어 있다
 export function plant(rig, dt, o, D) {
-  const F = rig.feet, S = sole(rig), sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), vx = o.vx, vz = o.vz, M = D.M, free = D.VW > 0;
-  if (rig.fx != null && Math.hypot(o.x - rig.fx, o.z - rig.fz) > 0.7) { F.L.init = F.R.init = 0; rig.fn += 2; rig.sp = {}; } rig.fx = o.x; rig.fz = o.z; let drop = 0;
+  const F = rig.feet, S = sole(rig), sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), sk = rig.root.parent ? rig.root.parent.parent || rig.root.parent : rig.root, K = (sk.scale.x + sk.scale.z) / 2 || 1, ox = o.x / K, oz = o.z / K, vx = o.vx / K, vz = o.vz / K, M = D.M, free = D.VW > 0;
+  if (rig.fx != null && Math.hypot(ox - rig.fx, oz - rig.fz) > 0.7) { F.L.init = F.R.init = 0; rig.fn += 2; rig.sp = {}; } rig.fx = ox; rig.fz = oz; let drop = 0;
   for (let n = 0; n < 2; n++) { const k = KS[n], f = F[k], g = F[KS[1 - n]], P = D.P[n], Q = D.Q[n], s = S[n];
-    const dx = o.x + P.x * cy + P.z * sy, dz = o.z - P.x * sy + P.z * cy; _a.copy(s.f).applyQuaternion(Q); const ym = Math.atan2(_a.x, _a.z), dy = o.yaw + ym; // D 의 세계 자리와 발끝 방향
+    const dx = ox + P.x * cy + P.z * sy, dz = oz - P.x * sy + P.z * cy; _a.copy(s.f).applyQuaternion(Q); const ym = Math.atan2(_a.x, _a.z), dy = o.yaw + ym; // D 의 세계 자리와 발끝 방향
     if (!f.init) { f.init = 1; f.nq = 0; f.kn = null; f.on = true; f.own = 0; f.st = 9; f.sw = 9; f.ly = dy; f.oy = 0; f.ox = f.oz = f.hs = 0; f.hp = f.hl = 0; for (let i = 0; i < s.p.length; i++) { _b.copy(s.p[i]).applyQuaternion(Q); f.sx[i] = dx + _b.x * cy + _b.z * sy; f.sz[i] = dz - _b.x * sy + _b.z * cy; } f.pv = low(s, Q); f.px = f.sx[f.pv]; f.pz = f.sz[f.pv]; f.ax = dx; f.az = dz; f.ay = P.y; }
     const lo0 = P.y + LY[low(s, Q)]; f.dj = Math.hypot(dx - f.dx, dz - f.dz); f.dv = f.dj / dt; f.dx = dx; f.dz = dz; // lo0: 원하는 발의 가장 낮은 점 높이
     f.st += dt; const c = D.c[n], on = f.on ? c > 0.5 && !(lo0 > 0.045 && M > 0.6) : (c > 0.5 && !(lo0 > 0.045 && M > 0.6)) || (f.sw > 0.1 && (lo0 < 0.013 || (lo0 < 0.032 && f.dv < 1.1))); let e = Math.hypot(f.ax - dx, f.az - dz), ey = wrap(f.ly - dy); f.e = f.on ? e : 0;
@@ -41,13 +42,13 @@ export function plant(rig, dt, o, D) {
       f.hs *= Math.exp(-34 * dt); ay = 0;
     } else if (f.own) { // ── 스스로 옮겨 딛는 한 걸음 ──
       const t = Math.min(1, f.st / f.dur), w = sm((t - 0.06) / 0.76), ld = Math.min(0.1, Math.max(0, 0.82 - t) * f.dur) + (D.PR > 0.4 ? 0.26 : 0), tx = dx + vx * ld, tz = dz + vz * ld; let X = f.lx + (tx - f.lx) * w, Z = f.lz + (tz - f.lz) * w;
-      { const rx = X - o.x, rz = Z - o.z, mx = rx * cy - rz * sy, mn = (D.PR > 0.02 && Math.hypot(tx - f.lx, tz - f.lz) > 0.45 ? 0.38 : Math.min(0.07, Math.abs(P.x))) * Math.sin(t * PI), sg = n ? -1 : 1; if (mx * sg < mn) { const a = (sg * mn - mx) * sm(t * 2.6); X += a * cy; Z -= a * sy; } } // 두 다리가 겹치지 않게 바깥으로 돌아간다
+      { const rx = X - ox, rz = Z - oz, mx = rx * cy - rz * sy, mn = (D.PR > 0.02 && Math.hypot(tx - f.lx, tz - f.lz) > 0.45 ? 0.38 : Math.min(0.07, Math.abs(P.x))) * Math.sin(t * PI), sg = n ? -1 : 1; if (mx * sg < mn) { const a = (sg * mn - mx) * sm(t * 2.6); X += a * cy; Z -= a * sy; } } // 두 다리가 겹치지 않게 바깥으로 돌아간다
       if (t < 0.84) { f.ax = X; f.az = Z; } yaw = f.oy * (1 - w); f.ly = dy + yaw; f.hs = Math.sin(Math.pow(t, 0.85) * PI) * f.lift; f.hp = damp(f.hp, 0, 14, dt); ay = 1;
       if (t >= 1) { f.on = true; f.own = 0; f.st = 0; f.land = 1; f.hs = 0; rig.sf = k; rig.steps.push(-1); }
     } else { // ── 보행 주기의 뜬 발: 어긋남을 공중에서 없앤다 ──
       f.sw += dt; f.os += dt; if (!free && f.sw > dt * 1.5 && f.dj > 0.06 * rig.dts + 1.1 * D.spd * dt * 3) { f.ox = f.ax - dx; f.oz = f.az - dz; f.oy = wrap(f.ly - dy); f.oh = f.hs - lo0; f.os = dt; } // 가려던 자리가 갑자기 바뀌면(방향 전환) 지금 발에서부터 다시 이어 간다
       const T = cl(0.3 / Math.max(0.6, D.dph), 0.1, 0.24), w = 1 - sm(f.os / T), ax0 = f.ax, az0 = f.az; f.ax = dx + f.ox * w; f.az = dz + f.oz * w; yaw = f.oy * w; f.ly = dy + yaw; f.hp = damp(f.hp, 0, 14, dt); ay = 1;
-      { const go = Math.hypot(f.ax - f.lx, f.az - f.lz), w2 = 1 - sm(f.os / 0.13); f.hs = Math.max(lo0 + f.oh * w2, free ? -1 : Math.min(0.032, Math.max(0.7 * go, f.sw < 0.1 ? 0.9 * f.sw : 0))); if (!free && f.sw < 0.05 && f.hs < 0.016) { f.ax = ax0; f.az = az0; f.ox = ax0 - dx; f.oz = az0 - dz; f.os = 0; } } // 바닥에서 떨어질 때까지는 위로만 든다
+      { const go = Math.hypot(f.ax - f.lx, f.az - f.lz), w2 = 1 - sm(f.os / 0.13); f.hs = Math.max(lo0 + f.oh * w2, free ? -1 : Math.min(0.032, Math.max(0.7 * go, f.sw < 0.1 ? 1.3 * f.sw : 0))); if (!free && f.sw < 0.05 && f.hs < 0.023) { f.ax = ax0; f.az = az0; f.ox = ax0 - dx; f.oz = az0 - dz; f.os = 0; } } // 바닥에서 떨어질 때까지는 위로만 든다
       if (!free && on && f.sw > 0.05) { f.on = true; f.st = 0; f.land = 1; f.ax = ax0; f.az = az0; }
     }
     if (yaw) Q.premultiply(_q.setFromAxisAngle(UP, yaw)); { const a = f.hp + f.hl; if (Math.abs(a) > 0.003) Q.premultiply(_q.setFromAxisAngle(_h.set(Math.cos(ym + yaw), 0, -Math.sin(ym + yaw)), a)); }
@@ -55,7 +56,7 @@ export function plant(rig, dt, o, D) {
     const lw = low(s, Q), lo = LY[lw];
     if (f.on) { if (f.land) { f.land = 0; f.pv = lw; _b.copy(s.p[lw]).applyQuaternion(Q); f.px = f.ax + _b.x * cy + _b.z * sy; f.pz = f.az - _b.x * sy + _b.z * cy; } else if (LY[f.pv] > lo + 0.002) { f.pv = lw; f.px = f.sx[lw]; f.pz = f.sz[lw]; }
       _b.copy(s.p[f.pv]).applyQuaternion(Q); f.ax = f.px - (_b.x * cy + _b.z * sy); f.az = f.pz - (-_b.x * sy + _b.z * cy); }
-    f.ay = f.hs - lo; const rx = f.ax - o.x, rz = f.az - o.z; P.set(rx * cy - rz * sy, f.ay, rx * sy + rz * cy);
+    f.ay = f.hs - lo; const rx = f.ax - ox, rz = f.az - oz; P.set(rx * cy - rz * sy, f.ay, rx * sy + rz * cy);
     // 다리가 모자라면 먼저 골반을 낮추고, 그래도 모자라면 뒤꿈치(앞으로 뻗은 발은 앞꿈치)를 든다
     if (!free) { const J = hipJ(rig, D, n), hx = P.x - J.x, hz = P.z - J.z, h2 = hx * hx + hz * hz, L = D.L * 0.994, vy = Math.sqrt(Math.max(0.01, L * L - h2)), over = J.y - P.y - vy; if (over > 0 && (f.on || f.own)) drop = Math.max(drop, over); }
   }
@@ -63,8 +64,8 @@ export function plant(rig, dt, o, D) {
   for (let n = 0; n < 2; n++) { const f = F[KS[n]], P = D.P[n], Q = D.Q[n], s = S[n], rt = 9 * dt; let w = 0; // 그래도 모자란 만큼 다음 순간 발을 굴린다(뒤로 간 발은 뒤꿈치, 앞에 둔 발은 앞꿈치를 든다)
     if (f.on && !free) { const J = hipJ(rig, D, n), ov = P.distanceTo(J) - D.L * 0.994; _a.copy(s.f).applyQuaternion(Q); const bk = (P.x - J.x) * _a.x + (P.z - J.z) * _a.z < 0 ? 1 : -1; w = ov > -0.002 ? cl(f.hl + bk * Math.min(rt, ov * 7 + 0.014), -0.45, 0.85) : Math.sign(f.hl) * Math.max(0, Math.abs(f.hl) - Math.min(rt, -ov * 3)); } f.hl += cl(w - f.hl, -rt, rt);
     { const J = hipJ(rig, D, n), A = rig.LM['leg' + KS[n]], a = A.l1, b = A.l2, d0 = cl(P.distanceTo(J), 0.08, (a + b) * 0.997), th = Math.acos(cl((a * a + b * b - d0 * d0) / (2 * a * b), -1, 1)), m = 0.33 * rig.dts; // 뜬 다리의 무릎은 한순간에 펴지거나 접히지 않는다
-      let t = f.kn == null || free ? th : cl(th, f.kn - m, f.kn + m); if (!f.on && !free && f.hs > 0.03 && Math.abs(t - th) > 0.004) { const d = Math.sqrt(Math.max(0.0064, a * a + b * b - 2 * a * b * Math.cos(t))), k = d / d0, y0 = P.y; P.sub(J).multiplyScalar(k).add(J); if (P.y < y0) P.y = Math.max(P.y, y0 - Math.max(0, f.hs - 0.055)); f.hs += P.y - y0; f.ax = o.x + P.x * cy + P.z * sy; f.az = o.z - P.x * sy + P.z * cy; } f.kn = f.hs > 0.03 || f.on ? t : th; }
-    for (let i = 0; i < s.p.length; i++) { _b.copy(s.p[i]).applyQuaternion(Q); const X = P.x + _b.x, Z = P.z + _b.z; f.sx[i] = o.x + X * cy + Z * sy; f.sz[i] = o.z - X * sy + Z * cy; }
-    f.p.set(f.ax, f.own ? f.hs : 0, f.az); f.y = f.ly; f.h = f.on ? 0 : Math.max(0, f.hs); f.t = f.own ? f.st / f.dur : 1; }
+      let t = f.kn == null || free ? th : cl(th, f.kn - m, f.kn + m); if (!f.on && !free && f.hs > 0.03 && Math.abs(t - th) > 0.004) { const d = Math.sqrt(Math.max(0.0064, a * a + b * b - 2 * a * b * Math.cos(t))), k = d / d0, y0 = P.y; P.sub(J).multiplyScalar(k).add(J); if (P.y < y0) P.y = Math.max(P.y, y0 - Math.max(0, f.hs - 0.055)); f.hs += P.y - y0; f.ax = ox + P.x * cy + P.z * sy; f.az = oz - P.x * sy + P.z * cy; } f.kn = f.hs > 0.03 || f.on ? t : th; }
+    for (let i = 0; i < s.p.length; i++) { _b.copy(s.p[i]).applyQuaternion(Q); const X = P.x + _b.x, Z = P.z + _b.z; f.sx[i] = ox + X * cy + Z * sy; f.sz[i] = oz - X * sy + Z * cy; }
+    f.p.set(f.ax * K, f.own ? f.hs : 0, f.az * K); f.y = f.ly; f.h = f.on ? 0 : Math.max(0, f.hs); f.t = f.own ? f.st / f.dur : 1; }
 }
 const hipJ = (rig, D, n) => { const k = n ? 'thR' : 'thL'; return _r.copy(D.hipQ).multiply(rig.hqi || (rig.hqi = rig.R.q.hips.clone().invert())), _h2.copy(rig.R.p[k]).sub(rig.R.p.hips).applyQuaternion(_r).add(D.hip); }, _h2 = v3();

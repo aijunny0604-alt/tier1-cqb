@@ -271,7 +271,7 @@ function poseRig(rig, dt, o) {
   mq(B.ftL, root, _flq).premultiply(_q); mq(B.ftR, root, _frq).premultiply(_q);
   _gy.copy(_q); if (SP < 1) { for (const [P, Q2, src, sq, rq] of [[_fl, _flq, GT.L, GT.qfl, R.q.ftL], [_fr, _frq, GT.R, GT.qfr, R.q.ftR]]) { _q2.copy(_gy).multiply(sq); _gf.set(0, 0, 1).applyQuaternion(_q2); _gd.copy(src).applyQuaternion(_gy); _gd.y += ank + 0.05 * Math.max(0, -_gf.y); P.lerp(_gd, 1 - SP); Q2.slerp(_q2.multiply(rq), 1 - SP); } }
   // ── 제자리 발 자리와 디딤 신호. 실제로 바닥에 못 박는 일은 weight.js 가 맡는다 ──
-  const toM = (p, out) => { const x = p.x - o.x, z = p.z - o.z; return out.set(x * cy - z * sy, p.y, x * sy + z * cy); }; if (!rig.feet) rig.feet = newFeet();
+  const sk = root.parent ? root.parent.parent || root.parent : root, toM = (p, out) => { const x = (p.x - o.x) / (sk.scale.x || 1), z = (p.z - o.z) / (sk.scale.z || 1); return out.set(x * cy - z * sy, p.y, x * sy + z * cy); }; if (!rig.feet) rig.feet = newFeet();
   const F = rig.feet, pw = 1 - M, MC = (mv ? sm(M * 2) : M) * (1 - sm(rig.pr * 3 || 0)), cs = SP > 0.01 ? (sprC(rig, 'L', _fl.y - ank), sprC(rig, 'R', _fr.y - ank), rig.scb) : NOC; FT.c[0] = lerp(1, lerp(GT.cl, cs[0], sm(SP * 2 - 0.5)), MC); FT.c[1] = lerp(1, lerp(GT.cr, cs[1], sm(SP * 2 - 0.5)), MC);
   _fl.lerp(_a.set(ST.L.x, ank, ST.L.z), pw); _fr.lerp(_b.set(ST.R.x, ank, ST.R.z), pw); _flq.slerp(eq(0, yL, 0, _q).multiply(R.q.ftL), pw); _frq.slerp(eq(0, yR, 0, _q).multiply(R.q.ftR), pw);
   if (KN > 0.001) { _a.set(0.13, ank * 0.75, -0.36); _b.set(-0.13, ank * 0.75, -0.36); _fl.lerp(_a, KN); _fr.lerp(_b, KN); eq(0.95, 0, 0, _q); _flq.slerp(_q2.copy(_q).multiply(R.q.ftL), KN); _frq.slerp(_q2.copy(_q).multiply(R.q.ftR), KN); }
