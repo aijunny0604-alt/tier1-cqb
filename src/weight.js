@@ -47,7 +47,7 @@ export function plant(rig, dt, o, D) {
     } else { // ── 보행 주기의 뜬 발: 어긋남을 공중에서 없앤다 ──
       f.sw += dt; f.os += dt; if (!free && f.sw > dt * 1.5 && f.dj > 0.06 * rig.dts + 1.1 * D.spd * dt * 3) { f.ox = f.ax - dx; f.oz = f.az - dz; f.oy = wrap(f.ly - dy); f.oh = f.hs - lo0; f.os = dt; } // 가려던 자리가 갑자기 바뀌면(방향 전환) 지금 발에서부터 다시 이어 간다
       const T = cl(0.3 / Math.max(0.6, D.dph), 0.1, 0.24), w = 1 - sm(f.os / T), ax0 = f.ax, az0 = f.az; f.ax = dx + f.ox * w; f.az = dz + f.oz * w; yaw = f.oy * w; f.ly = dy + yaw; f.hp = damp(f.hp, 0, 14, dt); ay = 1;
-      { const go = Math.hypot(f.ax - f.lx, f.az - f.lz), w2 = 1 - sm(f.os / 0.13); f.hs = Math.max(lo0 + f.oh * w2, free ? -1 : Math.min(0.032, 0.7 * go)); }
+      { const go = Math.hypot(f.ax - f.lx, f.az - f.lz), w2 = 1 - sm(f.os / 0.13); f.hs = Math.max(lo0 + f.oh * w2, free ? -1 : Math.min(0.032, Math.max(0.7 * go, f.sw < 0.1 ? 0.9 * f.sw : 0))); if (!free && f.sw < 0.05 && f.hs < 0.016) { f.ax = ax0; f.az = az0; f.ox = ax0 - dx; f.oz = az0 - dz; f.os = 0; } } // 바닥에서 떨어질 때까지는 위로만 든다
       if (!free && on && f.sw > 0.05) { f.on = true; f.st = 0; f.land = 1; f.ax = ax0; f.az = az0; }
     }
     if (yaw) Q.premultiply(_q.setFromAxisAngle(UP, yaw)); { const a = f.hp + f.hl; if (Math.abs(a) > 0.003) Q.premultiply(_q.setFromAxisAngle(_h.set(Math.cos(ym + yaw), 0, -Math.sin(ym + yaw)), a)); }
@@ -63,7 +63,7 @@ export function plant(rig, dt, o, D) {
   for (let n = 0; n < 2; n++) { const f = F[KS[n]], P = D.P[n], Q = D.Q[n], s = S[n], rt = 9 * dt; let w = 0; // 그래도 모자란 만큼 다음 순간 발을 굴린다(뒤로 간 발은 뒤꿈치, 앞에 둔 발은 앞꿈치를 든다)
     if (f.on && !free) { const J = hipJ(rig, D, n), ov = P.distanceTo(J) - D.L * 0.994; _a.copy(s.f).applyQuaternion(Q); const bk = (P.x - J.x) * _a.x + (P.z - J.z) * _a.z < 0 ? 1 : -1; w = ov > -0.002 ? cl(f.hl + bk * Math.min(rt, ov * 7 + 0.014), -0.45, 0.85) : Math.sign(f.hl) * Math.max(0, Math.abs(f.hl) - Math.min(rt, -ov * 3)); } f.hl += cl(w - f.hl, -rt, rt);
     { const J = hipJ(rig, D, n), A = rig.LM['leg' + KS[n]], a = A.l1, b = A.l2, d0 = cl(P.distanceTo(J), 0.08, (a + b) * 0.997), th = Math.acos(cl((a * a + b * b - d0 * d0) / (2 * a * b), -1, 1)), m = 0.33 * rig.dts; // 뜬 다리의 무릎은 한순간에 펴지거나 접히지 않는다
-      let t = f.kn == null || free ? th : cl(th, f.kn - m, f.kn + m); if (!f.on && !free && f.hs > 0.03 && Math.abs(t - th) > 0.004) { const d = Math.sqrt(Math.max(0.0064, a * a + b * b - 2 * a * b * Math.cos(t))), k = d / d0, y0 = P.y; P.sub(J).multiplyScalar(k).add(J); if (P.y < y0) P.y = Math.max(P.y, y0 - Math.max(0, f.hs - 0.03)); f.hs += P.y - y0; f.ax = o.x + P.x * cy + P.z * sy; f.az = o.z - P.x * sy + P.z * cy; } f.kn = f.hs > 0.03 || f.on ? t : th; }
+      let t = f.kn == null || free ? th : cl(th, f.kn - m, f.kn + m); if (!f.on && !free && f.hs > 0.03 && Math.abs(t - th) > 0.004) { const d = Math.sqrt(Math.max(0.0064, a * a + b * b - 2 * a * b * Math.cos(t))), k = d / d0, y0 = P.y; P.sub(J).multiplyScalar(k).add(J); if (P.y < y0) P.y = Math.max(P.y, y0 - Math.max(0, f.hs - 0.055)); f.hs += P.y - y0; f.ax = o.x + P.x * cy + P.z * sy; f.az = o.z - P.x * sy + P.z * cy; } f.kn = f.hs > 0.03 || f.on ? t : th; }
     for (let i = 0; i < s.p.length; i++) { _b.copy(s.p[i]).applyQuaternion(Q); const X = P.x + _b.x, Z = P.z + _b.z; f.sx[i] = o.x + X * cy + Z * sy; f.sz[i] = o.z - X * sy + Z * cy; }
     f.p.set(f.ax, f.own ? f.hs : 0, f.az); f.y = f.ly; f.h = f.on ? 0 : Math.max(0, f.hs); f.t = f.own ? f.st / f.dur : 1; }
 }
