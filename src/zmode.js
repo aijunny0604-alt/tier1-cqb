@@ -25,9 +25,9 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function flood(src, out) {
     out.fill(1e8); let left = 0, d = 0; for (const b of bucket) b.length = 0; for (const u of src) { const i = Math.floor(u.x) + Math.floor(u.z) * W; if (out[i] !== 0) { out[i] = 0; bucket[0].push(i); left++; } }
     while (left > 0) { const b = bucket[d & 63]; while (b.length) { const i = b.pop(); left--; if (out[i] !== d) continue; const x = i % W, z = (i / W) | 0;
-      for (let k = 0; k < 8; k++) { const dx = DX[k], dz = DZ[k], nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue; const j = nx + nz * W; if (G.t[j] !== 0) continue; const id = G.door[j]; if (id >= 0 && safe.has(id)) continue; if (k > 3 && (G.t[x + nz * W] !== 0 || G.t[nx + z * W] !== 0 || id >= 0 || G.door[i] >= 0)) continue;
+      for (let k = 0; k < 8; k++) { const dx = DX[k], dz = DZ[k], nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue; const j = nx + nz * W; if (G.t[j] !== 0 || (G.dyn && G.dyn[j])) continue; const id = G.door[j]; if (id >= 0 && safe.has(id)) continue; if (k > 3 && (G.t[x + nz * W] !== 0 || G.t[nx + z * W] !== 0 || id >= 0 || G.door[i] >= 0)) continue;
         const D = id >= 0 && G.doors[id], c = d + (k > 3 ? 7 : 5) + (D && !D.gone && !D.open ? 30 : 0) + (near[j] ? 2 : 0); if (c < out[j]) { out[j] = c; bucket[c & 63].push(j); left++; } }
-      const vl = G.vl && G.vl.get(i); if (vl) for (const L of vl) { if (!G.vlOk(L.back, true)) continue; const j = L.b, c = d + ZV + (near[j] ? 2 : 0); if (c < out[j]) { out[j] = c; bucket[c & 63].push(j); left++; } } } d++; }
+      const vl = G.vl && G.vl.get(i); if (vl) for (const L of vl) { if (!G.vlOk(L.back, true)) continue; const j = L.b; if (G.dyn && G.dyn[j]) continue; const c = d + ZV + (near[j] ? 2 : 0); if (c < out[j]) { out[j] = c; bucket[c & 63].push(j); left++; } } } d++; }
     return out;
   }
   const near = new Uint8Array(N); for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) { const i = x + z * W; if (G.t[i - 1] || G.t[i + 1] || G.t[i - W] || G.t[i + W]) near[i] = 1; }

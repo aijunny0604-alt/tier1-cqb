@@ -210,10 +210,11 @@ export function carPaint(src, color) { // 원래 그림의 색은 빼고 밝기�
 export const WINS = []; // 안이 들여다보이는 창 [x, z, 너비, 방향] — 정찰 드론이 쓴다
 export function streetLife(G, add, X) { // X: { T: TOWN, CARS, TREE }
   const T = X.T, info = { on: 0, off: [] }; sd = 7; const idx = (x, z) => x + z * W, free = (x, z) => x >= 0 && z >= 0 && x < W && z < H && G.t[idx(x, z)] === 0;
-  const KEEP = [[40.6, 51.5], [60.5, 39.5], [67.5, 25.5], [30.5, 24.5], [101, 45.5], [133, 38.5], [7.5, 32.5], [12.5, 21.5], [37.4, 24.3], [51.7, 25.2], [20.4, 26.2], [33.4, 17]]; // 부탁하는 시민, 시작 자리, 불 드럼통, 장갑 밴 앞
+  const KEEP = [[40.6, 51.5], [60.5, 39.5], [71.4, 24.4], [30.5, 24.5], [101, 45.5], [133, 38.5], [7.5, 32.5], [12.5, 21.5], [37.4, 24.3], [51.7, 25.2], [20.4, 26.2], [33.4, 17]]; // 부탁하는 시민, 시작 자리, 불 드럼통, 장갑 밴 앞
+  const LANE = [[41, 31, 88, 34], [66, 6, 69, 34], [44, 3, 70, 7], [44, 6, 49, 13], [41, 10, 46, 34], [110, 25, 134, 29], [111, 26, 116, 40], [98, 37, 115, 40]]; // 물자 트럭이 지나는 길(convoy_data.js)에는 거리 물건을 놓지 않는다
   // 한 칸을 막아도 둘레 길이 그대로 이어지는지: 이웃 빈칸들이 여덟 칸 안에서 서로 닿아야 한다
   const safe = (x, z) => { const R = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].map(([a, b]) => free(x + a, z + b)); let runs = 0; for (let i = 0; i < 8; i++) if (R[i] && !R[(i + 7) % 8]) { let e = false; for (let j = i; R[j % 8] && j < i + 8; j++) if (j % 2) e = true; if (e) runs++; } return runs <= 1; };
-  const claim = (name, cells) => { const done = []; for (const [x, z] of cells) { if (!free(x, z) || G.doors.some((d) => Math.abs(d.x - x) + Math.abs(d.z - z) <= 2 && (Math.abs(d.x - x) < 1.5 || Math.abs(d.z - z) < 1.5)) || KEEP.some(([a, b]) => Math.hypot(a - x - 0.5, b - z - 0.5) < 1.3) || !safe(x, z)) { for (const i of done) G.t[i] = 0; info.off.push(`${name} ${x},${z}`); return false; } G.t[idx(x, z)] = 2; done.push(idx(x, z)); } info.on++; return true; };
+  const claim = (name, cells) => { const done = []; for (const [x, z] of cells) { if (!free(x, z) || LANE.some((r) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3]) || G.doors.some((d) => Math.abs(d.x - x) + Math.abs(d.z - z) <= 2 && (Math.abs(d.x - x) < 1.5 || Math.abs(d.z - z) < 1.5)) || KEEP.some(([a, b]) => Math.hypot(a - x - 0.5, b - z - 0.5) < 1.3) || !safe(x, z)) { for (const i of done) G.t[i] = 0; info.off.push(`${name} ${x},${z}`); return false; } G.t[idx(x, z)] = 2; done.push(idx(x, z)); } info.on++; return true; };
   const l = new Lot(), hl = new Lot(); mats();
   const put = (k, cells, x, z, a = 0, ...o) => { if (cells && !claim(k, cells)) return false; const q = x > 88 ? hl : l; q.at(x, z, a); K[k](q, ...o); return true; }, one = (k, cx, cz, a = 0, ...o) => put(k, [[cx, cz]], cx + 0.5, cz + 0.5, a, ...o);
   // 간판: 바깥벽 위 끝에 비스듬히 기대어 위에서도 읽힌다. y0 는 아래 끝 높이
