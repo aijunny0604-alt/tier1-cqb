@@ -1,6 +1,7 @@
 // 폭발·섬광탄·연기·파편 파티클 (재질은 시작할 때 한 번만 만들어 셰이더 재컴파일 없음)
 import * as THREE from 'three';
 import { VolFX, Streaks } from './volfx.js';
+import { shardGeo } from './chips.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function canvasTex(draw, n = 128) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -155,7 +156,7 @@ const ZP = new THREE.Vector3(0, 0, 1), V2 = new THREE.Vector3(), V3 = new THREE.
 export function createFX(scene) {
   const smoke = new Pool(scene, 420, smokeTex, false, 9), glow = new Pool(scene, 380, glowTex, true, 10), VOL = new VolFX(scene), STR = new Streaks(scene), GUN = gunFX(scene, smoke, glow, (...a) => debris(...a), STR);
   // 파편: 인스턴스 상자 (중력·바닥 튕김)
-  const DN = 220, deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), DN); deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); deb.castShadow = true; deb.frustumCulled = false; deb.count = 0; scene.add(deb);
+  const DN = 220, deb = new THREE.InstancedMesh(shardGeo(), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), DN); deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); deb.castShadow = true; deb.frustumCulled = false; deb.count = 0; scene.add(deb);
   deb.setColorAt(0, new THREE.Color(1, 1, 1)); const D = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   // 그을음 자국
   const scMat = new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), scGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), scorch = [];
