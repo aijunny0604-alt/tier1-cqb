@@ -9,9 +9,9 @@ export const HQ = { i: 0, n: '은신처', r: [25, 48, 37, 58], start: [28, 54], 
 // k: 여는 화면, x·z: 다가가 서는 자리, y: 이름표 높이
 export const STATIONS = [
   { k: 'quest', n: '의뢰 게시판', x: 28.5, z: 49.2, y: 1.7 }, { k: 'team', n: '작전 탁자 · 대원', x: 28.9, z: 52.5, y: 0.9, tx: 28.9, tz: 51.5 },
-  { k: 'shop', n: '보급 담당', x: 29.4, z: 56.5, y: 1.5, tx: 30.6, tz: 56.4 }, { k: 'gear', n: '장비 보관함', x: 35.3, z: 49.6, y: 1.5, tx: 35.3, tz: 48.6 },
+  { k: 'shop', n: '상점 · 오태식', who: '오태식', x: 29.4, z: 56.5, y: 1.5, tx: 30.6, tz: 56.4 }, { k: 'gear', n: '장비 보관함', x: 35.3, z: 49.6, y: 1.5, tx: 35.3, tz: 48.6 },
   { k: 'sup', n: '물자 선반', x: 30.4, z: 49.8, y: 1.7, tx: 31, tz: 48.6 }, { k: 'sup', n: '물자 선반', x: 95.75, z: 43.7, y: 1.7, tx: 95.75, tz: 42.6 },
-  { k: 'quest', n: '의뢰 무전기', x: 92.9, z: 43.8, y: 1.3, tx: 93, tz: 42.6 }, { k: 'gear', n: '장비 보관함', x: 98.6, z: 43.8, y: 1.5, tx: 98.6, tz: 42.6 }, { k: 'shop', n: '백만호 · 보급', x: 95.7, z: 47.5, y: 1.4, tx: 94.5, tz: 47.5 },
+  { k: 'quest', n: '의뢰 무전기', x: 92.9, z: 43.8, y: 1.3, tx: 93, tz: 42.6 }, { k: 'gear', n: '장비 보관함', x: 98.6, z: 43.8, y: 1.5, tx: 98.6, tz: 42.6 }, { k: 'shop', n: '상점 · 백만호', who: '백만호', x: 95.7, z: 47.5, y: 1.4, tx: 94.5, tz: 47.5 },
 ];
 export const inHQ = (u) => BASES.find((b) => u.x >= b.r[0] - 0.4 && u.x < b.r[2] + 1.4 && u.z >= b.r[1] - 0.4 && u.z < b.r[3] + 1.4) || null;
 const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

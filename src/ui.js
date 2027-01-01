@@ -19,6 +19,8 @@ import { miniTown, miniPlan, arrow } from './opmap.js';
 import { opsMapHTML, opsMap, opThumb, miniOps } from './opsmap.js';
 import { retHit } from './reticle.js';
 import { gradeTag, gradeBox, gradeRow } from './names.js';
+import { CMD, DOWN, shown } from './words.js';
+import './ui2.css';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 // 미니맵 배율: + - 키(숫자판도). 도시는 플레이어 둘레 넓이, 작전은 전체 보기에서 확대. 고른 배율은 기억한다
@@ -28,16 +30,17 @@ addEventListener('keydown', (e) => { const d = /^(Equal|NumpadAdd)$/.test(e.code
 // 조작표: 설정 화면과 일시 정지 창이 함께 쓴다
 const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['6 ~ 0', '단축칸 (가방에서 물건을 끌어 등록)'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['I · Tab', '가방 (도시)'], ['M', '지도 (도시)'], ['K', '드론 화면 창 켜기 · 끄기'], ['+ −', '미니맵 확대 · 축소'], ['Esc', '일시 정지']], keysHTML = () => KEYS.map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('');
 // 가운데 큰 글자는 덮어쓰지 않고 차례로 보여 준다. p: 2 의뢰·사건 결과(먼저) · 3 작전 끝(바로). d: 보이는 시간, m: 뒤에 기다리는 글이 있어도 지키는 시간
-const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
+const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || c.contains('ldr') || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
   const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock(); RW.clear(1);
-  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = Math.max(hud.shot, o.g0 + 0.5); if (!hud.war) { const h = $('#hint'); if (h.classList.contains('on')) { h._w = h.textContent; h.classList.remove('on'); } } RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
+  if (!R || !hud.war) { const h = $('#hint'); if (h.classList.contains('on')) { h._w = h.textContent; h.classList.remove('on'); } $('#plt').classList.remove('on'); } // 위쪽 가운데는 한 번에 하나: 안내는 기다렸다 나온다
+  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = Math.max(hud.shot, o.g0 + 0.5); RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
   a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : ''); a.className = 'bb on'; b.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
 // 완료 판이 떠 있는 동안 도움말은 기다렸다가 나온다. 싸움 때문에 줄인 판이 못 보여 준 다음 할 일도 여기로
 const bnHint = (lv) => { const h = $('#hint'), t = [h._w, lv && lv.replace(/<\/b><small>/g, ' · ').replace(/<[^>]+>/g, '')].filter(Boolean).join(' · '); h._w = ''; if (t) hud.hint(t); };
-const bnOff = () => { const [b, a, n] = bnParts(), c = BN.cur, cut = RW.cut; a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; RW.off(); if (c && c.rew) bnHint(cut && c.rew.lv); };
+const bnOff = () => { const [b, a, n] = bnParts(), c = BN.cur, cut = RW.cut; a.classList.remove('on'); b.classList.remove('on'); n.style.top = ''; BN.cur = null; RW.off(); bnHint(cut && c && c.rew && c.rew.lv); };
 // 가방 따위에 가려진 동안에도 게임은 흐른다: 예사 글은 게임 시간으로 재서 제때 지우고, 의뢰·사건 결과는 남겨 둔다
 function bnTick() {
   const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0], hid = bnHid(); RW.pause(hid); if (hid) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
@@ -46,7 +49,7 @@ function bnTick() {
   if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || hud.clock() - o.g < 9) { bnShow(o); return; } }
   clearInterval(BN.iv); BN.iv = 0;
 }
-const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
+const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = ''; };
 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
@@ -54,12 +57,31 @@ const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 1
 function pauseKeys(v) { const p = $('#pause .pp'), k = $('#pk'); p.classList.toggle('kv', v); if (v && !k.firstChild) k.innerHTML = keysHTML(); $('[data-p=keys]').textContent = v ? '소리 설정' : '조작'; }
 export const hud = {
   onCmd: null,
-  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) RW.load(); if (v) { $('#radio').innerHTML = ''; } },
+  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) RW.load(); if (v) { $('#radio').innerHTML = ''; hud._rq = null; hud.fight = false; hud._seen = new Set(); hud.over(false); hud.leader(null); hud.clk(null); hud.low(false); } },
   objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html.replace(/<em>(?=[가-힣])/g, '<em class="k">'); } },
+  // 무전: 평온할 때 세 줄, 교전 중 두 줄. 대원은 카드와 같은 번호와 이름. 이야기 인물의 말은 오래 두고, 도시에서 교전 중이면 끝난 뒤에 보인다
   radio(who, msg) {
-    const d = document.createElement('div'); d.innerHTML = `<b>${who}</b> ${msg}`;
-    const r = $('#radio'); r.appendChild(d); while (r.children.length > 6) r.firstChild.remove();
-    setTimeout(() => d.classList.add('old'), 4500); setTimeout(() => d.remove(), 10000);
+    const sq = typeof who === 'object', o = { h: sq ? `<i>${who.n}</i><b>${who.name}</b>` : `<b>${who}</b>`, t: shown(msg), sq, ms: sq ? 4500 : Math.max(4500, 2200 + msg.length * 110) };
+    if (!sq && hud.fight && hud.city) { const Q = hud._rq || (hud._rq = []); if (!Q.some((q) => q.t === o.t)) Q.push(o); if (Q.length > 4) Q.shift(); return; } hud.say(o);
+  },
+  say(o) {
+    const r = $('#radio'), L = () => [...r.children].filter((d) => !d._x), off = (d) => { if (d._x) return; d._x = 1; d.classList.add('out'); setTimeout(() => d.remove(), 300); }, life = (d) => { clearTimeout(d._tm); d._tm = setTimeout(() => off(d), o.ms); };
+    const same = L().find((d) => d._t === o.t); if (same) { life(same); return; } const d = document.createElement('div'); d._t = o.t; d._sq = o.sq; d.innerHTML = `${o.h} ${o.t}`; r.appendChild(d); life(d); hud.trim();
+  },
+  trim() { const r = $('#radio'), L = [...r.children].filter((d) => !d._x), n = hud.fight ? 2 : 3; while (L.length > n) { let i = L.findIndex((d) => d._sq); if (i < 0 || i === L.length - 1) i = 0; L.splice(i, 1)[0].remove(); } },
+  // 교전 중인지. 달라질 때 무전 줄 수와 안내를 정리하고, 끝나면 미뤄 둔 이야기 무전을 하나씩 보인다
+  fight: false, setFight(v, city) {
+    hud.city = city; if (hud.fight !== v) { hud.fight = v; hud.trim(); if (v) { const h = $('#hint'); if (h._lo) h.classList.remove('on'); $('#plt').classList.remove('on'); } }
+    const Q = hud._rq; if (!v && Q && Q.length && performance.now() > (hud._rt || 0)) { const o = Q.shift(); hud._rt = performance.now() + Math.min(3500, o.ms * 0.6); hud.say(o); }
+  },
+  over(v) { if (hud._ov === v) return; hud._ov = v; $('#hud').classList.toggle('over', v); if (v) { $('#hint').classList.remove('on'); $('#hint')._w = ''; hud.leader(null); hud.clk(null); } }, // 판이 끝나면 명령 줄과 안내를 거둔다
+  low(v) { if (hud._lw !== v) { hud._lw = v; $('#hud').classList.toggle('low', v); } }, // 내 체력이 바닥: 가장자리에 옅은 붉은 테(고정)
+  leader(t) { // 내가 쓰러진 동안 위쪽 가운데를 혼자 쓴다
+    if (hud._ld === t) return; hud._ld = t; let e = $('#ldn'); if (!e) { e = document.createElement('div'); e.id = 'ldn'; $('#hud').appendChild(e); } $('#hud').classList.toggle('ldr', t != null); if (t != null) { e.innerHTML = `<b>리더 쓰러짐</b><span>${t}</span>`; $('#hint').classList.remove('on'); $('#hint')._w = ''; }
+  },
+  clk(t) { // 폭발물 남은 시간: 나침반 아래 가운데 한 곳에만
+    const s = t == null ? null : Math.max(0, Math.floor(t)); if (hud._ck === s) return; hud._ck = s; let e = $('#clk'); if (!e) { e = document.createElement('div'); e.id = 'clk'; e.innerHTML = '<span>폭발까지</span><b></b>'; $('#hud').appendChild(e); } $('#hud').classList.toggle('ck', s != null); if (s == null) return;
+    e.className = s < 30 ? 'r' : s < 120 ? 'y' : ''; e.lastChild.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   },
   tags(list) {
     const box = $('#tags'); while (box.children.length < list.length) { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = '<span><b></b><em></em></span><div class="h"><i></i></div><div class="a"><i></i></div>'; box.appendChild(d); }
@@ -83,9 +105,9 @@ export const hud = {
     for (let i = list.length; i < box.children.length; i++) box.children[i].style.transform = 'translate(-999px,-999px)';
   },
   squad(list) { // 한 번만 만들고 바뀐 값만 갱신 (이미지 재생성 방지)
-    const box = $('#squad'); if (box.children.length !== list.length) { box.innerHTML = list.map((o, i) => `<div class="card">${himg(o.img ?? i)}<div class="top"><b></b><em></em></div><div class="st"></div><div class="hb"><i></i></div><div class="ab"><i></i></div></div>`).join(''); [...box.children].forEach((d) => { d._q = ['.top b', '.top em', '.st', '.hb i', '.ab i'].map((q) => d.querySelector(q)); }); box.className = list.length > 4 ? 'many' : ''; }
-    list.forEach((o, i) => { const d = box.children[i], st = o.down ? '전투 불능' : `${o.role}${o.status ? ' · ' + o.status : ''}`, key = [o.name, o.hpN, (o.hp * 100) | 0, (o.ar * 50) | 0, st, o.me].join('|'); if (d._k === key) return; d._k = key;
-      const [n, h, t, a, b] = d._q; n.textContent = o.name || o.call; h.textContent = o.down ? '0' : o.hpN; t.textContent = st; a.style.width = o.hp * 100 + '%'; b.style.width = o.ar * 100 + '%'; d.className = 'card' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); });
+    const box = $('#squad'); if (box.children.length !== list.length) { box.innerHTML = list.map((o, i) => `<div class="card">${himg(o.img ?? i)}<u>${i + 1}</u><div class="top"><b></b><em></em></div><div class="st"></div><div class="hb"><i></i></div><div class="ab"><i></i></div></div>`).join(''); [...box.children].forEach((d) => { d._q = ['.top b', '.top em', '.st', '.hb i', '.ab i'].map((q) => d.querySelector(q)); }); box.className = list.length > 4 ? 'many' : ''; }
+    list.forEach((o, i) => { const d = box.children[i], st = o.down ? o.help || DOWN : o.help === 'H' ? '<kbd>H</kbd>구급 키트' : o.help || `${o.role}${o.status ? ' · ' + o.status : ''}`, key = [o.name, o.hpN, (o.hp * 100) | 0, (o.ar * 50) | 0, st, o.me].join('|'); if (d._k === key) return; d._k = key;
+      const [n, h, t, a, b] = d._q; n.textContent = o.name || o.call; h.textContent = o.down ? '0' : o.hpN; t.innerHTML = st; a.style.width = o.hp * 100 + '%'; b.style.width = o.ar * 100 + '%'; d.className = 'card' + (o.me ? ' me' : '') + (o.down ? ' down' : o.hp < 0.35 ? ' low' : ''); });
   },
   weapon(o) { // 총 실루엣 · 잔탄 · 탄환 눈금 · 장비
     const el = $('#weapon'), key = Object.values(o).join('|'); if (el._k === key) return; el._k = key; const hg = o.hg && o.hg.split(','); if (hg) { if (el._id !== hg[0]) { el._id = hg[0]; el.innerHTML = `<img class="wi" src="${UI}i_${hg[0]}.webp" alt="" style="object-fit:contain"><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"><div class="qkr"></div><div class="tcr"></div></div>`; } } else if (el._id !== o.id) { el._id = o.id; el._pic = o.pic; el.innerHTML = `<img class="wi" src="${o.pic || `${UI}w_${o.id}.webp`}" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"><div class="qkr"></div><div class="tcr"></div></div>`; }
@@ -99,16 +121,15 @@ export const hud = {
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
     el.style.display = 'flex'; el.innerHTML = '<span class="ttl">강화 선택</span>' + o.map((p, i) => `<button data-c="${i + 1}"><kbd>${i + 1}</kbd><b>${p.n}</b><small>${p.d}</small></button>`).join('');
   },
-  door(d, mode, talk) {
-    if (hud._pk) return; const el = $('#door'); if (!d) { el.style.display = 'none'; return; }
-    el.style.display = 'flex'; if (talk) { const k = 't' + talk.q.who; if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = `<button data-c="0"><kbd>F</kbd>대화 · ${talk.q.who}</button>`; } return; }
-    if (d.home) { const hk = 'h' + (d.vn || d.open); if (el.dataset.k !== hk) { el.dataset.k = hk; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.vn || (d.open ? '문 닫기' : '문 열기')}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
-    el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
-      <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
-      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>팀 섬광탄 ×${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>폭약 ×${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>5</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
+  // 문 줄. chip: F 하나짜리 칩, f: 지금 F 가 이 문에 먹는가
+  door(d) {
+    if (hud._pk) return; const el = $('#door'); if (!d) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+    el.style.display = 'flex'; const key = d.chip ? 'c' + d.chip : `${d.f}${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key; if (d.chip) { el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.chip}</button>`; return; }
+    const b = (i, k, x = '') => `<button data-c="${i}"${d.act === i ? ' class="on"' : ''}><kbd>${i}</kbd><b>${CMD[k][0].replace('&', '&amp;')}</b><small>${CMD[k][1]}${x}</small></button>`;
+    el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>${d.f ? `<button data-c="0"><kbd>F</kbd><b>${d.open ? '문 닫기' : '문 열기'}</b><small>내가 직접</small></button>` : ''}${b(1, 'stack')}${b(2, 'open')}${b(3, 'bang', ` <em>×${d.bangs}</em>`)}${b(4, 'breach', ` <em>×${d.charges}</em>`)}${d.open ? '' : b(5, 'mirror')}`;
   },
-  order(o, mode) { // 분대 표시줄: 평소엔 대형, 명령 중에는 명령 이름과 진행 단계
-    const m = $('#mode'), k = o ? [o.n, o.cur, o.sub, o.bad, o.done, o.wait].join('|') : '분대 ' + mode; if (m._k === k) return; m._k = k;
+  order(o, mode, pill) { // 분대 표시줄: 명령 중에는 명령 이름과 진행 단계, 대형은 바뀐 뒤 잠깐만
+    const m = $('#mode'), k = o ? [o.n, o.cur, o.sub, o.bad, o.done, o.wait].join('|') : pill ? '분대 · ' + mode : ''; if (m._k === k) return; m._k = k; m.style.display = k ? '' : 'none'; if (!k) return;
     m.className = o ? (o.bad ? 'bad' : o.done ? 'od ok' : 'od') : ''; if (!o) { m.textContent = k; return; } if (o.bad) { m.innerHTML = `<b>실행 불가</b>${o.bad}`; return; }
     m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
@@ -117,11 +138,14 @@ export const hud = {
     let d = this._bs; if (!o) { if (d && d._on) { d._on = 0; d.classList.remove('on'); $('#hud').classList.remove('bs'); } return; }
     if (!d) { d = this._bs = document.createElement('div'); d.id = 'boss'; d.innerHTML = '<b></b><em></em><div><u></u><i></i><s></s><s></s><q></q></div>'; $('#hud').appendChild(d); d._q = ['b', 'em', 'u', 'i', 'q'].map((k) => d.querySelector(k)); }
     if (!d._on) { d._on = 1; d.classList.add('on'); $('#hud').classList.add('bs'); } const [b, e, u, i, q] = d._q, w = Math.max(0, Math.min(1, o.hp)) * 100, k = `${w.toFixed(1)}|${o.s}|${o.k == null ? '' : o.k.toFixed(3)}`; if (d._k === k) return; d._k = k; b.textContent = o.n; e.textContent = o.s || ''; u.style.width = i.style.width = w + '%'; q.style.display = o.k == null ? 'none' : ''; q.style.width = (o.k || 0) * 100 + '%'; },
-  hint(t) { const h = $('#hint'); if (BN.cur && BN.cur.rew && !RW.cut) { h._w = t; return; } h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
+  hint(t, lo) { // lo: 차례 안내(교전이 시작되면 거둔다). 위쪽 가운데에 다른 글이 있으면 그 뒤에 나온다
+    const h = $('#hint'), w = (hud._pe || 0) - performance.now(); if ((BN.cur && !(BN.cur.rew && RW.cut)) || hud._ld != null) { h._w = t; return; } if (w > 0) { h._w = t; clearTimeout(h._r); h._r = setTimeout(() => { if (h._w && !BN.cur) { const q = h._w; h._w = ''; hud.hint(q, lo); } }, w); return; }
+    h._lo = !!lo; h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
-  place([a, b]) {
-    const k = a + '|' + b, e = $('#plc'); if (e._k === k) { e._n = null; return; } if (e._n !== k) { e._n = k; return; } const first = !e._k; e._k = k; e._n = null; e.innerHTML = `<span>${a}</span>${b ? `<b>${b}</b>` : ''}`;
-    const t = $('#plt'); if (first) return; t.innerHTML = b ? `<small>${a}</small><b>${b}</b>` : `<b>${a}</b>`; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  place(n, pin = '') {
+    const e = $('#plc'); if (!e._b) { e.innerHTML = '<p></p><em></em>'; e._b = e.firstChild; } if (e._p !== pin) { e._p = pin; e.lastChild.textContent = pin; } if (!n) return; const [a, b] = n;
+    const k = a + '|' + b; if (e._k === k) { e._n = null; return; } if (e._n !== k) { e._n = k; return; } const first = !e._k, S0 = hud._seen || (hud._seen = new Set()), old = S0.has(k); e._k = k; e._n = null; S0.add(k); e._b.innerHTML = b ? `<span>${a}</span><b>${b}</b>` : `<b>${a}</b>`;
+    const t = $('#plt'); if (first || old || hud.fight || hud._ld != null || BN.cur || BN.q.length || $('#hint').classList.contains('on')) return; t.innerHTML = b ? `<small>${a}</small><b>${b}</b>` : `<b>${a}</b>`; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); hud._pe = performance.now() + 2400;
   },
   // 전술 미니맵: 확인된 구역만 표시
   mini(G, S) {
@@ -146,17 +170,17 @@ export const hud = {
     const cv = document.createElement('div'); cv.style.cssText = 'position:fixed;inset:0;z-index:59;background:#07090a;opacity:.985;pointer-events:none'; document.body.appendChild(cv);
     const nap = (ms) => new Promise((r) => { let k = 0, t = performance.now(); const f = () => (++k >= 3 && performance.now() - t >= ms ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); setTimeout(r, ms + 1500); });
     const X = innerWidth / 2, Y = innerHeight / 2, R = [], pg = { fr: 0.5 };
-    const men = (k) => [0, 1, 2, 3].map((i) => ({ name: '대원', call: '알파', role: '리더', n: i + 1, me: i === 0, down: i === k, hp: i === 1 ? 0.2 : 0.8, hpN: 80, ar: 0.6, status: i ? '이동' : '', x: X - 200 + i * 130, y: Y }));
+    const men = (k) => [0, 1, 2, 3].map((i) => ({ name: '대원', call: '알파', role: '리더', n: i + 1, me: i === 0, down: i === k, hp: i === 1 || (k > 1 && !i) ? 0.2 : 0.8, hpN: 80, help: k > 1 && !i ? 'H' : '', ar: 0.6, status: i ? '이동' : '', x: X - 200 + i * 130, y: Y }));
     for (let k = 0; k < 4 && alive(); k++) {
       hud.squad(men(k)); hud.tags(men(3 - k)); hud.threats([{ x: 80, y: 200, a: 1 + k, d: 12, n: 1, fire: k & 1 }, { x: 200, y: 90, a: 2, d: 9, n: 3, hot: 1 }, { x: 300, y: 90, a: 3, d: 21, n: 1 }]); hud.compass(40 + k * 80);
       hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0, pills: k });
-      hud.door({ locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }, '추종'); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '추종'); hud.prog(pg.fr, '해체', X, Y + 60);
-      hud.radio('알파', '교신 점검'); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('old');
+      hud.door(k === 3 ? { chip: '문 열기' } : { f: 1, locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }); hud.low(k > 1); hud.clk([200, 100, 20, 19][k]); hud.leader(k === 3 ? '교신 점검' : null); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '따라오는 중', true); hud.prog(pg.fr, '해체', X, Y + 60);
+      hud.radio(k & 1 ? '알파' : { n: 1, name: '대원' }, '교신 점검 ' + k); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('out');
       hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
       await nap(230);
     }
     for (const d of R) d.remove(); for (const q of ['#flash', '#hurt', '#dmg']) { $(q).style.transition = 'none'; $(q).style.opacity = 0; }
-    $('#hint').classList.remove('on'); bnClear(); hud.prog(null); hud.door(null, '추종'); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
+    $('#hint').classList.remove('on'); bnClear(); hud.prog(null); hud.door(null); hud.low(false); hud.clk(null); hud.leader(null); hud.order(null, '', false); hud.tags([]); hud.threats([]); $('#squad').innerHTML = ''; $('#weapon')._k = null;
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
   eod(on) { $('#hud').classList.toggle('eod', on); },
@@ -174,7 +198,7 @@ export const hud = {
     const now = performance.now(), Z = hud._z || (hud._z = { t: 0, l: [] });
     if (now - Z.t > 200) {
       Z.t = now; Z.l = []; const add = (e, big) => { if (!e) return; const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) Z.l.push(Object.assign([r.left - 6, r.top - 4, r.right + 6, r.bottom + 4], { big })); }, [, a, n] = bnParts();
-      if (BN.cur) add(a, 1); if (n.classList.contains('on')) add(n, 1); add($('#door')); add($('#stance')); if ($('#hint').classList.contains('on')) add($('#hint'), 1); add($('#mode'));
+      if (BN.cur) add(a, 1); if (n.classList.contains('on')) add(n, 1); add($('#door')); add($('#stance')); if ($('#hint').classList.contains('on')) add($('#hint'), 1); add($('#mode')); add($('#radio'), 1); add($('#ldn'), 1); add($('#clk'), 1); if ($('#plt').classList.contains('on') && now < (hud._pe || 0)) add($('#plt'), 1);
     }
     return Z.l.concat(hud._tg || []);
   },
