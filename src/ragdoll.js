@@ -1,7 +1,8 @@
 // 쓰러짐 물리: 관절 14개를 베를레 적분으로 풀고 뼈 방향에 되돌려 쓴다. 맞은 방향·힘·달리던 속도에 따라 매번 다르게 무너진다
 import * as THREE from 'three';
+import { solePts } from './weight.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), rnd = (a, b) => a + Math.random() * (b - a);
-const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.17, 0.175, 0.07, 0.11, 0.07, 0.11, 0.055, 0.045, 0.055, 0.045], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
+const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.17, 0.178, 0.085, 0.11, 0.085, 0.11, 0.065, 0.05, 0.065, 0.05], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
 const LINK = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [2, 4], [3, 4], [4, 5], [2, 5], [3, 5], [0, 6], [6, 7], [1, 8], [8, 9], [2, 10], [10, 11], [3, 12], [12, 13]];
 const a = V(), b = V(), c = V(), x = V(), y = V(), z = V(), m4 = new THREE.Matrix4(), q1 = Q(), q2 = Q(), q3 = Q();
 const THIN = [[-0.1, 0.05]];
@@ -41,10 +42,11 @@ function thickOf(rig, p) {
   return rig.thick = [[Math.max(-0.31, lo) + 0.06, 0.08], [Math.min(0.21, hi) - 0.06, 0.08]];
 }
 const grab = (G, o) => { G.bx.length = 0; G.on.length = 0; if (o.boxes) for (const b of o.boxes(o.x, o.z, 2.4)) if (b[3] > 0.07 && b[2] < 1.9) G.bx.push(b); G.fresh = 1; };
-// 얹혀 있던 가구가 부서지면 다시 떨어진다
-export function ragWake(rig, dt, o) { const G = rig.rag; if (!G.on.length || !o.boxes) return false; G.wk = (G.wk || 0) + dt; if (G.wk < 0.5) return false; G.wk = 0; const L = o.boxes(o.x, o.z, 2.4); for (const b of G.on) if (!L.includes(b)) { G.done = false; G.still = G.calm = 0; G.t = 0.8; grab(G, o); return true; } return false; }
+// 얹혀 있던 가구가 부서지면 곧바로 다시 떨어진다. 아직 멎지 않은 몸도, 멎은 몸도 0.1초마다 살핀다
+function lost(G, dt, o) { if (!G.on.length || !o.boxes || (G.wk = (G.wk || 0) + dt) < 0.1) return false; G.wk = 0; const L = o.boxes(o.x, o.z, 2.4); let k = 0; for (const b of G.on) if (!L.includes(b)) k = 1; if (!k) return false; G.done = false; G.still = G.calm = 0; G.t = Math.min(G.t, 0.8); grab(G, o); return true; }
+export const ragWake = (rig, dt, o) => lost(rig.rag, dt, o);
 export function ragStart(rig, H, o) {
-  const { B, root } = rig, p = K.map((k) => (k === 'top' ? V() : H.mp(B[k], root, V()))); H.mq(B.head, root, q1); p[5].copy(p[4]).add(b.addVectors(p[2], p[3]).multiplyScalar(-0.5).add(p[4]).normalize().multiplyScalar(0.2));
+  const { B, root } = rig, p = K.map((k) => (k === 'top' ? V() : H.mp(B[k], root, V()))); H.mq(B.head, root, q1); if (rig.R) b.set(0, 1, 0.18).applyQuaternion(q1.multiply(q2.copy(rig.R.q.head).invert())); else b.addVectors(p[2], p[3]).multiplyScalar(-0.5).add(p[4]); p[5].copy(p[4]).add(b.normalize().multiplyScalar(0.2)); // 머리통이 실제로 향한 쪽
   const L = LINK.map(([i, j]) => p[i].distanceTo(p[j])), S = {}; for (const k in B) S[k] = H.mq(B[k], root, Q()); const hip = H.mp(B.hips, root, V());
   const sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), vx = o.vx * cy - o.vz * sy, vz = o.vx * sy + o.vz * cy, F = o.imp || 2.2, dx = Math.sin(rig.hitA), dz = Math.cos(rig.hitA), side = rnd(-1, 1), low = Math.random(), h = 1 / 120;
   const prev = p.map((v, i) => { const up = Math.max(0, (v.y - 0.5) / 1.1), k = F * up * (i === 2 ? 1 + 0.5 * side : i === 3 ? 1 - 0.5 * side : i > 9 ? 0.6 : 1); let X = vx + dx * k, Y = F > 4 ? (F - 3) * 0.55 : 0, Z = vz + dz * k; if (i === 6 || i === 8) { Z += low * 1.5 + (i === 6 ? 0.4 : -0.2) * side; Y -= 0.4; } if (i === 7 || i === 9) { X -= dx * 0.4; Z -= dz * 0.4 + low * 0.5; } return v.clone().sub(a.set(X, Y, Z).multiplyScalar(h)); });
@@ -53,7 +55,7 @@ export function ragStart(rig, H, o) {
 }
 export function ragKick(rig, ang, F) { const G = rig && rig.rag; if (!G) return; G.still = G.calm = 0; G.done = false; G.fresh = 0; G.t = Math.min(G.t, 0.8); const A = ang - G.yaw, h = 1 / 120; G.p.forEach((v, i) => { const k = F * rnd(0.6, 1.2); G.prev[i].copy(v).sub(a.set(Math.sin(A) * k, F * rnd(0.3, 0.7), Math.cos(A) * k).multiplyScalar(h)); }); }
 export function ragStep(rig, H, dt, o) {
-  const G = rig.rag; if (!G || G.done) return; const { p, prev, L } = G, h = 1 / 120, sy = Math.sin(G.yaw), cy = Math.cos(G.yaw), damp = G.t < 1.3 ? 0.9965 : Math.max(0.94, 0.9965 - (G.t - 1.3) * 0.03); if (!G.fresh) grab(G, o); G.acc = Math.min(G.acc + dt, 0.06); G.t += dt; let mv = 0;
+  const G = rig.rag; if (!G || G.done) return; const { p, prev, L } = G, h = 1 / 120, sy = Math.sin(G.yaw), cy = Math.cos(G.yaw); if (!G.fresh) grab(G, o); else lost(G, dt, o); const damp = G.t < 1.3 ? 0.9965 : Math.max(0.94, 0.9965 - (G.t - 1.3) * 0.03); G.acc = Math.min(G.acc + dt, 0.06); G.t += dt; let mv = 0;
   while (G.acc >= h) { G.acc -= h;
     for (let i = 0; i < 14; i++) { const v = p[i], o1 = prev[i], g = G.t < 0.18 ? 6.5 : 9.8, k = damp; const X = v.x + (v.x - o1.x) * k, Y = v.y + (v.y - o1.y) * k - g * h * h, Z = v.z + (v.z - o1.z) * k; o1.copy(v); v.set(X, Y, Z); }
     if (G.t > 1 && p[5].y > 1.1) for (let i = 2; i < 6; i++) { prev[i].x -= Math.sin(G.tip) * 0.00035; prev[i].z -= Math.cos(G.tip) * 0.00035; } // 가구 사이에 끼어 선 채로 멎지 않게 한쪽으로 기울인다
@@ -79,7 +81,13 @@ export function ragStep(rig, H, dt, o) {
   // 발끝·손끝이 바닥을 뚫으면 그만큼만 젖힌다
   const tip = (k, i, d, len, r) => { H.mq(B[k], root, q3); a.copy(d).applyQuaternion(q3); const ty = p[i].y + a.y * len; if (ty >= r) return; const ny = Math.max(-1, Math.min(1, (r - p[i].y) / len)), h = Math.hypot(a.x, a.z) || 1e-4, s = Math.sqrt(1 - ny * ny) / h; b.set(a.x * s, ny, a.z * s); H.setMQ(B[k], root, Q3.setFromUnitVectors(a, b).multiply(q3)); };
   lim('head', 4, 5, q2); lim('thL', 0, 6, q1); lim('caL', 6, 7, Q4.copy(q3), 'ftL'); lim('thR', 1, 8, q1); lim('caR', 8, 9, Q4.copy(q3), 'ftR'); lim('uaL', 2, 10, q2); lim('faL', 10, 11, Q4.copy(q3), 'haL'); lim('uaR', 3, 12, q2); lim('faR', 12, 13, Q4.copy(q3), 'haR');
-  if (rig.R) { const E = rig.ends || (rig.ends = ends(rig.R)); tip('ftL', 7, E[0], 0.17, 0.035); tip('ftR', 9, E[1], 0.17, 0.035); tip('haL', 11, E[2], 0.17, 0.02); tip('haR', 13, E[3], 0.17, 0.02); }
+  if (rig.R) { const E = G.ends || (G.ends = ends(rig, H)); for (let n = 0; n < 3; n++) for (const [k, i, L] of E) for (const e of L) tip(k, i, e[0], e[1], e[2]); }
 }
 const Q3 = Q(), Q4 = Q();
-const ends = (R) => [['ftL'], ['ftR'], ['haL', 'faL'], ['haR', 'faR']].map(([k, f]) => (f ? V().subVectors(R.p[k], R.p[f]) : V().set(0, -0.35, 1)).normalize().applyQuaternion(R.q[k].clone().invert()));
+// 손끝·엄지끝·신발 모서리: 쓰러지기 시작할 때 실제 뼈와 신발 모양에서 잰다. [뼈 좌표의 방향, 길이, 살 두께]
+function ends(rig, H) {
+  const { B, R, root } = rig, out = [], w = V(), t = V(), q = Q();
+  for (const [k, i] of [['ftL', 7], ['ftR', 9]]) { const L = []; for (const s of solePts(rig, k)) for (const x of [-0.045, 0.05]) { const d = V().set(x, 0, 0).applyQuaternion(q.copy(R.q[k]).invert()).add(s), l = d.length(); L.push([d.divideScalar(l), l, 0.004]); } out.push([k, i, L]); }
+  for (const [k, i] of [['haL', 11], ['haR', 13]]) { const L = []; H.mp(B[k], root, w); H.mq(B[k], root, q).invert(); B[k].traverse((b) => { if (!b.isBone || b === B[k] || b.children.some((c) => c.isBone && c.children.some((d) => d.isBone))) return; const d = H.mp(b, root, t).clone().sub(w).applyQuaternion(q), l = d.length(); if (l > 0.05) L.push([d.divideScalar(l), l + 0.008, 0.012]); }); out.push([k, i, L]); }
+  return out;
+}

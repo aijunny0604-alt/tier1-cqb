@@ -207,10 +207,11 @@ export function addHelpers(rig) {
 const _hw1 = new THREE.Quaternion();
 // 안 보이다가 다시 보이는 첫 프레임: 숨기 전 자세에서 이어 오지 않게 이어 붙이던 기억을 모두 지운다
 function fresh(rig, o) {
-  rig.hid = 0; rig.fn += 2; rig.hy0 = null; rig.hyl = rig.hd = rig.st = rig.turn = 0; rig.lastYaw = o.yaw; rig.sp = {}; rig.fx = rig.tk = null; swayRest(rig);
+  rig.feet = null; rig.fn += 2; rig.hy0 = null; rig.hyl = rig.hd = rig.st = rig.turn = 0; rig.lastYaw = o.yaw; rig.sp = {}; rig.fx = rig.tk = null; swayRest(rig);
   const s = Math.sin(o.yaw), c = Math.cos(o.yaw); rig.pvx = o.vx * c - o.vz * s; rig.pvz = o.vx * s + o.vz * c; rig.mvd = o.vx * o.vx + o.vz * o.vz > 0.1225;
 }
 export function updateRig(rig, dt, o) {
+  if (rig.hid) { if (rig.hid > 0.1) fresh(rig, o); else dt += rig.hid; rig.hid = 0; } // 잠깐(0.1초 안) 가려졌다 보이면 그동안 흐른 시간만큼 이어 가고, 오래 숨었으면 새로 시작한다
   poseRig(rig, dt, o); if (!rig.dead) limit(rig); if (rig.dead && rig.rag && rig.rag.done) swayRest(rig); else swayStep(rig, Math.min(dt, 0.05), o.x, o.z, o.yaw); if (!rig.hb) return;
   for (const [g, c, p, bi] of rig.hb) { _hd.copy(bi).multiply(c.parent === p ? c.quaternion : (_hw1.copy(c.quaternion))); if (_hd.w < 0) _hd.set(-_hd.x, -_hd.y, -_hd.z, -_hd.w); const w = _hd.w; g.quaternion.copy(_hi.identity().slerp(_hd.invert(), 0.5)); const s = Math.max(0.72, Math.sqrt((1 + w) / 2) * Math.sqrt((1 + w) / 2)); g.scale.setScalar(s); }
 }
@@ -233,7 +234,7 @@ export function gunLand(o) {
 const spr = (r, n, imp, k, c, dt, lim) => { const s = r.sp[n] || (r.sp[n] = [0, 0]); s[1] += imp; const h = dt / 2; for (let i = 0; i < 2; i++) { s[1] += (-k * s[0] - c * s[1]) * h; s[0] += s[1] * h; } if (Math.abs(s[0]) > lim) { s[0] = Math.sign(s[0]) * lim; s[1] *= 0.3; } return s[0]; };
 const _gd = new THREE.Vector3(), _gf = new THREE.Vector3(), _gy = qt(), _gc = qt();
 function poseRig(rig, dt, o) {
-  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); const pro = o.pro ?? ch.name !== 'enemy_thug', ST = pro ? SQUARE : STANCE, yR = pro ? -0.32 : -0.5, yL = pro ? 0.06 : 0.12; rig.t += dt; rig.steps.length = 0; if (o.vx * o.vx + o.vz * o.vz > 150) o.vx = o.vz = 0; rig.fn = (rig.fn || 0) + 1; rig.dts = Math.max(0.2, dt * 60); if (rig.hid) fresh(rig, o);
+  const { B, R, LM, ch, root } = rig, A = ch.acts; dt = Math.min(dt, 0.05); const pro = o.pro ?? ch.name !== 'enemy_thug', ST = pro ? SQUARE : STANCE, yR = pro ? -0.32 : -0.5, yL = pro ? 0.06 : 0.12; rig.t += dt; rig.steps.length = 0; if (o.vx * o.vx + o.vz * o.vz > 150) o.vx = o.vz = 0; rig.fn = (rig.fn || 0) + 1; rig.dts = Math.max(0.2, dt * 60);
   // ── 사망: 현재 자세에서 모캡 쓰러짐으로 이어 붙인다 ──
   if (o.dead) {
     if (!rig.dead) { rig.dead = 1; rig.dt = 0; rig.gd = o.gun ? gunLand(o) : null; root.position.y = 0; curl(rig.HL, 0.4); curl(rig.HR, 0.4); if (rig.props) for (const q in rig.props) rig.props[q].visible = false; if (o.gun && o.gun.userData.mags && o.gun.userData.mags.moved) magHome(o.gun.userData); ragStart(rig, RH_, o); }
@@ -260,7 +261,7 @@ function poseRig(rig, dt, o) {
   const ia = A.Idle.getClip().duration; A.Idle.time = rig.t % ia; A.Idle.setEffectiveWeight(1 - M);
   for (const c of ['Walk', 'Run', 'Sprint']) { A[c].setEffectiveWeight(Math.max(0, W[c] * M)); A[c].time = (((rig.ph + G[c].off) % 1) + 1) % 1 * G[c].d; }
   if (rig.raw) for (const s of rig.raw) { s[0].quaternion.copy(s[1]); s[0].position.copy(s[2]); } // 믹서는 값이 그대로인 본을 다시 쓰지 않는다 → 원본값 복원
-  ch.mixer.update(0); if (!rig.raw) rig.raw = Object.values(B).map((b) => [b, b.quaternion.clone(), b.position.clone()]); else for (const s of rig.raw) { s[1].copy(s[0].quaternion); s[2].copy(s[0].position); } for (const a of rig.armP) a[0].position.copy(a[1]); // 모션 클립이 되돌린 팔 길이를 다시 맞춘다
+  if (rig.raw && M > 0.999 && SP === 0) { /* 걷는 동안에는 골반·다리·상체를 아래에서 모두 새로 쓴다 → 쓰이지 않을 클립 계산을 건너뛴다 */ } else ch.mixer.update(0); if (!rig.raw) rig.raw = Object.values(B).map((b) => [b, b.quaternion.clone(), b.position.clone()]); else for (const s of rig.raw) { s[1].copy(s[0].quaternion); s[2].copy(s[0].position); } for (const a of rig.armP) a[0].position.copy(a[1]); // 모션 클립이 되돌린 팔 길이를 다시 맞춘다
   // ── 골반 ──
   rig.crouch = damp(rig.crouch, o.crouch || 0, 6, dt); rig.kneel = damp(rig.kneel, o.kneel || 0, 5, dt); const KN = sm(rig.kneel);
   const ank = R.p.ftL.y; mq(B.hips, root, _hipQ); eq(0, rig.legYaw, 0, _q); _hipQ.premultiply(_q); if (SP < 1) { _q2.copy(_q).multiply(GT.qh).multiply(R.q.hips); _hipQ.slerp(_q2, (1 - SP) * M); }

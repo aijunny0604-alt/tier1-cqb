@@ -1611,7 +1611,7 @@ function poseUnit(u, dt) {
   if (u.swT > 0) { u.swT -= dt; if (u.swT <= 0) { u.swT = 0; if (ud.prevG) { ud.prevG.visible = false; ud.prevG = null; } } } if (!u.isPlayer && u.th != null && !dead) { u.th = u.hold ? Math.min(1, u.th + dt / 0.42) : u.th + dt / 0.4; if (u.th >= 2) { u.th = null; u.thGo = null; } }
   if (u.flinch && u.flinch !== rig.fl) { rig.fl = u.flinch; rigHit(rig, u.hitA == null ? null : u.hitA - u.va, (u.hitK || 1) * (u.imp < 2.5 ? 0.75 : 1)); } if (u.rhT && u.rhT !== rig.rhT) { rig.rhT = u.rhT; rigNudge(rig, u.rhA - u.va, u.rhK); }
   if (sur) u.srT = (u.srT || 0) + dt; else u.srT = 0;
-  if (!u.mesh.visible && !dead) { rig.feet = null; rig.hid = 1; return; } // 안 보이는 유닛은 자세 계산 생략. 다시 보이는 첫 프레임에 이어 붙이던 기억을 지운다(rig.js)
+  if (!u.mesh.visible && !dead) { rig.hid = (rig.hid || 0) + dt; return; } // 안 보이는 유닛은 자세 계산 생략. 다시 보일 때 이을지 새로 시작할지는 rig.js 가 정한다
   if (u.reload > 0) { if (!u.rl0 || u.reload > u.rl0) u.rl0 = u.reload; } else u.rl0 = 0;
   o.x = u.x; o.z = u.z; o.yaw = u.va; o.vx = u.svx || 0; o.vz = u.svz || 0; o.dead = dead; o.gun = ud.gun; o.wid = ud.gun ? ud.gun.userData.wid : null; o.look = 0;
   o.reload = u.rl0 ? 1 - u.reload / u.rl0 : null; o.empty = u.ammo <= 0; o.stun = u.stun > 0 && u.team !== 'blue';
