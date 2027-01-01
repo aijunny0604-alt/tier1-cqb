@@ -1,7 +1,7 @@
 // 절차적 전신 리그: 모캡 보행 클립(하체) + 조준 상체 + 총 견착 + 양손/양발 IK
 // 모든 계산은 캐릭터 모델 공간(+Z 전방, +X 왼쪽, +Y 위)에서 하고, 본의 바인드 자세를 기준으로 회전을 만들어 어떤 뼈대에도 같은 자세가 나온다
 import { ragStart, ragStep, ragWake } from './ragdoll.js';
-import { newReel, reelHit, reelStep } from './reel.js';
+import { newReel, reelHit, reelDuck, reelStep } from './reel.js';
 import { swayStep, swayRest, swaySling } from './sway.js';
 import * as THREE from 'three';
 import { gait, mkGait } from './gait.js';
@@ -399,4 +399,5 @@ export const RH_ = { mp, mq, setMQ };
 export function rigHit(rig, a, k = 1) { rig.hitA = a ?? Math.random() * 6.28; reelHit(rig.reel, rig.hitA, k); }
 // 내가 맞았을 때: 쓰러지는 방향 기록 없이 몸만 조금 흔들린다 (조작·조준 그대로)
 export function rigNudge(rig, a, k) { reelHit(rig.reel, a, k); }
+export function rigDuck(rig, a, k) { reelDuck(rig.reel, a, k); } // 폭발에 움츠림
 import { share } from './mem_free.js'; share(() => [bangG, wrapG, knG]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

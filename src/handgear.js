@@ -45,7 +45,7 @@ export function makeHand(T, X, I) {
     const f = Math.min(1, H.t / 0.8); if (H.t > 0) for (const o of H.hits) { const dx = o.e.x + o.ox - H.ax, dz = o.e.z + o.oz - H.az, r = Math.min(9, hyp(dx, dz)) / 9 * R, a = -wrap(Math.atan2(dx, dz) - H.aa), px = cx + Math.sin(a) * r, py = cy - Math.cos(a) * r, g = x.createRadialGradient(px, py, 1, px, py, 21); g.addColorStop(0, `rgba(255,222,160,${f})`); g.addColorStop(0.4, `rgba(240,170,80,${0.45 * f})`); g.addColorStop(1, 'rgba(240,160,70,0)'); x.fillStyle = g; x.fillRect(px - 22, py - 22, 44, 44); x.fillStyle = `rgba(238,240,235,${f})`; x.fillText(hyp(dx, dz).toFixed(0) + 'm', px, py - 17); }
     x.fillStyle = 'rgba(215,221,216,.85)'; x.textAlign = 'left'; x.fillText(H.t > 0 ? (H.hits.length ? `${H.hits.length}명` : '없음') : H.on && H.wall ? `재는 중 ${Math.round(clamp(H.p, 0, 1) * 100)}` : H.wall ? '준비됨' : '벽에 붙기', 12, 26); if (D.tex) D.tex.needsUpdate = true;
   }
-  const _v = new THREE.Vector3(), scr = (x, y, z) => { _v.set(x, y, z).project(X.camera()); return _v.z < 1 ? [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight] : null; };
+  const _v = new THREE.Vector3(), scr = (x, y, z) => { _v.set(x, y, z).project((X.uiCam || X.camera)()); return _v.z < 1 ? [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight] : null; };
   H.update = (dt) => {
     const p = P(); for (const k of ['jam', 'radar']) if (T.bat[k] < 1 && !(H.on && H.k === k)) T.bat[k] = Math.min(1, T.bat[k] + dt / 45); if (!H.k) return;
     if (p.down || p.act || p.th != null || p.swT > 0 || T.ctl || T.aim || S.state !== 'play' || S.cine || S.eod) return H.put(1); if (S.fd && (S.fd.open || S.fd.hq)) return H.put(1); if (S.hold || S.paused) { if (H.on) use(false); return; }
