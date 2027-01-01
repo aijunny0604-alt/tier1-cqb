@@ -233,6 +233,9 @@ function drawMap(cv, rows) {
   return { X, Z, s };
 }
 let menuKey = null, booted = false;
+// Enter: 키나 보조 도구로 초점을 옮겨 고른 단추가 있으면 그 단추만 누른다(true). 마우스로 눌러 남은 초점은 셈하지 않는다
+let ptrBtn = null; addEventListener('pointerdown', (e) => { ptrBtn = e.target.closest ? e.target.closest('button') : null; }, true);
+const btnEnter = (e) => { const b = document.activeElement && document.activeElement.closest('button'); if (!b) return false; e.preventDefault(); if (b === ptrBtn || !b.offsetParent) { b.blur(); return false; } if (!e.repeat) b.click(); return true; };
 // 작전 목표 (브리핑·로딩 화면 공용)
 export function objectivesOf(m) {
   if (m.field) return [['doc', '의뢰 게시판', '일감을 고르고 장비를 맞춘다'], ['target', '도시 순찰', '무전으로 들어오는 사건, 갈지 말지는 자유'], ['arrow', '은신처로 복귀', '주운 물건이 저장되고 모두 회복한다']];
@@ -351,7 +354,7 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   removeEventListener('keydown', menuKey);
   menuKey = (e) => {
     if (e.code === 'Escape') { sfx.fx('back'); if (scr === 'armory' && gs.esc()) return; if (scr === 'armory') return go(prev === 'armory' ? 'team' : prev); if (scr !== 'title') return go('title'); return; }
-    if (e.code === 'Enter') { if (scr === 'title') return city(); if (scr === 'ops') return start(mi); if (scr === 'team') return go('ops'); return; }
+    if (e.code === 'Enter') { if (btnEnter(e)) return; if (scr === 'title') return city(); if (scr === 'ops') return start(mi); if (scr === 'team') return go('ops'); return; }
     if (scr === 'team' && /^Digit[1-8]$/.test(e.code)) pick(+e.code[5] - 1);
     if (scr === 'ops' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { mi = (mi + (e.code === 'ArrowDown' ? 1 : -1) + missions.length) % missions.length; draw(); }
   };
@@ -370,10 +373,10 @@ export function debrief(res, rep, save, onBack, onRetry) {
     <div class="dbg"><div class="dln">${good.map(([k, v]) => row(k, v)).join('')}${bad.map(([k, v]) => row(k, v, 'bad')).join('')}</div>${C.gain.length ? `<p class="dnt">얻은 정보 ${C.gain.map(([k, v]) => `${k} +${v}`).join(' · ')} · 보유 ${C.pts} (다음 작전 준비에 씁니다)</p>` : ''}
     <div><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}제압 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div>${C.hurt.length ? `<p class="dnt w">${C.hurt.map(onm).join(', ')} 부상. 다음 작전을 쉬면 회복합니다.</p>` : ''}${C.healed.length ? `<p class="dnt">${C.healed.map(onm).join(', ')} 복귀 가능.</p>` : ''}${C.clue ? `<div class="clue"><h3>${C.clue[0]}</h3><p>${C.clue[1]}</p></div>` : ''}</div></div>
     <div class="rpb" hidden></div>
-    <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">다시 보기</button>` : ''}${res.win || !onRetry ? `<button class="cta" id="back">기지로${ic('arrow')}</button>` : `<button class="cta2" id="back">기지로<kbd>Esc</kbd></button><button class="cta" id="retry">다시 도전<kbd>Enter</kbd></button>`}</div></div>`;
+    <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">다시 보기</button>` : ''}${res.win || !onRetry ? `<button class="cta" id="back">기지로<kbd>Enter</kbd></button>` : `<button class="cta2" id="back">기지로<kbd>Esc</kbd></button><button class="cta" id="retry">다시 도전<kbd>Enter</kbd></button>`}</div></div>`;
   let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '다시 보기'; };
   if (ro) ro.onclick = () => { sfx.click && sfx.click(); tgl(); };
   const leave = (f) => () => { if (rp) rp.stop(); removeEventListener('keydown', k); el.style.display = 'none'; f(); }, back = leave(onBack), rb = $('#retry'), again = rb ? leave(() => { sfx.confirm(); onRetry(); }) : back; if (rb) rb.onclick = again;
-  const k = (e) => { if (e.code === 'Enter') again(); else if (e.code === 'Escape') back(); }; addEventListener('keydown', k);
+  const k = (e) => { if (e.code === 'Enter') { if (!btnEnter(e)) again(); } else if (e.code === 'Escape') back(); }; addEventListener('keydown', k);
   $('#back').onclick = back;
 }

@@ -14,6 +14,10 @@ export function parse(t) {
     const g = FNT.test(ln) ? 'f' : M3.test(ln) ? 'm' : SND.test(ln) ? 's' : H.g; if (g !== H.in && g !== H.g) { const L = G[g]; if (!L.length || L[L.length - 1].of !== H) L.push({ h: g === 'f' ? '도구' : H.t, n: '', of: H }); }
     const p = ln.replace(/^-\s+/, '').split(' — '), u = p.length > 1 && /^https?:\S+/.test(p[p.length - 1]) ? p.pop() : '', by = p.length > 1 && p[p.length - 1].match(/^("?.+"?) by (.+)$/), e = { of: g === H.g ? null : H, raw: ln, u, l: lic(ln) || H.l };
     if (by) Object.assign(e, { a: p.slice(0, -1).join(' — '), s: by[1], b: by[2] }); else if (p.length === 2) Object.assign(e, { a: p[0], b: p[1] }); else if (p.length > 2) Object.assign(e, { a: p[0], b: p[1], s: p.slice(2).join(' — ') }); else { e.a = p[0]; if (u) e.b = ' '; }
+    if (!by && p.length > 2 && ln.includes(' / ')) e.b = ''; // 여러 사람을 / 로 이은 줄은 나누지 않는다
+    const qd = e.b === ' ' && e.a.match(/^([^"]+): ("[^"]+") by (.+)$/); if (qd) Object.assign(e, { a: qd[1], s: qd[2], b: qd[3] });
+    const qa = e.b && p.length === 2 && e.a.match(/^("[^"]+") ([^"]+)$/), qb = e.b && e.b.match(/^("[^"]+") ([^"]+)$/), qc = e.b && e.b.match(/^([^"]+) ("[^"]+")$/); // "제목" 만든 이 · 만든 이 "제목"
+    if (qa) Object.assign(e, { s: e.b, a: qa[1], b: qa[2] }); else if (qb) Object.assign(e, { s: qb[1], b: qb[2] }); else if (qc) Object.assign(e, { s: qc[2], b: qc[1] });
     if (/^TIER ONE/.test(ln)) e.b = ''; if (e.b && e.b !== ' ') e.b = e.b.replace(/ \(CC(?: BY 4\.0|0)\)$/, '');
     if (!e.b || (e.b.length > 90)) { e.b = ''; e.a = ln.replace(/^-\s+/, ''); e.s = e.u = ''; } G[g].push(e);
   }

@@ -1,6 +1,6 @@
 // 가방 화면 부품: 물건 칸, 설명 풍선(장착품과 비교), 끌어 놓기, 대원 칸, 무기 칸. 작전 중 가방과 기지 장비가 함께 쓴다
 import { ic } from './icons.js';
-import { WEAPONS } from './data.js';
+import { WEAPONS, TECH } from './data.js';
 import { slotsFor } from './gunmods.js';
 import { STATS, frac } from './gunstat.js';
 import { info, sell, RAR, RCOL, kin, AMMO, AMMOS, CLS, CLSN, arOf, gearStat, isGear, setCount, SETS, PARTN, GSLOT, weaponOf, fits, ammoKey, cnt, tierOf, TIERS } from './rpg.js';
@@ -17,7 +17,7 @@ const noPart = (w) => w === 'ak' || w === 'uzi', real = (id) => id && !['std', '
 const OWN = { med: 'H', pill: 'Z', fl: 'G', fr: 'T' }; // 늘 듣는 전용 키
 const REG = new Map(); let rid = 0; // 화면에 놓인 칸 → 물건 (설명 풍선용)
 export const hold = (e, o) => { if (rid > 4000) { REG.clear(); rid = 0; } REG.set('' + ++rid, [e, o]); return rid; };
-export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0, K = kin(e); return `<button class="tl q${q}${K.k === 'quest' ? ' qt' : ''}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f || (src === 'st' && e.nw) ? ' nw' : ''}" ${src ? `data-s="${src}" ` : ''}data-i="${i}" data-r="${hold(e, o)}" style="--q:${K.c}">${sym(K.k)}<img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${src === 'bag' && OWN[e.k] ? `<kbd>${OWN[e.k]}</kbd>` : ''}${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>장착 중</em>' : ''}${o.up ? '<u class="up"></u>' : ''}</button>`; }
+export function tile(e, src, i, o = {}) { const f = info(e), q = f.q || 0, K = kin(e); return `<button class="tl q${q}${K.k === 'quest' ? ' qt' : ''}${f.cat === 'gun' ? ' w2' : ''}${o.on ? ' on' : ''}${o.dim ? ' dim' : ''}${e.f || (src === 'st' && e.nw) ? ' nw' : ''}" ${src ? `data-s="${src}" ` : ''}data-i="${i}" data-r="${hold(e, src ? { ...o, src } : o)}" style="--q:${K.c}">${sym(K.k)}<img src="${iconOf(e)}" alt="" draggable="false"><span>${f.n}</span>${src === 'bag' && OWN[e.k] ? `<kbd>${OWN[e.k]}</kbd>` : ''}${e.n > 1 ? `<b>${e.n}</b>` : ''}${f.u ? `<s>+${f.u}</s>` : ''}${o.on ? '<em>장착 중</em>' : ''}${o.up ? '<u class="up"></u>' : ''}</button>`; }
 // 가방 분류: 위쪽 단추로 한 종류만 보거나, 전부 볼 때는 종류마다 칸을 나눈다
 export const FL = { bag: '', st: '', n: 0, pt: false }; // pt: 총의 빈 부품 자리까지 펼쳤나
 const FLT = [['gun', '총'], ['am', '탄창'], ['use', '소모품'], ['ar', '방어구'], ['part', '부품'], ['etc', '재료·기타']], catOf = (e) => { const c = info(e).cat; return FLT.some(([k]) => k === c) ? c : 'etc'; };
@@ -52,19 +52,27 @@ const WS = STATS.map((q) => [q.n, q.g, q.u, q.lo]); // 무기고와 같은 능�
 // 두 차림의 차이 (세트 효과까지 셈한 값)
 export const gearCmp = (A, B, ar) => { const x = arOf(A), y = arOf(B); return cmp('방호', x.armor, y.armor, '', 0, ar) + [['이동', 'speed'], ['재장전 시간', 'reload', 1], ['탄 퍼짐', 'spread', 1], ['감염자에게 받는 피해', 'zed', 1]].filter(([, k]) => x[k] !== 1 || y[k] !== 1).map(([n, k, l]) => cmp(n, x[k] * 100, y[k] * 100, '%', l, ar)).join(''); };
 export const gunCmp = (A, B, ar) => { const x = weaponOf(A), y = weaponOf(B); return WS.filter(([, g]) => Math.abs(g(x) - g(y)) > 0.02).map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l, ar)).join(''); };
-function tipHTML(e, o, eq) {
+// 그 자리에서 실제로 되는 것만 적는다 (base.js 의 use/out, field.js 의 act.use 와 맞춘다)
+function hint(e, o, H) {
+  if (o.tip) return o.tip; if (o.off) return '끌어내면 뗀다'; const s = o.src, [t, a] = e.k.split(':'), g = H.eq().gun.w; if (!s) return t === 'am' && !o.eq ? '왼쪽 클릭 이 탄으로 바꾸기' : ''; if (s === 'gnd') return '왼쪽 클릭 줍기 · 끌어서 옮기기'; if (s !== 'st' && s !== 'bag') return '';
+  const on = t === 'gun' ? '장착' : isGear(e.k) ? '입기' : t === 'p' && fits(g, e.k) ? '끼우기' : t === 'am' && a === CLS[g] && s === 'bag' && (!H.home || H.lead) ? '장전' : '', to = s === 'st' ? '가방으로' : H.home ? '보관함으로' : info(e).cat === 'quest' ? '' : '버리기';
+  const l = on || (H.home ? (t === 'p' && s === 'st' ? '' : to) : /^(med|mre|pill|plate)$/.test(t) ? '사용' : t === 'fl' || t === 'fr' ? '던질 것으로 고르기' : TECH[t] ? '꺼내기' : '');
+  return [l && `왼쪽 클릭 ${l}`, to && to !== l && `오른쪽 클릭 ${to}`, '끌어서 옮기기'].filter(Boolean).join(' · ');
+}
+function tipHTML(e, o, H) {
+  const eq = H.eq(), hn = hint(e, o, H);
   const f = info(e), q = f.q || 0, [t, a, b, c] = e.k.split(':'); let s = '', note = '';
   if (eq && t === 'gun') { const x = weaponOf(e), y = weaponOf(eq.gun); s = WS.map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l)).join(''); if (!o.eq) note = '숫자 옆은 지금 총과의 차이'; const P = Object.entries(e.m || {}).filter(([, v]) => real(v)).map(([k, v]) => info({ k: `p:${k}:${v}${(e.pu || {})[k] ? ':' + e.pu[k] : ''}`, n: 1 }).n); if (P.length) s += `<p>부품 · ${P.join(', ')}</p>`; if (e.a != null) s += `<p>남은 탄 ${e.a}발 · ${CLSN[CLS[e.w]]} 탄창 사용</p>`; }
   else if (eq && t === 'p') { if (!fits(eq.gun.w, e.k)) note = '지금 총에는 달 수 없음'; else { const x = weaponOf({ ...eq.gun, m: { ...eq.gun.m, [a]: b }, pu: { ...eq.gun.pu, [a]: +c || 0 } }), y = weaponOf({ ...eq.gun, m: { ...eq.gun.m, [a]: o.off ? undefined : eq.gun.m[a] } }); s = WS.filter(([, g]) => Math.abs(g(x) - g(y)) > 0.04).map(([n, g, u, l]) => cmp(n, g(x), g(y), u, l)).join(''); } }
   else if (eq && isGear(e.k)) { if (!o.eq) { s = gearCmp({ ...eq, [t]: e.k.slice(t.length + 1) }, eq); note = '숫자 옆은 지금 차림과의 차이'; } s += setRows({ ...eq, [t]: e.k.slice(t.length + 1) }, a); } else if (t === 'am' && eq && a !== CLS[eq.gun.w]) note = '지금 총에는 맞지 않음';
-  return `<header style="--q:${kin(e).c}"><b>${sym(kin(e).k)}${f.n}</b><small>${f.cat === 'quest' ? '' : RAR[q] + ' · '}${CATN[f.cat]}${f.slot ? ` · ${f.slot}` : ''}</small></header>${f.d ? `<p class="d">${f.d}</p>` : ''}${s ? `<div class="st">${s}</div>` : ''}${note ? `<p class="n">${note}</p>` : ''}<footer><span></span><span>${f.cat === 'quest' ? '팔거나 버릴 수 없음' : `판매 $${(sell(e) * (e.n || 1)).toLocaleString('en-US')}`}</span></footer>${o.eq && !o.off ? '' : `<small class="k">${o.tip ? o.tip : o.off ? '끌어내면 뗀다' : '클릭 사용 · 끌어서 옮기기 · 오른쪽 클릭 빼기'}</small>`}`;
+  return `<header style="--q:${kin(e).c}"><b>${sym(kin(e).k)}${f.n}</b><small>${f.cat === 'quest' ? '' : RAR[q] + ' · '}${CATN[f.cat]}${f.slot ? ` · ${f.slot}` : ''}</small></header>${f.d ? `<p class="d">${f.d}</p>` : ''}${s ? `<div class="st">${s}</div>` : ''}${note ? `<p class="n">${note}</p>` : ''}<footer><span></span><span>${f.cat === 'quest' ? '팔거나 버릴 수 없음' : `판매 $${(sell(e) * (e.n || 1)).toLocaleString('en-US')}`}</span></footer>${(o.eq && !o.off) || !hn ? '' : `<small class="k">${hn}</small>`}`;
 }
 export const hideTip = () => { if (tip) tip.style.display = 'none'; };
 // ───────── 누르기 · 끌어 놓기 · 대원 돌려 보기 ─────────
 export const drag = { on: false };
 export function bindBag(root, H) { // H: { eq(), use(src,i,ev), out(src,i,ev), move(src,i,zone,ev), ammo(t) }
   const item = (t) => t.closest && t.closest('[data-s]'), place = (e) => { const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 10, e.clientX + 18) + 'px'; tip.style.top = Math.max(10, Math.min(innerHeight - h - 10, e.clientY + 14)) + 'px'; };
-  root.onpointerover = (e) => { const t = e.target.closest('[data-r]'); if (!t || drag.on) return hideTip(); const r = REG.get(t.dataset.r); if (!r) return hideTip(); tip = el('itip'); tip.innerHTML = tipHTML(r[0], r[1], H.eq()); tip.style.display = 'block'; place(e); }; root.onpointermove = (e) => { if (tip && tip.style.display === 'block') place(e); }; root.onpointerleave = hideTip; root.oncontextmenu = (e) => e.preventDefault(); root.ondragstart = (e) => e.preventDefault();
+  root.onpointerover = (e) => { const t = e.target.closest('[data-r]'); if (!t || drag.on) return hideTip(); const r = REG.get(t.dataset.r); if (!r) return hideTip(); tip = el('itip'); tip.innerHTML = tipHTML(r[0], r[1], H); tip.style.display = 'block'; place(e); }; root.onpointermove = (e) => { if (tip && tip.style.display === 'block') place(e); }; root.onpointerleave = hideTip; root.oncontextmenu = (e) => e.preventDefault(); root.ondragstart = (e) => e.preventDefault();
   root.onpointerdown = (e) => { if (e.button > 2) return; // 마우스 옆 단추는 단축 키가 받는다
     const fl = e.target.closest('[data-fl]'); if (fl) { hideTip(); if (!fl.classList.contains('no')) { FL[fl.dataset.fs] = fl.dataset.fl; FL.n++; sfx.click(); H.redraw(); } return; }
     if (e.target.closest('[data-pts]')) { hideTip(); FL.pt = !FL.pt; FL.st = FL.bag = FL.pt ? 'part' : ''; FL.n++; sfx.click(); H.redraw(); return; }
