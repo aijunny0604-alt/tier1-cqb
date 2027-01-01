@@ -27,12 +27,12 @@ export const RW = {
   show(host, big, o, quick, size) {
     this.clear(1); const w = P = { wait: 1, cut: quick, t: 0, end: 1e9, quick, hold: false, rush: 1 }; let p = null;
     const again = (f) => { if (P !== w) return; if (w.hold) w.tm = setTimeout(() => again(f), 80); else f(); }, start = () => {
-      const m = w.quick ? 'quick' : still.matches ? 'still' : 'full'; if (m === 'still') p.r.classList.add('q'); ready(p); p.hold = w.hold; p.rush = w.rush; p.size = size; this.h = m === 'quick' ? p.hq : p.h; if (size) size(this.h); P = p; if (m === 'full') draw(p, 0); else settle(p, m === 'quick' ? 1.35 : p.main ? 4.4 : 3.2, m); p.r.style.visibility = ''; p.last = performance.now(); p.raf = requestAnimationFrame(loop);
+      const m = w.quick ? 'quick' : still.matches ? 'still' : 'full'; if (m === 'still') p.r.classList.add('rw-q'); ready(p); p.hold = w.hold; p.rush = w.rush; p.size = size; this.h = m === 'quick' ? p.hq : p.h; if (size) size(this.h); P = p; if (m === 'full') draw(p, 0); else settle(p, m === 'quick' ? 1.35 : p.main ? 4.4 : 3.2, m); p.r.style.visibility = ''; p.last = performance.now(); p.raf = requestAnimationFrame(loop);
     };
     w.tm = setTimeout(() => again(() => { p = w.p = build(host, big, o); w.raf = requestAnimationFrame(() => { w.tm = setTimeout(() => again(start)); }); }));
   },
   // 완료 뒤에 싸움이 붙으면 얇은 한 줄로 넘어간다. 이미 걷히는 중이면 남은 시간만 줄인다
-  quick() { const p = P; if (!p || p.cut) return; p.cut = true; if (p.wait) { p.quick = true; return; } if (p.mode === 'full' && p.t >= p.T.out) { p.r.classList.add('fl'); p.ev = []; p.end = Math.min(p.end, p.t + 0.6); p.snd.level(0.35); return; } settle(p, p.t + Math.min(1.35, Math.max(0.8, p.end - p.t)), 'quick'); this.h = p.hq; if (p.size) p.size(p.hq); },
+  quick() { const p = P; if (!p || p.cut) return; p.cut = true; if (p.wait) { p.quick = true; return; } if (p.mode === 'full' && p.t >= p.T.out) { p.r.classList.add('rw-fl'); p.ev = []; p.end = Math.min(p.end, p.t + 0.6); p.snd.level(0.35); return; } settle(p, p.t + Math.min(1.35, Math.max(0.8, p.end - p.t)), 'quick'); this.h = p.hq; if (p.size) p.size(p.hq); },
   pause(v) { if (P) P.hold = v; }, rush(v) { if (P) P.rush = v ? 1.35 : 1; },
   off() { const p = P; if (!p || p.wait) return this.clear(); P = null; cancelAnimationFrame(p.raf); setTimeout(() => { p.r.remove(); p.k.remove(); }, 320); const s = tail = p.snd; setTimeout(() => { s.stop(0.5); if (tail === s) setTimeout(() => { if (tail === s) tail = null; }, 540); }, p.mode === 'full' && !p.cut ? 900 : 300); }, // 여운은 남기고 창만 걷는다
   clear(keep) { if (tail && !keep) { tail.stop(); tail = null; } const p = P && P.wait ? P.p : P; if (P) { cancelAnimationFrame(P.raf); clearTimeout(P.tm); } P = null; if (p) { p.r.remove(); p.k.remove(); p.snd.stop(); } },
@@ -58,11 +58,11 @@ function plan(p, k, me, up, more) {
     T.x1 = t; e = Math.max(e, t); if (T.chip) e = Math.max(e, T.chip + 0.45);
   }
   let t = e - (list.length ? 0.12 : 0); const gap = p.I.length > COLS ? 0.07 : p.I.length === COLS ? 0.1 : 0.16; T.i = p.I.map((_, i) => { const q = list[i], z = q ? TK[q.k] || 0 : 0, a = t; t += gap + (z === 3 ? 0.16 : z === 2 ? 0.07 : 0); at(a + 0.06, () => { snd.play('it-' + z, p.I.length >= COLS && z < 2 ? 0.75 : 1, 1 + 0.03 * ((i * 2) % 3 - 1)); if (q) snd.old(q.g ? 'pu-rifle-1' : z ? 'pk-metal-1' : 'pk-armor-1', q.g ? 0.2 : 0.09, 0.95); }); return a; });
-  T.out = Math.max(t + 0.1, e) + (p.main ? 0.5 : 0.4) + Math.min(0.5, p.I.length * 0.04); const fly = (o.m ? 1 : 0) + p.I.length; T.st = Math.min(0.06, 0.42 / (p.I.length || 1)); T.fly = fly ? 0.42 + Math.max(0, p.I.length - 1) * T.st : 0.25; if (fly) at(T.out, () => { p.r.classList.add('fl'); snd.play('out'); }); T.z = T.out + T.fly * 0.72; p.end = p.z ? T.z + (p.main ? 1.1 : 0.8) : T.out + T.fly + 0.25; if (more) T.more = more; return T;
+  T.out = Math.max(t + 0.1, e) + (p.main ? 0.5 : 0.4) + Math.min(0.5, p.I.length * 0.04); const fly = (o.m ? 1 : 0) + p.I.length; T.st = Math.min(0.06, 0.42 / (p.I.length || 1)); T.fly = fly ? 0.42 + Math.max(0, p.I.length - 1) * T.st : 0.25; if (fly) at(T.out, () => { p.r.classList.add('rw-fl'); snd.play('out'); }); T.z = T.out + T.fly * 0.72; p.end = p.z ? T.z + (p.main ? 1.1 : 0.8) : T.out + T.fly + 0.25; if (more) T.more = more; return T;
 }
 // 자리 재기는 여기서 한 번만
 function measure(p) {
-  const H = p.r.offsetHeight, hq = p.qk.offsetHeight, top = p.nm.offsetTop, zh = p.z ? p.z.offsetHeight : p.nm.offsetHeight, K = p.k.getBoundingClientRect(), kx = K.left + K.width / 2, ky = K.top + K.height / 2, box = (e) => { const q = e.getBoundingClientRect(); return [kx - q.left - q.width / 2, ky - q.top - q.height / 2]; };
+  const H = p.r.offsetHeight, hq = p.qk.offsetHeight + 8 * UI.u, top = p.nm.offsetTop, zh = p.z ? p.z.offsetHeight : p.nm.offsetHeight, K = p.k.getBoundingClientRect(), kx = K.left + K.width / 2, ky = K.top + K.height / 2, box = (e) => { const q = e.getBoundingClientRect(); return [kx - q.left - q.width / 2, ky - q.top - q.height / 2]; };
   p.hq = hq; if (p.z) p.z.style.top = top + 'px'; p.g0 = (top + 4) / H; p.g1 = (top + zh + 10) / H; p.F = p.I.map(box); if (p.mon) p.FM = box(p.mon); return H;
 }
 function draw(p, t) {
@@ -84,8 +84,8 @@ function run(b, t, T) { // 막대 하나: 지금 구간을 찾아 채운다. 밝
   css(b.n, `scaleX(${v.toFixed(4)})`); css(b.p, `scaleX(${s.a.toFixed(4)})`); css(b.f, 'none', i ? 0.5 * (1 - g) : 0); return { l: s.l, s: g, up: i > 0 };
 }
 // quick: 싸우는 중이라 얇은 한 줄만. still: 움직임 줄이기라 마지막 모습을 바로 보여 준다
-function settle(p, end, m) { const first = !p.t; p.mode = m; p.ev = first ? [[0, () => p.snd.play(p.kind)]] : []; p.ei = 0; p.end = end; if (m === 'quick') { p.cut = true; p.snd.level(0.35); p.r.classList.remove('q'); p.r.classList.add('th'); css(p.k, 'none', 0); return; } draw(p, p.T.out); css(p.g, 'none', 1); css(p.nm, 'none', 1); if (p.z) css(p.z, 'none', 1); css(p.k, 'none', 0); }
+function settle(p, end, m) { const first = !p.t; p.mode = m; p.ev = first ? [[0, () => p.snd.play(p.kind)]] : []; p.ei = 0; p.end = end; if (m === 'quick') { p.cut = true; p.snd.level(0.35); p.r.classList.remove('rw-q'); p.r.classList.add('rw-th'); css(p.k, 'none', 0); return; } draw(p, p.T.out); css(p.g, 'none', 1); css(p.nm, 'none', 1); if (p.z) css(p.z, 'none', 1); css(p.k, 'none', 0); }
 function loop(now) {
   const p = P; if (!p) return; p.raf = requestAnimationFrame(loop); const dt = Math.min(0.25, Math.max(0, (now - p.last) / 1000)); p.last = now; if (p.hold || p.fz) return; p.snd.tick(); while (p.ei < p.ev.length && p.ev[p.ei][0] <= p.t) p.ev[p.ei++][1](); p.t += dt * p.rush; if (p.mode === 'full') draw(p, p.t);
 }
-if (typeof location !== 'undefined' && /[?&]bot/.test(location.search)) window.__rw = Object.assign(Object.defineProperty(RW, 'p', { get: () => (P && !P.wait ? P : null) }), { seek(t) { if (!P || P.wait) return 0; P.fz = 1; P.t = t; if (P.mode === 'full') { P.r.classList.toggle('fl', t > P.T.out); draw(P, t); } return P.T; } }); // 시험용
+if (typeof location !== 'undefined' && /[?&]bot/.test(location.search)) window.__rw = Object.assign(Object.defineProperty(RW, 'p', { get: () => (P && !P.wait ? P : null) }), { seek(t) { if (!P || P.wait) return 0; P.fz = 1; P.t = t; if (P.mode === 'full') { P.r.classList.toggle('rw-fl', t > P.T.out); draw(P, t); } return P.T; } }); // 시험용
