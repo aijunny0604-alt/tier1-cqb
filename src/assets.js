@@ -7,7 +7,6 @@ import { loadSounds, registerMusic, music } from './audio.js';
 import { foleyList } from './foley.js';
 import { VO } from './vo.js';
 import { lodReady, lodSet } from './lod.js';
-import { loadVol } from './volfx.js';
 import { loadBlood } from './blood.js';
 import { fabric, loadFabric } from './fabric.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -63,7 +62,7 @@ export async function loadAssets(onProg) {
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
   jobs.push(loadSounds(list).then(tick).then(() => { loadSounds(foleyList(B)); })); /* 가까운 소리 묶음은 뒤에서 받는다(그동안은 원래 소리) */
-  jobs.push(lodReady, loadVol(B), loadBlood(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
+  jobs.push(lodReady, loadBlood(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
 // 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다
 export const loadProps = (names) => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return Promise.all(names.filter((n) => !A.props[n]).map((n) => gl.loadAsync(`${B}models/theme/${n}.glb`).then((g) => { g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.transmission) { m.transmission = 0; m.thickness = 0; } }); A.props[n] = g; }).catch((e) => console.warn('소품 로드 실패', n, e)))); };
