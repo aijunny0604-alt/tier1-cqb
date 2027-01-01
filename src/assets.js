@@ -1,14 +1,14 @@
 // 오픈소스(CC0) 에셋 로더: 캐릭터·총기·소품 GLB, PBR 텍스처. 출처는 public/assets/manifest.json
 import * as THREE from 'three';
-import { nvgMat } from './nvg.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { firstGuns, loadSounds, needGun, registerMusic, music } from './audio.js';
 import { foleyList } from './foley.js';
 import { VO } from './vo.js';
-import { lodReady, lodSet } from './lod.js';
+import { lodReady, lodSet, lodSame } from './lod.js';
 import { loadBlood } from './blood.js';
 import { fabric, loadFabric } from './fabric.js';
+import { loadDetail } from './opmat.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HOST, PARTS, loadParts } from './gunparts.js';
 import { attachMods } from './gunmods.js';
@@ -46,7 +46,7 @@ export async function loadAssets(onProg) {
   // Poly Haven 실사 PBR 소품 (index.json 기준, 한 파일에 2개가 든 모델은 제외)
   jobs.push(fetch(`${B}models/ph/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => !['metal_trash_can', 'old_military_crate', 'GothicBed_01', 'SchoolChair_01', 'vintage_microwave'].includes(e.id)).map((e) => gl.loadAsync(B + e.gltf.replace(/^assets\//, '')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); A.props[e.id] = g; }).catch((err) => console.warn('PH 로드 실패', e.id, err))))).catch(() => {}).then(tick));
   // v2: 실사 PBR 총기·캐릭터 (CC-BY 4.0, 출처는 models/v2/index.json). 실패하면 기존 모델로 대체
-  const v2 = fetch(`${B}models/v2/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => e.path).map((e) => gl.loadAsync(B + e.path.replace(/^(public\/)?assets\//, '')).then(async (g) => { if (e.kind === 'operator') await bodyLod(g); const key = e.path.split('/').pop().replace('.glb', ''); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = e.kind === 'gun'; if (e.kind !== 'gun') o.frustumCulled = false; } }); if (e.kind === 'person') g.scene.traverse((o) => { if (o.isMesh && /opacity/.test(o.material.name)) { o.material.alphaTest = 0.42; o.material.transparent = false; o.material.side = THREE.DoubleSide; } }); (e.kind === 'gun' ? A.guns2 : A.chars)[key] = g; }).catch((err) => console.warn('v2 로드 실패', e.path, err))))).catch(() => {}); jobs.push(v2.then(tick)); const pt = loadParts(gl, B); jobs.push(pt.then(tick));
+  const v2 = fetch(`${B}models/v2/index.json`).then((r) => r.json()).then((list) => Promise.all(list.filter((e) => e.path).map((e) => gl.loadAsync(B + e.path.replace(/^(public\/)?assets\//, '')).then(async (g) => { if (e.kind === 'operator') await bodyLod(g); const key = e.key || e.path.split('/').pop().replace('.glb', ''); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = e.kind === 'gun'; if (e.kind !== 'gun') o.frustumCulled = false; } }); if (e.kind === 'person') g.scene.traverse((o) => { if (o.isMesh && /opacity/.test(o.material.name)) { o.material.alphaTest = 0.42; o.material.transparent = false; o.material.side = THREE.DoubleSide; } }); (e.kind === 'gun' ? A.guns2 : A.chars)[key] = g; }).catch((err) => console.warn('v2 로드 실패', e.path, err))))).catch(() => {}); jobs.push(v2.then(tick)); const pt = loadParts(gl, B); jobs.push(pt.then(tick));
   const old = (dir, n, store, rough) => gl.loadAsync(`${B}models/${dir}/${n}.glb`).then((g) => { fixMats(g.scene, rough); store[n] = g; }).catch((e) => console.warn('에셋 로드 실패', n, e));
   jobs.push(Promise.all([v2, pt]).then(() => { const need = []; if (!['operator_t2', 'enemy_thug', 'civilian_suit'].every((k) => A.chars[k])) need.push(...CHARS.map((n) => old('characters', n, A.chars, 0.85))); if (!Object.values(GUN2).every((k) => A.guns2[k]) || !Object.keys(PARTS).length) need.push(...GUNS.map((n) => old('weapons', n, A.guns, 0.5))); return Promise.all(need); }).then(tick)); // 옛 모델은 새 모델이 빠졌을 때만 받는다
   PROPS.forEach((n) => glb('props', n, A.props, 0.8));
@@ -62,8 +62,10 @@ export async function loadAssets(onProg) {
   // 추가 음원 목록(audio-index.json): 효과음은 버퍼로, 음악·환경음은 스트리밍 등록
   jobs.push(fetch(`${B}audio/audio-index.json`).then((r) => r.json()).then((idx) => { const extra = []; for (const e of idx) { const url = B + e.path.replace(/^assets\//, ''); if (e.kind === 'music' || e.kind === 'ambience') registerMusic(e.name, url); else if (e.kind === 'sfx') extra.push({ name: e.name, url }); } return loadSounds(extra); }).catch(() => {}).then(tick));
   jobs.push(loadSounds(list).then(tick).then(() => { loadSounds(foleyList(B)).then(firstGuns); })); /* 가까운 소리 묶음은 뒤에서 받는다(그동안은 원래 소리) */
-  jobs.push(lodReady, loadBlood(B), loadFabric(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
+  jobs.push(lodReady, loadBlood(B), loadFabric(B), loadDetail(B), import('./hangar.js').then((m) => m.loadHangar())); await Promise.all(jobs); A.ready = true;
 }
+// 가까이용 얼굴(머리카락 가닥, 큰 그림): 첫 화면이 뜬 뒤에 받는다. 그 전에는 게임용 얼굴이 보인다
+let hiP = null; export const loadFaces = () => hiP || (hiP = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${B}models/v2/chars/op_heads_hi.glb`).then((g) => { A.chars.headsHi = g; return true; }).catch((e) => { console.warn('가까이용 얼굴 로드 실패', e); hiP = null; return false; }));
 // 작전 테마 전용: 필요한 작전에 들어갈 때만 받는다
 export const loadProps = (names) => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return Promise.all(names.filter((n) => !A.props[n]).map((n) => gl.loadAsync(`${B}models/theme/${n}.glb`).then((g) => { g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) if (m.transmission) { m.transmission = 0; m.thickness = 0; } }); A.props[n] = g; }).catch((e) => console.warn('소품 로드 실패', n, e)))); };
 // 폭발물 해체 화면 전용 모델·질감(그 작전에 들어갈 때만)
@@ -75,15 +77,9 @@ export function texMat(name, tint = 0xffffff) {
   return new THREE.MeshStandardMaterial({ map: t.color, normalMap: t.normal || null, roughnessMap: t.roughness || null, aoMap: t.ao || null, aoMapIntensity: 1, color: tint, roughness: 1, envMapIntensity: 0.35 });
 }
 // 대원 몸: 파일에 든 번호표 세 벌(가까이 | 게임 화면 | 그림자)을 lod.js 가 쓰는 꼴로 이어 붙인다
-// 복면 뒤통수의 뚫린 데를 메운다: 가장 큰 두 구멍(눈, 목)만 남기고 가장자리를 이어 면을 채운다
-function patchHoles(g, ix) {
-  const p = g.attributes.position, id = new Map(), rep = [], key = (i) => { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 5e3)).join(); if (!id.has(k)) id.set(k, i); return id.get(k); }, E = new Map(); for (let i = 0; i < p.count; i++) rep[i] = key(i);
-  for (let i = 0; i < ix.length; i += 3) for (let j = 0; j < 3; j++) { const a = rep[ix[i + j]], b = rep[ix[i + (j + 1) % 3]]; if (a === b) continue; const r = b + '_' + a; if (E.has(r)) E.delete(r); else E.set(a + '_' + b, [a, b]); }
-  const nx = new Map(); for (const [a, b] of E.values()) nx.set(b, a); const loops = []; while (nx.size) { const s = nx.keys().next().value, l = []; let c = s; while (nx.has(c)) { l.push(c); const n = nx.get(c); nx.delete(c); c = n; } if (l.length > 2 && c === s) loops.push(l); }
-  const len = (l) => l.reduce((a, q, i) => { const r = l[(i + 1) % l.length]; return a + Math.hypot(p.getX(q) - p.getX(r), p.getY(q) - p.getY(r), p.getZ(q) - p.getZ(r)); }, 0); loops.sort((a, b) => len(b) - len(a)); const out = Array.from(ix);
-  for (const l of loops.slice(2)) { const q = l.slice(); while (q.length > 3) { let b = 0, bd = 9; for (let i = 0; i < q.length; i++) { const a = q[(i + q.length - 1) % q.length], c = q[(i + 1) % q.length], d = Math.hypot(p.getX(a) - p.getX(c), p.getY(a) - p.getY(c), p.getZ(a) - p.getZ(c)); if (d < bd) { bd = d; b = i; } } out.push(q[(b + q.length - 1) % q.length], q[b], q[(b + 1) % q.length]); q.splice(b, 1); } out.push(...q); } return out;
-}
-const bodyLod = async (g) => { const L = []; g.scene.traverse((o) => { if (o.isMesh && o.geometry.userData.lod) L.push([o.geometry, o.material.name]); }); for (const [q, name] of L) { const d = q.userData.lod, [a, b] = await Promise.all([d.far, d.shadow].map((i) => g.parser.getDependency('accessor', i))); if (name === 'mask_op') { const f = patchHoles(q, a.array); q.setIndex(patchHoles(q, q.index.array)); lodSet(q, f, b.array); } else lodSet(q, a.array, b.array); } };
+const bodyLod = async (g) => { const L = []; g.scene.traverse((o) => { if (o.isMesh && o.geometry.userData.lod) L.push([o.geometry, o.material.name]); }); for (const [q, name] of L) { const d = q.userData.lod, [a, b] = await Promise.all([d.far, d.shadow].map((i) => g.parser.getDependency('accessor', i))); lodSet(q, a.array, b.array);
+  const alt = q.userData.alt; if (!alt) continue; const acc = (i) => g.parser.getDependency('accessor', i); if (alt.down) { q.setAttribute('aDn', await acc(alt.down.position)); q.setAttribute('aDm', await acc(alt.down.normal)); continue; } // 투시경: 내린 모양을 함께 싣는다
+  const G = q.userData.altG = {}; for (const k in alt) { const h = new THREE.BufferGeometry(); for (const n in q.attributes) h.setAttribute(n, q.attributes[n]); h.setAttribute('position', await acc(alt[k].position)); lodSame(q, h); h.userData.own = q; G[k] = h; } } }; // 턱끈: 얼굴과 쓰개마다 맞춘 모양
 // 리깅 캐릭터 인스턴스 (스켈레톤 복제 + 애니메이션 믹서)
 const tintCache = {};
 // 실사 군인 리그: 조준·사망 클립이 없어 팔 자세와 쓰러짐은 코드로 처리한다
@@ -102,7 +98,7 @@ export function makeChar(name, tint) {
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.userData.env) { o.material = tintCache[o.material.uuid + 'env'] || (tintCache[o.material.uuid + 'env'] = o.material.clone()); o.material.userData.env = 1; o.material.envMapIntensity = 0.35; o.material.metalness = Math.min(o.material.metalness, 0.3); } }); // 천·피부는 반사를 줄인다
   // 천 재질: 대원은 looks.js 에서 칠한다, 적=니트·코듀라 (fabric.js)
   const FAB = { enemy_thug: [[/./, { weave: 2 }]], civilian_suit: [[/./, { weave: 4, suit: 1 }]] }[name];
-  if (FAB || name === 'operator_t2') root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB && FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t2') { if (/^(boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; if (/^nvg/.test(m.name)) m.envMapIntensity = 0.8; if (/^nvg/.test(m.name) && !m.userData.fl) { m.userData.fl = 1; nvgMat(m); m.needsUpdate = true; } } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
+  if (FAB || name === 'operator_t2') root.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material, f = FAB && FAB.find(([re]) => re.test(m.name || '')); if (name === 'operator_t2') { if (/^(boots|glove)/.test(m.name)) m.envMapIntensity = 0.25; } if (!f || m.userData.fab) { return; } o.material = tintCache[m.uuid + 'fab'] || (tintCache[m.uuid + 'fab'] = (() => { const c = fabric(m.clone(), f[1]); c.userData.fab = 1; c.roughness = 0.94; c.roughnessMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.22; if (f[1].camo) c.color.setRGB(1, 1, 1); if (f[1].dim) c.color.multiplyScalar(f[1].dim); return c; })()); });
   return { name, root, mixer, acts, cur: null, bones, arms: !!(bones.RightArm && bones.RightForeArm && bones.LeftArm && bones.LeftForeArm) };
 }
 // 시민 옷 색 바꾸기. 셰이더는 그대로 쓰고 색만 다르다

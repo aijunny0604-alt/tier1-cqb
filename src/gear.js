@@ -129,7 +129,7 @@ function thug(K, v) { // 적: AK 탄창 체스트 리그 + 어깨끈 + (변형) 
 }
 const PACK = { '팀 리더': ['f_point', 'b_lead'], '포인트맨': ['f_point', 'b_point'], '브리처': ['f_breach', 'b_breach'], '메딕': ['f_medic', 'b_medic'], '지정사수': ['f_point', 'b_point'], '지원사수': ['f_support', 'b_support'], '드론병': ['f_medic', 'b_medic'] }; // [앞 주머니, 등 짐]
 const SKIN0 = /^(uniform_op|uniform_long_op|boots_op|glove_op|helm_op|hset_op|mask_op|gear__all)$/; // 장비를 붙일 때 재는 겉면(골라 쓰는 부위는 뺀다)
-const HOL = [-0.224, 0.9, -0.045];
+const HOL = [-0.2325, 0.934, -0.0515]; // 총집 속 권총: 방아쇠까지 총집에 들고 손잡이와 슬라이드 뒤가 나온다
 function operator(K, idx, role, patch) { // 천 패치: 어깨 부대 마크 + 등 식별표
   const P = K.rig.P0; K.arm = true;
   for (const [k, s] of [['L', 1], ['R', -1]]) { const a = P['ua' + k], e = P['fa' + k], ax = a.clone().sub(e).normalize(), out = V(s, 0, 0).addScaledVector(ax, -ax.x * s).normalize(), b = K.at(a.clone().lerp(e, 0.3).addScaledVector(out, 0.35), out.clone().negate(), { up: ax, mix: 0.7 }); K.add('ua' + k, b, 'cloth', rb(0.066, 0.074, 0.005, 0.002), 0x23261e, M(0, 0, 0.002)); K.patch('ua' + k, b, 0.058, 0.066, patch, 0.0055); }

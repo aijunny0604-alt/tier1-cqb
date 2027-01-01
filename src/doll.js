@@ -31,7 +31,7 @@ export function drawDoll(renderer, scene, mesh, sun) {
 // 대원 초상: 모습을 바꾼 대원은 그 자리에서 다시 찍어 화면 곳곳의 사진을 갈아 끼운다
 export const PORT = {}; if (typeof window !== 'undefined') window.__port = PORT; export const pic = (k, i) => PORT[k + i] || `assets/ui/${k}_${i}.webp`;
 let ps = null;
-function studio() { if (!ps) { const s = new THREE.Scene(), a = new THREE.DirectionalLight(0xfff1de, 2.7), b = new THREE.DirectionalLight(0x9db8d8, 1.9), c = new THREE.DirectionalLight(0xbfd0dc, 0.7); a.position.set(-1.5, 2.1, 2.4); b.position.set(2, 1.6, -2); c.position.set(2.2, 0.8, 2); s.add(a, b, c); s.environmentIntensity = 0.8; ps = { s, c: new THREE.PerspectiveCamera(14, 1, 0.1, 30) }; } return ps; }
+function studio() { if (!ps) { const s = new THREE.Scene(), a = new THREE.DirectionalLight(0xfff1de, 2.0), b = new THREE.DirectionalLight(0x9db8d8, 1.8), c = new THREE.DirectionalLight(0xbfd0dc, 0.7); a.position.set(-1.5, 2.1, 2.4); b.position.set(2, 1.6, -2); c.position.set(2.2, 0.8, 2); s.add(a, b, c); s.environmentIntensity = 0.64; ps = { s, c: new THREE.PerspectiveCamera(14, 1, 0.1, 30) }; } return ps; }
 // 처음 보는 옷·장비는 셰이더부터 뒤에서 만들어 둔다. 바로 찍으면 다 될 때까지 화면이 몇 초 멈춘다
 export function warmOp(renderer, env, mesh) {
   const { s, c } = studio(), back = [], rtg = renderer.getRenderTarget(), r = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.FloatType }); let p;

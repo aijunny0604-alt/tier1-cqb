@@ -2,7 +2,6 @@
 // 얼굴마다 광대·콧등·관자놀이까지의 거리를 재서 테 뒤쪽과 끈을 거기에 맞춘다. 그래서 살이 뚫고 나오거나 뜨지 않는다
 import * as THREE from 'three';
 import { injectGI } from './gi.js';
-import { nvgMat } from './nvg.js';
 import { share } from './mem_free.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // 대원마다 하나씩: 짙은 회색(햇빛), 호박색(어둑한 곳에서 또렷하게), 투명
@@ -102,8 +101,8 @@ export function eyewear(who, helm, half, gear, face, head) {
   const k = (helm ? 'g' : 's') + (half ? 'half' : who) + (helm ? '' : face.length); if (!geos[k]) { const f = face.slice(); f.half = half; geos[k] = build(helm ? 'gog' : 'spec', f, head); }
   return [[geos[k][0], hard(FRAME[gear] ? gear : 'same'), true], [geos[k][1], glass(half ? 'dim' : LENS[who] || 'smoke'), false]];
 }
-// 고글 위로 내리는 투시경: 렌즈에 닿지 않게 비켜 내린다
-export const nvgOver = (m) => mats['n' + m.uuid] || (mats['n' + m.uuid] = Object.assign(nvgMat(m.clone(), 1), { name: m.name, userData: { ...m.userData } }));
+
+
 // 진입 준비 때 셰이더를 만들어 두는 견본(뼈 하나짜리)
 let demo = null;
 export function eyeWarm() { if (!demo) { const b = new THREE.Bone(), sk = new THREE.Skeleton([b, b, b]); demo = [hard('black'), glass('smoke')].map((m) => { const p = pot(); p.I.push(p.v(0, 0, 0, 0, 0, 0), p.v(0.01, 0, 0, 0, 0, 0), p.v(0, 0.01, 0, 0, 0, 0)); const s = new THREE.SkinnedMesh(p.geo(), m); s.add(b); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; return s; }); } return demo; }
