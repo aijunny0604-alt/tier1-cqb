@@ -54,7 +54,7 @@ export function look(R, V, pr) {
 export const many = (r) => (r.p === 'b' ? !r.one && ['am', 'use', 'etc'].includes(r.tab) : r.n > 1);
 export const MAXN = 99;
 export const maxOf = (R, r) => { const m = r.p === 's' ? r.n : Math.floor(R.money / Math.max(1, r.v)); return r.p === 's' ? m : Math.max(0, Math.min(m, r.p === 'r' ? r.n : many(r) ? MAXN : 1)); };
-export const own = (R, x) => { const [t, a] = x.k.split(':'), f = x.k === 'gun' ? (y) => y.k === 'gun' && y.w === x.w : isGear(x.k) ? (y) => y.k.startsWith(`${t}:${a}`) : (y) => y.k === x.k, s = (L) => L.reduce((c, y) => c + (f(y) ? y.n : 0), 0), E = R.eq[0]; return { bag: s(R.bag), st: s(R.stash), on: x.k === 'gun' ? E.gun.w === x.w : isGear(x.k) && !!E[t] && E[t].split(':')[0] === a }; };
+export const own = (R, x) => { const [t, a] = x.k.split(':'), f = x.k === 'gun' ? (y) => y.k === 'gun' && y.w === x.w : isGear(x.k) ? (y) => y.k.startsWith(`${t}:${a}`) : (y) => y.k === x.k, s = (L) => L.reduce((c, y) => c + (f(y) ? y.n : 0), 0), E = R.eq[0]; return { bag: s(R.bag), st: s(R.stash), on: x.k === 'gun' ? E.gun.w === x.w && (E.gun.q || 0) === (x.q || 0) && (E.gun.u || 0) === (x.u || 0) : isGear(x.k) && !!E[t] && E[t].split(':')[0] === a }; };
 
 // 가방에 있어 지금은 못 파는 수
 export const inBag = (R, tab) => R.bag.reduce((a, x) => a + (placeOf(x)[0] === tab && canSell(x) ? x.n : 0), 0);

@@ -9,7 +9,7 @@ export function fitBox(el) {
 }
 export function applyScale() {
   const h = document.documentElement; UI.u = Math.max(0.8, Math.min(innerWidth / 1920, innerHeight / 1080)) * GFX.txt; h.style.fontSize = 16 * UI.u + 'px'; for (const g of ['t', 'n']) put(h, g, (i) => size(g, i)); UI.t = B.t.map((_, i) => size('t', i));
-  const w = innerWidth / UI.u; h.classList.toggle('n15', w <= 1500); h.classList.toggle('n13', w <= 1360); h.classList.toggle('h82', innerHeight / UI.u <= 900); document.querySelectorAll('#hq,#inv').forEach(fitBox);
+  const w = innerWidth / UI.u; h.classList.toggle('n15', w <= 1500); h.classList.toggle('n13', w <= 1360); h.classList.toggle('h82', innerHeight / UI.u <= 900); document.querySelectorAll('#hq,#inv,#supw').forEach(fitBox);
 }
 // 캔버스에 그릴 때: 화면 픽셀에 딱 맞는 배율. zoom 이 걸린 창 안에서도 흐려지지 않는다
 export const cvDpr = (cv) => Math.min(3, (devicePixelRatio || 1) * (cv.closest('#hq,#inv') ? UI.z : 1)), cvFont = (cv, i) => (cv.closest('#hq,#inv') ? parseFloat(getComputedStyle(cv).getPropertyValue('--t' + i)) : UI.t[i]);

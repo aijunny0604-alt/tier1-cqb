@@ -47,5 +47,7 @@ export function left(rm, id, n) { const q = rm.q; if (!q) rm.q = {}; else if (ty
 // ───────── 더 나은 방어구 ─────────
 // 세트 효과까지 셈해 지금 차림보다 나은지 본다
 const worth = (eq) => { const a = arOf(eq); return a.armor + (a.speed - 1) * 200 + (1 - a.reload) * 100 + (1 - a.spread) * 100 + (1 - a.zed) * 60 + (1 - a.cut) * 300 + (1 - a.noise) * 30 + (a.zd - 1) * 100 + (a.dm - 1) * 300; };
+// 보관함에서 지금 차림보다 나은 것 하나. 없으면 null
+export const bestOf = (eq, L) => { let b = null, v = worth(eq) + 0.5; for (const e of L) if (isGear(e.k)) { const t = e.k.split(':')[0], w = worth({ ...eq, [t]: e.k.slice(t.length + 1) }); if (w > v) { v = w; b = e; } } return b; };
 export const better = (eq, e) => { if (!isGear(e.k)) return false; const t = e.k.split(':')[0], v = e.k.slice(t.length + 1); return !eq[t] || worth({ ...eq, [t]: v }) > worth(eq) + 0.5; };
 export const isTop = (e) => (info(e).q || 0) >= 2; // 특수 등급 이상
