@@ -19,7 +19,7 @@ export function cityLamps(save) {
   return [w(35.4, 20.4, 2.1, 7, 1.15), ...(c >= 1 ? [w(10.6, 22.8, 2.3, 8, 1.3), w(17.6, 23.4, 2.3, 8, 1.3)] : []), ...(c >= 2 ? [w(101.6, 42.6, 2.2, 7, 1.1)] : [])];
 }
 
-export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, opened, lvUp, lvLine, saveGame, folkNew }
+export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, opened, lvUp, lvLine, rewards, saveGame, folkNew }
   const { S, G, save, X } = K, R = rpg(save), p = S.player; let t = 0, wait = 0, mute = null, sug = null, calmT = 0;
   const old = !R.ml, ml = R.ml = R.ml || { d: {}, card: chapOf(R) }; ml.d = ml.d || {}; if (R.cur && R.cur === nextMain(R)) ml.d[R.cur] = 1;
   if (old) { const id = nextMain(R), s = STEPS[id]; if (s && s.k === 'give' && !s.pick) ml.d[id] = 1; } // 메인 줄기가 없던 때의 저장: 고맙다는 무전까지 이미 들은 심부름은 지난 것으로 친다
@@ -64,8 +64,10 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   function finish(id, s, o) {
     ml.d[id] = 1; if (s.npc) C.hush(s.npc); if (s.a) ml.said = id; const z = (TALK[s.after] || {}).z || [], L = s.k === 'look' ? z.slice(s.hold) : s.last ? z.slice(s.last) : [];
     if (o) { ml.v = o.v; for (const g of o.gift) add(R.stash, JSON.parse(JSON.stringify(g))).nw = 1; L.push(...z, o.say); }
-    const was = K.opened(), up = K.lvLine(K.lvUp(s.xp), was); hud.hint(up || (o ? '받은 물건은 보관함에 있다' : `경험치 +${s.xp}`)); F.tq.push(...L); F.tk = 0.7; wait = 1.4; K.saveGame(save); sfx.confirm();
+    const was = K.opened(), U = K.lvUp(s.xp); F.tq.push(...L); F.tk = 0.7; wait = 1.4; K.saveGame(save); card(s, s.xp, U, was, o && o.gift);
   }
+  // 이야기 한 단계를 마쳤다: 작은 완료 판
+  function card(s, xp, U, was, gift) { hud.banner('이야기 진행', '', { p: 2, rew: { kind: 'step', n: s.t, it: K.rewards(gift), m: 0, xp, cuffs: 0, lv: K.lvLine(U, was, true), ...F.gain } }); }
   const clue = () => { const m = st(); return m.k === 'step' && m.s.note && !R.cur ? 'note:' + m.s.note : null; };
   // 기록을 주웠다. 돌려주는 값: 덤으로 줄 경험치
   function noted(id) { const q = stepNote(id), s = q && STEPS[q]; if (!s || R.done[q]) return 0; if (R.done[s.after]) { F.tq.push(...((TALK[s.after] || {}).z || []).slice(s.hold)); F.tk = 0.7; wait = 1.4; } return s.xp; }
@@ -104,7 +106,7 @@ export function makeLine(F, K) { // K: { S, G, save, X, lv, dist2, away, busy, o
   const block = (b) => { const m = st(); if (m.k === 'end') return false; if (b === 'deck' || b === 'ship') return true; const i = MAINQ.indexOf(m.q.id); return MAINQ.slice(i, i + 2).some((id) => { const s = STEPS[id]; return qOf(id).b === b || !!(s && s.note) && NOTES.find((n) => n.id === s.note).b === b; }); };
   // 의뢰를 받을 때의 무전: 앞에서 고른 쪽에 따라 한마디가 먼저 붙는다
   const brief = (id) => { const o = STEPS[id] && (STEPS[id].pick || []).find((x) => x.v === ml.v), a = (TALK[id] || {}).a || []; return o && o.lead ? [o.lead, ...a] : a; };
-  return { state: st, resume: () => { mute = null; if (F.pin && !F.pin.auto) F.pinTo(null); pin(); }, target, todo, panel, use, near, spot, face, tick, clue, noted, ended, userPin, spotPin, fail, off, took, brief, block, city: C, ml, setup: () => C.setup(ml) };
+  return { state: st, resume: () => { mute = null; if (F.pin && !F.pin.auto) F.pinTo(null); pin(); }, target, todo, panel, use, near, spot, face, tick, clue, noted, noteCard: (id, xp, U, was) => card(STEPS[stepNote(id)], xp, U, was), ended, userPin, spotPin, fail, off, took, brief, block, city: C, ml, setup: () => C.setup(ml) };
 }
 
 // ───────── 장마다 달라지는 도시 ─────────

@@ -1,8 +1,9 @@
 // 물자 부탁과 회수 자리: 글과 조건, 창고 숫자 계산만 둔다(그림과 움직임은 cargo.js)
 // 저장(rpg 안, 모두 없어도 열린다): sup 창고 {a,m,f,p} / dl 보내 준 상자 수 {clinic,shop,post} / cg 도시에 놓인 상자 / ask 부탁 / sv 회수 / air 보급 요청
+import { KINDS } from './kinds.js';
 import { gridRef } from './opmap.js';
 import { info, rollPart } from './rpg.js';
-export const KIND = { a: { n: '탄약', c: '#d9b45a' }, m: { n: '의약품', c: '#7fc4b4' }, f: { n: '식량', c: '#d99a62' }, p: { n: '부품', c: '#93aecb' } };
+export const KIND = { a: { n: '탄약', c: KINDS.ammo.c }, m: { n: '의약품', c: KINDS.med.c }, f: { n: '식량', c: '#b98a78' }, p: { n: '부품', c: '#93aecb' } };
 export const KS = ['a', 'm', 'f', 'p'], CAP = 6, LVM = 6; // 창고 종류마다 여섯 상자, 장소마다 여섯 단계
 // 상자를 받는 자리. 창고(shelf)는 아무 종류나, 나머지는 부탁이 있을 때 그 종류만 받는다
 export const SHELF = [{ x: 30.4, z: 49.8, n: '물자 선반', rack: [31, 48.5] }, { x: 95.75, z: 43.7, n: '물자 선반', rack: [95.75, 42.5] }];

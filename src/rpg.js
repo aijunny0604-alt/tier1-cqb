@@ -1,4 +1,5 @@
 // 도시 임무: 물건·등급·의뢰·사건·성장 규칙과 저장. 화면이나 3D에 기대지 않는 순수한 규칙만 둔다
+import { KINDS, TIER, kindOf } from './kinds.js';
 import { WEAPONS, ARMORS, xpNeed, TECH, TECHK, HANDK } from './data.js';
 import { NOTES, CHAP, STEPS, chapOf, nextMain, stepOf } from './story.js';
 import { SLOTS, slotsFor, applyMods, modsOf } from './gunmods.js';
@@ -6,7 +7,7 @@ import { KV } from './gunkit.js';
 const rnd = Math.random, ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = (a) => a[Math.floor(rnd() * a.length)];
 
 // ───────── 등급 · 티어 ─────────
-export const RAR = ['일반', '정예', '특수', '티어 원'], RCOL = ['#a9afad', '#8cc09d', '#86b4dd', '#e0b45c'];
+export const RAR = ['일반', '정예', '특수', '티어 원'], RCOL = TIER;
 export const TIERS = { 4: { lv: 1, n: '신입 대원', hp: 0, sp: 1, mv: 1, rl: 1 }, 3: { lv: 5, n: '숙련 대원', hp: 10, sp: 0.95, mv: 1.02, rl: 0.96 }, 2: { lv: 10, n: '정예 대원', hp: 22, sp: 0.9, mv: 1.04, rl: 0.92 }, 1: { lv: 16, n: '티어 원', hp: 36, sp: 0.84, mv: 1.07, rl: 0.87 } };
 export const tierOf = (o) => (o.lvl >= 16 ? 1 : o.lvl >= 10 ? 2 : o.lvl >= 5 ? 3 : 4);
 
@@ -64,6 +65,7 @@ export const PARTS = SLOTS.filter((s) => !/color/.test(s.k)).flatMap((s) => s.op
 const PM = Object.fromEntries(PARTS.map((p) => [p.k, p]));
 const pq = (v) => (v >= 500 ? 2 : v >= 220 ? 1 : 0);
 // 물건 하나의 이름·값·무게·등급. e = {k, n, f, (총이면) w, q, m, a}
+export const kin = (e, need) => KINDS[kindOf(e, info(e), need)]; // 물건의 갈래: 색과 기호
 export function info(e) {
   const [t, a, b, c] = e.k.split(':');
   if (t === 'gun') { const g = baseGun(e.w), q = e.q || 0; return { n: g.name + plus(e.u), u: e.u || 0, d: g.desc, v: upv(GV[e.w] * [1, 1.5, 2.4, 4][q], e.u), w: GW[e.w], q, cat: 'gun' }; }

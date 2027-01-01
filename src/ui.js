@@ -9,12 +9,15 @@ import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squa
 import { modsOf } from './gunmods.js';
 import { gunsmith } from './gunsmith.js';
 import { ic } from './icons.js';
+import { RW } from './reward.js';
 import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, leadTo } from './camp.js';
 import { player } from './replay.js';
 import './ui.css';
 import { miniMarks } from './marks.js';
 import { miniTown, miniPlan, arrow } from './opmap.js';
+import { opsMapHTML, opsMap, opThumb, miniOps } from './opsmap.js';
 import { retHit } from './reticle.js';
+import { gradeTag, gradeBox, gradeRow } from './names.js';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 // 미니맵 배율: + - 키(숫자판도). 도시는 플레이어 둘레 넓이, 작전은 전체 보기에서 확대. 고른 배율은 기억한다
@@ -22,24 +25,27 @@ const MZ = { fd: [0.6, 0.78, 1, 1.4, 2], ms: [1, 1.5, 2.2, 3], k: { fd: 2, ms: 0
 export function miniZoom(d) { const L = MZ[MZ.on], k = L && Math.max(0, Math.min(L.length - 1, MZ.k[MZ.on] + d)); if (!L) return; const e = $('#mzl'); if (k !== MZ.k[MZ.on]) { MZ.k[MZ.on] = k; sfx.click(); try { localStorage.setItem('tier1cqb.mz', JSON.stringify(MZ.k)); } catch (x) { /* */ } } e.innerHTML = `<i${k === 0 ? ' class="no"' : ''}>−</i>${L.map((q, i) => `<u class="${i === k ? 'on' : ''}"></u>`).join('')}<i${k === L.length - 1 ? ' class="no"' : ''}>+</i>`; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1400); }
 addEventListener('keydown', (e) => { const d = /^(Equal|NumpadAdd)$/.test(e.code) ? 1 : /^(Minus|NumpadSubtract)$/.test(e.code) ? -1 : 0; if (!d || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || bnHid()) return; miniZoom(d); });
 // 조작표: 설정 화면과 일시 정지 창이 함께 쓴다
-const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['6 ~ 0', '단축칸 (가방에서 물건을 끌어 등록)'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['+ −', '미니맵 확대 · 축소'], ['Esc', '일시 정지']], keysHTML = () => KEYS.map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('');
+const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['6 ~ 0', '단축칸 (가방에서 물건을 끌어 등록)'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['I · Tab', '가방 (도시)'], ['M', '지도 (도시)'], ['K', '드론 화면 창 켜기 · 끄기'], ['+ −', '미니맵 확대 · 축소'], ['Esc', '일시 정지']], keysHTML = () => KEYS.map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('');
 // 가운데 큰 글자는 덮어쓰지 않고 차례로 보여 준다. p: 2 의뢰·사건 결과(먼저) · 3 작전 끝(바로). d: 보이는 시간, m: 뒤에 기다리는 글이 있어도 지키는 시간
 const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
-  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock();
-  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt=""></i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
-  a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
+  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock(); RW.clear(1);
+  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = Math.max(hud.shot, o.g0 + 0.5); if (!hud.war) { const h = $('#hint'); if (h.classList.contains('on')) { h._w = h.textContent; h.classList.remove('on'); } } RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
+  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : ''); a.className = 'bb on'; b.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
-const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; };
+// 완료 판이 떠 있는 동안 도움말은 기다렸다가 나온다. 싸움 때문에 줄인 판이 못 보여 준 다음 할 일도 여기로
+const bnHint = (lv) => { const h = $('#hint'), t = [h._w, lv && lv.replace(/<\/b><small>/g, ' · ').replace(/<[^>]+>/g, '')].filter(Boolean).join(' · '); h._w = ''; if (t) hud.hint(t); };
+const bnOff = () => { const [b, a, n] = bnParts(), c = BN.cur, cut = RW.cut; a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; RW.off(); if (c && c.rew) bnHint(cut && c.rew.lv); };
 // 가방 따위에 가려진 동안에도 게임은 흐른다: 예사 글은 게임 시간으로 재서 제때 지우고, 의뢰·사건 결과는 남겨 둔다
 function bnTick() {
-  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0]; if (bnHid()) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
-  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.p > c.p ? 1.1 : c.m)) || (c.rew && hud.hot && BN.t >= 2.8)) { bnOff(); BN.gap = 0.35; } return; }
+  const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0], hid = bnHid(); RW.pause(hid); if (hid) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
+  if (c && c.rew) { if (hud.shot > c.sh && !RW.cut) { RW.quick(); bnHint(); } RW.rush(w && w.rew); if (RW.done) { bnOff(); BN.gap = 0.4; } return; }
+  if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.rew ? 0.2 : w.p > c.p ? 1.1 : c.m))) { bnOff(); BN.gap = 0.35; } return; }
   if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || hud.clock() - o.g < 9) { bnShow(o); return; } }
   clearInterval(BN.iv); BN.iv = 0;
 }
-const bnClear = () => { BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
+const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
@@ -47,7 +53,7 @@ const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 1
 function pauseKeys(v) { const p = $('#pause .pp'), k = $('#pk'); p.classList.toggle('kv', v); if (v && !k.firstChild) k.innerHTML = keysHTML(); $('[data-p=keys]').textContent = v ? '소리 설정' : '조작'; }
 export const hud = {
   onCmd: null,
-  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) { $('#radio').innerHTML = ''; } },
+  show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) RW.load(); if (v) { $('#radio').innerHTML = ''; } },
   objective(html) { const o = $('#obj'); if (o._h !== html) { o._h = html; o.innerHTML = html.replace(/<em>(?=[가-힣])/g, '<em class="k">'); } },
   radio(who, msg) {
     const d = document.createElement('div'); d.innerHTML = `<b>${who}</b> ${msg}`;
@@ -65,7 +71,7 @@ export const hud = {
   },
   compass(deg) { // 상단 나침반: 3px/도, 15도 눈금
     const c = $('#cmp .cs'); if (!c) return;
-    if (!c._b) { c._b = 1; const N = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }; let h = '';
+    if (!c._b) { c._b = 1; const N = { 0: '북', 45: '북동', 90: '동', 135: '남동', 180: '남', 225: '남서', 270: '서', 315: '북서' }; let h = '';
       for (let d = -360; d <= 720; d += 15) { const x = d * 0.1875, a = ((d % 360) + 360) % 360; h += N[a] ? `<span class="${a % 90 ? '' : 'c'}${a === 0 ? ' n' : ''}" style="left:${x}rem">${N[a]}</span><s class="l" style="left:${x}rem"></s>` : `<s style="left:${x}rem"></s>`; } c.innerHTML = h; }
     c.style.transform = `translateX(${13.125 - (((deg % 360) + 360) % 360) * 0.1875}rem)`;
   },
@@ -83,10 +89,10 @@ export const hud = {
   weapon(o) { // 총 실루엣 · 잔탄 · 탄환 눈금 · 장비
     const el = $('#weapon'), key = Object.values(o).join('|'); if (el._k === key) return; el._k = key; const hg = o.hg && o.hg.split(','); if (hg) { if (el._id !== hg[0]) { el._id = hg[0]; el.innerHTML = `<img class="wi" src="${UI}i_${hg[0]}.webp" alt="" style="object-fit:contain"><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"><div class="qkr"></div><div class="tcr"></div></div>`; } } else if (el._id !== o.id) { el._id = o.id; el._pic = o.pic; el.innerHTML = `<img class="wi" src="${o.pic || `${UI}w_${o.id}.webp`}" alt=""><span class="wn"></span><span class="am"></span><div class="rd"></div><div class="gr"><div class="qkr"></div><div class="tcr"></div></div>`; }
     if (!hg && o.pic && o.pic !== el._pic && !o.pic.includes('#')) { el._pic = o.pic; el.querySelector('.wi').src = o.pic; } // 새 그림이 다 찍힐 때까지는 앞 그림을 둔다
-    el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small> / ${o.mags}</small>`; if (hg) { am.className = 'am' + (hg[2] < 25 ? ' lo' : ''); am.innerHTML = `${hg[2]}<small> %</small>`; el.querySelector('.wn').textContent = hg[1]; }
+    el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small><u>탄창</u>${o.mags}</small>`; if (hg) { am.className = 'am' + (hg[2] < 25 ? ' lo' : ''); am.innerHTML = `<small><u>배터리</u></small>${hg[2]}<small>%</small>`; el.querySelector('.wn').textContent = hg[1]; }
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = hg ? '' : Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
-    el.querySelector('.tcr').innerHTML = `<span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}E</span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}B</span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}N</span>`;
-    let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><svg viewBox="0 0 24 24">${d}</svg></i>`).join('') + `<b>${['서기', '앉기', '엎드리기'][o.st || 0]}</b><kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
+    el.querySelector('.tcr').innerHTML = `<span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}라이트<kbd>E</kbd></span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}레이저<kbd>B</kbd></span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}야간 투시경<kbd>N</kbd></span>`;
+    let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = '<b>자세</b>' + STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><svg viewBox="0 0 24 24">${d}</svg><u>${['서기', '앉기', '엎드리기'][i]}</u></i>`).join('') + `<kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
   },
   perk(o) { // 강화 선택: 문 명령 줄 자리를 함께 쓴다
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
@@ -98,7 +104,7 @@ export const hud = {
     if (d.home) { const hk = 'h' + (d.vn || d.open); if (el.dataset.k !== hk) { el.dataset.k = hk; el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.vn || (d.open ? '문 닫기' : '문 열기')}</button>`; } return; } const key = `${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>
       <button data-c="0"><kbd>F</kbd>${d.open ? '닫기' : '열기'}</button><button data-c="1"><kbd>1</kbd>스택업</button>
-      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>5</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
+      <button data-c="2"><kbd>2</kbd>오픈 &amp; 클리어</button><button data-c="3"><kbd>3</kbd>뱅 &amp; 클리어 <em>팀 섬광탄 ×${d.bangs}</em></button><button data-c="4"><kbd>4</kbd>브리칭 <em>폭약 ×${d.charges}</em></button>${d.open ? '' : '<button data-c="5"><kbd>5</kbd>미러</button>'}`; if (d.act) { const b = el.querySelector(`[data-c="${d.act}"]`); if (b) b.classList.add('on'); }
   },
   order(o, mode) { // 분대 표시줄: 평소엔 대형, 명령 중에는 명령 이름과 진행 단계
     const m = $('#mode'), k = o ? [o.n, o.cur, o.sub, o.bad, o.done, o.wait].join('|') : '분대 ' + mode; if (m._k === k) return; m._k = k;
@@ -110,7 +116,7 @@ export const hud = {
     let d = this._bs; if (!o) { if (d && d._on) { d._on = 0; d.classList.remove('on'); $('#hud').classList.remove('bs'); } return; }
     if (!d) { d = this._bs = document.createElement('div'); d.id = 'boss'; d.innerHTML = '<b></b><em></em><div><u></u><i></i><s></s><s></s><q></q></div>'; $('#hud').appendChild(d); d._q = ['b', 'em', 'u', 'i', 'q'].map((k) => d.querySelector(k)); }
     if (!d._on) { d._on = 1; d.classList.add('on'); $('#hud').classList.add('bs'); } const [b, e, u, i, q] = d._q, w = Math.max(0, Math.min(1, o.hp)) * 100, k = `${w.toFixed(1)}|${o.s}|${o.k == null ? '' : o.k.toFixed(3)}`; if (d._k === k) return; d._k = k; b.textContent = o.n; e.textContent = o.s || ''; u.style.width = i.style.width = w + '%'; q.style.display = o.k == null ? 'none' : ''; q.style.width = (o.k || 0) * 100 + '%'; },
-  hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
+  hint(t) { const h = $('#hint'); if (BN.cur && BN.cur.rew && !RW.cut) { h._w = t; return; } h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
   place([a, b]) {
     const k = a + '|' + b, e = $('#plc'); if (e._k === k) { e._n = null; return; } if (e._n !== k) { e._n = k; return; } const first = !e._k; e._k = k; e._n = null; e.innerHTML = `<span>${a}</span>${b ? `<b>${b}</b>` : ''}`;
@@ -120,7 +126,7 @@ export const hud = {
   mini(G, S) {
     const cv = $('#mini'), x = cv.getContext('2d', { willReadFrequently: true }), fd = !!S.fd, p0 = (S.tech && S.tech.eye) || S.player, zk = MZ.on = fd ? 'fd' : 'ms', s = (fd ? 7 : Math.min(cv.width / G.W, cv.height / G.H)) * (MZ[zk][MZ.k[zk]] || 1), mv = fd || MZ.k.ms > 0, fit = (w, q, a) => (w <= q ? (q - w) / 2 : Math.round(Math.min(0, Math.max(q - w, q / 2 - a)))), ox = fit(G.W * s, cv.width, p0.x * s), oy = fit(G.H * s, cv.height, p0.z * s);
     x.clearRect(0, 0, cv.width, cv.height);
-    if (!miniTown(x, G, s, ox, oy, cv.width, cv.height)) { { const key = G.rooms.map((r) => (r.revealed ? (r.cleared ? 2 : 1) : 0)).join('') + cv.width + '|' + s; let b = G._mb; if (!b || G._mk !== key) { G._mk = key; b = G._mb || (G._mb = document.createElement('canvas')); b.width = mv ? G.W * s : cv.width; b.height = mv ? G.H * s : cv.height; miniPlan(b.getContext('2d'), G, s, mv ? 0 : ox, mv ? 0 : oy); } x.drawImage(b, mv ? ox : 0, mv ? oy : 0); } }
+    if (!miniTown(x, G, s, ox, oy, cv.width, cv.height)) { { const key = G.rooms.map((r) => (r.revealed ? (r.cleared ? 2 : 1) : 0)).join('') + cv.width + '|' + s; let b = G._mb; if (!b || G._mk !== key) { G._mk = key; b = G._mb || (G._mb = document.createElement('canvas')); b.width = mv ? G.W * s : cv.width; b.height = mv ? G.H * s : cv.height; miniPlan(b.getContext('2d'), G, s, mv ? 0 : ox, mv ? 0 : oy, (y, a, c) => !S.mission.world && !G.town && miniOps(y, G, s, a, c, S.mission)); } x.drawImage(b, mv ? ox : 0, mv ? oy : 0); } }
     for (const d of G.doors) { if (!d.rooms.some((id) => id >= 0 && G.rooms[id].revealed)) continue; x.fillStyle = d.gone || d.open ? '#59625f' : d.locked ? '#e4594c' : '#e9e6dd'; x.fillRect(ox + d.x * s, oy + d.z * s, s + 0.4, s + 0.4); }
     const dot = (u, c, r) => { x.fillStyle = 'rgba(5,8,10,.8)'; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r + 1.6, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(ox + u.x * s, oy + u.z * s, r, 0, 7); x.fill(); };
     for (const u of S.units) { if (u.team === 'blue' || u.team === 'npc' || !u.mesh.visible || !u.alive) continue; dot(u, u.cuffed ? '#d9c15a' : u.team === 'civ' ? '#6fb7ff' : u.state === 'surrender' ? '#d9c15a' : '#f0604f', 4); }
@@ -153,11 +159,11 @@ export const hud = {
     await new Promise((r) => setTimeout(() => { cv.style.transition = 'opacity .35s'; cv.style.opacity = 0; setTimeout(() => { cv.remove(); r(); }, 400); }, 450)); // 실제 HUD가 가림막 뒤에서 한 번 그려진 다음 걷는다
   },
   eod(on) { $('#hud').classList.toggle('eod', on); },
-  clock: () => performance.now() / 1000,
+  clock: () => performance.now() / 1000, cut: bnClear, // 쓰러지면 떠 있던 완료 판과 밀린 글을 지운다
   // 큰 글자가 없는 짧은 알림은 큰 글자 아래에 따로 뜬다
   banner(big, small, o = {}) {
     if (!big) { const n = bnParts()[2]; n.innerHTML = `<p>${small}</p>`; n.classList.add('on'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('on'), 1600); return; }
-    const e = { big, small, p: 0, d: o.rew ? 5.8 : 3.2, m: o.rew ? 3.8 : o.p ? 2.8 : 1.8, g: hud.clock(), ...o }, c = BN.cur;
+    const e = { big, small, p: 0, d: 3.2, m: o.p ? 2.8 : 1.8, g: hud.clock(), ...o }, c = BN.cur;
     if (e.p > 2) { BN.q.length = 0; bnShow(e); } else if (c && c.big === big && !c.rew && !e.rew) bnShow(e);
     else { const k = BN.q.findIndex((x) => x.big === big && !x.rew && !e.rew); if (k >= 0) BN.q[k] = e; else { const j = BN.q.findIndex((x) => x.p < e.p); BN.q.splice(j < 0 ? BN.q.length : j, 0, e); } if (!c && BN.gap <= 0 && !bnHid()) bnShow(BN.q.shift()); }
     if (!BN.iv) { BN.last = performance.now(); BN.iv = setInterval(bnTick, 80); }
@@ -167,7 +173,7 @@ export const hud = {
     const now = performance.now(), Z = hud._z || (hud._z = { t: 0, l: [] });
     if (now - Z.t > 200) {
       Z.t = now; Z.l = []; const add = (e, big) => { if (!e) return; const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4) Z.l.push(Object.assign([r.left - 6, r.top - 4, r.right + 6, r.bottom + 4], { big })); }, [, a, n] = bnParts();
-      if (BN.cur) add(a, 1); if (n.classList.contains('on')) add(n, 1); add($('#door')); if ($('#hint').classList.contains('on')) add($('#hint'), 1); add($('#mode'));
+      if (BN.cur) add(a, 1); if (n.classList.contains('on')) add(n, 1); add($('#door')); add($('#stance')); if ($('#hint').classList.contains('on')) add($('#hint'), 1); add($('#mode'));
     }
     return Z.l.concat(hud._tg || []);
   },
@@ -183,14 +189,13 @@ document.addEventListener('click', (e) => {
 const statName = { aim: '사격', react: '반응', vit: '체력' };
 const statDesc = { aim: '탄 퍼짐 감소', react: '반응·재장전 속도', vit: '최대 체력 +10' };
 const bar = (v) => `<i class="sb" style="display:block"><i style="width:${Math.round(Math.max(0.06, Math.min(1, v)) * 100)}%"></i></i>`;
-// 작전 평면도: 빗금 벽 · 문 여닫이 호 · 엄폐물 · 진입 지점 (적 위치는 표시하지 않음). small=목록용 약도
-function drawMap(cv, rows, small, foes, bare) {
+// 작전 복기용 평면도: 빗금 벽 · 문 · 엄폐물 (작전 탭의 지도는 opsmap.js)
+function drawMap(cv, rows) {
   const dpr = cvDpr(cv), bw = cv.clientWidth || 86, bh = cv.clientHeight || 56; cv.width = bw * dpr; cv.height = bh * dpr;
   const x = cv.getContext('2d'); x.scale(dpr, dpr); const at = (c, z) => (rows[z] && rows[z][c]) || '#', H = rows.length, W = Math.max(...rows.map((r) => r.length)); let x0 = W, x1 = 0, z0 = H, z1 = 0;
   for (let z = 0; z < H; z++) for (let c = 0; c < W; c++) if (at(c, z) !== '#') { x0 = Math.min(x0, c); x1 = Math.max(x1, c); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  const pad = (small ? 5 : 34) * SC.u; if (bw <= pad * 2 || bh <= pad * 2) return; const s = Math.min((bw - pad * 2) / (x1 - x0 + 1), (bh - pad * 2) / (z1 - z0 + 1)), ox = (bw - (x1 - x0 + 1) * s) / 2 - x0 * s, oy = (bh - (z1 - z0 + 1) * s) / 2 - z0 * s, X = (c) => ox + c * s, Z = (z) => oy + z * s;
+  const pad = 34 * SC.u; if (bw <= pad * 2 || bh <= pad * 2) return; const s = Math.min((bw - pad * 2) / (x1 - x0 + 1), (bh - pad * 2) / (z1 - z0 + 1)), ox = (bw - (x1 - x0 + 1) * s) / 2 - x0 * s, oy = (bh - (z1 - z0 + 1) * s) / 2 - z0 * s, X = (c) => ox + c * s, Z = (z) => oy + z * s;
   const each = (f) => { for (let z = -1; z <= H; z++) for (let c = -1; c <= W; c++) f(c, z, at(c, z)); };
-  if (small) { each((c, z, ch) => { if (ch === '#') return; x.fillStyle = 'DL'.includes(ch) ? '#6f7876' : '#b9beb9'; x.fillRect(X(c), Z(z), s + 0.4, s + 0.4); }); return; }
   each((c, z, ch) => { if (ch === '#') return; x.fillStyle = (c + z) % 2 ? '#1d2325' : '#1f2528'; x.fillRect(X(c), Z(z), s + 0.5, s + 0.5); });
   const near = (c, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (at(c + a, z + b) !== '#') return true; return false; };
   x.save(); x.beginPath(); each((c, z, ch) => { if (ch === '#' && near(c, z)) x.rect(X(c), Z(z), s + 0.4, s + 0.4); }); x.fillStyle = '#3a4245'; x.fill(); x.clip(); x.strokeStyle = 'rgba(236,234,228,.17)'; x.lineWidth = SC.u; x.beginPath(); for (let k = -bh; k < bw + bh; k += 5 * SC.u) { x.moveTo(k, bh); x.lineTo(k + bh, 0); } x.stroke(); x.restore();
@@ -199,9 +204,7 @@ function drawMap(cv, rows, small, foes, bare) {
     if (ch === 'c') { x.fillStyle = '#4b5457'; x.fillRect(X(c) + 1, Z(z) + 1, s - 2, s - 2); }
     if (ch === 'D' || ch === 'L') { const v = at(c, z - 1) === '#' && at(c, z + 1) === '#', col = ch === 'L' ? '#e4594c' : '#ec9a5e'; x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2 * SC.u; x.beginPath(); const hx = v ? X(c + 0.5) : X(c), hz = v ? Z(z) : Z(z + 0.5); x.moveTo(hx, hz); v ? x.lineTo(hx, Z(z + 1)) : x.lineTo(X(c + 1), hz); x.stroke(); x.globalAlpha = 0.45; x.lineWidth = SC.u; x.beginPath(); v ? x.arc(hx, hz, s, 0, Math.PI / 2) : x.arc(hx, hz, s, 0, Math.PI / 2); x.stroke(); x.globalAlpha = 1; }
   });
-  if (bare) return { X, Z, s };
-  if (foes) each((c, z, ch) => { if (ch !== 'E' && ch !== 'A') return; const a = X(c + 0.5), b = Z(z + 0.5), q = Math.max(4 * SC.u, s * 0.32) * (ch === 'A' ? 1.35 : 1); x.fillStyle = 'rgba(228,89,76,.28)'; x.strokeStyle = '#e4594c'; x.lineWidth = 1.5 * SC.u; x.beginPath(); x.moveTo(a, b - q); x.lineTo(a + q, b); x.lineTo(a, b + q); x.lineTo(a - q, b); x.closePath(); x.fill(); x.stroke(); });
-  let px = 0, pz = 0, n = 0; each((c, z, ch) => { if (ch === 'P') { px += c + 0.5; pz += z + 0.5; n++; } }); if (n) { const a = X(px / n), b = Z(pz / n); x.fillStyle = '#8cc09d'; x.beginPath(); const e = SC.u; x.moveTo(a, b - 9 * e); x.lineTo(a + 8 * e, b + 7 * e); x.lineTo(a, b + 3 * e); x.lineTo(a - 8 * e, b + 7 * e); x.fill(); const f = cvFont(cv, 1); x.font = `600 ${f}px "Pretendard Variable",sans-serif`; const w = x.measureText('진입').width; x.fillStyle = 'rgba(12,16,18,.85)'; x.fillRect(a + 12 * e, b - f * 0.75, w + 12, f * 1.5); x.fillStyle = '#d7ecdf'; x.fillText('진입', a + 12 * e + 6, b + f * 0.36); }
+  return { X, Z, s };
 }
 let menuKey = null, booted = false;
 // 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
@@ -216,7 +219,7 @@ export function objectivesOf(m) {
   if (ex.includes('bomb')) o.push(['bomb', m.bombs > 1 ? `폭발물 ${m.bombs}개 해체` : '폭발물 해체', `제한 시간 ${Math.floor(m.bombTime / 60)}분 ${m.bombTime % 60}초`]);
   return o;
 }
-const obl = (ob) => ob.map(([i, a, b]) => `<div class="lob">${ic(i)}<span><b>${a}</b><small>${b}</small></span></div>`).join('');
+const obl = (ob) => ob.map(([i, a, b]) => `<div class="lob" data-ob="${i}">${ic(i)}<span><b>${a}</b><small>${b}</small></span></div>`).join('');
 const ROE = ['무기를 든 상대만 사격', '투항자·민간인 사격 금지', '부상 대원은 반드시 회수'];
 const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', 'G를 톡 누르면 마우스 자리로 섬광탄을 던집니다. 누르고 있으면 떨어질 곳이 보입니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '우클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', '5로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
 const LTAG = { safehouse: '새벽 급습', terminal: '화물 구역 소탕', ward: '병동 인질 구출', bunker: '지하 시설 돌입', blackout: '전력 차단 야간 작전', outbreak: '봉쇄 도시 탈출', device: '폭발물 처리' };
@@ -255,18 +258,18 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const drawOps = () => {
     const m = missions[mi], ld = leadTo(save, m), sup = picked(save, m), pt = pointsLeft(save, m), sq = squadOf(save, m), lim = squadLimit(m), th = Math.min(5, Math.round((m.diff || 1) * 3)), nm = (x) => x.name.replace(/^작전 \d+ — /, '');
     el.innerHTML = nav() + `<div class="board"><section class="opl"><div class="ph"><b>작전 목록</b><span>${done()}/${missions.length} 완료</span></div>
-      ${missions.map((x, i) => { const lk = locked(i), g = save.best[x.id]; return `<button class="opc${i === mi ? ' on' : ''}${lk ? ' lk' : ''}" data-mi="${i}"><canvas></canvas><span><b>${nm(x)}</b><small>${lk ? '이전 작전 완료 필요' : g ? '완료' : '신규 작전'}</small></span><em>${lk ? ic('lock') : g || ''}</em></button>`; }).join('')}</section>
-      <section class="opm"><div class="mapw"><canvas id="mmap"></canvas></div><div class="lg"><span><i style="background:#8cc09d"></i>진입 지점</span><span><i style="background:#ec9a5e"></i>문</span><span><i style="background:#e4594c"></i>잠긴 문</span><span><i style="background:#4b5457"></i>엄폐물</span></div>
-        <h2>${nm(m)}</h2><p>${m.brief}</p>${ld ? `<p class="lead"><b>${ld[0]}</b>${ld[1]}</p>` : ''}</section>
-      <section class="opr"><div class="scr"><div class="intel">${m.zombie ? '<div><b>200+</b>감염자</div><div><b>3</b>필수 물자</div>' : `<div><b>${count(m.rows, 'E') + count(m.rows, 'A')}</b>적대 추정</div><div><b>${count(m.rows, 'H')}</b>인질</div>`}<div><b>${count(m.rows, 'D') + count(m.rows, 'L')}</b>출입문</div><div><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < th ? 'x' : ''}"></i>`).join('')}</span>위협도</div></div>
-        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}</em></div><div class="sqd">${save.ops.map((p, i) => { const on = sq.includes(i); return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" title="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${injured(save, i) ? '<u>부상</u>' : p.role}</small></span></button>`; }).join('')}</div>${save.ops.map((p, i) => (injured(save, i) ? `<div class="inj"><span><b>${p.name}</b>${i ? '쉬면 회복' : '작전 뒤 회복'} · 출동 시 능력 감소</span><button data-tr="${i}"${pt < 1 ? ' class="off"' : ''}>치료 · 정보 1</button></div>` : '')).join('')}
+      ${missions.map((x, i) => { const lk = locked(i), g = save.best[x.id]; return `<button class="opc${i === mi ? ' on' : ''}${lk ? ' lk' : ''}" data-mi="${i}">${opThumb(x)}<span><b>${nm(x)}</b><small>${lk ? '이전 작전 완료 필요' : g ? '완료' : '신규 작전'}</small></span><em>${lk ? ic('lock') : g ? gradeTag(g) : ''}</em></button>`; }).join('')}</section>
+      <section class="opm">${opsMapHTML(m, m.name.split(' — ')[0], nm(m), LTAG[m.id.replace('_h', '')] || '', { recon: sup.includes('recon'), inside: sup.includes('inside') })}
+        <p>${m.brief}</p>${ld ? `<p class="lead"><b>${ld[0]}</b>${ld[1]}</p>` : ''}</section>
+      <section class="opr"><div class="scr"><div class="intel">${m.zombie ? '<div><b>200+</b>감염자</div><div><b>3</b>필수 물자</div>' : `<div><b>${count(m.rows, 'E') + count(m.rows, 'A')}</b>적대 추정</div><div><b>${count(m.rows, 'H')}</b>인질</div>`}<div><b>${count(m.rows, 'D') + count(m.rows, 'L')}</b>출입문</div><div><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < th ? 'x' : ''}"></i>`).join('')}</span>위협도 ${th}/5</div></div>
+        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}</em></div><div class="sqd">${save.ops.map((p, i) => { const on = sq.includes(i); return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" data-tt="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${injured(save, i) ? '<u>부상</u>' : p.role}</small></span></button>`; }).join('')}</div>${save.ops.map((p, i) => (injured(save, i) ? `<div class="inj"><span><b>${p.name}</b>${i ? '쉬면 회복' : '작전 뒤 회복'} · 출동 시 능력 감소</span><button data-tr="${i}"${pt < 1 ? ' class="off"' : ''}>치료 · 정보 1</button></div>` : '')).join('')}
         <div class="sqn">${sq.length > 4 && !m.zombie ? '인원이 늘면 적 증원도 늘어난다' : m.zombie ? '인원이 늘면 무리도 커진다' : '얼굴을 눌러 투입·대기'}<button class="lk2" data-go="team">포지션·장비 ${ic('arrow')}</button></div>
-        <div class="sec">정보 지원<em>보유 정보 ${pt}</em></div><div class="sup">${supportOf(m).map((s) => { const on = sup.includes(s.k); return `<button class="${on ? 'on' : pt < s.c ? 'off' : ''}" data-sup="${s.k}"><span><b>${s.n}</b><small>${s.d}</small></span><em>${s.c}</em></button>`; }).join('')}</div>${camp(save).pts || sup.length ? '' : '<div class="sqn">증거물·체포·핵심 인물 생포로 정보를 얻습니다</div>'}
+        <div class="sec">정보 지원<em>보유 정보 ${pt}</em></div><div class="sup">${supportOf(m).map((s) => { const on = sup.includes(s.k); return `<button class="${on ? 'on' : pt < s.c ? 'off' : ''}" data-sup="${s.k}"><span><b>${s.n}</b><small>${s.d}</small></span><em><small>정보</small>${s.c}</em></button>`; }).join('')}</div>${camp(save).pts || sup.length ? '' : '<div class="sqn">증거물·체포·핵심 인물 생포로 정보를 얻습니다</div>'}
         <div class="sec">작전 목표</div>${obl(objectivesOf(m))}
         <div class="sec">교전 수칙</div>${(m.zombie ? ['자유 사격', '빨간 드럼통은 무리째 날린다', '부상 대원은 반드시 회수'] : ROE).map((r) => `<div class="lroe">${r}</div>`).join('')}
         <button class="hdb${save.hard ? ' on' : ''}${save.best[m.id] ? '' : ' off'}" data-hard="1"><span><b>하드 난이도</b><small>${save.best[m.id] ? '적 반응·명중·체력 증가, 경험치 1.5배' + (save.best[m.id + '_h'] ? ' (최고 ' + save.best[m.id + '_h'] + ')' : '') : '이 작전을 한 번 완료하면 열립니다'}</small></span><i></i></button></div>
         ${locked(mi) ? '<button class="cta deploy off">이전 작전을 먼저 완료하세요</button>' : `<button class="cta deploy" data-start="${mi}">작전 개시${ic('arrow')}</button>`}</section></div>`;
-    drawMap($('#mmap'), m.rows, false, sup.includes('recon')); el.querySelectorAll('.opc canvas').forEach((c, i) => drawMap(c, missions[i].rows, true));
+    opsMap(el.querySelector('.opm'), m, { team: sq.length, recon: sup.includes('recon'), inside: sup.includes('inside') });
   };
   let tmt = 'gear'; // 분대 화면 오른쪽: 능력·장비 / 의상
   const lookHTML = (o) => lookRows(o, sel, (k, v) => `data-lk="${k}" data-lv="${v}"`) + `<div class="lkb"><button class="sbtn" data-lall="1">분대 전체에 같은 전투복 · 장비</button><button class="sbtn" data-lrst="1">기본으로</button></div>`;
@@ -363,12 +366,12 @@ export function debrief(res, rep, save, onBack) {
   const good = res.z ? [['제압', res.z.kills], ['최고 연속 제압', '×' + res.z.best], ['확보 물자', res.z.items + '/4'], ['얻은 강화', res.z.perks]] : [['사살', s.kills], ['체포', s.arrests], ['인질 구출', s.rescued], s.intel ? ['증거물 회수', s.intel] : null, s.hvt ? ['핵심 인물 생포', '완료'] : null, s.defused ? ['폭발물 해체', '완료'] : null].filter(Boolean);
   const C = rep.camp, onm = (i) => save.ops[i].name;
   const bad = [s.civKilled ? ['인질 사망', s.civKilled] : null, s.badKills ? ['교전 수칙 위반', s.badKills] : null, s.downs ? ['아군 부상', s.downs] : null, s.hvtKilled ? ['핵심 인물 사살', '감점'] : null].filter(Boolean);
-  el.innerHTML = `<div class="dbw"><div class="dbh"><div class="grade g${res.grade}">${res.grade}</div><div><h2>${res.win ? '임무 완료' : '임무 실패'}</h2><p>${res.z ? (res.win ? '밴이 도심을 빠져나왔습니다.' : '무리에 막혀 탈출하지 못했습니다.') : bad.length ? '감점 요인이 있습니다.' : '교전 수칙 위반과 아군 피해가 없습니다.'}</p></div><div class="dsc"><b>${mm}:${ss}</b>소요 시간</div><div class="dsc"><b>${res.score}</b>점수</div></div>
+  el.innerHTML = `<div class="dbw"><div class="dbh">${gradeBox(res.grade)}<div><h2>${res.win ? '임무 완료' : '임무 실패'}</h2><p>${res.z ? (res.win ? '밴이 도심을 빠져나왔습니다.' : '무리에 막혀 탈출하지 못했습니다.') : bad.length ? '감점 요인이 있습니다.' : '교전 수칙 위반과 아군 피해가 없습니다.'}</p>${gradeRow(res.grade)}</div><div class="dsc"><b>${mm}:${ss}</b>소요 시간</div><div class="dsc"><b>${res.score}</b>점수</div></div>
     <div class="dbg"><div><h3>작전 성과</h3>${good.map(([k, v]) => row(k, v)).join('')}${bad.length ? '<h3>감점 요인</h3>' + bad.map(([k, v]) => row(k, v, 'bad')).join('') : ''}${C.gain.length ? `<h3>얻은 정보</h3>${C.gain.map(([k, v]) => row(k, '+' + v)).join('')}<p class="dnt">보유 정보 ${C.pts} · 다음 작전 준비에 씁니다</p>` : ''}</div>
     <div><h3>분대 보고</h3><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}사살 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div>${C.hurt.length ? `<p class="dnt w">${C.hurt.map(onm).join(', ')} 부상. 다음 작전을 쉬면 회복합니다.</p>` : ''}${C.healed.length ? `<p class="dnt">${C.healed.map(onm).join(', ')} 복귀 가능.</p>` : ''}${C.clue ? `<div class="clue"><h3>${C.clue[0]}</h3><p>${C.clue[1]}</p></div>` : ''}</div></div>
     <div class="rpb" hidden></div>
     <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">작전 복기</button>` : ''}<button class="cta" id="back">기지 복귀${ic('arrow')}</button></div></div>`;
-  let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows, false, false, true)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '작전 복기'; };
+  let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '작전 복기'; };
   if (ro) ro.onclick = () => { sfx.click && sfx.click(); tgl(); };
   const back = () => { if (rp) rp.stop(); removeEventListener('keydown', k); el.style.display = 'none'; onBack(); };
   const k = (e) => { if (e.code === 'Enter' || e.code === 'Escape') back(); }; addEventListener('keydown', k);
