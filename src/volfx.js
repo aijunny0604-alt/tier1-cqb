@@ -1,7 +1,7 @@
 // 체적 폭발: 직접 돌린 유체 시뮬레이션(tools: fluid.py)을 게임 카메라 각도로 렌더한 8x8 시트를 재생한다. R=빛 받은 연기 G=불꽃 B=불투명도
 import * as THREE from 'three';
 const KIND = {
-  expl: { url: 'expl', W: 5.6, T: 2.6, cz: 1.2, tint: [0.36, 0.325, 0.3], fire: 1, al: 0.9, slow: 1.9, life: 5.6 },
+  expl: { url: 'expl', W: 5.6, T: 2.6, cz: 1.2, tint: [0.3, 0.27, 0.25], fire: 0.6, fd: 0.1, al: 0.9, slow: 1.9, life: 5.6 },
   bang: { url: 'bang', W: 4.6, T: 2.4, cz: 0.7, tint: [0.5, 0.51, 0.53], fire: 0.95, white: 0.8, fd: 0.065, al: 0.4, slow: 2.2, life: 4.6 },
   dust: { url: 'dust', W: 7, T: 2.2, cz: 0.25, tint: [0.5, 0.46, 0.4], fire: 0, slow: 1.6, life: 3.6 },
 };

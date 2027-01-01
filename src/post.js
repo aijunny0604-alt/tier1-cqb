@@ -1,6 +1,7 @@
 // 후처리: HDR(16bit)+MSAA → 화면공간 주변광 차폐(AO) → 약한 블룸 → ACES 톤매핑·색보정·비네트·필름그레인
 import * as THREE from 'three';
 import { NV } from './nvg.js';
+import { smokePass, smokeAO, smokeHide } from './smoke.js';
 export const GFX = { q: +(localStorage.getItem('tier1cqb.gfx') ?? 2), scale: 1, s: 1, flash: +(localStorage.getItem('tier1cqb.flash') ?? 1), shake: +(localStorage.getItem('tier1cqb.shake') ?? 0.6), gore: +(localStorage.getItem('tier1cqb.gore') ?? 1), auto: +(localStorage.getItem('tier1cqb.auto') ?? 1), foe: +(localStorage.getItem('tier1cqb.foe') ?? 1), bri: +(localStorage.getItem('tier1cqb.bri') ?? 1), txt: +(localStorage.getItem('tier1cqb.txt') ?? 1), dnz: +(localStorage.getItem('tier1cqb.dnz') ?? 1) }; export const setView = (k, v) => { GFX[k] = v; localStorage.setItem('tier1cqb.' + k, String(v)); }; export const setFlash = (v) => { GFX.flash = v; localStorage.setItem('tier1cqb.flash', String(v)); }; // s = 동적 해상도(렌더 타깃을 다시 만들지 않고 그리는 영역만 줄인다) // 2 최고 · 1 보통 · 0 성능
 export function setGfx(v) { GFX.q = v; GFX.scale = 1; GFX.s = 1; localStorage.setItem('tier1cqb.gfx', String(v)); GFX.changed = true; }
 const US = { value: 1 };
@@ -53,18 +54,21 @@ let P = null; const sz = new THREE.Vector2(), white = new THREE.DataTexture(new 
 function build(w, h, q) {
   if (P) for (const k in P) P[k] && P[k].dispose && P[k].dispose(); const L = { type: THREE.HalfFloatType, depthBuffer: false }, f = (n) => new THREE.WebGLRenderTarget(Math.max(1, w >> n), Math.max(1, h >> n), L);
   const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
-  P = { w, h, q, dt, C: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q > 1 ? 4 : 2, depthTexture: dt }), a: f(1), b: f(1), b1: f(2), b1b: f(2), b2: f(3), b2b: f(3) };
+  P = { w, h, q, dt, gt: { v: null }, C: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q > 1 ? 4 : 2, depthTexture: dt }), a: f(1), b: f(1), b1: f(2), b1b: f(2), b2: f(3), b2b: f(3) };
   P.mAO = mk(AO, { tDep: { value: dt }, uPI: { value: new THREE.Matrix4() }, uTx: { value: new THREE.Vector2(1 / w, 1 / h) }, uP: { value: 1 }, uA: { value: 1 } });
   P.mBL = mk(BL, { tA: { value: null }, uD: { value: new THREE.Vector2() } }); P.mPR = mk(PRE, { tA: { value: null }, uD: { value: new THREE.Vector2() } }); P.mGA = mk(GA, { tA: { value: null }, uD: { value: new THREE.Vector2() } });
   P.mO = mk(OUT, { tC: { value: P.C.texture }, tAO: { value: P.a.texture }, tB1: { value: P.b1.texture }, tB2: { value: P.b2.texture }, uTx: { value: new THREE.Vector2(1 / w, 1 / h) }, uT: { value: 0 }, uAO: { value: 1 }, uB: { value: 0.16 }, uFl: WAVE.fl, uGs: GR.s, uGh: GR.h, uGk: GR.k, uNV: NV.on, uNG: NV.g, uBk: NV.blk, uWh: NV.white, uAr: { value: w / h }, uW: WAVE.w }, true);
 }
 let q = null, cam = null;
-export function postTarget(renderer) { renderer.getDrawingBufferSize(sz); if (!P || P.w !== sz.x || P.h !== sz.y || P.q !== GFX.q) build(sz.x, sz.y, GFX.q); return P.C; } // 예열 때 같은 렌더 타깃으로 셰이더를 컴파일하기 위해 공개
+// 연기를 얹을 판: 장면 그림(P.C)과 같은 그림을 겹침 없이 바로 그리는 두 번째 틀. 판 청소(mem_free.js)가 P.C 를 풀면 그림이 새로 생기므로 그때 다시 잇는다. 그림은 P.C 의 것이라 이 틀은 스스로 풀지 않는다
+function cut2(R, pr) { if (P && P.Cx && pr.has(P.Cx)) { const f = pr.get(P.Cx).__webglFramebuffer; if (f) R.getContext().deleteFramebuffer(f); pr.remove(P.Cx); P.Cx = null; } }
+function share2(R, pr) { cut2(R, pr); R.initRenderTarget(P.C); P.Cx = new THREE.WebGLRenderTarget(P.w, P.h, { type: THREE.HalfFloatType, depthBuffer: false }); P.Cx.texture = P.C.texture; P.Cx.dispose = () => {}; R.initRenderTarget(P.Cx); P.gt.v = pr.get(P.C.texture).__webglTexture; }
+export function postTarget(renderer) { renderer.getDrawingBufferSize(sz); if (!P || P.w !== sz.x || P.h !== sz.y || P.q !== GFX.q) { cut2(renderer, renderer.properties); build(sz.x, sz.y, GFX.q); } const pr = renderer.properties, t = pr.get(P.C.texture).__webglTexture; if (!t || t !== P.gt.v) share2(renderer, pr); return P.C; } // 예열 때 같은 렌더 타깃으로 셰이더를 컴파일하기 위해 공개
 // 드론 영상용: 장면과 주변광 차폐까지만 그리고 마무리(톤·색보정)는 dronecam.js 가 한다
 export function postScene(renderer, scene, camera) {
   postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
   const s = GFX.s, vp = (t) => { t.viewport.set(0, 0, Math.ceil(t.width * s), Math.ceil(t.height * s)); t.scissor.copy(t.viewport); t.scissorTest = s < 1; }, run = (m, t) => { q.material = m; vp(t); renderer.setRenderTarget(t); renderer.render(q, cam); };
-  vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); P.mBL.uniforms.tA.value = P.a.texture; P.mBL.uniforms.uD.value.set(2 / P.w, 0); run(P.mBL, P.b); P.mBL.uniforms.tA.value = P.b.texture; P.mBL.uniforms.uD.value.set(0, 2 / P.h); run(P.mBL, P.a); }
+  smokeHide(true); vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); smokeHide(false); smokePass(renderer, camera, P, s, GFX.q); if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); P.mBL.uniforms.tA.value = P.a.texture; P.mBL.uniforms.uD.value.set(2 / P.w, 0); run(P.mBL, P.b); P.mBL.uniforms.tA.value = P.b.texture; P.mBL.uniforms.uD.value.set(0, 2 / P.h); run(P.mBL, P.a); smokeAO(renderer, P.a); }
   return { c: P.C.texture, d: P.dt, ao: GFX.q > 1 ? P.a.texture : null, s, w: P.w, h: P.h, inv: camera.projectionMatrixInverse };
 }
 // 작은 창용: 이미 그려 둔 장면 그림을 본 화면과 같은 색(톤·대비)으로 지금 뷰포트에 붙인다
@@ -82,8 +86,8 @@ export function postRender(renderer, scene, camera) {
   if (GFX.q === 0) { renderer.render(scene, camera); return; }
   postTarget(renderer); US.value = GFX.s; if (!q) { q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
   const s = GFX.s, vp = (t) => { if (t) { t.viewport.set(0, 0, Math.ceil(t.width * s), Math.ceil(t.height * s)); t.scissor.copy(t.viewport); t.scissorTest = s < 1; } }, run = (m, t) => { q.material = m; vp(t); renderer.setRenderTarget(t); renderer.render(q, cam); }, two = (m, a, b, d) => { m.uniforms.tA.value = a; m.uniforms.uD.value.copy(d); run(m, b); };
-  vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); const v = sz;
-  if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); two(P.mBL, P.a.texture, P.b, v.set(2 / P.w, 0)); two(P.mBL, P.b.texture, P.a, v.set(0, 2 / P.h)); }
+  smokeHide(true); vp(P.C); renderer.setRenderTarget(P.C); renderer.render(scene, camera); smokeHide(false); smokePass(renderer, camera, P, s, GFX.q); const v = sz;
+  if (GFX.q > 1) { P.mAO.uniforms.uPI.value.copy(camera.projectionMatrixInverse); P.mAO.uniforms.uP.value = camera.projectionMatrix.elements[5] * 0.5; run(P.mAO, P.a); two(P.mBL, P.a.texture, P.b, v.set(2 / P.w, 0)); two(P.mBL, P.b.texture, P.a, v.set(0, 2 / P.h)); smokeAO(renderer, P.a); }
   P.mO.uniforms.tAO.value = GFX.q > 1 ? P.a.texture : white;
   two(P.mPR, P.C.texture, P.b1, v.set(1 / P.w, 1 / P.h)); two(P.mGA, P.b1.texture, P.b1b, v.set(4 / P.w, 0)); two(P.mGA, P.b1b.texture, P.b1, v.set(0, 4 / P.h));
   two(P.mGA, P.b1.texture, P.b2b, v.set(8 / P.w, 0)); two(P.mGA, P.b2b.texture, P.b2, v.set(0, 8 / P.h));
