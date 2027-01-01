@@ -50,13 +50,14 @@ export function drawOp(cv, o = {}) {
   for (const k in BLD) { // 사건이 있는 곳은 색 외곽과 옅은 덮개, 나머지는 흰 꺾쇠
     const B = BLD[k], e = EV[k]; if (B.out && !e) continue; const r = B.r, a = X(r[0] - (B.out ? 0 : 1)), b = Y(r[1] - (B.out ? 0 : 1)), bw = (r[2] - r[0] + (B.out ? 1 : 3)) * s, bh = (r[3] - r[1] + (B.out ? 1 : 3)) * s;
     if (e) { const c = e.main ? GOLD : PAPER, hov = o.hov === 'ev' + k; x.fillStyle = e.main ? `rgba(255,181,46,${hov ? 0.3 : 0.17})` : `rgba(228,226,216,${hov ? 0.24 : 0.1})`; x.fillRect(a, b, bw, bh); x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = 4 * ds; x.strokeRect(a, b, bw, bh); x.strokeStyle = c; x.lineWidth = 1.8 * ds; x.strokeRect(a, b, bw, bh); }
+    else if (o.soft === k) { x.fillStyle = 'rgba(255,181,46,.07)'; x.fillRect(a, b, bw, bh); x.strokeStyle = 'rgba(255,181,46,.75)'; x.lineWidth = 1.5 * ds; x.setLineDash([6 * ds, 4 * ds]); x.strokeRect(a, b, bw, bh); x.setLineDash([]); }
     else { x.strokeStyle = o.hov === 'bld' + k ? '#fff' : 'rgba(228,234,232,.6)'; x.lineWidth = (o.hov === 'bld' + k ? 2.4 : 1.3) * ds; brackets(x, a, b, bw, bh, Math.min(bw, bh) * 0.16); } }
   for (const b of BASES) { const r = b.r, a = X(r[0] - 1), t = Y(r[1] - 1), bw = (r[2] - r[0] + 3) * s, bh = (r[3] - r[1] + 3) * s; x.fillStyle = `rgba(110,190,140,${o.hov === 'base' + b.i ? 0.34 : 0.17})`; x.fillRect(a, t, bw, bh); x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = 3.6 * ds; x.strokeRect(a, t, bw, bh); x.strokeStyle = GREEN; x.lineWidth = 1.6 * ds; x.strokeRect(a, t, bw, bh); }
   if (o.path && o.path.length > 1) { x.save(); drawRoute(x, o.path, s, ox, oy, 2.5 * ds, o.t || 0); x.restore(); }
   const sy = big ? 11 * ds : 9 * ds;
   for (const k in EV) { const e = EV[k], r = BLD[k].r, a = X((r[0] + r[2] + 1) / 2), b = Y((r[1] + r[3] + 1) / 2); symbol(x, a, b - sy, (big ? 1.15 : 1) * ds, e.main ? GOLD : PAPER, e.z0 ? 'z' : e.crate ? 'c' : 'e', e.main); boxes.push([a, b - sy, 10 * ds, 9 * ds]); }
   for (const k in EV) { const e = EV[k], r = BLD[k].r, a = X((r[0] + r[2] + 1) / 2), b = Y((r[1] + r[3] + 1) / 2); put(e.n, a, b + 7 * ds, e.main ? '#ffd88c' : '#fff', 1, 700); put(BLD[k].n, a, b + 7 * ds + fs * 1.3, 'rgba(228,226,216,.82)', 0.9, 500); }
-  for (const b of BASES) put(b.n, X(b.x), Y(b.z), '#b6e6c6', 1, 700);
+  for (const b of BASES) { const a = X(b.x), t = Y(b.z); if (big && a > L && a < L + vw) { house(x, a, t - 13 * ds, 1.05 * ds); boxes.push([a, t - 13 * ds, 10 * ds, 9 * ds]); } put(b.n, a, t + 3 * ds, '#b6e6c6', 1, 700); }
   for (const i of o.items || []) drawSym(x, i.k, X(i.x), Y(i.z), (i.k === 'quest' ? 15 : 12) * ds); // 눈으로 본 의뢰 물품과 기록
   for (const k in BLD) if (!BLD[k].out && !EV[k]) { const r = BLD[k].r; put(BLD[k].n, X((r[0] + r[2] + 1) / 2), Y((r[1] + r[3] + 1) / 2), 'rgba(236,238,234,.92)', 0.95, 600); }
   if (big) { F(0.95, 700); halo(x, '도심', X(35), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); halo(x, '항구 구역', X(113), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); put('봉쇄선', X(89), Y(32.4), '#ff9d86', 0.9, 600); }
@@ -70,6 +71,20 @@ export function drawOp(cv, o = {}) {
     const bl = 20 * s, bx = L + 12 * ds, by = T + vh - 13 * ds; x.fillStyle = 'rgba(8,12,14,.72)'; x.fillRect(bx - 7 * ds, by - fs * 1.35, bl + 14 * ds, fs * 1.35 + 9 * ds); for (let i = 0; i < 4; i++) { x.fillStyle = i & 1 ? '#3a4448' : PAPER; x.fillRect(bx + bl / 4 * i, by - 1.5 * ds, bl / 4, 3.4 * ds); } x.fillStyle = PAPER; x.textAlign = 'left'; x.fillText('0', bx, by - fs * 0.66); x.textAlign = 'right'; x.fillText('20m', bx + bl, by - fs * 0.66); x.textAlign = 'center';
     const nx = L + vw - 19 * ds, ny = T + 24 * ds; x.fillStyle = 'rgba(8,12,14,.72)'; x.beginPath(); x.arc(nx, ny, 15 * ds, 0, 7); x.fill(); x.fillStyle = PAPER; x.beginPath(); x.moveTo(nx, ny - 12 * ds); x.lineTo(nx + 4 * ds, ny - 2 * ds); x.lineTo(nx - 4 * ds, ny - 2 * ds); x.closePath(); x.fill(); F(0.84, 800); x.fillText('N', nx, ny + 5.5 * ds); }
   return { s, ox, oy, ds, dpr, L, T, vw, vh };
+}
+// 집 기호: 거점은 이름 위에 이 그림을 붙여 사진 속 녹색 지붕과 구별한다
+function house(x, a, b, k) { x.save(); x.translate(a, b); x.scale(k, k); x.beginPath(); x.moveTo(0, -8); x.lineTo(8.5, -0.5); x.lineTo(6, -0.5); x.lineTo(6, 7); x.lineTo(-6, 7); x.lineTo(-6, -0.5); x.lineTo(-8.5, -0.5); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(5,8,10,.9)'; x.lineWidth = 3.6; x.stroke(); x.fillStyle = GREEN; x.fill(); x.fillStyle = '#122019'; x.fillRect(-1.9, 1.6, 3.8, 5.4); x.restore(); }
+// 게시판의 의뢰 장소: 도시 사진에서 그 건물 둘레를 잘라 보이고, 도시 안의 자리는 구석에 작게
+export function drawSpot(cv, k) {
+  loadMap(() => {
+    if (!cv.isConnected) return; const { r, out } = BLD[k], dpr = cvDpr(cv), ds = dpr * UI.u, w = (cv.width = Math.round(cv.clientWidth * dpr)), h = (cv.height = Math.round(cv.clientHeight * dpr)), x = cv.getContext('2d'); if (!w || !h) return;
+    const s = Math.max(w / W, h / H, Math.min(w / (r[2] - r[0] + 9), h / (r[3] - r[1] + 5))), hx = w / s / 2, hz = h / s / 2, cx = Math.max(hx, Math.min(W - hx, (r[0] + r[2] + 1) / 2)), cz = Math.max(hz, Math.min(H - hz, (r[1] + r[3] + 1) / 2)), ox = w / 2 - cx * s, oy = h / 2 - cz * s, a = r[0] - (out ? 0 : 1), b = r[1] - (out ? 0 : 1), bw = r[2] - r[0] + (out ? 1 : 3), bh = r[3] - r[1] + (out ? 1 : 3);
+    x.imageSmoothingQuality = 'high'; x.drawImage(IMG.a, ox, oy, W * s, H * s); x.fillStyle = 'rgba(8,12,14,.5)'; x.fillRect(0, 0, w, h); x.drawImage(out ? IMG.a : IMG.b, a * PX, b * PX, bw * PX, bh * PX, ox + a * s, oy + b * s, bw * s, bh * s);
+    x.strokeStyle = 'rgba(5,8,10,.8)'; x.lineWidth = 4.5 * ds; x.strokeRect(ox + a * s, oy + b * s, bw * s, bh * s); x.strokeStyle = GOLD; x.lineWidth = 2 * ds; x.strokeRect(ox + a * s, oy + b * s, bw * s, bh * s);
+    const fs = cvFont(cv, 0) * dpr, mw = Math.min(w * 0.3, 210 * ds), q = mw / W, mh = H * q, mx = w - mw - 8 * ds, my = h - mh - 8 * ds; x.fillStyle = 'rgba(8,10,11,.95)'; x.fillRect(mx - 3 * ds, my - 3 * ds, mw + 6 * ds, mh + 6 * ds); x.drawImage(IMG.a, mx, my, mw, mh); x.fillStyle = 'rgba(8,12,14,.45)'; x.fillRect(mx, my, mw, mh);
+    x.fillStyle = GOLD; x.fillRect(mx + a * q, my + b * q, bw * q, bh * q); x.font = `600 ${Math.round(fs)}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const e = BASES[0]; house(x, mx + e.x * q, my + e.z * q, 0.62 * ds);
+    halo(x, BLD[k].n, ox + (a + bw / 2) * s, Math.max(fs, oy + b * s - fs * 0.9), '#ffd88c', 3.4 * ds);
+  });
 }
 // 미니맵 바탕 (x: 미니맵 붓)
 export function miniTown(x, G, s, ox, oy, cw, ch) {

@@ -39,3 +39,5 @@
 /* 가방 칸이 여섯일 때도 문 줄과 겹치지 않게 한 칸 위로 */
 #hud #door{bottom:7.875rem}#hud #mode{bottom:11.75rem}
 @media (max-width:1500px){#hud #door{transform:translateX(calc(-50% - 2.5rem))}}
+
+#hq .nxm{margin:0 0 .5rem;padding-left:.875rem;font-size:var(--t0);line-height:1.45;color:var(--mut)}

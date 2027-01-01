@@ -32,8 +32,8 @@ export const GUNS = Object.keys(GV).filter((k) => k !== 'g19');
 const BASE = { ak: { ...WEAPONS.ak, desc: '노획한 자동소총 · 탄창을 구하기 쉽다', dmg: 42, spread: 0.038 }, uzi: { ...WEAPONS.uzi, desc: '노획한 기관단총 · 연사↑ 정확↓', dmg: 23, spread: 0.055, range: 25 } };
 export const baseGun = (wid) => BASE[wid] || WEAPONS[wid];
 export const AR = {
-  light: { ...ARMORS.light, v: 400, w: 4, q: 0, look: 'light', short: '경량 조끼' }, bite: { name: '물림 방호복', short: '물림 방호복', desc: '방호 90 · 기동 103% · 감염자 피해 -40%', armor: 90, speed: 1.03, zed: 0.6, v: 950, w: 4, q: 1, look: 'light' },
-  heavy: { ...ARMORS.heavy, v: 1100, w: 8, q: 1, look: 'heavy', short: '중장갑' }, elite: { name: '티어 원 캐리어', short: '티어 원 캐리어', desc: '방호 165 · 기동 100%', armor: 165, speed: 1, v: 3200, w: 5, q: 3, look: 'heavy' },
+  light: { ...ARMORS.light, v: 400, w: 4, q: 0, look: 'light', short: '경량 조끼' }, bite: { name: '물림 방호복', short: '물림 방호복', desc: '방호 90 · 이동 103% · 감염자 피해 -40%', armor: 90, speed: 1.03, zed: 0.6, v: 950, w: 4, q: 1, look: 'light' },
+  heavy: { ...ARMORS.heavy, v: 1100, w: 8, q: 1, look: 'heavy', short: '중장갑' }, elite: { name: '티어 원 캐리어', short: '티어 원 캐리어', desc: '방호 165 · 이동 100%', armor: 165, speed: 1, v: 3200, w: 5, q: 3, look: 'heavy' },
 };
 // 부위별 방어구. 계열 넷(경량·방역·돌파·티어 원)이 다섯 부위에 하나씩 있고, 같은 계열을 모으면 세트 효과가 붙는다
 // armor 방호, speed 이동, reload·spread 재장전·탄 퍼짐 배율, zed 감염자에게 받는 피해 배율

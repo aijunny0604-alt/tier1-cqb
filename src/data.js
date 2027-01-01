@@ -20,8 +20,8 @@ for (const k in WEAPONS) WEAPONS[k].id = k;
 export const PRIMARIES = ['mk18', 'hk416', 'marsl', 'mpx', 'mp7', 'm870', 'm1014', 'aksu', 'ak74m', 'ak105', 'ak12'];
 export const UNLOCK = { hk416: 2, marsl: 4, mpx: 2, m870: 2, m1014: 5, aksu: 2, ak74m: 3, ak105: 5, ak12: 6, heavy: 2 }; // 대원 레벨 해금 (현재 장착 중인 장비는 유지)
 export const ARMORS = {
-  light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 기동 100%', armor: 100, speed: 1.0 },
-  heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 기동 90%', armor: 170, speed: 0.9 },
+  light: { name: '경량 플레이트 캐리어', desc: '방호 100 · 이동 100%', armor: 100, speed: 1.0 },
+  heavy: { name: '레벨IV 중장갑', desc: '방호 170 · 이동 90%', armor: 170, speed: 0.9 },
 };
 export const ROLE_PERK = {
   '드론병': '드론·로봇·방해총 배터리 +25%',
