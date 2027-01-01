@@ -284,7 +284,7 @@ export const voice = safe((key, who, urgent) => {
 
 // ── BGM / 환경음은 atmos.js 가 맡는다. 여기서는 버스와 재생 함수만 빌려 준다
 export function registerMusic() { /* 예전 목록(audio-index.json)의 음악·환경음: 필요한 것만 atmos.js 가 직접 받는다 */ }
-export const core = { ctx: ac, buf, bus, play, ready: () => !!ctx && ctx.state === 'running', held: () => held, talking: () => !!vCur };
+export const core = { ctx: ac, buf, bus, play, ready: () => !!ctx && ctx.state === 'running', held: () => held, talking: () => !!vCur, get master() { return master; } };
 // 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨운다
 const wake = () => { try { ac(); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
