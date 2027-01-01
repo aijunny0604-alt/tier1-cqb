@@ -14,7 +14,7 @@ function* steps(g, min) {
   const N = g.index.count; if (N / 3 < min) return null;
   const p = flat(g.attributes.position, 3), nr = g.attributes.normal ? flat(g.attributes.normal, 3) : null, ix = Uint32Array.from(g.index.array), T = (r) => Math.max(36, Math.floor(N * r / 3) * 3);
   // 삼각형이 촘촘할수록 더 많이 줄인다
-  const r1 = Math.min(0.6, Math.max(0.14, 3200 / (N / 3))), r2 = Math.min(0.4, Math.max(0.03, 500 / (N / 3)));
+  const r1 = Math.min(0.6, Math.max(g.userData.lo ?? 0.14, 3200 / (N / 3))), r2 = Math.min(0.4, Math.max(0.03, 500 / (N / 3)));
   const a = nr ? S.simplifyWithAttributes(ix, p, 3, nr, 3, [0.25, 0.25, 0.25], null, T(r1), 0.02)[0] : S.simplify(ix, p, 3, T(r1), 0.02)[0]; yield;
   let b = S.simplify(a, p, 3, T(r2), 0.06)[0]; if (b.length > T(r2) * 1.8) b = S.simplifySloppy(a, p, 3, null, T(r2), 0.08)[0] || b; if (b.length < 30) b = a;
   const A = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, all = new A(N + a.length + b.length); all.set(ix); all.set(a, N); all.set(b, N + a.length);

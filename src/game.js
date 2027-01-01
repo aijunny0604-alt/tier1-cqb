@@ -46,7 +46,7 @@ import { recoilOf } from './action.js';
 import { crowd } from './tuck.js';
 import { warmGrip, createRig, updateRig, rigHit, rigNudge, rigKick, gunLand, rigReady, gesture, bangModel, shellModel, bonePos } from './rig.js';
 import { A, makeChar, suitTint, playAnim, fitProp, makeGun, texMat, poseArms, gripArms, loadFaces } from './assets.js';
-import { bigTex, bigState } from './opmat.js';
+import { bigTex, bigState, plateWarm } from './opmat.js';
 import { faceRefresh, faceFree } from './faces.js';
 
 const WALLH = 1.5, PI = Math.PI;
@@ -497,7 +497,7 @@ function* prewarm(st) {
   if (st) { const L = []; scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) { yield* lodPre(o); yield; } } lodify(scene); yield 0.62; if (S.obj.bombs && S.obj.bombs.length) warmEod(); yield;
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
-  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); tmp.push(...S.pr.warm()); for (const b of [...eyeWarm(), bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
+  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); tmp.push(...S.pr.warm()); for (const b of [...eyeWarm(), plateWarm(), bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
  
   if (st) yield* programsReady(S.giW); giUpdate(renderer, giDyn()); if (st) { yield* gpuDone(renderer); yield* textureSteps(renderer, scene, 0.62, 0.75); yield 0.75; yield* compileSteps(renderer, scene, camera, () => !PX.on && GFX.q ? postTarget(renderer) : null, 0.75, 0.92); yield* textureSteps(renderer, scene, 0.92, 0.94); if (S.tech && S.tech.preW && S.tech.preT > 0) yield Promise.race([S.tech.preW, new Promise((r) => setTimeout(r, S.tech.preT))]); yield 0.94; } else try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
   if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)
@@ -1746,7 +1746,7 @@ export function startLobby(save) { setGrade(); cineClear(); NV.on.value = 0; NV.
     L.ops.push({ mesh, x: q.x, q, st: 0, rt: 2 + i * 1.7 });
   });
   L.fs = new THREE.SpotLight(0xffe2c0, 0, 9, 0.42, 0.8, 1.4); L.fr = new THREE.SpotLight(0x9cc4f2, 0, 8, 0.5, 0.8, 1.4); scene.add(L.fs, L.fs.target, L.fr, L.fr.target); // 고른 대원을 비추는 조명 (수는 늘 고정)
-  buildGunStage(); { const q = L; loadFaces().then(() => { if (L === q) { faceRefresh(scene); bigTex(renderer, GFX.q > 0); } }); }
+  buildGunStage();
 }
 // ───── 무기 커스텀: 총만 크게 보여주는 스튜디오 (로비와 떨어진 곳, 조명 개수는 항상 고정) ─────
 const GV = { x: 60, y: 1.3, z: 0 };
@@ -1801,7 +1801,7 @@ export function lobbyGun(i, wid, mods) { if (L) { setGun(L.ops[i].mesh, wid); lo
 function lowReady(mesh) { const g = mesh.userData.gun; if (g && g.userData.v2) { g.position.set(-0.06, 1.14, 0.3); g.rotation.set(0.5, 0.75, 0); } else if (g) { g.position.set(0.1, 1.08, 0.24); g.rotation.set(0, -1.25, 0); g.children[0].rotation.z = -0.5; } }
 function poseLobby(m, dt, aim, over) { const d = m.userData, p = d.lp || (d.lp = { x: m.position.x, z: m.position.z }); const o = { x: p.x, z: p.z, yaw: m.rotation.y, vx: 0, vz: 0, aim, hands: d.gun ? 'gun' : 'free', reload: null, gun: d.gun, wid: d.gun ? d.gun.userData.wid : null, ...over }; p.x += o.vx * dt; p.z += o.vz * dt; o.x = p.x; o.z = p.z; if (over && over.kick) { rigKick(d.rig, { id: d.gun.userData.wid, mods: d.gun.userData.md }, d.gun); over.kick = 0; } updateRig(d.rig, dt, o); }
 function updateLobby(dt) {
-  L.t += dt; const f = L.ops[L.focus], solo = L.view === 'team'; L.hg.step(L.t, dt);
+  L.t += dt; const f = L.ops[L.focus], solo = L.view === 'team'; if (!L.hi && (solo || DOLL.on || L.t > 9)) { const q = L; q.hi = 1; loadFaces().then(() => { if (L === q) { faceRefresh(scene); bigTex(renderer, GFX.q > 0); } }); } /* 가까이용 얼굴과 큰 그림은 대원을 들여다볼 때, 첫 화면에서는 한숨 돌린 뒤에 받는다 */ L.hg.step(L.t, dt);
   L.ops.forEach((o, i) => { const ch = o.mesh.userData.ch; if (!o.mesh.userData.rig) { if (ch) { ch.mixer.update(dt); if (ch.soldier || ch.arms) poseArms(ch, o.mesh.quaternion, 'low'); } return; }
     const me = solo && i === L.focus || DOLL.on && i === DOLL.who, k = me ? 'stand' : o.q.k, ov = {}, ry = me ? o.q.vy ?? o.q.ry : o.q.ry, gn = o.mesh.userData.gun; o.mesh.rotation.y += angDiff(ry, o.mesh.rotation.y) * Math.min(1, dt * 4); if (k === 'kneel') ov.kneel = 1; else if (k === 'watch') ov.aim = 0.18;
     if ((k === 'sling' || k === 'talk') && gn) { ov.hands = 'free'; const b = Math.sin(L.t * 1.5 + i) * 0.004; gn.position.set(0.02, 1.2 + b, 0.235); gn.rotation.set(1.12, 0.25, 0.5); } // 총은 멜빵에 걸고 손은 내린 자세

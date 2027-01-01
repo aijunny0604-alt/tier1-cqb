@@ -31,11 +31,33 @@ export function opMat(c, p, { g = null, b = new THREE.Vector3(0.05, 0.05, 0.05),
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vFp;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFp = position;');
     if (nv != null) { sh.uniforms.uFlip = FLIP; sh.uniforms.uGo = { value: nv }; sh.vertexShader = sh.vertexShader.replace('varying vec3 vFp;\nvoid main() {', 'varying vec3 vFp; uniform vec2 uFlip; uniform float uGo; attribute vec3 aDn, aDm;\nvoid main() {').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = normalize(mix(objectNormal, aDm, uFlip.y) + 1e-5);').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + NVV); }
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + 'void main() {').replace('#include <color_fragment>', COL)
-      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; mapN.xy = (mapN.xy + oDt.xy * 1.5) * normalScale; normal = normalize(tbn * mapN);')
+      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; if (uKt.w < .5 && abs(oSf - .15) < .01) mapN = vec3(0., 0., 1.); mapN.xy = (mapN.xy + oDt.xy * 1.5) * normalScale; normal = normalize(tbn * mapN);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor - oDt.z * .22, .18, 1.);')
       .replace('#include <opaque_fragment>', '{ float fz = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * fz * .45 * oSf; }\n#include <opaque_fragment>'); };
   c.customProgramCacheKey = () => 'opx' + (nv != null ? 'n' : '') + (cloth ? 'c' : ''); return c;
 }
+// 덧입는 방어구(plate.js): 그림 없이 꼭짓점에 적은 재질 번호와 펼친 자리로 같은 잔결을 입힌다. 천 판에는 테두리 띠와 박음질, 플라스틱에는 닳은 모서리
+let PM = null; const PR = [0.94, 0.8, 0.58, 0.9, 0.42, 1, 0.95, 0.2, 0.62, 0.85, 0.7, 0.94, 0.95];
+export function plateMat() {
+  if (PM) return PM; PM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 0.45, side: THREE.DoubleSide, name: 'plate' }); PM.customProgramCacheKey = () => 'plate';
+  PM.onBeforeCompile = (sh) => { injectGI(sh); sh.uniforms.tDt = { value: DT };
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec4 aW; attribute vec2 aU; varying vec4 vW4; varying vec2 vU2; varying vec3 vFp; flat varying int vK;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFp = position; vW4 = aW; vU2 = aU; vK = int(aW.x + .5);');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform mediump sampler2DArray tDt; varying vec4 vW4; varying vec2 vU2; varying vec3 vFp; flat varying int vK; vec3 oDt = vec3(0.); float oSf = 0., oR = .8; const float uSz[${NL}] = float[${NL}](${SZ.map((v) => v.toFixed(4)).join(',')}), uSf[${NL}] = float[${NL}](${SOFT.map((v) => v.toFixed(4)).join(',')}), uRg[${NL}] = float[${NL}](${PR.map((v) => v.toFixed(3)).join(',')});\n${FN}\nvoid main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  { int k = clamp(vK, 0, ${NL - 1}); oSf = uSf[k]; oR = uRg[k]; vec2 uv = vU2, dx = dFdx(uv), dy = dFdy(uv); float px = max(length(dx), length(dy)), ins = vW4.z; vec3 c = diffuseColor.rgb; bool cl = k == 0 || k == 11;
+    float n = fn3(vFp * 9.) * .6 + fn3(vFp * 31.) * .4, n2 = fn3(vFp * 140.); if (cl && ins < .0075) { k = 1; c *= .74; oR = .84; uv = vec2(vW4.y, ins); dx = dFdx(uv); dy = dFdy(uv); } // 테두리를 감싼 띠
+    if (px < .003 && k != 7) { float r = 1. / uSz[k]; oDt = textureGrad(tDt, vec3(uv * r, float(k)), dx * r, dy * r).xyz - .5; }
+    c *= 1. + oDt.z * .45; c *= 1. + (n - .5) * (k == 7 ? 0. : .26);
+    if (cl && ins < .02) { float w = max(px, .00012), s = smoothstep(.00055 + w, .00055 - w, abs(ins - .0052)), q = abs(fract(vW4.y / .0044) - .5); s *= smoothstep(.36, .30, q); c *= 1. - .45 * smoothstep(.0011, .0, abs(ins - .0078)); c *= 1. - .22 * smoothstep(.0022, .0008, abs(ins - .0052)); c = mix(c, c * 1.9 + .012, s * .85); oDt.z += s * .6; } // 띠 안쪽 골, 바늘땀
+    if (k == 2 || k == 8) { float e = exp(-pow(max(ins, 0.) / .0013, 2.)) * step(-.002, ins) * smoothstep(.38, .66, n2 * .55 + n * .45); c = mix(c, c * 2.1 + .03, e * .55); oR -= e * .12; float sc = smoothstep(.70, .78, fn3(vec3(vFp.x * 420., vFp.y * 46., vFp.z * 46.))) * smoothstep(.5, .66, n); c *= 1. + sc * .35; } // 닳은 모서리, 긁힌 자국
+    oR = clamp(oR + (n - .5) * .12 - oDt.z * .2, k == 7 ? .18 : .36, 1.); diffuseColor.rgb = c * mix(.35, 1., vW4.w); }`)
+      .replace('#include <normal_fragment_maps>', `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vU2), s1 = dFdy(vU2); vec3 N = normal, a1 = cross(q1, N), a0 = cross(N, q0), T = a1 * s0.x + a0 * s1.x, B = a1 * s0.y + a0 * s1.y; float dt = max(dot(T, T), dot(B, B)), sl = dt < 1e-20 ? 0. : inversesqrt(dt); vec2 m = oDt.xy * 2.2; normal = normalize(T * sl * m.x + B * sl * m.y + N); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = oR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vK == 4 ? .85 : 0.;')
+      .replace('#include <opaque_fragment>', '{ float fz = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * fz * .45 * oSf; }\n#include <opaque_fragment>'); };
+  return PM;
+}
+export function plateWarm() { const g = new THREE.BufferGeometry(), b = new THREE.Bone(), z = (n, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(3 * k), k)); z('position', 3); z('normal', 3); z('color', 3); z('aW', 4); z('aU', 2); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(12), 4)); z('skinWeight', 4); const m = new THREE.SkinnedMesh(g, plateMat()); m.add(b); m.bind(new THREE.Skeleton([b]), new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; return m; }
+share(() => [PM]);
 // ── 가까이용 큰 그림(4096) ── 대원·가방·메인 화면에서만 쓴다. 큰 그림은 따로 만든 자리에 가로 띠로 나눠 올리고(한 화면에 한 띠), 다 올라가면
 // 그래픽 카드 쪽 번호만 바꿔 끼운다. 작은 그림은 그대로 남아 있어서 되돌릴 때는 바로 바뀐다
 const BIG = ['gear_nrm', 'gear_base', 'gear_orm', 'head_nrm', 'head_base', 'cloth_nrm'], HI = { want: false, got: {}, busy: false, on: new Map() }, ROW = 256; let R = null, base = 'assets/'; const BUF = new Set(); share(() => [...BUF]); // 뒷정리(mem_free)가 쓰는 중인 큰 그림을 풀지 않게 알린다
