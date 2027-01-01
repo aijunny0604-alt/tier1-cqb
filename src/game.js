@@ -362,24 +362,8 @@ function syncSquad(ids) {
 const wornKey = (eq) => (eq ? GSLOT.map((s) => (eq[s] || '').split(':')[0]).join() : '');
 // 작전 중에 갈아입은 모습 (저장은 기지에 들어갈 때 된다)
 function wearNow(eq) { const p = S.player, k = wornKey(eq), o = p.op; if (p.wk === k) return; p.wk = k; attachGear(p.mesh, { role: o.role, idx: p.idx + 1, armor: arOf(eq).look, look: S.save.ops[p.idx].look, night: false, eq }); }
-// 매 판 달라지는 배치: 벽가 장식 소품 추가 + 적·인질 무작위 재배치 (통행 가능성은 매번 검증)
-function scatter(more = 0) { // more: 4명을 넘긴 인원만큼 적 증원
-  const W = G.W, H = G.H, P = G.spawn.P, pr = G.roomAt(P.x + 0.5, P.z + 0.5), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const nearDoor = (x, z, r) => G.doors.some((d) => Math.abs(d.x - x) <= r && Math.abs(d.z - z) <= r);
-  const far = (c, d) => Math.hypot(c.x - P.x, c.z - P.z) > d, sh = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const reach = () => { const seen = new Uint8Array(W * H), q = [P.x + P.z * W]; seen[q[0]] = 1; let n = 0; while (q.length) { const c = q.pop(), cx = c % W, cz = (c / W) | 0; n++; for (const [dx, dz] of D4) { const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue; const ni = nx + nz * W; if (!seen[ni] && G.t[ni] === 0) { seen[ni] = 1; q.push(ni); } } } return n; };
-  const keep = new Set([...G.spawn.E, ...G.spawn.H].map((c) => c.x + c.z * W)); let base = reach();
-  for (const r of G.rooms) { // 장식: 벽에 붙은 칸에만, 문 주변·진입 지점은 비움
-    if (r.corridor || r === pr) continue; let want = Math.floor(r.cells.length / 15) + (Math.random() < 0.5 ? 1 : 0);
-    const cand = sh(r.cells.filter((c) => G.t[c.x + c.z * W] === 0 && !keep.has(c.x + c.z * W) && !nearDoor(c.x, c.z, 2) && far(c, 3) && D4.some(([dx, dz]) => G.t[c.x + dx + (c.z + dz) * W] === 1)));
-    for (const c of cand) { if (want <= 0) break; const i = c.x + c.z * W; G.t[i] = 2; if (reach() === base - 1) { base--; want--; } else G.t[i] = 0; }
-  }
-  const taken = new Set(), cap = new Map(), rooms = G.rooms.filter((r) => r !== pr && !r.corridor), corr = G.rooms.filter((r) => r !== pr && r.corridor);
-  const place = (pool, minD) => { for (let k = 0; k < 60 && pool.length; k++) { const r = pool[(Math.random() * pool.length) | 0]; if ((cap.get(r) || 0) >= Math.max(1, Math.ceil(r.cells.length / 9))) continue; const cs = r.cells.filter((c) => G.t[c.x + c.z * W] === 0 && !taken.has(c.x + c.z * W) && !nearDoor(c.x, c.z, 1) && far(c, minD)); if (!cs.length) continue; const c = cs[(Math.random() * cs.length) | 0]; taken.add(c.x + c.z * W); cap.set(r, (cap.get(r) || 0) + 1); return c; } return null; };
-  G.spawn.H = G.spawn.H.map((h) => place(rooms, 9) || h); for (const r of cap.keys()) cap.set(r, 0);
-  for (let k = 0; k < more; k++) G.spawn.E.push({ x: P.x, z: P.z, add: 1 });
-  G.spawn.E = sh(G.spawn.E).map((e) => { if (e.heavy) return e; const c = Math.random() < 0.12 ? place(corr, 15) || place(rooms, 7) : place(rooms, 7); return c ? { x: c.x, z: c.z, heavy: e.heavy } : e.add ? null : e; }).filter(Boolean);
-}
+import { furnish as layFurn, deploy, nextPlan } from './layout.js';
+function scatter(more = 0) { layFurn(G); deploy(G, more); nextPlan(G); } // 배치는 layout.js, more: 4명을 넘긴 인원만큼 적 증원
 function freeCellsNear(cx, cz, n, skipFirst) {
   const out = [], seen = new Set([cx + ',' + cz]), q = [{ x: cx, z: cz }];
   while (q.length && out.length < n) {
