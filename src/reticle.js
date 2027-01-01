@@ -1,4 +1,5 @@
 // 조준점: 마우스 커서 대신 게임이 직접 그린다. 실제 탄 퍼짐만큼 벌어지고, 쏠 때마다 총에 맞게 튀었다 돌아온다
+import { KINDS } from './kinds.js';
 import { UI } from './scale.js';
 import { GFX } from './post.js';
 const SZ = 220; let cv = null, x = null, dpr = 0, mx = -999, my = -999, ox = 0, oy = 0, vis = false, over = true, u0 = 0, chk = 0;
@@ -25,11 +26,11 @@ export function retFrame(dt, o) {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(u * q, 0, 0, u * q, cv.width / 2, cv.height / 2); x.lineCap = 'butt';
   const g = K.gap + K.bloom, c = K.hot > 0.5 ? '#ff6a4d' : '#f3f1ea', L = (o.kind === 'smg' ? 9 : o.kind === 'pistol' ? 8 : 12) + K.pop * 3, W = 2.1;
   if (o.rl != null) { // 재장전: 얇은 고리가 차오른다
-    two(() => { x.beginPath(); x.arc(0, 0, 15, 0, 7); x.stroke(); }, 1.6, 'rgba(243,241,234,.28)'); two(() => { x.beginPath(); x.arc(0, 0, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.rl); x.stroke(); }, 2.2, '#e0b45c');
+    two(() => { x.beginPath(); x.arc(0, 0, 15, 0, 7); x.stroke(); }, 1.6, 'rgba(243,241,234,.28)'); two(() => { x.beginPath(); x.arc(0, 0, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.rl); x.stroke(); }, 2.2, '#d9c79a');
   } else if (o.kind === 'shot') { // 산탄총: 실제로 퍼지는 폭을 감싸는 네 조각 호
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; two(() => { x.beginPath(); x.arc(0, 0, g + 4, a - 0.42, a + 0.42); x.stroke(); }, W + 0.3, c); }
   } else { for (const [a, b] of o.kind === 'pistol' ? [[1, 0], [-1, 0], [0, 1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) two(() => line(a * g, b * g, a * (g + L), b * (g + L)), W, c); }
-  x.globalAlpha = 1; x.fillStyle = '#05080a'; x.beginPath(); x.arc(0, 0, 3.6, 0, 7); x.fill(); x.fillStyle = o.low ? '#e0b45c' : '#ff6a3c'; x.beginPath(); x.arc(0, 0, 2.1, 0, 7); x.fill();
+  x.globalAlpha = 1; x.fillStyle = '#05080a'; x.beginPath(); x.arc(0, 0, 3.6, 0, 7); x.fill(); x.fillStyle = o.low ? KINDS.ammo.c : '#ff6a3c'; x.beginPath(); x.arc(0, 0, 2.1, 0, 7); x.fill();
   if (K.dry > 0) two(() => { x.beginPath(); x.arc(0, 0, 9, 0, 7); x.stroke(); }, 1.6, '#e4594c', K.dry);
   if (K.hit > 0.03) { const r = 7 + (1 - K.hit) * (K.hk ? 9 : 3), l = K.hk ? 11 : 8; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) two(() => line(a * r, b * r, a * (r + l) , b * (r + l)), K.hk ? 2.5 : 1.9, K.hk ? '#ff5140' : K.ar ? '#8fc4ff' : '#ffffff', Math.min(1, K.hit * 1.8)); }
   if (K.killT > 0) two(() => { x.beginPath(); x.arc(0, 0, 16 + (1 - K.killT) * 16, 0, 7); x.stroke(); }, 1.5, '#ff5140', K.killT * 0.75); x.globalAlpha = 1;

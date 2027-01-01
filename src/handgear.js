@@ -8,7 +8,7 @@ import { hud } from './ui.js';
 import { bonePos } from './rig.js';
 const PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), rnd = (a, b) => a + Math.random() * (b - a);
 const SND = { jam: ['jam-loop', 'jam-hit'], radar: ['rad-scan', 'rad-hit'] }, TIP = { jam: '드론을 겨누고 왼쪽 누르고 있기 · 오른쪽 누르기 넣기', radar: '벽이나 닫힌 문에 붙어 왼쪽 누르고 있기 · 오른쪽 누르기 넣기' };
-const css = `#hgr{position:fixed;left:0;top:0;z-index:12;width:3.25rem;height:3.25rem;margin:-1.625rem 0 0 -1.625rem;pointer-events:none;display:none}#hgr circle{fill:none;stroke:rgba(10,12,13,.55);stroke-width:2.6}#hgr circle+circle{stroke:#f0c176;stroke-width:1.5;transform:rotate(-90deg);transform-origin:center}
+const css = `#hgr{position:fixed;left:0;top:0;z-index:12;width:3.25rem;height:3.25rem;margin:-1.625rem 0 0 -1.625rem;pointer-events:none;display:none}#hgr circle{fill:none;stroke:rgba(10,12,13,.55);stroke-width:2.6}#hgr circle+circle{stroke:#d9c79a;stroke-width:1.5;transform:rotate(-90deg);transform-origin:center}
 #hgf{position:fixed;z-index:11;width:13rem;height:9.25rem;margin:0 0 0 2.5rem;pointer-events:none;display:none;background:rgba(9,12,13,.8);border-radius:.1875rem;box-shadow:0 .25rem 1rem rgba(0,0,0,.35)}#hgf canvas{display:block;width:100%;height:100%}
 #hgb{position:fixed;inset:0;z-index:10;pointer-events:none}#hgb i{position:absolute;left:0;top:0;width:4.6rem;height:3.4rem;margin:-1.7rem 0 0 -2.3rem;display:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,222,160,.95),rgba(248,176,86,.55) 40%,rgba(245,160,70,0))}`;
 let D = null; // 화면 요소는 처음 들 때 한 번만 만든다

@@ -3,7 +3,9 @@ import { TECH } from './data.js';
 import { techMesh } from './drone.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AMMO, RCOL, info } from './rpg.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { AMMO, kin } from './rpg.js';
+import { KINDS } from './kinds.js';
 import { itemMesh } from './items.js';
 import { ration } from './ration.js';
 const PI = Math.PI, C = {}, mats = {}, geo = {};
@@ -53,8 +55,13 @@ export function lootMesh(e, X) {
   const [t, a, b] = e.k.split(':'); if (t === 'gun') { const g = new THREE.Group(), m = X.gun(e); if (m) { m.position.set(0, 0.05, -0.12); m.rotation.set(0, 0, PI / 2); g.add(m); } return g; }
   if (TECH[t.replace(/x$/, '')]) { const g = new THREE.Group(); g.add(techMesh(t.replace(/x$/, ''))); return g; } const real = itemMesh(e.k); if (real) return real; if (['med', 'pill', 'plate'].includes(t)) return X.sup(t); const src = C[e.k] || (C[e.k] = (MK[t] || MK.p)(a, b)); return src.clone(true);
 }
-const RG = new THREE.RingGeometry(0.3, 0.322, 40), RM = RCOL.map((c, i) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: [0.28, 0.5, 0.62, 0.75][i], depthWrite: false }));
-export function ring(e) { const r = new THREE.Mesh(RG, RM[info(e).q || 0]); r.rotation.x = -PI / 2; r.position.y = 0.02; return r; }
+// 땅의 고리: 갈래마다 색이 다르고, 의뢰 물품은 두 겹 고리에 네 귀퉁이 촉이 붙는다(색이 없는 야간 투시경에서도 모양으로 구별된다)
+const RG = new THREE.RingGeometry(0.3, 0.322, 40), RW = new THREE.RingGeometry(0.3, 0.33, 40);
+export const questRing = (r = 0.34) => mergeGeometries([new THREE.RingGeometry(r, r + 0.035, 48), new THREE.RingGeometry(r + 0.085, r + 0.105, 56), ...[0, 1, 2, 3].map((i) => new THREE.CircleGeometry(0.062, 3).rotateZ(PI).translate(r + 0.16, 0, 0).rotateZ(i * PI / 2))]);
+const RQ = questRing(), RM = Object.fromEntries(Object.values(KINDS).map((k) => [k.k, new THREE.MeshBasicMaterial({ color: k.c, transparent: true, opacity: k.a, depthWrite: false })]));
+export const ringMat = (k) => RM[k];
+export function setRing(r, k) { r.geometry = k === 'quest' ? RQ : ['note', 't3', 't2', 'med'].includes(k) ? RW : RG; r.material = RM[k]; r.userData.k = k; }
+export function ring(e) { const r = new THREE.Mesh(); setRing(r, kin(e).k); r.rotation.x = -PI / 2; r.position.y = 0.02; return r; }
 // 증거물 가방: 알루미늄 하드 케이스 + 노란 증거물 띠 (어두운 방에서도 구분되게 밝은 금속)
 export function evCase() {
   const g = new THREE.Group(), M = (o) => new THREE.MeshStandardMaterial(o), al = M({ color: 0xb4b8ba, metalness: 0.45, roughness: 0.42 }), dk = M({ color: 0x1b1d1f, roughness: 0.6 }), st = M({ color: 0xd2d4d4, metalness: 0.8, roughness: 0.28 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -64,6 +71,6 @@ export function evCase() {
   for (const x of [-0.16, 0.16]) add(new THREE.BoxGeometry(0.05, 0.07, 0.014), st, x, 0.1, 0.206); add(new THREE.TorusGeometry(0.065, 0.011, 8, 18, Math.PI), dk, 0, 0.1, 0.205).rotation.x = Math.PI / 2;
   const c = document.createElement('canvas'); c.width = 512; c.height = 80; const x = c.getContext('2d'); x.fillStyle = '#e3b62c'; x.fillRect(0, 0, 512, 80); x.fillStyle = '#17181a'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('증거물   증거물', 256, 42); x.fillRect(0, 0, 512, 5); x.fillRect(0, 75, 512, 5);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; add(new THREE.PlaneGeometry(0.57, 0.09).rotateX(-Math.PI / 2), M({ map: t, roughness: 0.55 }), 0, 0.194, 0.02);
-  const r = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.465, 44), new THREE.MeshBasicMaterial({ color: 0xeca05a, transparent: true, opacity: 0.6, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.022; g.add(r); return g;
+  const r = new THREE.Mesh(questRing(0.44), RM.quest); r.rotation.x = -Math.PI / 2; r.position.y = 0.022; g.add(r); return g;
 }
 import { share } from './mem_free.js'; share(() => [C, mats, geo]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

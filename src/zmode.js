@@ -1,4 +1,5 @@
 // 도시 탈출(좀비) 진행: 군중 이동·공격, 무리 연출, 물자 회수 → 밴 수리 → 버티기 → 탈출, 강화 선택
+import { KINDS } from './kinds.js';
 import { skillHit } from './skills.js';
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
@@ -91,7 +92,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   // ── 물건·밴 ──
   function setup() {
-    for (const k of X.fd() ? [] : ['fuel', 'gen', 'radio', 'med']) { const [x, z, name] = pick(SITES[k]), m = prop(MODEL[k]), g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.53, 40), new THREE.MeshBasicMaterial({ color: 0xe0a84a, transparent: true, opacity: 0.6, depthWrite: false })), tag = X.label('F', '#e9e6dd'); m.scale.setScalar(k === 'med' ? 1.6 : 1.25); ring.rotation.x = -PI / 2; ring.position.y = 0.03; tag.position.y = 1.15; tag.scale.set(0.24, 0.24, 1); m.rotation.y = rnd(0, 6); g.add(m, ring, tag); g.position.set(x + 0.5, 0, z + 0.5); X.scene.add(g); const r = G.roomAt(x + 0.5, z + 0.5); g.visible = !r || r.revealed; if (r && !r.outdoor) (r.props = r.props || []).push(g); Zm.items.push({ k, x: x + 0.5, z: z + 0.5, name, mesh: g, tag, got: false }); G.t[x + z * W] = 0; }
+    for (const k of X.fd() ? [] : ['fuel', 'gen', 'radio', 'med']) { const [x, z, name] = pick(SITES[k]), m = prop(MODEL[k]), g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.53, 40), new THREE.MeshBasicMaterial({ color: KINDS[k === 'med' ? 'med' : 'quest'].c, transparent: true, opacity: 0.7, depthWrite: false })), tag = X.label('F', '#e9e6dd'); m.scale.setScalar(k === 'med' ? 1.6 : 1.25); ring.rotation.x = -PI / 2; ring.position.y = 0.03; tag.position.y = 1.15; tag.scale.set(0.24, 0.24, 1); m.rotation.y = rnd(0, 6); g.add(m, ring, tag); g.position.set(x + 0.5, 0, z + 0.5); X.scene.add(g); const r = G.roomAt(x + 0.5, z + 0.5); g.visible = !r || r.revealed; if (r && !r.outdoor) (r.props = r.props || []).push(g); Zm.items.push({ k, x: x + 0.5, z: z + 0.5, name, mesh: g, tag, got: false }); G.t[x + z * W] = 0; }
     flood(alive(), Zm.flow); let n = 0; for (let k = 0; k < 900 && n < (world ? 9 : 46); k++) { const i = pick(free), x = i % W + 0.5, z = ((i / W) | 0) + 0.5, r = G.roomAt(x, z); if ((world ? hyp(x - S.player.x, z - S.player.z) < 24 : Zm.flow[i] < 65) || !r || (X.fd() && !r.outdoor) || (r.outdoor ? 0 : (r.zn = r.zn || 0) >= Math.min(4, r.cells.length / 9))) continue; if (!r.outdoor) r.zn++; const c = r.outdoor && Math.random() < 0.35 ? (world ? 2 : 3) : 1; for (let q = 0; q < c; q++) { const px = x + (q ? rnd(-1.4, 1.4) : 0), pz = z + (q ? rnd(-1.4, 1.4) : 0); if (!G.circleBlocked(px, pz, 0.3)) { spawn(px, pz, Math.random() < 0.2 ? 'run' : 'walk', true); n++; } } }
     { const fm = flameMat(); Zm.fm = fm; for (const [x, z] of [[37.4, 24.3], [51.7, 25.2], [20.4, 26.2]]) { const d = fireDrum(); d.position.set(x, 0, z); d.rotation.y = x; X.scene.add(d); (Zm.drums = Zm.drums || []).push(d); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.0).translate(0, 0.5, 0), fm); f.position.set(x, 0.78, z); f.renderOrder = 6; X.scene.add(f); Zm.fires.push(f); } }
     sfx.loop('z:wind-loop', 0.16); sfx.loop('z:fire-loop', 0);
@@ -183,7 +184,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   function mini(x, s, ox, oy) {
     const p = S.player; x.fillStyle = '#d8503f'; for (const e of ZR) if (e.alive && !e.hide && hyp(e.x - p.x, e.z - p.z) < 24) x.fillRect(ox + e.x * s - 1, oy + e.z * s - 1, 2, 2);
-    if (X.fd()) return; const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const i of Zm.items) if (!i.got) { x.fillStyle = i.k === 'med' ? '#8cc09d' : `rgba(236,160,90,${k})`; x.beginPath(); x.arc(ox + i.x * s, oy + i.z * s, 3.2, 0, 7); x.fill(); } x.strokeStyle = need().length ? '#c9c5b8' : `rgba(236,160,90,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
+    if (X.fd()) return; const k = 0.6 + 0.4 * Math.sin(S.time * 4); x.strokeStyle = need().length ? '#c9c5b8' : `rgba(255,181,46,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
   }
   const noise = (x, z, R) => { for (const e of ZR) if (e.alive && e.state === 'idle' && hyp(e.x - x, e.z - z) < R) wake(e); };
   // 은신처에 들어오면 쫓던 무리가 흥미를 잃는다

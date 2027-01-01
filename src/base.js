@@ -2,9 +2,10 @@
 import { ic } from './icons.js';
 import { sfx } from './audio.js';
 import { ROLE_PERK, xpNeed, squadOf, squadToggle, TECH } from './data.js';
-import { U, iconOf, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
+import { U, iconOf, sorted, tile, grid, questBox, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL, pic } from './doll.js';
 import { quick } from './quick.js';
+import { sym } from './kinds.js';
 import { offer, hiPay, hiTh, better } from './farm.js';
 import { forgeFx } from './forge_fx.js';
 import { lookOf, lookRows } from './looks.js';
@@ -21,10 +22,10 @@ import { jobOf } from './convoy_data.js';
 import { priceOf, stockUp, askOf, lvOf } from './cargo_asks.js';
 import { UI, fitBox, cvDpr, cvFont } from './scale.js';
 import { drawOp, loadMap, gridRef, placeAt } from './opmap.js';
-import { growAll, isAuto, lockWhy, rpg, info, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, often, QUESTS, openQ, mainState, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
+import { growAll, isAuto, lockWhy, rpg, info, add, take, RAR, RCOL, kin, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, often, QUESTS, openQ, mainState, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
 const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
-function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
+function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${kin(e).c}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${sym(kin(e).k)}${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
 // ───────── 작전 중 가방 ─────────
 let inv = null, key = '', got = '';
 export const invUI = {
@@ -39,10 +40,10 @@ export const invUI = {
   fit() { fitBox(inv); },
   hide() { if (inv) { inv.style.display = 'none'; inv.innerHTML = ''; } $('#hud').classList.remove('bagon'); removeEventListener('resize', this.fit); hideTip(); },
   draw(F, S, near) {
-    if (!inv || drag.on) return; const p = S.player, k = JSON.stringify([FL.n, S.qk.v, near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
+    if (!inv || drag.on) return; const p = S.player, held = F.ev.filter((s) => s.crate && s.got && s.state === 'open').map((s) => ({ k: 'crate', n: s.got, nm: s.cn || '의약품 상자' })), k = JSON.stringify([held, FL.n, S.qk.v, near.map((i) => F.items.indexOf(i)), F.bag, F.eq, p.hp | 0, p.armor | 0]); if (k === key) return; key = k; const sc = [...inv.querySelectorAll('.ls')].map((x) => x.scrollTop), g = F.eq.gun.w, cur = ammoKey(g, F.eq.am); hideTip();
     const mark = (e) => { const [t, a] = e.k.split(':'); return { on: e.k === cur, dim: (t === 'am' && a !== CLS[g]) || (t === 'p' && !fits(g, e.k)) }; };
     inv.innerHTML = `<section class="gnd" data-z="gnd"><div class="ph"><b>주변</b>${near.length ? '<button class="lk2" data-all="1">모두 줍기</button>' : ''}</div><div class="ls">${near.length ? `<div class="tg">${near.map((i) => tile(i.e, 'gnd', F.items.indexOf(i), { dim: mark(i.e).dim })).join('')}</div>` : '<p class="nt">가까이 떨어진 물건이 없습니다.<br>여기로 끌어 놓으면 버립니다.</p>'}</div></section>
-      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div>${chips(F.bag, 'bag')}<div class="ls">${grid(F.bag, 'bag', mark)}</div>${S.qk.bar(F.bag)}</section>
+      <section data-z="bag"><div class="ph"><b>가방</b><span>${F.bag.length}종</span></div>${chips(F.bag, 'bag')}<div class="ls">${questBox(held.map((e) => tile(e, '', 0, { eq: 1, tip: '의뢰가 끝나면 저절로 넘긴다' })))}${grid(F.bag, 'bag', mark)}</div>${S.qk.bar(F.bag)}</section>
       ${dollPanel(F.op, F.eq, F.bag, { hp: p.hp, maxHp: p.maxHp, ar: p.armor, maxAr: p.maxArmor })}
       <section class="wp"><div class="ph"><b>무기</b><button class="lk2" data-x="1">닫기 <kbd>Tab</kbd></button></div><div class="ls">${gunPanel(F.eq, F.bag)}</div></section>`;
     inv.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = sc[i] || 0; });
@@ -194,7 +195,7 @@ const box0 = () => (hq = $('#hq') || document.body.appendChild(Object.assign(doc
 export const mapUI = {
   show(save, o) {
     const R = rpg(save), e = box0(), F = o.F, view = { k: 1, x: TOWN.W / 2, z: TOWN.H / 2 }; let note = o.note || null, M = null, hov = null, drag = null, raf = 0; e.style.display = 'block'; $('#hud').classList.add('hqon'); addEventListener('resize', hqUI.fit); hqUI.fit();
-    const evs = () => F.ev.filter((s) => s.know && s.state === 'open'), key = (t) => (t ? t.k + (t.k === 'pt' ? '' : t.b ?? t.i) : ''), map = () => { const cv = $('#wmap'); if (cv) M = drawOp(cv, { G: o.G, p: o.p, blues: o.blues, spots: o.spots, ev: evs(), pin: F.pin, path: F.pin ? F.guide.path : null, t: performance.now() / 1000, hov: key(hov), view }); };
+    const evs = () => F.ev.filter((s) => s.know && s.state === 'open'), key = (t) => (t ? t.k + (t.k === 'pt' ? '' : t.b ?? t.i) : ''), map = () => { const cv = $('#wmap'); if (cv) M = drawOp(cv, { G: o.G, p: o.p, blues: o.blues, spots: o.spots, ev: evs(), items: F.items.filter((i) => !i.got && i.m.visible && (i.quest || i.e.k.startsWith('note:'))).map((i) => ({ x: i.x, z: i.z, k: kin(i.e, i.quest || (F.line && F.line.clue() === i.e.k)).k })).sort((a) => (a.k === 'quest' ? 1 : -1)), pin: F.pin, path: F.pin ? F.guide.path : null, t: performance.now() / 1000, hov: key(hov), view }); };
     const spin = (t = 0) => { if (!e.isConnected || this.cur !== o) return; raf = requestAnimationFrame(spin); if (F.pin && t - (spin.t || 0) > 33) { spin.t = t; map(); } };
     const ofEv = (s) => ({ k: 'ev', b: s.b, n: s.n, at: BLD[s.b].n, x: s.x, z: s.z }), ofBase = (b) => ({ k: 'base', i: b.i, n: b.n, at: '거점', x: b.x, z: b.z });
     const hit = (v) => { const cv = $('#wmap'); if (!cv || !M) return null; const r = cv.getBoundingClientRect(), a = (v.clientX - r.left) / r.width * cv.width, b = (v.clientY - r.top) / r.height * cv.height; if (a < M.L || b < M.T || a > M.L + M.vw || b > M.T + M.vh) return null; const x = (a - M.ox) / M.s, z = (b - M.oy) / M.s, g = 1.2, on = (q) => x >= q[0] - g && x < q[2] + 1 + g && z >= q[1] - g && z < q[3] + 1 + g;
