@@ -77,7 +77,8 @@ export function wallTop(m, T = [0x6a6b6c, 0xa8a294, 0], town = false) { // 열�
         if (uTm > .5 && uTm < 1.5) { vec2 bq = p / vec2(.25, .125); bq.x += mod(floor(bq.y), 2.) * .5; vec2 bf = abs(fract(bq) - .5); float mo = max(smoothstep(.43, .47, bf.x), smoothstep(.36, .43, bf.y)); k *= (.85 + .75 * h21(floor(bq))) * (.75 + .45 * fn); k = mix(k * .82, vec3(.15, .138, .12) * (.7 + .4 * fn), mo); }
         else if (uTm > 1.5 && uTm < 2.5) { float u = fract((p.x + p.y) / .22); k *= (.6 + .35 * smoothstep(.1, .3, u) * smoothstep(.9, .7, u)) * (.75 + .4 * mn); k *= 1. - .5 * ln(min(cy(p.x, 1.), cy(p.y, 1.)), .02); }
         else { vec2 q = p * 15., ic = floor(q); float cd = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = ic + vec2(x, y), c = g + .5 + (vec2(h21(g), h21(g + 9.7)) - .5) * .8; float l = length(q - c) * (1.2 + h21(g + 3.)); if (l < cd) { cd = l; id = h21(g + 5.); } } k *= .85 * (.7 + .5 * mn) * (.8 + .4 * fn) * mix(1., .75 + .6 * id, smoothstep(.5, .3, cd)); }
-        k *= 1. - .22 * smoothstep(.5, .7, fb(p * .7 + 8.)); if (dO < 8.) k *= 1. - .4 * smoothstep(.6, .3, dO); }
+        k *= 1. - .22 * smoothstep(.5, .7, fb(p * .7 + 8.)); if (dO < 8.) k *= 1. - .4 * smoothstep(.6, .3, dO);
+          k = mix(vec3(.015, .016, .0175) * (.85 + .3 * mn), k, .15); } /* 단면은 차분하게: 사람과 방이 먼저 보이도록 무늬 대비를 낮춘다 */
       if (di < 8.) { vec3 pl = uTb * (.62 + .22 * fn), bk = mix(vec3(dot(uTb, vec3(.33))), uTb, .5) * (.3 + .16 * n21(p * 40.)); // 석고 마감, 속벽
         k *= 1. - .5 * smoothstep(.3, .165, di); k = mix(k, vec3(.022), smoothstep(.17 + w, .17 - w, di)); k = mix(k, bk, smoothstep(.15 + w, .15 - w, di)); k = mix(k, pl, smoothstep(.05 + w, .05 - w, di)); k *= 1. - .55 * smoothstep(w * 1.4, 0., abs(di - .052));
         vec2 at = (p + nd * (di + .4)) * uGS.xy; vec3 e = texture2D(tGD, at).rgb + texture2D(tGI, at).rgb; if (uSV > .5) e *= texture2D(tSV, at).r; tSpill = e * .42 * exp(-di * 5.); }
