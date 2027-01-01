@@ -13,15 +13,15 @@ const FALL = {
 const GROUND = { concrete: 'hard', road: 'hard', asphalt: 'hard', wet: 'hard', tile: 'tile', wood: 'wood', metal: 'metal', steel: 'metal', carpet: 'soft', grass: 'soft', leaf: 'soft', puddle: 'soft', dirt: 'soft' };
 // 세기: crack 첫 타격, body 몸통 [묶음, 크기, 빠르기], low 녹음 저역 [크기, 빠르기], sub 계산한 저역 [크기, 시작 Hz, 끝 Hz, 길이], n 조각 수, T 조각이 떨어지는 동안, ear 먹먹함
 const KIND = {
-  bang: { crack: 0.62, body: [FB, 1, 1], low: null, sub: [0.28, 120, 52, 0.16], n: 2, T: 0.5, ear: 1, room: 0.5 },
-  frag: { crack: 0.5, body: [BL, 0.95, 1.06], low: [0.5, 1.12], sub: [0.85, 74, 33, 0.42], n: 9, T: 1.1, ear: 0.8, room: 0.45 },
-  breach: { crack: 0.55, body: [BL, 0.9, 1.14], low: [0.35, 1.3], sub: [0.6, 88, 40, 0.3], n: 10, T: 0.9, ear: 0.7, room: 0.5, wood: 1 },
-  big: { crack: 0.62, body: [BL, 1.1, 0.8], low: [1, 0.78], sub: [1.25, 58, 24, 0.95], n: 17, T: 2.1, ear: 1.3, room: 0.55 },
+  bang: { crack: 0.95, body: [FB, 1, 1], low: null, sub: [0.28, 120, 52, 0.16], n: 2, T: 0.5, ear: 1, room: 0.5 },
+  frag: { crack: 1, body: [BL, 1.1, 1.06], low: [0.28, 1.12], sub: [0.8, 74, 33, 0.42], n: 9, T: 1.1, ear: 0.8, room: 0.45 },
+  breach: { crack: 1, body: [BL, 1.05, 1.14], low: [0.2, 1.3], sub: [0.6, 88, 40, 0.3], n: 10, T: 0.9, ear: 0.7, room: 0.5, wood: 1 },
+  big: { crack: 1.1, body: [BL, 1.3, 0.8], low: [0.5, 0.78], sub: [0.95, 58, 24, 0.95], n: 17, T: 2.1, ear: 1.3, room: 0.55 },
 };
 export function makeBlastSnd(A) { // A: { ac, buf, held(), play, duck(k), deaf(), rev(), revL(), at() → { s 바닥, in 실내 } 를 주는 함수 }
   let sum = null, low = null, grit = null, lately = [];
   const bus = (c) => { // 몸통과 저역은 따로 눌러 서로 뭉개지지 않게 한다
-    if (sum && sum.context === c) return; const lim = (thr, r) => { const l = c.createDynamicsCompressor(); l.threshold.value = thr; l.ratio.value = r; l.attack.value = 0.001; l.release.value = 0.12; return l; }, g = (v) => { const q = c.createGain(); q.gain.value = v; return q; };
+    if (sum && sum.context === c) return; const lim = (thr, r) => { const l = c.createDynamicsCompressor(); l.threshold.value = thr; l.ratio.value = r; l.attack.value = 0.006; l.release.value = 0.14; return l; }, g = (v) => { const q = c.createGain(); q.gain.value = v; return q; };
     sum = g(1); const sh = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 1.6) / Math.tanh(1.6); } sh.curve = cv; sh.oversample = '2x'; sum.connect(sh).connect(lim(-5, 12)).connect(g(0.84)).connect(A.deaf());
     low = g(1); low.connect(lim(-8, 8)).connect(g(0.9)).connect(A.deaf());
     const n = (c.sampleRate * 2.2) | 0; grit = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = grit.getChannelData(ch); for (let k = 0; k < 900; k++) { const t = Math.pow(Math.random(), 1.7), i0 = (t * (n - 400)) | 0, a = rnd(0.08, 0.5) * (1 - t) * (Math.random() < 0.1 ? 1.8 : 1), q = rnd(10, 90); let y = 0; for (let i = 0; i < 380; i++) { const w = (Math.random() * 2 - 1) * Math.exp(-i / q); y += (w - y) * 0.6; d[i0 + i] += y * a; } } } // 모래와 부스러기: 낱알 하나하나가 튀는 소리

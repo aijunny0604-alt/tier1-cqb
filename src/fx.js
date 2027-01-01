@@ -232,7 +232,7 @@ export function createFX(scene) {
       smoke.update(dt, cam, h, solid); glow.update(dt, cam, h, solid);
     },
     sift(x, z, R, n) { dustFall(x, z, R, n); }, // 흔들린 천장에서 떨어지는 가루
-    glint(x, y, z) { glow.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.26, s0: 0.34, s1: 0.4, a0: 0.75, c0: [1.5, 0.72, 0.14], pow: 0.7, rv: 0 }); }, // 경보가 울리는 차의 깜빡이
+    glint(x, y, z) { glow.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.26, s0: 0.15, s1: 0.18, a0: 0.9, c0: [1.5, 0.72, 0.14], pow: 0.7, rv: 0 }); }, // 경보가 울리는 차의 깜빡이
     clear() { VOL.clear(); SMK.clear(); STR.p.length = 0; smoke.p.length = 0; glow.p.length = 0; D.length = 0; deb.count = 0; dn = 0; for (const m of scorch) { scene.remove(m); m.geometry.dispose(); } scorch.length = 0; },
     warm() { for (const k of ['expl', 'bang', 'dust']) VOL.play(k, 0, -50); STR.add(0, -50, 0, 1, 0, 0, 0.05, 0.02); GUN.warm(); smoke.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); glow.add({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0.05, s0: 1, s1: 1, a0: 0.01, c0: [1, 1, 1] }); debris(0, -50, 0, 1, [0x888888], 0, 0.1); for (let i = 0; i < 3; i++) { addScorch(0, -50, 0.1); scorch[i].material = MARK[i]; } },
   };
