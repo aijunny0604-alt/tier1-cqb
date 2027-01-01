@@ -1,13 +1,14 @@
 // HUD · 메뉴 · 결과 화면 (DOM)
 import { lookOf, lookRows } from './looks.js';
 import { pic } from './doll.js';
-import { GFX, setGfx, setFlash, setView } from './post.js';
-import { getRumble, setRumble } from './rumble.js';
+import { GFX } from './post.js';
+import { setHTML, setClick } from './settings.js';
+import { loadCredits, creditsHTML, pickCredits } from './credits.js';
 import { UI as SC, applyScale, cvDpr, cvFont } from './scale.js';
-import { NV, setPhos } from './nvg.js';
-import { getVolume, setVolume, getMusicVol, setMusicVol, getVoiceVol, setVoiceVol, getRadioNoise, setRadioNoise, getChatter, setChatter, voice, sfx } from './audio.js';
+import { STATS } from './gunstat.js';
+import { sfx } from './audio.js';
 import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squadToggle, UNLOCK, xpNeed, resetSave } from './data.js';
-import { modsOf } from './gunmods.js';
+import { applyMods, modsOf } from './gunmods.js';
 import { gunsmith } from './gunsmith.js';
 import { ic } from './icons.js';
 import { RW } from './reward.js';
@@ -21,14 +22,13 @@ import { retHit } from './reticle.js';
 import { gradeTag, gradeBox, gradeRow } from './names.js';
 import { CMD, DOWN, shown } from './words.js';
 import './ui2.css';
+import './menu.css';
 const UI = 'assets/ui/', wimg = (id) => `<img src="${UI}w_${id}.webp" alt="" draggable="false">`, oimg = (i) => `<img data-pt="op${i}" src="${pic('op', i)}" alt="" draggable="false">`, himg = (i) => `<img data-pt="hd${i}" src="${pic('hd', i)}" alt="" draggable="false">`;
 const $ = (s) => document.querySelector(s);
 // 미니맵 배율: + - 키(숫자판도). 도시는 플레이어 둘레 넓이, 작전은 전체 보기에서 확대. 고른 배율은 기억한다
 const MZ = { fd: [0.6, 0.78, 1, 1.4, 2], ms: [1, 1.5, 2.2, 3], k: { fd: 2, ms: 0 }, on: '' }; try { Object.assign(MZ.k, JSON.parse(localStorage.getItem('tier1cqb.mz') || '{}')); } catch (e) { /* */ }
 export function miniZoom(d) { const L = MZ[MZ.on], k = L && Math.max(0, Math.min(L.length - 1, MZ.k[MZ.on] + d)); if (!L) return; const e = $('#mzl'); if (k !== MZ.k[MZ.on]) { MZ.k[MZ.on] = k; sfx.click(); try { localStorage.setItem('tier1cqb.mz', JSON.stringify(MZ.k)); } catch (x) { /* */ } } e.innerHTML = `<i${k === 0 ? ' class="no"' : ''}>−</i>${L.map((q, i) => `<u class="${i === k ? 'on' : ''}"></u>`).join('')}<i${k === L.length - 1 ? ' class="no"' : ''}>+</i>`; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1400); }
 addEventListener('keydown', (e) => { const d = /^(Equal|NumpadAdd)$/.test(e.code) ? 1 : /^(Minus|NumpadSubtract)$/.test(e.code) ? -1 : 0; if (!d || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || bnHid()) return; miniZoom(d); });
-// 조작표: 설정 화면과 일시 정지 창이 함께 쓴다
-const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭', '멀리 보기'], ['휠', '줌'], ['휠 누르고 끌기', '카메라 회전 · 기울기'], ['휠 두 번 누르기', '카메라 원래대로'], ['Shift', '질주'], ['Space', '앉기 · 엄폐'], ['Space 길게', '엎드리기'], ['R', '재장전'], ['Q', '무기 교체'], ['F', '상호작용'], ['V', '투항 권고'], ['G', '섬광탄 (누르면 조준, 떼면 투척)'], ['T', '수류탄 (도시 · 좀비)'], ['우클릭', '투척 취소'], ['H', '구급 키트 (나 · 옆 대원)'], ['Z', '진통제'], ['N', '야간 투시경'], ['E', '전술 라이트 켜기 · 끄기'], ['B', '레이저 켜기 · 끄기'], ['X', '대기 · 집결'], ['C', '팀 이동 (누르고 있으면 명령판)'], ['5', '문 밑 미러'], ['6 ~ 0', '단축칸 (가방에서 물건을 끌어 등록)'], ['C 길게 → 장비', '드론 · 정찰 로봇 고르기'], ['드론 조종', 'WASD 이동 · 마우스 방향 · 휠 높이'], ['오른쪽 누르기', '드론 조종 끝내기'], ['1~4', '문 앞 분대 지시'], ['I · Tab', '가방 (도시)'], ['M', '지도 (도시)'], ['K', '드론 화면 창 켜기 · 끄기'], ['+ −', '미니맵 확대 · 축소'], ['Esc', '일시 정지']], keysHTML = () => KEYS.map(([k, d]) => `<div><kbd>${k}</kbd>${d}</div>`).join('');
 // 가운데 큰 글자는 덮어쓰지 않고 차례로 보여 준다. p: 2 의뢰·사건 결과(먼저) · 3 작전 끝(바로). d: 보이는 시간, m: 뒤에 기다리는 글이 있어도 지키는 시간
 const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || c.contains('ldr') || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
@@ -54,7 +54,7 @@ const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
 // 일시 정지 창 안에서 음량 자리와 조작표를 바꿔 보여 준다
-function pauseKeys(v) { const p = $('#pause .pp'), k = $('#pk'); p.classList.toggle('kv', v); if (v && !k.firstChild) k.innerHTML = keysHTML(); $('[data-p=keys]').textContent = v ? '소리 설정' : '조작'; }
+const pauseSet = (v) => { $('#pause').classList.toggle('st', v); $('#hud').classList.toggle('pst', v); if (v) $('#pause .pset').innerHTML = setHTML({ back: 1 }); };
 export const hud = {
   onCmd: null,
   show(v) { $('#hud').style.display = v ? 'block' : 'none'; hud._pk = ''; bnClear(); if (v) RW.load(); if (v) { $('#radio').innerHTML = ''; hud._rq = null; hud.fight = false; hud._seen = new Set(); hud.over(false); hud.leader(null); hud.clk(null); hud.low(false); } },
@@ -133,7 +133,8 @@ export const hud = {
     m.className = o ? (o.bad ? 'bad' : o.done ? 'od ok' : 'od') : ''; if (!o) { m.textContent = k; return; } if (o.bad) { m.innerHTML = `<b>실행 불가</b>${o.bad}`; return; }
     m.innerHTML = `<b>${o.n.replace('&', '&amp;')}</b>` + o.st.map((s, i) => `<i class="${i < o.cur ? 'd' : i === o.cur ? 'c' : ''}">${s}${i === o.cur && o.sub ? o.sub : ''}</i>`).join('') + (o.wait ? `<em>${o.wait}</em>` : '');
   },
-  pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; pauseKeys(false); $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort]').textContent = world ? '저장하고 메인 화면으로' : '작전 포기 · 기지 복귀'; if (v) { $('#vol').value = getVolume(); if ($('#mus')) $('#mus').value = getMusicVol(); $('#vov').value = getVoiceVol(); $('#nzv').value = getRadioNoise(); $('#chat').value = getChatter(); } },
+  pause(v, world) { $('#pause').style.display = v ? 'flex' : 'none'; pauseSet(false); $('[data-p=restart]').style.display = world ? 'none' : ''; $('[data-p=abort] small').textContent = world ? '저장하고 첫 화면으로' : '작전을 포기하고 기지로'; },
+  pauseBack() { const on = $('#pause').classList.contains('st'); if (on) { sfx.fx('back'); pauseSet(false); } return on; }, // 설정이 열려 있으면 Esc 는 일시 정지 창으로
   boss(o) { // 화면 위의 가는 체력 줄: 이름, 체력, 토막이 바뀌는 두 자리, 남은 대치 시간
     let d = this._bs; if (!o) { if (d && d._on) { d._on = 0; d.classList.remove('on'); $('#hud').classList.remove('bs'); } return; }
     if (!d) { d = this._bs = document.createElement('div'); d.id = 'boss'; d.innerHTML = '<b></b><em></em><div><u></u><i></i><s></s><s></s><q></q></div>'; $('#hud').appendChild(d); d._q = ['b', 'em', 'u', 'i', 'q'].map((k) => d.querySelector(k)); }
@@ -203,16 +204,16 @@ export const hud = {
     return Z.l.concat(hud._tg || []);
   },
 };
-document.addEventListener('input', (e) => { if (e.target.id === 'vol') setVolume(+e.target.value); if (e.target.id === 'mus') setMusicVol(+e.target.value); if (e.target.id === 'vov') setVoiceVol(+e.target.value); if (e.target.id === 'nzv') setRadioNoise(+e.target.value); if (e.target.id === 'chat') setChatter(+e.target.value); });
-document.addEventListener('change', (e) => { if (e.target.id === 'vov' || e.target.id === 'nzv') voice('room-clear', '알파-2', true); }); // 조절 후 미리듣기
 document.addEventListener('click', (e) => {
-  const pb = e.target.closest('#pause button'); if (pb && pb.dataset.p === 'keys') { sfx.click(); pauseKeys(!$('#pause .pp').classList.contains('kv')); return; } if (pb && hud.onPause) { hud.onPause(pb.dataset.p); return; }
+  const pb = e.target.closest('#pause button'); if (pb && pb.dataset.p === 'set') { sfx.click(); pauseSet(true); return; } if (pb && pb.dataset.p === 'back') { hud.pauseBack(); return; } if (pb && !pb.dataset.p) { if (setClick(pb.dataset)) pauseSet(true); return; } if (pb && hud.onPause) { hud.onPause(pb.dataset.p); return; }
   const b = e.target.closest('#door button'); if (!b || !hud.onCmd) return;
   const c = +b.dataset.c; if (c === 0) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' })), dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF' })); else hud.onCmd(c);
 });
 
 const statName = { aim: '사격', react: '반응', vit: '체력' };
 const statDesc = { aim: '탄 퍼짐 감소', react: '반응·재장전 속도', vit: '최대 체력 +10' };
+const APX = '작전용 장비 · 도시에서는 은신처 장비 보관함에서 바꿉니다';
+const gunCard = (o) => { const x = applyMods(WEAPONS[o.weapon], modsOf(o, o.weapon)), v = (k) => { const s = STATS.find((q) => q.k === k); return `<span>${s.n}<u>${s.t ? s.t(x) : s.g(x)}${s.u}</u></span>`; }; return `<button class="gcard" data-go="armory">${wimg(o.weapon)}<span><b>${WEAPONS[o.weapon].name}</b><small>${WEAPONS[o.weapon].desc || ''}</small></span><span class="gcs4">${['dmg', 'rpm', 'acc', 'noise'].map(v).join('')}</span></button>`; };
 const bar = (v) => `<i class="sb" style="display:block"><i style="width:${Math.round(Math.max(0.06, Math.min(1, v)) * 100)}%"></i></i>`;
 // 작전 복기용 평면도: 빗금 벽 · 문 · 엄폐물 (작전 탭의 지도는 opsmap.js)
 function drawMap(cv, rows) {
@@ -232,21 +233,20 @@ function drawMap(cv, rows) {
   return { X, Z, s };
 }
 let menuKey = null, booted = false;
-// 작전 목표 · 교전 수칙 (브리핑·로딩 화면 공용)
+// 작전 목표 (브리핑·로딩 화면 공용)
 export function objectivesOf(m) {
   if (m.field) return [['doc', '의뢰 게시판', '일감을 고르고 장비를 맞춘다'], ['target', '도시 순찰', '무전으로 들어오는 사건, 갈지 말지는 자유'], ['arrow', '은신처로 복귀', '주운 물건이 저장되고 모두 회복한다']];
-  if (m.zombie) return [['star', '물자 세 가지 확보', '연료통 · 발전기 · 무전기 (순서 자유)'], ['target', '장갑 밴 방어', '예열 60초 동안 무리를 막아라'], ['arrow', '전원 탈출', '밴에 모여 탑승']];
+  if (m.zombie) return [['star', '물자 세 가지 확보', '연료통 · 발전기 · 무전기'], ['target', '장갑 밴 방어', '예열 60초 버티기'], ['arrow', '전원 탈출', '밴에 모두 타기']];
   const c = (ch) => m.rows.join('').split(ch).length - 1, ex = m.extra || [], o = [];
-  if (c('H')) o.push(['hostage', '인질 구출', `인질 ${c('H')}명 확보 후 안전 확보`]);
-  o.push(['target', '적대 세력 무력화', '투항 권고 우선 · 체포 시 가산점']);
-  if (ex.includes('hvt')) o.push(['star', '핵심 인물 생포', '사살 시 감점 · 반드시 생포']);
-  if (ex.includes('intel')) o.push(['doc', '증거물 회수', '현장 내 문서·장비 확보']);
+  if (c('H')) o.push(['hostage', '인질 구출', `${c('H')}명 · 안전 확보까지`]);
+  o.push(['target', '적대 세력 무력화', '체포하면 가산점']);
+  if (ex.includes('hvt')) o.push(['star', '핵심 인물 생포', '사살하면 감점']);
+  if (ex.includes('intel')) o.push(['doc', '증거물 회수', '현장의 문서 · 장비']);
   if (ex.includes('bomb')) o.push(['bomb', m.bombs > 1 ? `폭발물 ${m.bombs}개 해체` : '폭발물 해체', `제한 시간 ${Math.floor(m.bombTime / 60)}분 ${m.bombTime % 60}초`]);
   return o;
 }
 const obl = (ob) => ob.map(([i, a, b]) => `<div class="lob" data-ob="${i}">${ic(i)}<span><b>${a}</b><small>${b}</small></span></div>`).join('');
-const ROE = ['무기를 든 상대만 사격', '투항자·민간인 사격 금지', '부상 대원은 반드시 회수'];
-const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', 'G를 톡 누르면 마우스 자리로 섬광탄을 던집니다. 누르고 있으면 떨어질 곳이 보입니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '우클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', '5로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
+const TIPS = ['휠 버튼을 누른 채 끌면 카메라를 돌리고 기울일 수 있습니다.', '어두운 작전에서 라이트(E)를 끄면 적이 늦게 알아챕니다.', '레이저(B)를 켜면 움직이며 쏠 때 더 잘 맞습니다.', '닫힌 문 앞에서 1~4로 분대 진입 방식을 지시하세요.', 'G를 톡 누르면 마우스 자리로 섬광탄을 던집니다. 누르고 있으면 떨어질 곳이 보입니다.', 'V 투항 권고: 겁먹은 적은 무기를 버립니다.', '화면 밖 빨간 화살표는 사격 중인 적의 방향입니다.', '오른쪽 클릭을 누르고 있으면 조준 방향으로 멀리 봅니다.', '5로 문 밑을 미러로 확인하면 방 안이 보입니다.'];
 const LTAG = { safehouse: '새벽 급습', terminal: '화물 구역 소탕', ward: '병동 인질 구출', bunker: '지하 시설 돌입', blackout: '전력 차단 야간 작전', outbreak: '봉쇄 도시 탈출', device: '폭발물 처리' };
 export function loading(m, save) { // 배치 화면: 작전 현장 그림 위로 목표·투입 대원·진행 상황. 돌려주는 값: { shown, done(f) }
   const el = $('#load'), id = m.field ? 'outbreak' : m.id.replace('_h', ''), sq = save ? squadOf(save, m) : [], t0 = performance.now(), nm = m.name.replace(/^작전 \d+ — /, '');
@@ -266,73 +266,51 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const el = $('#menu'); el.style.display = 'block'; el.className = 'lobby';
   let sel = 0, mi = 0, gv = false, scr = booted || location.search.includes('bot') ? 'ops' : 'title', prev = 'team'; booted = true;
   if (last && last.base) { scr = 'title'; last = null; } if (last && !last.first) mi = Math.max(0, missions.findIndex((m) => m.id === last.id)); else if (last && !save.best[last.id]) mi = missions.findIndex((m) => m.id === last.id); else { const f = missions.findIndex((m, i) => !save.best[m.id] && !(i > 0 && !m.open && !save.best[missions[i - 1].id])); mi = f < 0 ? 0 : f; }
-  const pxOn = () => !!(hooks.px && hooks.px.get());
   const count = (rows, ch) => rows.join('').split(ch).length - 1;
   const locked = (i) => i > 0 && !missions[i].open && !save.best[missions[i - 1].id];
-  const avg = () => (save.ops.reduce((a, b) => a + b.lvl, 0) / save.ops.length).toFixed(1), done = () => missions.filter((m) => save.best[m.id]).length;
+  const avg = () => Math.floor(save.ops.reduce((a, b) => a + b.lvl, 0) / save.ops.length), done = () => missions.filter((m) => save.best[m.id]).length;
   const go = (s) => { if (s === 'armory') { prev = scr === 'armory' ? prev : scr; gv = true; } else gv = false; scr = s; hooks.view && hooks.view(s === 'title' ? 'title' : s === 'ops' || s === 'settings' || s === 'credits' ? 'ops' : 'team'); gvSync(); sfx.click && sfx.click(); draw(); };
   const gvSync = () => gs.sync(gv);
   const nav = (meta = '') => `<div class="tnav"><div class="tlg">TIER ONE</div>
-    <div class="ttabs">${[['base', '도시 임무'], ['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
-    <div class="tmeta">${meta || `<span>팀 레벨<b>${avg()}</b></span><span>완료 작전<b>${done()}/${missions.length}</b></span><span>누적 제압<b>${save.ops.reduce((a, b) => a + (b.kills || 0), 0)}</b></span>`}<button data-go="title">메인 화면 <kbd>Esc</kbd></button></div></div>`;
+    <div class="ttabs">${[['ops', '작전'], ['team', '대원'], ['armory', '무기고'], ['settings', '설정']].map(([k, a]) => `<button class="${scr === k ? 'on' : ''}" data-go="${k}">${a}</button>`).join('')}</div>
+    <div class="tmeta">${meta || `<span>팀 레벨<b>${avg()}</b></span>`}<button data-go="title">메인 화면 <kbd>Esc</kbd></button><button class="out" data-go="base">도시로 나가기${ic('arrow')}</button></div></div>`;
   const drawTitle = () => {
     el.innerHTML = `<div class="ttl-l"><div class="tlogo">TIER ONE<small>모두 들어가, 모두 나온다.</small></div>
-      <nav class="tmenu">${[['base', '도시 임무', '의뢰 · 파밍 · 티어 원까지'], ['ops', '작전 개시', `${done()}/${missions.length} 완료`], ['team', '대원 편성', `팀 레벨 ${avg()}`], ['armory', '무기고', '총기 커스텀'], ['settings', '설정', ''], ['px', '그래픽', pxOn() ? '2D 픽셀' : '3D'], ['credits', '크레딧', '']].map(([k, a, c]) => `<button ${k === 'px' ? 'data-px="1"' : `data-go="${k}"`}>${a}<em>${c}</em></button>`).join('')}</nav>
-      <div class="tfoot">Enter 키로 바로 시작</div></div>`;
+      <nav class="tmenu">${[['base', '도시 임무', '자유롭게 다니며 의뢰와 이야기'], ['ops', '작전', `짧은 한 판 임무 ${missions.length}개`], ['team', '대원', `팀 레벨 ${avg()}`], ['armory', '무기고', '총과 부품'], ['settings', '설정', '화면 · 소리 · 조작']].map(([k, a, c]) => `<button data-go="${k}">${a}<em>${c}</em></button>`).join('')}</nav>
+      <div class="tfoot"><kbd>Enter</kbd>도시 임무 시작</div></div><button class="tcrd" data-go="credits">크레딧</button>`;
   };
+  let sqo = false; // 대기 대원까지 펼쳐 교체하는 중
   const drawOps = () => {
     const m = missions[mi], ld = leadTo(save, m), sup = picked(save, m), pt = pointsLeft(save, m), sq = squadOf(save, m), lim = squadLimit(m), th = Math.min(5, Math.round((m.diff || 1) * 3)), nm = (x) => x.name.replace(/^작전 \d+ — /, '');
     el.innerHTML = nav() + `<div class="board"><section class="opl"><div class="ph"><b>작전 목록</b><span>${done()}/${missions.length} 완료</span></div>
       ${missions.map((x, i) => { const lk = locked(i), g = save.best[x.id]; return `<button class="opc${i === mi ? ' on' : ''}${lk ? ' lk' : ''}" data-mi="${i}">${opThumb(x)}<span><b>${nm(x)}</b><small>${lk ? '이전 작전 완료 필요' : g ? '완료' : '신규 작전'}</small></span><em>${lk ? ic('lock') : g ? gradeTag(g) : ''}</em></button>`; }).join('')}</section>
       <section class="opm">${opsMapHTML(m, m.name.split(' — ')[0], nm(m), LTAG[m.id.replace('_h', '')] || '', { recon: sup.includes('recon'), inside: sup.includes('inside') })}
         <p>${m.brief}</p>${ld ? `<p class="lead"><b>${ld[0]}</b>${ld[1]}</p>` : ''}</section>
-      <section class="opr"><div class="scr"><div class="intel">${m.zombie ? '<div><b>200+</b>감염자</div><div><b>3</b>필수 물자</div>' : `<div><b>${count(m.rows, 'E') + count(m.rows, 'A')}</b>적대 추정</div><div><b>${count(m.rows, 'H')}</b>인질</div>`}<div><b>${count(m.rows, 'D') + count(m.rows, 'L')}</b>출입문</div><div><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < th ? 'x' : ''}"></i>`).join('')}</span>위협도 ${th}/5</div></div>
-        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}</em></div><div class="sqd">${save.ops.map((p, i) => { const on = sq.includes(i); return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" data-tt="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${injured(save, i) ? '<u>부상</u>' : p.role}</small></span></button>`; }).join('')}</div>${save.ops.map((p, i) => (injured(save, i) ? `<div class="inj"><span><b>${p.name}</b>${i ? '쉬면 회복' : '작전 뒤 회복'} · 출동 시 능력 감소</span><button data-tr="${i}"${pt < 1 ? ' class="off"' : ''}>치료 · 정보 1</button></div>` : '')).join('')}
-        <div class="sqn">${sq.length > 4 && !m.zombie ? '인원이 늘면 적 증원도 늘어난다' : m.zombie ? '인원이 늘면 무리도 커진다' : '얼굴을 눌러 투입·대기'}<button class="lk2" data-go="team">포지션·장비 ${ic('arrow')}</button></div>
-        <div class="sec">정보 지원<em>보유 정보 ${pt}</em></div><div class="sup">${supportOf(m).map((s) => { const on = sup.includes(s.k); return `<button class="${on ? 'on' : pt < s.c ? 'off' : ''}" data-sup="${s.k}"><span><b>${s.n}</b><small>${s.d}</small></span><em><small>정보</small>${s.c}</em></button>`; }).join('')}</div>${camp(save).pts || sup.length ? '' : '<div class="sqn">증거물·체포·핵심 인물 생포로 정보를 얻습니다</div>'}
+      <section class="opr"><div class="scr"><div class="intel">${m.zombie ? '<div><b>200+</b>감염자</div><div><b>3</b>필수 물자</div>' : `<div><b>${count(m.rows, 'E') + count(m.rows, 'A')}</b>적대 추정</div><div><b>${count(m.rows, 'H')}</b>인질</div>`}<div><b>${count(m.rows, 'D') + count(m.rows, 'L')}</b>출입문</div><div><span class="dg">${Array.from({ length: 5 }, (_, i) => `<i class="${i < th ? 'x' : ''}"></i>`).join('')}</span>위험도 ${th}/5</div></div>
         <div class="sec">작전 목표</div>${obl(objectivesOf(m))}
-        <div class="sec">교전 수칙</div>${(m.zombie ? ['자유 사격', '빨간 드럼통은 무리째 날린다', '부상 대원은 반드시 회수'] : ROE).map((r) => `<div class="lroe">${r}</div>`).join('')}
-        <button class="hdb${save.hard ? ' on' : ''}${save.best[m.id] ? '' : ' off'}" data-hard="1"><span><b>하드 난이도</b><small>${save.best[m.id] ? '적 반응·명중·체력 증가, 경험치 1.5배' + (save.best[m.id + '_h'] ? ' (최고 ' + save.best[m.id + '_h'] + ')' : '') : '이 작전을 한 번 완료하면 열립니다'}</small></span><i></i></button></div>
+        <div class="sec">투입 분대<em>${sq.length}/${lim[1]}명 · 권장 ${lim[0]}명</em><button class="lk2" data-sqo="1">${sqo ? '접기' : '교체'}</button></div><div class="sqd${sqo ? ' all' : ''}">${save.ops.map((p, i) => { const on = sq.includes(i); if (!on && !sqo) return ''; return `<button class="${on ? 'on' : sq.length >= lim[1] ? 'full' : ''}" data-sq="${i}" data-tt="${p.role} · ${ROLE_PERK[p.role]}">${himg(i)}<span>${p.name}<small>${injured(save, i) ? '<u>부상</u>' : p.role}</small></span></button>`; }).join('')}</div>${save.ops.map((p, i) => (injured(save, i) ? `<div class="inj"><span><b>${p.name}</b>${i ? '쉬면 회복' : '작전 뒤 회복'} · 출동 시 능력 감소</span><button data-tr="${i}"${pt < 1 ? ' class="off"' : ''}>치료 · 정보 1</button></div>` : '')).join('')}
+        ${!sqo ? '' : `<div class="sqn">${sq.length > 4 && !m.zombie ? '인원이 늘면 적 증원도 늘어난다' : m.zombie ? '인원이 늘면 무리도 커진다' : '얼굴을 눌러 투입·대기'}<button class="lk2" data-go="team">포지션 · 장비 ${ic('arrow')}</button></div>`}
+        ${!pt && !sup.length ? '<div class="sec">정보 지원<em>정보 0 · 증거물과 체포로 얻습니다</em></div>' : `<div class="sec">정보 지원<em>보유 정보 ${pt}</em></div><div class="sup">${supportOf(m).map((s) => { const on = sup.includes(s.k); return `<button class="${on ? 'on' : pt < s.c ? 'off' : ''}" data-sup="${s.k}"><span><b>${s.n}</b><small>${s.d}</small></span><em><small>정보</small>${s.c}</em></button>`; }).join('')}</div>`}</div>
+        <button class="hdb${save.hard ? ' on' : ''}${save.best[m.id] ? '' : ' off'}" data-hard="1"><span><b>하드 난이도</b><small>${save.best[m.id] ? '적이 더 빠르고 단단함 · 경험치 1.5배' + (save.best[m.id + '_h'] ? ' (최고 ' + save.best[m.id + '_h'] + ')' : '') : '이 작전을 한 번 완료하면 열립니다'}</small></span><i></i></button>
         ${locked(mi) ? '<button class="cta deploy off">이전 작전을 먼저 완료하세요</button>' : `<button class="cta deploy" data-start="${mi}">작전 개시${ic('arrow')}</button>`}</section></div>`;
     opsMap(el.querySelector('.opm'), m, { team: sq.length, recon: sup.includes('recon'), inside: sup.includes('inside') });
   };
-  let tmt = 'gear'; // 분대 화면 오른쪽: 능력·장비 / 의상
+  let tmt = 'gear'; // 대원 화면 오른쪽: 능력·장비 / 모습
   const lookHTML = (o) => lookRows(o, sel, (k, v) => `data-lk="${k}" data-lv="${v}"`) + `<div class="lkb"><button class="sbtn" data-lall="1">분대 전체에 같은 전투복 · 장비</button><button class="sbtn" data-lrst="1">기본으로</button></div>`;
   const drawTeam = () => {
     const o = save.ops[sel];
-    el.innerHTML = nav() + `<section class="pn left ros"><div class="ph"><b>분대 명단</b><span>숫자 1~8로 선택</span></div>
+    el.innerHTML = nav() + `<section class="pn left ros"><div class="ph"><b>분대 명단</b><span>누적 제압 ${save.ops.reduce((a, b) => a + (b.kills || 0), 0)}</span></div>
       ${save.ops.map((p, i) => `<button class="rrow${i === sel ? ' on' : ''}" data-op="${i}">${oimg(i)}<span><b>${p.name}</b><small>${p.role}</small><small>${WEAPONS[p.weapon].name.split(' ')[0]} · ${ARMORS[p.armor].name.split(' ').pop()}</small></span><em>${p.lvl}${p.sp ? `<i>포인트 ${p.sp}</i>` : ''}</em><div class="rxp"><i style="width:${(p.xp / xpNeed(p.lvl)) * 100}%"></i></div></button>`).join('')}</section>
-    <section class="pn right tm"><h2>${o.name}</h2><div class="lv"><span>${o.call} · ${o.role}</span><span>레벨 <b>${o.lvl}</b>　경험치 <b>${o.xp}/${xpNeed(o.lvl)}</b></span></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div><div class="tabs">${[['gear', '능력 · 장비'], ['look', '의상']].map(([v, n]) => `<button class="${tmt === v ? 'on' : ''}" data-tmt="${v}">${n}</button>`).join('')}</div>${tmt === 'look' ? lookHTML(o) + '</section>' : `<div class="sec">포지션${sel ? '' : '<em>팀 리더 고정</em>'}</div><div class="rls">${(sel ? ROLES : ['팀 리더']).map((r) => `<button class="${o.role === r ? 'on' : ''}" data-rl="${r}">${r}</button>`).join('')}</div><p class="rlp">${ROLE_PERK[o.role]}</p>
-      <div class="sec">능력치${o.sp ? `<em>${o.sp}포인트 배분 가능</em>` : ''}</div>
+    <section class="pn right tm"><h2>${o.name}</h2><p class="apx">${APX}</p><div class="lv"><span>${o.call} · ${o.role}</span><span>레벨 <b>${o.lvl}</b>　경험치 <b>${o.xp}/${xpNeed(o.lvl)}</b></span></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div><div class="tabs">${[['gear', '능력 · 장비'], ['look', '모습']].map(([v, n]) => `<button class="${tmt === v ? 'on' : ''}" data-tmt="${v}">${n}</button>`).join('')}</div>${tmt === 'look' ? lookHTML(o) + '</section>' : `<div class="sec">포지션${sel ? '' : '<em>팀 리더 고정</em>'}</div><div class="rls">${(sel ? ROLES : ['팀 리더']).map((r) => `<button class="${o.role === r ? 'on' : ''}" data-rl="${r}">${r}</button>`).join('')}</div><p class="rlp">${ROLE_PERK[o.role]}</p>
+      <div class="sec">능력치${o.sp ? `<em class="hi">${o.sp}포인트 배분 가능</em>` : ''}</div>
       ${['aim', 'react', 'vit'].map((k) => `<div class="stat"><span>${statName[k]}<small>${statDesc[k]}</small></span><div class="pips">${Array.from({ length: 8 }, (_, n) => `<i class="${n < o[k] ? 'on' : ''}"></i>`).join('')}</div>${o.sp > 0 && o[k] < 8 ? `<button data-up="${k}" aria-label="${statName[k]} 올리기">${ic('plus')}</button>` : '<s></s>'}</div>`).join('')}
-      <div class="sec">주무기<button class="lk2" data-go="armory">무기 커스텀 ${ic('arrow')}</button></div><div class="tiles">${PRIMARIES.map((id) => { const x = WEAPONS[id]; const lk = o.weapon !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.weapon === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-w="${id}"`}>${wimg(id)}<b>${x.name}</b><small>${lk ? '레벨 ' + UNLOCK[id] + '에 해금' : x.desc}</small>${lk ? ic('lock') : ''}<div class="wb"><span>위력</span>${bar(x.dmg * (x.pellets || 1) / 160)}<span>연사</span>${bar(x.rpm / 950)}<span>정확</span>${bar(1 - x.spread / 0.12)}<span>정숙</span>${bar(1 - x.noise / 28)}</div></button>`; }).join('')}</div>
-      <div class="sec">방호구</div><div class="tiles two">${Object.keys(ARMORS).map((id) => { const lk = o.armor !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.armor === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-a="${id}"`}><b>${ARMORS[id].name}</b><small>${lk ? '레벨 ' + UNLOCK[id] + '에 해금' : ARMORS[id].desc}</small></button>`; }).join('')}</div></section>`}
-    <div class="fl"><button class="cta deploy" data-go="ops">작전 선택${ic('arrow')}</button></div>`;
+      <div class="sec">주무기<button class="lk2" data-go="armory">총 바꾸기 ${ic('arrow')}</button></div>${gunCard(o)}
+      <div class="sec">방어구</div><div class="tiles two">${Object.keys(ARMORS).map((id) => { const lk = o.armor !== id && o.lvl < (UNLOCK[id] || 0); return `<button class="tile${o.armor === id ? ' on' : ''}${lk ? ' lock' : ''}" ${lk ? '' : `data-a="${id}"`}><b>${ARMORS[id].name}</b><small>${lk ? '레벨 ' + UNLOCK[id] + '에 해금' : ARMORS[id].desc}</small></button>`; }).join('')}</div></section>`}
+    <div class="fl"><button class="cta off2" data-go="ops">작전 선택${ic('arrow')}</button></div>`;
   };
-  const drawSettings = () => {
-    const row = (id, name, v) => `<label class="srow"><span>${name}</span><input id="s-${id}" type="range" min="0" max="1" step="0.05" value="${v}"><b>${Math.round(v * 100)}</b></label>`;
-    el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>설정</b></div>
-      <div class="srow"><span>화면 방식</span><div class="pxt"><button class="${pxOn() ? '' : 'on'}" data-pxv="0">3D</button><button class="${pxOn() ? 'on' : ''}" data-pxv="1">2D 픽셀아트</button></div></div>
-      <div class="srow"><span>3D 품질</span><div class="pxt">${[[2, '최고'], [1, '보통'], [0, '성능']].map(([v, n]) => `<button class="${GFX.q === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>글자 크기</span><div class="pxt">${[[0.9, '작게'], [1, '보통'], [1.15, '크게']].map(([v, n]) => `<button class="${GFX.txt === v ? 'on' : ''}" data-view="txt" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>피 표현</span><div class="pxt">${[[1, '켬'], [0, '끔']].map(([v, n]) => `<button class="${GFX.gore === v ? 'on' : ''}" data-gore="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>총구 섬광</span><div class="pxt">${[[1, '실제'], [0.35, '약하게']].map(([v, n]) => `<button class="${GFX.flash === v ? 'on' : ''}" data-flash="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>드론 화면 잡음</span><div class="pxt">${[[1, '보통'], [0.4, '약하게']].map(([v, n]) => `<button class="${GFX.dnz === v ? 'on' : ''}" data-view="dnz" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>적 이름과 체력</span><div class="pxt">${[[2, '보이는 적 모두'], [1, '겨누거나 맞힌 적'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.foe === v ? 'on' : ''}" data-view="foe" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>교전 시야 자동 확대</span><div class="pxt">${[[1, '켜기'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.auto === v ? 'on' : ''}" data-view="auto" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>화면 흔들림</span><div class="pxt">${[[1, '강하게'], [0.6, '보통'], [0.25, '약하게'], [0, '끄기']].map(([v, n]) => `<button class="${GFX.shake === v ? 'on' : ''}" data-view="shake" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>게임패드 진동</span><div class="pxt">${[[1, '강하게'], [0.5, '약하게'], [0, '끄기']].map(([v, n]) => `<button class="${getRumble() === v ? 'on' : ''}" data-pad="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>화면 밝기</span><div class="pxt">${[[0.85, '어둡게'], [1, '보통'], [1.25, '밝게'], [1.55, '아주 밝게']].map(([v, n]) => `<button class="${GFX.bri === v ? 'on' : ''}" data-view="bri" data-vv="${v}">${n}</button>`).join('')}</div></div>
-      <div class="srow"><span>투시경 화면</span><div class="pxt">${[[0, '녹색'], [1, '백색']].map(([v, n]) => `<button class="${NV.white.value === v ? 'on' : ''}" data-nvp="${v}">${n}</button>`).join('')}</div></div>
-      <div class="sec">소리</div>${row('vol', '전체 음량', getVolume())}${row('mus', '음악', getMusicVol())}${row('vov', '무전 음성', getVoiceVol())}${row('nzv', '무전 잡음', getRadioNoise())}
-      <label class="srow"><span>무전 대사</span><select id="s-chat">${[['2', '전부'], ['1', '핵심만'], ['0', '끔']].map(([v, n]) => `<option value="${v}" ${String(getChatter()) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div class="sec">조작</div><div class="keys">${keysHTML()}</div>
-      <div class="sec">데이터</div><button class="sbtn" data-reset="1">진행 상황 초기화</button></section>`;
-  };
-  const drawCredits = () => {
-    el.innerHTML = nav() + `<section class="cpn"><div class="ph"><b>크레딧</b></div><pre class="crd">불러오는 중…</pre></section>`;
-    fetch('CREDITS.txt').then((r) => r.text()).then((t) => { const p = el.querySelector('.crd'); if (p) p.textContent = t; }).catch(() => {});
-  };
+  const sopt = { px: hooks.px, reset: 1 }, drawSettings = () => { el.innerHTML = nav() + `<section class="cpn">${setHTML(sopt)}</section>`; };
+  const drawCredits = () => { el.innerHTML = nav() + `<section class="cpn crw">${creditsHTML()}</section>`; };
+  loadCredits().then(() => { if (scr === 'credits') draw(); }).catch(() => {});
   // 무기고 화면은 gunsmith.js
   const gs = gunsmith({ el, save, hooks, himg, wimg, sel: () => sel, prev: () => prev, nav: () => nav(), change: () => onChange(), draw: () => draw() });
   const draw = () => { const st = [...el.querySelectorAll('.pn,.opl,.scr,.cpn,.base .ls')].map((x) => x.scrollTop), ps = el._s === scr; el._s = scr;
@@ -343,18 +321,14 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
   const pick = (i) => { sfx.click(); sel = i; hooks.focus && hooks.focus(i); if (gv) gvSync(); draw(); };
   hooks.view && hooks.view(scr === 'title' ? 'title' : 'ops'); draw(); hooks.focus && hooks.focus(0);
   const start = (i) => { if (locked(i)) return; last = { id: missions[i].id, first: !save.best[missions[i].id] }; close(); onStart(i); };
+  const city = () => { last = { base: 1 }; sfx.confirm(); close(); onStart('world'); };
   el.onclick = (e) => {
     const t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset, o = save.ops[sel];
-    if (d.go === 'base') { last = { base: 1 }; sfx.confirm(); close(); return onStart('world'); }
+    if (d.go === 'base') return city();
     if (d.start !== undefined) { if (locked(+d.start)) sfx.fx('err'); } else if (d.go !== undefined) sfx.fx(d.go === 'title' || /back|bk/.test(t.className) ? 'back' : 'click'); else if (d.up) sfx.fx(o.sp > 0 ? 'level' : 'err'); else if (d.w) sfx.foley('draw', d.w, 0.7); else if (d.a) { sfx.kit('pouch', 0.4); sfx.kit('kneel', 0.35); } else if (d.op !== undefined || d.hard) sfx.click();
     if (d.start !== undefined) return start(+d.start);
     if (d.op !== undefined) { sel = +d.op; hooks.focus && hooks.focus(sel); if (gv) gvSync(); if (d.go === undefined) return draw(); }
-    if (d.nvp !== undefined) { setPhos(+d.nvp); sfx.click && sfx.click(); return draw(); }
-    if (d.view) { setView(d.view, +d.vv); if (d.view === 'txt') applyScale(); sfx.click && sfx.click(); return draw(); }
-    if (d.pad !== undefined) { setRumble(+d.pad); sfx.click && sfx.click(); return draw(); }
-    if (d.gore !== undefined) { setView('gore', +d.gore); sfx.click && sfx.click(); return draw(); } if (d.flash !== undefined) { setFlash(+d.flash); sfx.click && sfx.click(); return draw(); }
-    if (d.gfx !== undefined) { setGfx(+d.gfx); sfx.click && sfx.click(); return draw(); }
-    if (d.px || d.pxv !== undefined) { hooks.px && hooks.px.set(d.px ? !pxOn() : d.pxv === '1'); sfx.click && sfx.click(); return draw(); }
+    if (scr === 'settings' && setClick(d, sopt)) return draw(); if (d.ctab) { pickCredits(d.ctab); sfx.click(); draw(); el.querySelector('.crd').scrollTop = 0; return; } if (d.sqo) { sqo = !sqo; sfx.click(); return draw(); }
     if (d.go) return go(d.go);
     if (d.mi !== undefined) { mi = +d.mi; sfx.click && sfx.click(); return draw(); }
     if (d.reset) { if (confirm('모든 진행 상황(레벨·등급·장비)을 초기화할까요?')) { resetSave(); location.reload(); } return; }
@@ -374,33 +348,32 @@ export function menu(save, missions, onStart, onChange, hooks = {}) {
     onChange(); draw();
   };
   let hov = null; el.onpointerover = (e) => { const b = e.target.closest('button'); if (b !== hov) { hov = b; if (b && !b.disabled) sfx.fx('hover'); } };
-  el.oninput = (e) => { const id = e.target.id; if (!id.startsWith('s-')) return; const v = +e.target.value; ({ vol: setVolume, mus: setMusicVol, vov: setVoiceVol, nzv: setRadioNoise, chat: setChatter })[id.slice(2)]?.(v); const b = e.target.parentNode.querySelector('b'); if (b) b.textContent = Math.round(v * 100); };
-  el.onchange = (e) => { if (e.target.id === 's-vov' || e.target.id === 's-nzv') voice('room-clear', '알파-2', true); if (e.target.id === 's-chat') setChatter(+e.target.value); };
   removeEventListener('keydown', menuKey);
   menuKey = (e) => {
     if (e.code === 'Escape') { sfx.fx('back'); if (scr === 'armory' && gs.esc()) return; if (scr === 'armory') return go(prev === 'armory' ? 'team' : prev); if (scr !== 'title') return go('title'); return; }
-    if (e.code === 'Enter') { if (scr === 'title') return go('ops'); if (scr === 'ops') return start(mi); if (scr === 'team') return go('ops'); return; }
+    if (e.code === 'Enter') { if (scr === 'title') return city(); if (scr === 'ops') return start(mi); if (scr === 'team') return go('ops'); return; }
     if (scr === 'team' && /^Digit[1-8]$/.test(e.code)) pick(+e.code[5] - 1);
     if (scr === 'ops' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { mi = (mi + (e.code === 'ArrowDown' ? 1 : -1) + missions.length) % missions.length; draw(); }
   };
   addEventListener('keydown', menuKey);
 }
 
-export function debrief(res, rep, save, onBack) {
+const WHY = { '폭발물 기폭': '폭발물이 터졌습니다', '인질 전원 사망': '인질이 모두 숨졌습니다' };
+export function debrief(res, rep, save, onBack, onRetry) {
   const el = $('#debrief'); el.style.display = 'flex';
   const s = res.stats, mm = Math.floor(res.time / 60), ss = String(Math.floor(res.time % 60)).padStart(2, '0');
-  const row = (k, v, cls = '') => `<div class="dr ${cls}"><span>${k}</span><b>${v}</b></div>`;
-  const good = res.z ? [['제압', res.z.kills], ['최고 연속 제압', '×' + res.z.best], ['확보 물자', res.z.items + '/4'], ['얻은 강화', res.z.perks]] : [['사살', s.kills], ['체포', s.arrests], ['인질 구출', s.rescued], s.intel ? ['증거물 회수', s.intel] : null, s.hvt ? ['핵심 인물 생포', '완료'] : null, s.defused ? ['폭발물 해체', '완료'] : null].filter(Boolean);
+  const row = (k, v, cls = '') => `<span class="${cls}">${k}<b>${v}</b></span>`;
+  const good = res.z ? [['제압', res.z.kills], ['최고 연속 제압', '×' + res.z.best], ['확보 물자', res.z.items + '/4'], ['얻은 강화', res.z.perks]] : [['제압', s.kills], ['체포', s.arrests], ['인질 구출', s.rescued], s.intel ? ['증거물 회수', s.intel] : null, s.hvt ? ['핵심 인물 생포', '완료'] : null, s.defused ? ['폭발물 해체', '완료'] : null].filter(Boolean);
   const C = rep.camp, onm = (i) => save.ops[i].name;
   const bad = [s.civKilled ? ['인질 사망', s.civKilled] : null, s.badKills ? ['교전 수칙 위반', s.badKills] : null, s.downs ? ['아군 부상', s.downs] : null, s.hvtKilled ? ['핵심 인물 사살', '감점'] : null].filter(Boolean);
-  el.innerHTML = `<div class="dbw"><div class="dbh">${gradeBox(res.grade)}<div><h2>${res.win ? '임무 완료' : '임무 실패'}</h2><p>${res.z ? (res.win ? '밴이 도심을 빠져나왔습니다.' : '무리에 막혀 탈출하지 못했습니다.') : bad.length ? '감점 요인이 있습니다.' : '교전 수칙 위반과 아군 피해가 없습니다.'}</p>${gradeRow(res.grade)}</div><div class="dsc"><b>${mm}:${ss}</b>소요 시간</div><div class="dsc"><b>${res.score}</b>점수</div></div>
-    <div class="dbg"><div><h3>작전 성과</h3>${good.map(([k, v]) => row(k, v)).join('')}${bad.length ? '<h3>감점 요인</h3>' + bad.map(([k, v]) => row(k, v, 'bad')).join('') : ''}${C.gain.length ? `<h3>얻은 정보</h3>${C.gain.map(([k, v]) => row(k, '+' + v)).join('')}<p class="dnt">보유 정보 ${C.pts} · 다음 작전 준비에 씁니다</p>` : ''}</div>
-    <div><h3>분대 보고</h3><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}사살 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div>${C.hurt.length ? `<p class="dnt w">${C.hurt.map(onm).join(', ')} 부상. 다음 작전을 쉬면 회복합니다.</p>` : ''}${C.healed.length ? `<p class="dnt">${C.healed.map(onm).join(', ')} 복귀 가능.</p>` : ''}${C.clue ? `<div class="clue"><h3>${C.clue[0]}</h3><p>${C.clue[1]}</p></div>` : ''}</div></div>
+  el.innerHTML = `<div class="dbw"><div class="dbh">${gradeBox(res.grade)}<div><h2>${res.win ? '임무 완료' : '임무 실패'}</h2><p${res.win ? '' : ' class="why"'}>${!res.win ? (res.z ? '무리에 막혀 탈출하지 못했습니다' : WHY[res.why] || '팀 리더가 쓰러졌습니다') : res.z ? '밴이 도심을 빠져나왔습니다' : bad.length ? '감점 요인이 있습니다' : '교전 수칙 위반과 아군 피해가 없습니다'}</p>${gradeRow(res.grade)}</div><div class="dsc"><b>${mm}:${ss}</b>소요 시간</div><div class="dsc"><b>${res.score}</b>점수</div></div>
+    <div class="dbg"><div class="dln">${good.map(([k, v]) => row(k, v)).join('')}${bad.map(([k, v]) => row(k, v, 'bad')).join('')}</div>${C.gain.length ? `<p class="dnt">얻은 정보 ${C.gain.map(([k, v]) => `${k} +${v}`).join(' · ')} · 보유 ${C.pts} (다음 작전 준비에 씁니다)</p>` : ''}
+    <div><div class="dops">${res.ops.map((r, i) => { const o = save.ops[r.idx]; return `<div class="dop${res.ops[i].down ? ' dn' : ''}">${oimg(r.idx)}<div><b>${o.name}</b><small>${res.ops[i].down ? '부상 · ' : ''}제압 ${res.ops[i].kills} · 체포 ${res.ops[i].arrests}</small><small>${rep[i].ups ? `<em>레벨 ${o.lvl} 달성</em>` : '레벨 ' + o.lvl} · 경험치 +${rep[i].gain}</small></div><div class="rxp"><i style="width:${(o.xp / xpNeed(o.lvl)) * 100}%"></i></div></div>`; }).join('')}</div>${C.hurt.length ? `<p class="dnt w">${C.hurt.map(onm).join(', ')} 부상. 다음 작전을 쉬면 회복합니다.</p>` : ''}${C.healed.length ? `<p class="dnt">${C.healed.map(onm).join(', ')} 복귀 가능.</p>` : ''}${C.clue ? `<div class="clue"><h3>${C.clue[0]}</h3><p>${C.clue[1]}</p></div>` : ''}</div></div>
     <div class="rpb" hidden></div>
-    <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">작전 복기</button>` : ''}<button class="cta" id="back">기지 복귀${ic('arrow')}</button></div></div>`;
-  let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '작전 복기'; };
+    <div class="dbf">${res.rec && res.rec.f.length > 10 ? `<button class="cta2" id="rpo">다시 보기</button>` : ''}${res.win || !onRetry ? `<button class="cta" id="back">기지로${ic('arrow')}</button>` : `<button class="cta2" id="back">기지로<kbd>Esc</kbd></button><button class="cta" id="retry">다시 도전<kbd>Enter</kbd></button>`}</div></div>`;
+  let rp = null; const bx = el.querySelector('.rpb'), ro = $('#rpo'), tgl = () => { if (rp) { rp.stop(); rp = null; } else { bx.hidden = false; rp = player(bx, res.rec, (c) => drawMap(c, res.rows)); } bx.hidden = !rp; el.querySelector('.dbg').hidden = !!rp; ro.textContent = rp ? '결과 보기' : '다시 보기'; };
   if (ro) ro.onclick = () => { sfx.click && sfx.click(); tgl(); };
-  const back = () => { if (rp) rp.stop(); removeEventListener('keydown', k); el.style.display = 'none'; onBack(); };
-  const k = (e) => { if (e.code === 'Enter' || e.code === 'Escape') back(); }; addEventListener('keydown', k);
+  const leave = (f) => () => { if (rp) rp.stop(); removeEventListener('keydown', k); el.style.display = 'none'; f(); }, back = leave(onBack), rb = $('#retry'), again = rb ? leave(() => { sfx.confirm(); onRetry(); }) : back; if (rb) rb.onclick = again;
+  const k = (e) => { if (e.code === 'Enter') again(); else if (e.code === 'Escape') back(); }; addEventListener('keydown', k);
   $('#back').onclick = back;
 }

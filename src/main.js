@@ -33,7 +33,7 @@ function showMenu() {
     const got = (ld) => (M.zombie || M.town ? Promise.all([loadZ((f) => ld && ld.set(0.12 + 0.38 * f)), M.field && loadTheme('field'), M.field && loadItems()]) : loadTheme(M.id));
     const onEnd = (res) => {
       const rep = applyResult(save, M, res); saveGame(save);
-      debrief(res, rep, save, showMenu);
+      debrief(res, rep, save, showMenu, () => hud.onRetry(M, save, onEnd, showMenu));
     };
     if (!bot) { enter(M, save, onEnd, showMenu, got); return; }
     got(null).then(() => startMission(M, save, onEnd, showMenu)).catch((e) => { console.error(e); alert('작전을 불러오지 못했습니다. 준비실로 돌아갑니다.'); showMenu(); });

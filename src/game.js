@@ -108,7 +108,7 @@ export function init(canvas) {
     if (S && S.eod && !S.paused) { if (!e.repeat) S.eod.key(e.code); return; }
     if (S && S.tech && !S.paused && S.tech.key(e.code)) return;
     if (wheel.on && e.code === 'Escape') { cEnd(); return; }
-    if (!e.repeat && S && S.state === 'play' && e.code === 'Escape') { if (S.fd && S.fd.open) { S.fd.toggle(false); return; } setPause(!S.paused); return; }
+    if (!e.repeat && S && S.state === 'play' && e.code === 'Escape') { if (S.fd && S.fd.open) { S.fd.toggle(false); return; } if (S.paused && hud.pauseBack()) return; setPause(!S.paused); return; }
     if (!e.repeat && S && S.state === 'play' && !S.paused) onKey(e.code);
     keys[e.code] = true;
   });
@@ -1443,7 +1443,7 @@ function end(win) {
   const st = S.stats, max = S.reds.length * 120 + S.civs.length * 200 + 300 + S.obj.intel.length * 150 + (S.obj.hvt ? 400 : 0) + S.obj.bombs.length * 300;
   const score = Math.max(0, st.kills * 50 + st.arrests * 120 + st.rescued * 200 - st.civKilled * 400 - st.badKills * 150 - st.downs * 100 + (st.intel || 0) * 150 + (st.hvt ? 400 : 0) - (st.hvtKilled ? 300 : 0) + (st.defused || 0) * 300 + (win ? Math.max(0, 300 - Math.round(S.time / 2)) : 0));
   const ratio = score / max, g0 = !win ? 'F' : ratio > 0.72 ? 'S' : ratio > 0.55 ? 'A' : ratio > 0.38 ? 'B' : 'C', grade = win && st.civKilled && 'SA'.includes(g0) ? 'B' : g0; // 인질 피해 시 등급 상한 B
-  const res = { rec: S.rec, rows: S.mission.rows, win, score, grade, time: S.time, stats: st, ops: S.blues.map((b) => ({ idx: b.idx, kills: b.kills, arrests: b.arrests, down: b.down })) };
+  const res = { rec: S.rec, rows: S.mission.rows, win, why: S.failWhy, score, grade, time: S.time, stats: st, ops: S.blues.map((b) => ({ idx: b.idx, kills: b.kills, arrests: b.arrests, down: b.down })) };
   hud.banner(win ? '임무 완료' : '임무 실패', win ? '전 구역 확보' : S.failWhy || '리더가 쓰러졌다');
   music.set(win ? 'win' : 'fail'); sfx.heart(false); setTimeout(() => voice(win ? 'hq-win' : 'hq-fail', '본부', true), 500);
   const s = S; setTimeout(() => { if (S === s) { hud.show(false); s.onEnd(res); } }, 1800);
@@ -1604,7 +1604,7 @@ function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { c
     if (u.cone) { u.cone.visible = !u.down && (u.ltK ?? 1) > 0.5 && !(S.town && (u.dk ?? 0) < 0.5); if (u.cone.visible) updateCone(u.cone, u, u.isPlayer ? 1.9 : 1.0, u.isPlayer ? 17 : 7); }
   }
   if (S.town) { const sx = Math.round(camT.x), sz = Math.round(camT.z); S.sun.position.set(sx - 22, 19, sz + 13); S.sun.target.position.set(sx, 0, sz); S.sun.target.updateMatrixWorld(); }
-  S.lookK = (S.lookK || 0) + ((mouse.look ? 1 : 0) - (S.lookK || 0)) * Math.min(1, dt * 7); // 우클릭 홀드: 조준 방향으로 멀리 보기
+  S.lookK = (S.lookK || 0) + ((mouse.look ? 1 : 0) - (S.lookK || 0)) * Math.min(1, dt * 7); // 오른쪽 클릭 홀드: 조준 방향으로 멀리 보기
   frameView(dt, p); { const ax = S.aim.x - p.x, az = S.aim.z - p.z, al = Math.hypot(ax, az), lead = (0.16 * Math.max(0, 1 - 2.5 / (al || 1)) + 0.44 * S.lookK) * (1 - 0.6 * S.fv.k * (1 - S.lookK)); camT.lerp(tmpV.set(p.x + ax * lead + S.fv.x, 0, p.z + az * lead + S.fv.z), 1 - Math.exp(-dt * 5)); } // 가까운 곳을 겨눌 때는 화면이 따라 움직이지 않는다
   S.shake *= Math.pow(0.002, dt); { const w = S.kickW || 27, n = Math.ceil(dt * 240) || 1, h = dt / n; for (let i = 0; i < n; i++) { S.kickV = (S.kickV || 0) + (-w * w * (S.kickT || 0) - 1.1 * w * (S.kickV || 0)) * h; S.kickT = Math.min(0.6, (S.kickT || 0) + S.kickV * h); } } const sk = GFX.shake, shx = S.shx = sk * (Math.sin(S.time * 47) * 0.4 * S.shake - (S.kickX || 0) * S.kickT), shz = S.shz = sk * (Math.sin(S.time * 39 + 1.7) * 0.4 * S.shake - (S.kickZ || 0) * S.kickT); // 사격 반대 방향으로 카메라가 튄다
   { const k = 1 - Math.exp(-dt * 16); camDist += (cam.d - camDist) * k; cam.y += (cam.yaw - cam.y) * k; cam.p += (cam.pit - cam.p) * k; }
