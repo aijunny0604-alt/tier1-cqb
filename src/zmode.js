@@ -3,7 +3,7 @@ import { skillHit } from './skills.js';
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
 import { fireDrum } from './streetlife.js';
-import { getHorde, CLIP } from './horde.js';
+import { getHorde, CLIP, fallFit } from './horde.js';
 import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
 const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), pick = (a) => a[(Math.random() * a.length) | 0];
@@ -46,7 +46,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   // ── 피해 ──
   function die(e, src, dx, dz, hard) {
     e.alive = false; e.dt = 0; e.lx = e.lz = 0; e.state = 'dead'; S.stats.kills++; Zm.kills++; if (src) src.kills++; const q = wrap(Math.atan2(dx, dz) - e.va), a = Math.abs(q);
-    HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
+    HD.play(e, 'fall' + fallFit(e, hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3, X.solid, S.pr && S.pr.boxes), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
     Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); sfx.fx('combo'); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
     if (X.fd()) { X.fd().onKill(e); return; }
     if ((e.kind === 'big' || Math.random() < 0.075) && S.sup.filter((s) => !s.got).length < 14) X.supDrop(e.kind === 'big' ? pick(['nade', 'plate', 'med']) : pick(['ammo', 'ammo', 'ammo', 'nade', 'pill', 'plate', 'med']), e.x, e.z);
@@ -120,7 +120,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     if (Zm.lure) { if (!Zm.lure.flow) Zm.lure.flow = flood(lureCells(Zm.lure), new Int32Array(N)); if ((Zm.lure.t -= dt) <= 0) Zm.lure = null; }
     cell.clear(); for (const e of ZR) if (e.alive) { const k = key(e.x, e.z), a = cell.get(k); if (a) a.push(e); else cell.set(k, [e]); }
     for (let i = ZR.length - 1; i >= 0; i--) { const e = ZR[i];
-      if (!e.alive) { e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) remove(e); } continue; }
+      if (!e.alive) { if (e.dt < 0.5 && (e.fx || e.fz)) { const k = Math.min(dt, 0.5 - e.dt) * 2; e.x += e.fx * k; e.z += e.fz * k; } e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) remove(e); } continue; }
       const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed && !(r.peek > S.time); e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
       if (e.brT > 0) { e.brT -= dt; e.hp -= dt * 26; if (Math.random() < dt * 14) S.FX.puff(e.x + rnd(-0.15, 0.15), rnd(0.7, 1.5), e.z + rnd(-0.15, 0.15), Math.random() < 0.6 ? 0xd9782e : 0x3a3632, 0.2, 0.35); if (e.hp <= 0) { die(e, e.brS, 0, 1, false); continue; } }
       if (e.vl) { const V = e.vl, t = V.t / V.Q.dur; if (e.an.n !== 'climb') HD.play(e, 'climb', 0, 6); e.an.t = V.t; e.rate = 0; e.y = (V.L.top - 0.9) * Math.max(0, Math.min(1, (t - 0.12) / 0.2, (0.92 - t) / 0.2)); continue; }

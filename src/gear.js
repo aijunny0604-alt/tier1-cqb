@@ -43,8 +43,8 @@ function patchMat() {
   x.globalAlpha = 0.14; for (let i = 0; i < 1280; i += 3) { x.fillStyle = i % 2 ? '#000' : '#fff'; x.fillRect(0, i, 768, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return (PMAT = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }));
 }
-const BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'uaR', 'faL', 'faR', 'haL', 'haR', 'thL', 'thR', 'caL', 'caR', 'ftL', 'ftR', 'knL', 'knR', 'elL', 'elR'];
-const HELP = { knL: 'caL', knR: 'caR', elL: 'faL', elR: 'faR' }; // 관절 보조뼈: 무릎·팔꿈치가 굽을 때 절반만 회전
+const BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'uaR', 'faL', 'faR', 'haL', 'haR', 'thL', 'thR', 'caL', 'caR', 'ftL', 'ftR', 'knL', 'knR', 'elL', 'elR', 'swB', 'swF', 'swH'], HANG = { chest: 'swB', spine: 'swF', hips: 'swH' }; // 매단 주머니는 흔들리는 보조뼈에 붙인다
+const HELP = { knL: 'caL', knR: 'caR', elL: 'faL', elR: 'faR', swB: 'chest', swF: 'spine', swH: 'hips' }; // 관절 보조뼈: 무릎·팔꿈치가 굽을 때 절반만 회전
 // 몸 표면을 12cm 구역으로 나눈다: 광선이 스치는 구역의 면만 검사하므로 장비를 훨씬 빨리 맞춘다
 function chunks(m) {
   const g = m.geometry, P = g.attributes.position, I = g.index, by = new Map(), n = Math.min(g.drawRange.count, I ? I.count : P.count), ix = (i) => (I ? I.getX(i) : i), S = 1 / 0.12, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0);
@@ -80,18 +80,18 @@ class Kit {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.flatMap((p) => (p.isVector3 ? [p.x, p.y, p.z] : p)), 3)); g.computeVertexNormals(); this.add(bone, null, 'cloth', g, col);
   }
   pouch(bone, b, w, h, d, col, { flap = 0.4, web = 0, tab = true, kind = 'cloth' } = {}) { // 본체 + 덮개 + 버클 + 몰리 웨빙
-    const cc = kind === 'camo' ? 0xffffff : col; this.add(bone, b, kind, soft(w, h, d), cc, M(0, 0, d / 2)); const f = h * flap, dk = C(col).multiplyScalar(0.8).getHex(), lt = C(col).multiplyScalar(1.12).getHex();
+    bone = HANG[bone] || bone;    const cc = kind === 'camo' ? 0xffffff : col; this.add(bone, b, kind, soft(w, h, d), cc, M(0, 0, d / 2)); const f = h * flap, dk = C(col).multiplyScalar(0.8).getHex(), lt = C(col).multiplyScalar(1.12).getHex();
     if (flap) this.add(bone, b, kind, soft(w * 1.04, f, d * 1.1, 0.012, 0.18), kind === 'camo' ? 0xf0f0f0 : lt, M(0, h / 2 - f / 2 + 0.004, d / 2 + 0.002)); if (tab) { this.add(bone, b, 'cloth', rb(w * 0.3, f * 1.15, 0.004, 0.002), dk, M(0, h / 2 - f * 0.62, d * 1.23)); this.add(bone, b, 'hard', rb(Math.min(0.03, w * 0.24), 0.014, 0.008, 0.003), 0x17181a, M(0, h / 2 - f * 1.05, d * 1.2)); }
     for (let i = 0; i < web; i++) this.add(bone, b, 'cloth', rb(w * 0.96, 0.018, 0.004, 0.002), dk, M(0, -h / 2 + 0.028 + i * 0.034, d * 1.17));
   }
-  mags(bone, b, col, n, pitch = 0.076) { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * pitch; this.add(bone, b, 'cloth', rb(0.07, 0.115, 0.034, 0.008), col, M(x, -0.015, 0.018)); this.add(bone, b, 'hard', rb(0.058, 0.09, 0.023, 0.005), 0x1c1d1f, M(x, 0.055, 0.018, 0, 0, 0)); this.add(bone, b, 'hard', rb(0.062, 0.012, 0.027, 0.004), 0x111214, M(x, 0.1, 0.018)); this.add(bone, b, 'cloth', rb(0.018, 0.075, 0.003, 0.0015), C(col).multiplyScalar(0.72).getHex(), M(x, 0.03, 0.037)); } }
+  mags(bone, b, col, n, pitch = 0.076) { bone = HANG[bone] || bone; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * pitch; this.add(bone, b, 'cloth', rb(0.07, 0.115, 0.034, 0.008), col, M(x, -0.015, 0.018)); this.add(bone, b, 'hard', rb(0.058, 0.09, 0.023, 0.005), 0x1c1d1f, M(x, 0.055, 0.018, 0, 0, 0)); this.add(bone, b, 'hard', rb(0.062, 0.012, 0.027, 0.004), 0x111214, M(x, 0.1, 0.018)); this.add(bone, b, 'cloth', rb(0.018, 0.075, 0.003, 0.0015), C(col).multiplyScalar(0.72).getHex(), M(x, 0.03, 0.037)); } }
   bang(bone, b, x = 0) { // 섬광탄
-    this.add(bone, b, 'cloth', rb(0.05, 0.06, 0.05, 0.01), 0x2f3427, M(x, -0.035, 0.028)); this.add(bone, b, 'metal', cy(0.019, 0.019, 0.105, 18), 0x3c4146, M(x, 0.02, 0.03)); for (const y of [0.068, -0.02]) this.add(bone, b, 'metal', cy(0.0225, 0.0225, 0.014, 6), 0x2a2d30, M(x, y, 0.03));
+    bone = HANG[bone] || bone;    this.add(bone, b, 'cloth', rb(0.05, 0.06, 0.05, 0.01), 0x2f3427, M(x, -0.035, 0.028)); this.add(bone, b, 'metal', cy(0.019, 0.019, 0.105, 18), 0x3c4146, M(x, 0.02, 0.03)); for (const y of [0.068, -0.02]) this.add(bone, b, 'metal', cy(0.0225, 0.0225, 0.014, 6), 0x2a2d30, M(x, y, 0.03));
     for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; this.add(bone, b, 'hard', cy(0.0042, 0.0042, 0.003, 8), 0x050505, M(x, 0.028 + r * 0.02, 0.03).multiply(M(0, 0, 0, 0, a, 0)).multiply(M(0, 0, 0.0188, PI / 2, 0, 0))); }
     this.add(bone, b, 'metal', cy(0.009, 0.011, 0.02, 10), 0x8c8f92, M(x, 0.084, 0.03)); this.add(bone, b, 'metal', rb(0.01, 0.075, 0.003, 0.001), 0x7c8084, M(x, 0.055, 0.056, 0.08, 0, 0)); this.add(bone, b, 'metal', new THREE.TorusGeometry(0.011, 0.0012, 6, 16), 0xb9bcc0, M(x - 0.02, 0.085, 0.03, 0, PI / 2, 0));
   }
   radio(bone, b, col, len = 0.3) {
-    this.add(bone, b, 'cloth', rb(0.068, 0.12, 0.042, 0.01), col, M(0, -0.012, 0.022)); this.add(bone, b, 'hard', rb(0.058, 0.13, 0.034, 0.005), 0x1d1f20, M(0, 0.018, 0.022)); for (const [x, r] of [[-0.016, 0.007], [0.002, 0.006]]) this.add(bone, b, 'hard', cy(r, r, 0.014, 12), 0x0f1011, M(x, 0.09, 0.022));
+    bone = HANG[bone] || bone;    this.add(bone, b, 'cloth', rb(0.068, 0.12, 0.042, 0.01), col, M(0, -0.012, 0.022)); this.add(bone, b, 'hard', rb(0.058, 0.13, 0.034, 0.005), 0x1d1f20, M(0, 0.018, 0.022)); for (const [x, r] of [[-0.016, 0.007], [0.002, 0.006]]) this.add(bone, b, 'hard', cy(r, r, 0.014, 12), 0x0f1011, M(x, 0.09, 0.022));
     this.add(bone, b, 'hard', cy(0.006, 0.007, 0.03, 10), 0x121314, M(0.02, 0.097, 0.022)); this.add(bone, b, 'hard', cy(0.0018, 0.0032, len, 8), 0x17181a, M(0.02, 0.11 + len / 2, 0.022, -0.06, 0, -0.05)); this.add(bone, b, 'cloth', rb(0.07, 0.014, 0.046, 0.003), 0x2b2d28, M(0, 0.03, 0.022));
   }
   tube(bone, pts, r, col, kind = 'hard') { this.add(bone, null, kind, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 6), col); }

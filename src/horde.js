@@ -127,6 +127,15 @@ function* kindsOf(max) {
       im.setXYZW(0, 0, 0, 0, 0); L.push({ k, A, ms, im, n: 0, d: b.tex.image.data, lo: b.lo }); }
   return L;
 }
+// 쓰러질 자리 고르기: 굽힌 쓰러짐 여섯 가지의 마지막 자세를 실제 자리에 놓아 보고, 벽·가구에 덜 묻히는 것을 고른다. 남으면 조금 밀어 낼 거리(e.fx, e.fz)를 적는다
+const FK = ['head', 'chest', 'hips', 'ftL', 'ftR', 'caL', 'caR', 'haL', 'haR'].map((k) => BN.indexOf(k) * 8 + 4);
+export function fallFit(e, want, solid, boxes) {
+  const d = e.look && e.look.k && e.look.k.d; e.fx = e.fz = 0; if (!d || !CLIP.fall0) return want; const L = boxes ? boxes(e.x, e.z, 2.4) : [], sy = Math.sin(e.va), cy = Math.cos(e.va), sc = e.sc || 1;
+  const bad = (i, ox, oz) => { const c = CLIP['fall' + i], r = (c.r0 + c.n - 1) * NB * 8; let n = 0; for (const k of FK) { const x = d[r + k] * sc, y = d[r + k + 1] * sc, z = d[r + k + 2] * sc, wx = e.x + ox + x * cy + z * sy, wz = e.z + oz - x * sy + z * cy; if (solid(wx, wz)) { n++; continue; } for (const b of L) if (wx > b[0] && wx < b[1] && wz > b[4] && wz < b[5] && y > b[2] - 0.1 && y < b[3] - 0.02) { n += 0.7; break; } } return n; };
+  let best = want, bs = bad(want, 0, 0); if (bs > 0) for (let i = 0; i < FALLS.length; i++) { const s = bad(i, 0, 0) + ((i > 3) === (want > 3) ? 0.3 : 0.9); if (i !== want && s < bs) { bs = s; best = i; } }
+  let b0 = bad(best, 0, 0); if (b0 > 0.5) for (const r of [0.2, 0.4, 0.6]) { for (let k = 0; k < 8; k++) { const a = k * PI / 4, ox = Math.sin(a) * r, oz = Math.cos(a) * r; if (solid(e.x + ox, e.z + oz)) continue; const s = bad(best, ox, oz) + r * 0.8; if (s < b0) { b0 = s; e.fx = ox; e.fz = oz; } } if (b0 < 0.9) break; }
+  return best;
+}
 const IL = BN.indexOf('ftL') * 8 + 4, IR = BN.indexOf('ftR') * 8 + 4, SLIP = 0.07;
 /* 디딘 발 붙들기: 낮은 쪽 발이 바닥에서 밀린 만큼 그리는 몸을 되돌려 놓고(최대 7cm), 발을 바꿔 디디는 사이에 풀어 준다. 실제 자리(맞는 자리)는 그대로다 */
 function pin(z, K, dt) {

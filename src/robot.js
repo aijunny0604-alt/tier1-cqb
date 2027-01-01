@@ -20,6 +20,7 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   const got = {}; function ready(k) {
     if (got[k]) return got[k]; const g = loadBot(k).then(async () => { if (!botReady(k)) { got[k] = null; return; } for (const t of botTex(k)) { if (T.off) return; X.R.initTexture(t); await I.nap(50); } await I.feedWarm(k); const Q = k === 'dog' ? ATTK.slice() : ['']; g.ok = {}; while (Q.length) { const a = Q.splice(Math.max(0, Q.indexOf(att)), 1)[0]; /* 지금 고른 장비부터 */ if (T.off) return; await weldSlow(k, a, I.nap); const b = k === 'dog' ? new Dog(a) : new Ugv(); b.g.add(new THREE.Mesh(RG, RM)); await I.stage(b.g); b.dispose(); if (T.off) return; await I.cabWarm(); g.ok[k === 'dog' ? a : ''] = 1; } }); return (got[k] = g);
   }
+  const shapes = function* () { for (const k of BOTS) { if (!botReady(k) || T.count(k) <= 0) continue; for (const a of k === 'dog' ? ATTK : ['']) { yield weldSlow(k, a, () => I.nap(4)); const b = k === 'dog' ? new Dog(a) : new Ugv(); b.g.add(new THREE.Mesh(RG, RM)); yield b.g; } } }; // 셰이더만 미리 만들 몸(그림은 뒤에서 나눠 올린다)
   T.botWarm = () => { for (const k of BOTS) if (T.count(k) > 0 && !got[k]) ready(k); };
   const no = (k) => (got[k] && got[k].ok && got[k].ok[k === 'dog' ? att : ''] ? '' : (ready(k), '준비 중'));
 
@@ -172,6 +173,6 @@ export function makeBots(T, X, I) { // I: drone.js 안쪽 함수 { hitAt, covere
   T.salvage = (u, drop) => { const k = u.k; drop(u); if (S.mission.world && S.fd && S.fd.tset) S.fd.tset(k + 'x', S.fd.tcount(k + 'x') + 1); X.gest(P(), 'grab'); sfx.pick({ k }, 0.4); hud.banner('', S.mission.world ? `${u.D.n} 잔해 회수 — 은신처 상점에서 수리` : `${u.D.n} 잔해 회수`); };
   T.botReset = () => { T.hpk = {}; T.shk = null; T.fl = 3; T.am = TECH.ugv.ammo; };
   T.bdbg = { body, init, walk, goTo, plan, hurt, kill, foul, fire, launch, grab, ready, got, act, thru };
-  return { body, init, drive, trigger, send, auto, step, pose, sound, view, tele, no, pickable, warm: ready, stow: (u) => { T.hpk[u.k] = u.hp; } };
+  return { shapes, body, init, drive, trigger, send, auto, step, pose, sound, view, tele, no, pickable, warm: ready, stow: (u) => { T.hpk[u.k] = u.hp; } };
 }
 import { share } from './mem_free.js'; share(() => [RG, RM]); /* 한 번 만들어 계속 쓰는 것(판이 끝나도 풀지 않는다) */

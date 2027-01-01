@@ -160,6 +160,7 @@ export class Feed {
     const o = { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }; this.e = [new THREE.WebGLRenderTarget(1, 1, o), new THREE.WebGLRenderTarget(1, 1, o)];
   }
   aim(c, zoom = 1) { const L = this.L, z = this.k === 'scout' ? zoom : 1, f = 2 * Math.atan(L.hh / z) * 180 / PI, a = L.hw / L.hh; this.zoom = z; if (Math.abs(c.fov - f) > 1e-4 || c.aspect !== a || c.near !== L.near) { c.fov = f; c.aspect = a; c.near = L.near; c.far = 220; c.updateProjectionMatrix(); } } // 카메라 화각을 이 렌즈에 맞춘다
+  soaks() { return [[this.ae, this.e[0]], [this.m, screenLike()], [this.m, tiny()]]; }
   async warm(R) { // 셰이더를 뒤에서 만들어 첫 화면이 멈칫하지 않게. 전체 화면(화면 색 공간)과 작은 창(렌더 타깃)은 서로 다른 프로그램이라 둘 다 만든다
     const U = this.U; for (const [m, t] of [[this.ae, this.e[0]], [this.m, screenLike()], [this.m, tiny()]]) { await soak(R, m, t); if (U.tC.value === null || U.tC.value === WH) { U.tC.value = U.tE.value = U.tO.value = U.tD.value = WH; } if (this.ae.uniforms.tC.value === null) this.ae.uniforms.tC.value = this.ae.uniforms.tP.value = WH; const o = R.getRenderTarget(); pass(R, m, t, null); R.setRenderTarget(o); await new Promise((r) => setTimeout(r, 60)); }
   }
