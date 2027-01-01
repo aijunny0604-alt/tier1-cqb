@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { solePts } from './weight.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), rnd = (a, b) => a + Math.random() * (b - a);
-const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.18, 0.195, 0.085, 0.11, 0.085, 0.11, 0.065, 0.05, 0.065, 0.05], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
+const K = ['thL', 'thR', 'uaL', 'uaR', 'head', 'top', 'caL', 'ftL', 'caR', 'ftR', 'faL', 'haL', 'faR', 'haR'], RAD = [0.125, 0.125, 0.15, 0.15, 0.13, 0.14, 0.085, 0.11, 0.085, 0.11, 0.065, 0.05, 0.065, 0.05], IM = [0.7, 0.7, 0.8, 0.8, 1, 1.1, 1.2, 1.5, 1.2, 1.5, 1.5, 1.9, 1.5, 1.9];
 const LINK = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [2, 4], [3, 4], [4, 5], [2, 5], [3, 5], [0, 6], [6, 7], [1, 8], [8, 9], [2, 10], [10, 11], [3, 12], [12, 13]];
 const a = V(), b = V(), c = V(), x = V(), y = V(), z = V(), m4 = new THREE.Matrix4(), q1 = Q(), q2 = Q(), q3 = Q();
 const THIN = [[-0.1, 0.05]];
@@ -82,7 +82,7 @@ export function ragStep(rig, H, dt, o) {
   const lim = (k, i, j, base, end) => { a.copy(G.d[k]).applyQuaternion(base); b.subVectors(p[j], p[i]).normalize(); q3.setFromUnitVectors(a, b).multiply(base); H.setMQ(B[k], root, Q3.copy(q3).multiply(S[k])); if (end) H.setMQ(B[end], root, Q3.copy(q3).multiply(S[end])); return q3; };
   // 발끝·손끝이 바닥을 뚫으면 그만큼만 젖힌다
   const tip = (k, i, d, len, r) => { H.mq(B[k], root, q3); a.copy(d).applyQuaternion(q3); const ty = p[i].y + a.y * len; if (ty >= r) return; const ny = Math.max(-1, Math.min(1, (r - p[i].y) / len)), h = Math.hypot(a.x, a.z) || 1e-4, s = Math.sqrt(1 - ny * ny) / h; b.set(a.x * s, ny, a.z * s); H.setMQ(B[k], root, Q3.setFromUnitVectors(a, b).multiply(q3)); };
-  lim('head', 4, 5, q2); lim('thL', 0, 6, q1); lim('caL', 6, 7, Q4.copy(q3), 'ftL'); lim('thR', 1, 8, q1); lim('caR', 8, 9, Q4.copy(q3), 'ftR'); lim('uaL', 2, 10, q2); lim('faL', 10, 11, Q4.copy(q3), 'haL'); lim('uaR', 3, 12, q2); lim('faR', 12, 13, Q4.copy(q3), 'haR');
+  if (B.neck) { H.mp(B.neck, root, c); H.mp(B.head, root, a).sub(c).normalize(); b.subVectors(p[4], c).normalize(); H.mq(B.neck, root, q3); H.setMQ(B.neck, root, Q3.setFromUnitVectors(a, b).multiply(q3)); } /* 목을 기울여 머리가 계산한 자리에 오게 한다 */ lim('head', 4, 5, q2); lim('thL', 0, 6, q1); lim('caL', 6, 7, Q4.copy(q3), 'ftL'); lim('thR', 1, 8, q1); lim('caR', 8, 9, Q4.copy(q3), 'ftR'); lim('uaL', 2, 10, q2); lim('faL', 10, 11, Q4.copy(q3), 'haL'); lim('uaR', 3, 12, q2); lim('faR', 12, 13, Q4.copy(q3), 'haR');
   if (rig.R) { const E = G.ends || (G.ends = ends(rig, H)); for (let n = 0; n < 3; n++) for (const [k, i, L] of E) for (const e of L) tip(k, i, e[0], e[1], e[2]); }
 }
 const Q3 = Q(), Q4 = Q();
