@@ -2,7 +2,7 @@
 // pr(물건) 은 지금 상점의 값. 물자가 들어와 내린 값까지 부르는 쪽이 셈해 넘긴다
 import { WEAPONS, TECH } from './data.js';
 import { SLOTS } from './gunmods.js';
-import { info, sell, add, take, cnt, fits, GUNS, baseGun, CLS, CLSN, AMMOS, ammoKey, PARTN, isGear, arOf, weaponOf, SETS, setCount } from './rpg.js';
+import { info, sell, add, take, cnt, fits, GUNS, baseGun, CLS, CLSN, AMMOS, ammoKey, PARTN, isGear, arOf, weaponOf, partKey, SETS, setCount } from './rpg.js';
 import { STATS, frac, signed } from './gunstat.js';
 
 // ───────── 종류 ─────────
@@ -36,7 +36,7 @@ const row = (p, o, x, v, n) => { const [tab, sub] = placeOf(x); return { id: p +
 export const canSell = (x) => !x.lock && x.n > 0 && sell(x) > 0; // 낀 물건은 보관함에 없다. 잠근 물건과 의뢰 물품은 못 판다
 export const rowsOf = (R, page, pr) => (page === 'sell' ? R.stash.filter(canSell).map((x) => row('s', x, x, sell(x), x.n)) : ((R.shop && R.shop.l) || []).map((x) => row('b', x, x, pr(x), 0)));
 export const backRows = (R) => (R.sold || []).map((q) => row('r', q, q.e, q.v, q.e.n));
-export const newView = () => ({ page: 'buy', tab: 'gun', sub: {}, sort: 'rec', sel: '', qty: 1, gone: 0, msg: '', t: -1e9, ck: '', ct: -1e9 });
+export const newView = () => ({ page: 'buy', tab: 'gun', sub: {}, sort: 'rec', sel: '', qty: 1, gone: 0, msg: '', t: -1e9, ck: '', ct: -1e9, ht: -1e9, hid: '', hx: 0, hy: 0 });
 // 지금 보이는 것 한 벌. V 는 보는 상태, E 는 리더가 낀 것
 export function look(R, V, pr) {
   const E = R.eq[0], all = rowsOf(R, V.page, pr), back = V.page === 'sell' ? backRows(R) : [], T = TABS.find((t) => t.k === V.tab) || TABS[0], here = all.filter((r) => r.tab === T.k);
@@ -48,13 +48,16 @@ export function look(R, V, pr) {
   if (V.sort === 'rec' && !sub) { const G = new Map(), m = T.k === 'part'; if (m) G.set('mine', []); else if (T.k === 'am') G.set(CLS[E.gun.w], []); for (const s of T.subs) if (!G.has(s[0])) G.set(s[0], []); for (const r of L) { const k = m && fit.get(r) ? 'mine' : r.sub; if (!G.has(k)) G.set(k, []); G.get(k).push(r); } groups = [...G].filter(([, l]) => l.length).map(([k, l]) => [(T.subs.find((s) => s[0] === k) || [0, '기타'])[1], l]); if (!groups.length) groups = [['', []]]; }
   const flat = groups.flatMap((g) => g[1]); let sel = flat.find((r) => r.id === V.sel) || back.find((r) => r.id === V.sel) || null; if (!sel && !V.gone) sel = flat[0] || null; V.sel = sel ? sel.id : '';
   const max = sel ? maxOf(R, sel) : 0; if (V.qty === 5 && max < 5) V.qty = 1; const n = V.qty === 'm' ? Math.max(1, max) : V.qty;
-  return { T, tabs, subs, sub, groups, back, sel, max, n: sel && many(sel) ? n : 1, bulk: V.page === 'sell' && T.k === 'etc' ? bulkOf(R, sub === 'mat' ? 'mat' : 'val') : null };
+  return { T, tabs, subs, sub, groups, back, sel, max, n: sel && many(sel) ? n : 1, bulk: V.page !== 'sell' ? null : T.k === 'etc' ? bulkOf(R, sub === 'mat' ? 'mat' : 'val') : WARE.includes(T.k) && sub !== 'mine' ? bulkOf(R, T.k + (sub ? '/' + sub : '')) : null };
 }
 // 수량을 고를 수 있는가: 총·방어구·특가는 한 번에 하나
 export const many = (r) => (r.p === 'b' ? !r.one && ['am', 'use', 'etc'].includes(r.tab) : r.n > 1);
 export const MAXN = 99;
 export const maxOf = (R, r) => { const m = r.p === 's' ? r.n : Math.floor(R.money / Math.max(1, r.v)); return r.p === 's' ? m : Math.max(0, Math.min(m, r.p === 'r' ? r.n : many(r) ? MAXN : 1)); };
 export const own = (R, x) => { const [t, a] = x.k.split(':'), f = x.k === 'gun' ? (y) => y.k === 'gun' && y.w === x.w : isGear(x.k) ? (y) => y.k.startsWith(`${t}:${a}`) : (y) => y.k === x.k, s = (L) => L.reduce((c, y) => c + (f(y) ? y.n : 0), 0), E = R.eq[0]; return { bag: s(R.bag), st: s(R.stash), on: x.k === 'gun' ? E.gun.w === x.w : isGear(x.k) && !!E[t] && E[t].split(':')[0] === a }; };
+
+// 가방에 있어 지금은 못 파는 수
+export const inBag = (R, tab) => R.bag.reduce((a, x) => a + (placeOf(x)[0] === tab && canSell(x) ? x.n : 0), 0);
 
 // ───────── 사고팔기 ─────────
 // 돌려주는 값: null 이면 아무것도 바뀌지 않았다
@@ -81,21 +84,28 @@ export function sellOut(R, x, n) {
 export function buyBack(R, q, n) {
   const L = R.sold || [], i = L.indexOf(q); if (i < 0 || !whole(n) || n > q.e.n || !(R.money >= q.v * n)) return null; R.money -= q.v * n; const o = { ...q.e, n, f: 0 }; q.e = { ...q.e, n: q.e.n - n }; if (q.e.n < 1) L.splice(i, 1); add(R.stash, o); return { it: o, c: q.v * n, msg: `<b>${info(o).n}</b>${n > 1 ? ` ${n}개` : ''} — 되사서 보관함에 넣음` };
 }
-// 한 번에 팔기: 팔 물건(val) 또는 강화 재료(mat). 고장 난 장비와 잠근 물건은 빠진다
-export function bulkOf(R, sub) { const L = R.stash.filter((x) => canSell(x) && placeOf(x)[0] === 'etc' && placeOf(x)[1] === sub); return { sub, L, n: L.reduce((a, x) => a + x.n, 0), v: L.reduce((a, x) => a + sell(x) * x.n, 0) }; }
-export function sellBulk(R, sub) { const B = bulkOf(R, sub); if (!B.n) return null; for (const x of B.L) sellOut(R, x, x.n); return { it: B.L[0], c: B.v, msg: `<b>${B.L.length}종 ${B.n}개</b> — 모두 팔았습니다` }; }
+// 총에 달린 부품의 열쇠. 값 규칙에서 총값에 들어가지 않는다
+export const fitted = (x) => (x.k === 'gun' ? Object.entries(x.m || {}).filter(([k, v]) => v && !/color/.test(k) && !['std', 'none', 'iron'].includes(v)).map(([k]) => partKey(x, k)) : []);
+// 한 번에 팔기: 팔 물건(val), 강화 재료(mat), 일반 등급 총·방어구·부품(gun, 갈래까지면 gun/smg). 고장 난 장비, 잠근 것, 강화한 것, 부품 달린 총은 빠진다
+const WARE = ['gun', 'ar', 'part'], plain = (x) => { const i = info(x); return !i.q && !i.u && !fitted(x).length; };
+export function bulkOf(R, sub) {
+  const [t, a] = sub.split('/'), ware = WARE.includes(t), L = R.stash.filter((x) => { if (!canSell(x)) return false; const [p, q] = placeOf(x); return ware ? p === t && (!a || q === a) && plain(x) : p === 'etc' && q === sub; }), N = new Map(); for (const x of L) { const n = info(x).n; N.set(n, (N.get(n) || 0) + x.n); }
+  return { sub, L, names: [...N], n: L.reduce((a, x) => a + x.n, 0), v: L.reduce((a, x) => a + sell(x) * x.n, 0) };
+}
+export function sellBulk(R, sub) { const B = bulkOf(R, sub); if (!B.n) return null; for (const x of B.L) sellOut(R, x, x.n); return { it: B.L[0], c: B.v, msg: `<b>${B.names.length}종 ${B.n}개</b> — 모두 팔았습니다` }; }
 // 누른 것 처리: 300밀리초 안의 두 번째 거래는 손이 떨린 것으로 보고 넘긴다
-export const GAP = 300, DBL = 380;
+// 거래 뒤에는 카드가 밀려온다. 마우스가 그 자리면 HOLD 만큼 쉴 때까지 다른 물건은 고르기만 된다
+export const GAP = 300, DBL = 380, HOLD = 600;
 export function trade(R, V, how, id, pr, now, all) {
   if (now - V.t < GAP) return 0; let r = null; if (how === 'bulk') r = sellBulk(R, id); else {
-    const c = [...rowsOf(R, V.page, pr), ...(V.page === 'sell' ? backRows(R) : [])].find((x) => x.id === id); if (!c) return null; const dbl = how === 'dbl', m = maxOf(R, c), n = all && c.p !== 'b' ? m : dbl || !many(c) ? 1 : V.qty === 'm' ? m : V.qty;
+    const c = [...rowsOf(R, V.page, pr), ...(V.page === 'sell' ? backRows(R) : [])].find((x) => x.id === id); if (!c) return null; const m = maxOf(R, c), n = all && c.p !== 'b' ? m : !many(c) ? 1 : V.qty === 'm' ? m : V.qty;
     r = c.p === 'b' ? buy(R, c.o, n, pr, how === 'wear') : c.p === 's' ? sellOut(R, c.o, n) : buyBack(R, c.o, n);
     if (r && !(c.p === 'b' ? R.shop.l : c.p === 's' ? R.stash : R.sold).includes(c.o)) { V.sel = ''; V.gone = 1; }
   } if (r) { V.t = now; V.msg = r.msg; V.ck = ''; } return r;
 }
 
 // ───────── 견주기 ─────────
-const GS = [['방호', 'armor', 0, [0, 320]], ['이동', 'speed', 0, [90, 120]], ['재장전 시간', 'reload', 1, [60, 100]], ['탄 퍼짐', 'spread', 1, [80, 100]], ['감염자 피해', 'zed', 1, [30, 100]], ['받는 피해', 'cut', 1, [80, 100]], ['총소리', 'noise', 1, [70, 100]]];
+const GS = [['방호', 'armor', 0, [0, 320]], ['이동', 'speed', 0, [90, 120]], ['재장전 시간', 'reload', 1, [60, 100]], ['탄 퍼짐', 'spread', 1, [80, 100]], ['감염자 피해', 'zed', 1, [30, 100]], ['받는 피해', 'cut', 1, [80, 100]], ['총소리', 'noise', 1, [70, 100]], ['총 위력', 'dm', 0, [90, 110]], ['감염자 상대 위력', 'zd', 0, [80, 120]]];
 const r1 = (v) => Math.round(v * 10) / 10, bar = (v, r) => Math.max(0.02, Math.min(1, (v - r[0]) / (r[1] - r[0]))), line = (n, v, f, f0, d, u, lo) => ({ n, v, f, f0, d: d ? signed(d) + u : '', up: lo ? d < 0 : d > 0 });
 const guns = (A, B, only) => STATS.map((s) => { const a = s.g(A), b = s.g(B), d = r1(a - b); return only && !d ? null : line(s.n, (s.t ? s.t(A) : a) + s.u, frac(s, a), frac(s, b), d, s.u, s.lo); }).filter(Boolean);
 // { L: 능력치 줄, to: 무엇과 견주었나, no: 맞지 않는 까닭 }
