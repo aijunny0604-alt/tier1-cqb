@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PRIMARIES, squadOf, roleGun, WEAPONS, ARMORS } from './data.js';
 import { openEod, bombModel } from './eod.js';
 import { Grid } from './map.js';
-import { sfx, music, voice, voTone, audioDebug } from './audio.js';
+import { sfx, music, voice, voTone, audioDebug, gunsReady } from './audio.js';
 import { streetSurf, isSoft } from './surf.js';
 import { VO } from './vo.js';
 import { hud } from './ui.js';
@@ -1504,7 +1504,7 @@ function updateThreats(dt) { // 화면 밖에서 쏘는 적 → 화면 가장자
   for (const o of out) { const q = !o.dr && res.find((r) => !r.dr && Math.abs(r.x - o.x) < 60 * UI.u && Math.abs(r.y - o.y) < 46 * UI.u); if (q) { q.n++; q.fire = q.fire || o.fire; q.hot = q.hot || o.hot; } else res.push(o); }
   hud.threats(res);
 }
-export const missionReady = () => (S && S.ready) || Promise.resolve();
+export const missionReady = () => Promise.all([S && S.ready, gunsReady()]); // 이 작전에 나온 총의 소리까지 받고 걷는다(길어도 4초)
 export function holdMission(p) { const s = S; if (!s) return; s.ldHold = true; const go = () => { s.ldHold = false; if (S === s) sfx.fx('deploy'); }; p.then(go, go); } // 배치 화면이 걷힐 때까지 작전 시간을 멈춘다
 function update(dt) { if (S && (S.hold || S.ldHold)) return; if (S && S.go0) { const q = S.go0; S.go0 = null; for (const f of q) f(); }
   S.time += dt; if (S.state === 'play') { updateObjectives(dt); S.rec.tick(); }

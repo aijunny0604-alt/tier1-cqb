@@ -16,7 +16,7 @@ const SEAT = { footL: [-0.24, -1.4, -0.1], footR: [0.24, -1.4, -0.1], gun: [0.3,
 export const ceil = (x) => { const a = Math.abs(x); return a < 0.6 ? x : Math.sign(x) * (0.6 + 0.65 * Math.tanh((a - 0.6) / 0.65)); };
 
 export function installFoley(A) {
-  const { sfx, play, has, SS, ac } = A, safe = A.safe, O = { ...sfx }; let N = null, room = ROOM.in, big = 0, last = null, cnt = 0, lastT = -9, tailG = null, tailS = null, bodG = null, mateT = -9, farT = -9, live = 0, foot = 0;
+  const { sfx, play, has, SS, ac } = A, safe = A.safe, O = { ...sfx }; let N = null, room = ROOM.in, big = 0, last = null, cnt = 0, lastT = -9, tailG = null, tailS = null, tailV = null, bodG = null, bodS = null, bodV = null, mateT = -9, farT = -9, live = 0, foot = 0;
   const ready = () => has('f:own-mk18-1') && has('f:hit-kill-4');
   const lane = (g, a, v, tc) => { g.cancelScheduledValues(a); g.setTargetAtTime(v, a, tc); };
   // 소리 길: 세상(master) → 먹먹함(world) → 귀(deaf). 내 총은 세상 압축기를 거치지 않는다. 마지막에 넘침 방지 한 겹
@@ -46,21 +46,20 @@ export function installFoley(A) {
   // 남이 쏜 총도 바깥에서는 건물 사이로 울린다. 멀수록 첫 소리보다 울림이 크게 들리고 둔해진다. 여럿이 한꺼번에 쏘면 솎아 낸다
   function roll(w, vol, o, n, t) {
     if (room === ROOM.in || supOf(w) || t - farT < 0.14) return; farT = t; const q = soundOf(w, A.hasGun), c = q.tail, m = mixOf(o.d ?? distOf(vol, o));
-    if (!A.voices.admit(t, o.d ?? 20, 1)) return; A.voices.add(t, o.d ?? 20, 1, 1.5);
-    play(F[`tail-${room.k}-${c}`], (0.2 + 0.32 * vol) * m.tail * (o.muffled ? 0.6 : 1), 0.94 + R() * 0.08, { dest: n.mate, delay: m.delay, rev: 0, exact: true, pan: (o.pan || 0) * 0.6, lp: (o.muffled ? 1100 : 1700) + vol * 5000 });
+    const d = o.d ?? 20; if (!A.voices.admit(t, d, 1, true)) return;
+    const s = play(F[`tail-${room.k}-${c}`], (0.2 + 0.32 * vol) * m.tail * (o.muffled ? 0.6 : 1), 0.94 + R() * 0.08, { dest: n.mate, delay: m.delay, rev: 0, exact: true, pan: (o.pan || 0) * 0.6, lp: (o.muffled ? 1100 : 1700) + vol * 5000 }); if (s) A.voices.add(t, d, m.delay + 1.5, { hit: t + m.delay, cut: () => { const e = n.c.currentTime; try { s.g.gain.cancelScheduledValues(e); s.g.gain.setTargetAtTime(0, e, 0.04); s.stop(e + 0.2); } catch (q) { /* 이미 끝난 울림 */ } } });
   }
   sfx.shot = safe((w, vol = 1, o = {}) => {
     if (!o.own || !ready()) { if (ready()) { const n = net(), t = n.c.currentTime, d = distOf(vol, o), late = o.own ? 0 : d / SOUND_SPEED; if (vol > 0.45 && !supOf(w)) loud(vol * 0.7 * (o.muffled ? 0.4 : 1), late); if (t - lastT < 0.12) vol *= 0.8; if (!o.own) { o = { ...o, d, bus: n.mate }; roll(w, vol, o, n, t); } } return O.shot(w, vol, o); }
     const n = net(), c = n.c, t = c.currentTime, sup = supOf(w), q = soundOf(w, A.hasGun), cls = q.k, heavy = cls === 's' || cls === 'd' || cls === 'l', gap = t - lastT; cnt = last === w.id && gap < 0.24 ? cnt + 1 : 0; last = w.id; lastT = t; pellets = !!w.pellets; if (!q.own) A.needGun(w.id);
-    const lv = cnt ? 0.88 + R() * 0.1 : 1, want = sup ? 3 : 5; A.voices.admit(t, 0, want); let used = 0; const go = (names, g, rate, x) => { const s = g > 0 && play(names, g, rate, { rev: 0, exact: true, ...x }); if (s) used++; return s; };
+    const lv = cnt ? 0.88 + R() * 0.1 : 1, want = sup ? 3 : 5; /* 앞 발의 몸통과 울림은 곧 비켜 주므로 자리도 일찍 내놓는다 */ if (bodV) bodV.end = Math.min(bodV.end, t + 0.06); if (tailV && cnt) tailV.end = Math.min(tailV.end, t + 0.35); A.voices.admit(t, 0, want); const go = (names, g, rate, x, hold) => { const s = g > 0 && play(names, g, rate, { rev: 0, exact: true, ...x }); if (s) s.v = A.voices.add(t, 0, hold); return s; };
     const h = c.createBiquadFilter(); h.type = 'highshelf'; h.frequency.value = 3200; h.gain.value = cnt ? R() * 2 - 1 : 0; h.connect(n.strike); // 연사 때 발마다 밝기·높이·세기가 조금씩 다르다
-    go(sup ? F['own-sup' + q.sup] : F['own-' + q.id], lv * (sup ? q.sg : q.a), 1 + (R() - 0.5) * 0.03, { dest: h });
-    if (bodG) bodG.gain.setTargetAtTime(0, t, 0.012); /* 연사 때 앞 발의 몸통은 비켜 주어 발마다 또렷하다 */ if (!sup) { const bg = c.createGain(); bg.connect(h); bodG = bg; n.talk.gain.setTargetAtTime(A.voiceOn() ? -7 : 0, t, 0.02); go(F['bod-' + q.id], q.b * lv * room.body * (cnt ? 0.9 : 1), 1 + (R() - 0.5) * 0.04, { dest: bg }); } else bodG = null;
-    if (!sup) go(F['sub-' + q.sub], room.sub * q.s * lv * (cnt ? 0.7 : 1), 1 + (R() - 0.5) * 0.05, { dest: n.strike }); // 가슴을 치는 저역
-    if (q.c) go(F['cyc-' + q.id], (sup ? q.sc : q.c * (cnt ? 0.85 : 1)) * (0.85 + R() * 0.3), 0.97 + R() * 0.06, { dest: n.strike, pan: 0.18 });
-    if (tailS) try { tailS.stop(t + (cnt ? 0.45 : room.let * 6)); } catch (e) { /* 이미 끝난 울림 */ } if (tailG) tailG.gain.setTargetAtTime(0, t, cnt ? (room === ROOM.in ? 0.035 : 0.075) : room.let); const tg = c.createGain(); tg.gain.value = 1; tg.connect(n.own); tailG = tg; const key = room.k;
-    tailS = go(F[`tail-${key}-${q.tail}`], room.tail * (key === 'in' ? q.t : q.to) * (sup ? 0.06 : cnt ? 0.8 : 1), (key === 'in' && big ? 0.8 : 1) * (0.97 + R() * 0.06) * (cls === 'd' || cls === 'g' ? 0.95 : 1), { dest: tg });
-    A.voices.add(t, 0, used, 0.3);
+    go(sup ? F['own-sup' + q.sup] : F['own-' + q.id], lv * (sup ? q.sg : q.a), 1 + (R() - 0.5) * 0.03, { dest: h }, 0.22);
+    if (bodG) { bodG.gain.setTargetAtTime(0, t, 0.012); if (bodS) try { bodS.stop(t + 0.06); } catch (e) { /* 이미 끝난 몸통 */ } } bodS = bodV = null; /* 연사 때 앞 발의 몸통은 비켜 주어 발마다 또렷하다 */ if (!sup) { const bg = c.createGain(); bg.connect(h); bodG = bg; n.talk.gain.setTargetAtTime(A.voiceOn() ? -7 : 0, t, 0.02); bodS = go(F['bod-' + q.id], q.b * lv * room.body * (cnt ? 0.9 : 1), 1 + (R() - 0.5) * 0.04, { dest: bg }, 0.5); bodV = bodS ? bodS.v : null; } else bodG = null;
+    if (!sup) go(F['sub-' + q.sub], room.sub * q.s * lv * (cnt ? 0.7 : 1), 1 + (R() - 0.5) * 0.05, { dest: n.strike }, 0.16); // 가슴을 치는 저역
+    if (q.c) go(F['cyc-' + q.id], (sup ? q.sc : q.c * (cnt ? 0.85 : 1)) * (0.85 + R() * 0.3), 0.97 + R() * 0.06, { dest: n.strike, pan: 0.18 }, 0.16);
+    if (tailS) try { tailS.stop(t + (cnt ? 0.35 : room.let * 6)); } catch (e) { /* 이미 끝난 울림 */ } if (tailG) tailG.gain.setTargetAtTime(0, t, cnt ? (room === ROOM.in ? 0.035 : 0.075) : room.let); const tg = c.createGain(); tg.gain.value = 1; tg.connect(n.own); tailG = tg; const key = room.k;
+    tailS = go(F[`tail-${key}-${q.tail}`], room.tail * (key === 'in' ? q.t : q.to) * (sup ? 0.06 : cnt ? 0.8 : 1), (key === 'in' && big ? 0.8 : 1) * (0.97 + R() * 0.06) * (cls === 'd' || cls === 'g' ? 0.95 : 1), { dest: tg }, 1.2); tailV = tailS ? tailS.v : null;
     loud(sup ? 0.45 : 1); if (sup) stun(9000, 0.88, 0.1); else stun(heavy ? room.lp * 0.6 : room.lp, heavy ? 0.38 : 0.55, heavy ? room.rec * 1.5 : room.rec);
   });
   for (const k of ['boom', 'bang']) sfx[k] = safe((o = {}) => { if (ready()) loud(clamp(1.1 - (o.d ?? 5) / 30, 0.2, 1)); O[k](o); });

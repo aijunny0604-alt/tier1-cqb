@@ -1,7 +1,7 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
 import { installFoley } from './foley.js';
 import { music } from './atmos.js';
-import { Voices, GSND, FAR, count, distOf, kindOf, mixOf, soundOf, supOf } from './gunmix.js';
+import { Voices, GSND, FAR, FIRST, count, distOf, kindOf, mixOf, soundOf, supOf } from './gunmix.js';
 export { music };
 let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null; const bus = { music: null, musD: null, amb: null, ambD: null, gunA: null }; let lastMile = null; /* 끝단(음성 따로 보내기, 넘침 방지)을 잇는 함수. 첫 소리보다 먼저 부른다 */
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
@@ -81,15 +81,18 @@ function tone(freq, dur, vol, type = 'sine', to = freq, dest) {
   o.connect(g).connect(dest || master); o.start(); o.stop(c.currentTime + dur);
 }
 const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { if (window.__snd) (window.__sfxErr || (window.__sfxErr = [])).push(String(e)); } };
-// 총마다의 녹음(audio/own). 처음부터 쓰는 총은 foley.js 가 받고, 새 총은 들 때·상점에서 볼 때·작전 준비 때 needGun 으로 받는다
+// 총마다의 녹음(audio/own). 처음부터 쓰는 총은 foley.js 가 받고, 새 총은 모델을 만들 때(assets.js makeGun: 들 때·무기고에서 볼 때·작전에 누가 들고 나올 때) needGun 으로 받는다
 const gunNames = (id) => [...Array.from({ length: id === 'mp7' ? 0 : count.own }, (_, i) => `own-${id}-${i + 1}`), ...Array.from({ length: id === 'mp7' ? 0 : count.bod }, (_, i) => `bod-${id}-${i + 1}`), ...Array.from({ length: GSND[id][5] ? count.cyc : 0 }, (_, i) => `cyc-${id}-${i + 1}`), ...(id === 'spr4' ? ['blt-spr4-1', 'blt-spr4-2', 'blt-spr4-3', 'blt-spr4-4'] : [])], asked = {};
-export const hasGun = (id) => !!GSND[id] && (id === 'mp7' ? has('f:own-supm-1') : has(`f:own-${id}-1`) && has(`f:bod-${id}-1`));
+const full = new Set(), pend = new Set(); let first = false;
+export const hasGun = (id) => full.has(id) || (!!GSND[id] && gunNames(id).every((n) => has('f:' + n)) && (id !== 'mp7' || has('f:own-supm-1')) && !!full.add(id)); // 그 총의 파일이 모두 있어야 제 소리로 낸다
+export const firstGuns = () => { first = true; }; // 처음 받는 묶음이 끝났다. 그 전에는 처음부터 쓰는 총을 따로 받지 않는다
+export const gunsReady = (ms = 4000) => (pend.size ? Promise.race([Promise.all(pend), new Promise((r) => setTimeout(r, ms))]) : Promise.resolve()); // 작전 준비 화면이 받고 있는 총소리를 잠깐 기다린다
 export async function needGun(ids) { // 못 받으면 같은 갈래 총의 소리로 나고, 5초 뒤부터 다시 받아 본다
-  await Promise.all([].concat(ids).filter((id) => GSND[id] && !hasGun(id) && !(asked[id] > performance.now())).map(async (id) => { asked[id] = performance.now() + 5000; await loadSounds(gunNames(id).filter((n) => !has('f:' + n)).map((n) => ({ name: 'f:' + n, url: `${import.meta.env.BASE_URL}assets/audio/own/${n}.ogg` }))); }));
+  await Promise.all([].concat(ids).filter((id) => GSND[id] && !hasGun(id) && !(asked[id] > performance.now()) && (first || !FIRST.includes(id))).map(async (id) => { asked[id] = performance.now() + 5000; const p = loadSounds(gunNames(id).filter((n) => !has('f:' + n)).map((n) => ({ name: 'f:' + n, url: `${import.meta.env.BASE_URL}assets/audio/own/${n}.ogg` }))); pend.add(p); try { await p; } finally { pend.delete(p); } }));
 }
 export const voices = new Voices(40); // 총소리 층이 한 번에 나는 수의 한도(내 총과 남의 총을 함께 센다)
 const V = (g, n) => SS('f:' + g, n);
-// 남의 총 한 발: 거리마다 층을 섞고, 소리가 오는 만큼 늦게 낸다. 여럿이 쏘면 먼 것부터 줄인다
+// 남의 총 한 발: 거리마다 층을 섞고, 소리가 오는 만큼 늦게 낸다. 여럿이 쏘면 앞 발의 울림과 먼 총의 곁 층부터 줄이고, 첫 타격 한 층은 늘 낸다
 function shotFar(w, vol, o) {
   const sup = supOf(w), q = soundOf(w, hasGun), d = distOf(vol, o), m = mixOf(d, { muffled: o.muffled, vol, sup }), c = ac(), t = c.currentTime, lv = (o.muffled ? 0.5 : 1) * vol * 0.9 * (0.94 + Math.random() * 0.12) * (sup ? q.ms : q.m) * m.k;
   if (!q.own && GSND[w.id]) needGun(w.id); const wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5, X = { lp: m.lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, delay: m.delay }, L = [];
@@ -99,9 +102,10 @@ function shotFar(w, vol, o) {
     if (m.far30 > 0.05) L.push([V('far30-' + q.far, count.far), q.fl * FAR[q.far + '30'] * m.far30, { ...X, lp: m.farLp }]); if (m.far60 > 0.05) L.push([V('far60-' + q.far, count.far), q.fl * FAR[q.far + '60'] * m.far60, { ...X, lp: m.farLp }]);
     if (m.sub > 0.1 && !o.muffled) L.push([V('sub-' + q.sub, count.sub), q.s * m.sub, { ...X, rev: 0 }]); if (q.c && m.cyc > 0.1 && !o.muffled) L.push([V('cyc-' + q.id, count.cyc), q.c * m.cyc, { ...X, rev: 0.04 }]);
   }
-  const n = voices.admit(t, d, L.length), S = []; for (const [names, g, x] of L.slice(0, n)) { const s = play(names, lv * g, 1, x); if (s) S.push(s); }
-  voices.add(t, d, S.length, m.delay + (m.far30 + m.far60 > 0.05 ? 1.2 : 0.4), () => { const e = c.currentTime; for (const s of S) try { s.g.gain.cancelScheduledValues(e); s.g.gain.setTargetAtTime(0, e, 0.012); s.stop(e + 0.06); } catch (x) { /* 이미 끝난 소리 */ } });
-  return n === 0 || S.length > 0;
+  if (!sup && m.far30 + m.far60 > m.near) L.sort((a, b) => b[0][0].startsWith('f:far') - a[0][0].startsWith('f:far')); // 먼 총은 먼 총성이 첫 타격이다
+  const n = voices.admit(t, d, L.length); let got = 0;
+  for (const [names, g, x] of L.slice(0, n)) { const s = play(names, lv * g, 1, x); if (!s) continue; voices.add(t, d, m.delay + (names[0].startsWith('f:far') ? 1.2 : 0.5), { hit: t + m.delay, first: !got++, cut: () => { const e = c.currentTime; try { s.g.gain.cancelScheduledValues(e); s.g.gain.setTargetAtTime(0, e, 0.025); s.stop(e + 0.13); } catch (q) { /* 이미 끝난 소리 */ } } }); }
+  return n === 0 || got > 0;
 }
 // 총성: CC0 실사격 녹음(근거리 크랙 + 다른 거리 마이크의 몸통·꼬리 + 저역)을 총마다 3~4벌씩 겹쳐 만든 샘플 (guns/)
 const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['supp7-1', 'supp7-2', 'supp7-3', 'supp7-4'], sup: ['supr-1', 'supr-2', 'supr-3', 'supr-4'], marsl: ['ar-4', 'ar-1', 'ar-3', 'ar-2'], mpx: ['smg-1', 'smg-2', 'smg-3'], m1014: ['sg-2', 'sg-3', 'sg-1'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'], ak74m: ['akm-2', 'akm-3', 'akm-4', 'akm-1'], ak105: ['akm-3', 'akm-1', 'akm-2', 'akm-4'], ak12: ['akm-4', 'akm-2', 'akm-1', 'akm-3'], aksu: ['akm-1', 'akm-4', 'akm-3', 'akm-2'] };
