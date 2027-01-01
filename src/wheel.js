@@ -24,11 +24,11 @@ const pt = (r, a) => `${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFix
 const seg = (i) => { const b = ED[i][0] * RAD + 0.018, c = ED[i][1] * RAD - 0.018; return `M${pt(R0, b)}L${pt(R1, b)}A${R1} ${R1} 0 0 1 ${pt(R1, c)}L${pt(R0, c)}A${R0} ${R0} 0 0 0 ${pt(R0, b)}Z`; };
 export const wheel = {
   on: false, x: 0, y: 0, mx: 0, my: 0, i: -1, L: [], el: null,
-  open(L, x, y) { // L: [{ id, n, s(보조 설명), no(못 쓰는 까닭), on }] 위쪽부터 시계 방향
+  open(L, x, y) { // L: [{ id, n, s(보조 설명), no(못 쓰는 까닭), on, sh(칸에 적는 짧은 이름) }] 위쪽부터 시계 방향
     const e = this.el || (this.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'wheel' }))), m = R1 * 1.16 * UI.u + 14;
     this.x = Math.min(innerWidth - m, Math.max(m, x)); this.y = Math.min(innerHeight - m, Math.max(m, y)); this.mx = this.x; this.my = this.y; this.rx = x; this.ry = y; this.L = L; ED = edges(L); this.i = -1; this.on = true;
     e.style.cssText = `left:${this.x}px;top:${this.y}px;display:block`;
-    e.innerHTML = `<svg viewBox="-150 -150 300 300"><circle class="o" r="61"/>${L.map((o, i) => { const [cx, cy] = pt(RM, mid(i)).split(' ').map(Number); return `<g class="${o.no ? 'no' : ''}${o.on ? ' ac' : ''}"><path class="s" d="${seg(i)}"/><path class="i" transform="translate(${cx - 10} ${cy - (o.n.includes(' & ') || o.n.length > 5 ? 22 : 17)}) scale(.84)" d="${P[o.id]}"/>${o.n.includes(' & ') || o.n.length > 5 ? lines(o.n).map((t, k) => `<text x="${cx}" y="${cy + 15 + k * 14}">${t}</text>`).join('') : `<text x="${cx}" y="${cy + 18}">${o.n}</text>`}</g>`; }).join('')}</svg><div class="c"></div>`;
+    e.innerHTML = `<svg viewBox="-150 -150 300 300"><circle class="o" r="61"/>${L.map((o, i) => { const [cx, cy] = pt(RM, mid(i)).split(' ').map(Number), nm = o.sh || o.n; return `<g class="${o.no ? 'no' : ''}${o.on ? ' ac' : ''}"><path class="s" d="${seg(i)}"/><path class="i" transform="translate(${cx - 10} ${cy - (nm.includes(' & ') || nm.length > 5 ? 22 : 17)}) scale(.84)" d="${P[o.id]}"/>${nm.includes(' & ') || nm.length > 5 ? lines(nm).map((t, k) => `<text x="${cx}" y="${cy + 15 + k * 14}">${t}</text>`).join('') : `<text x="${cx}" y="${cy + 18}">${nm}</text>`}</g>`; }).join('')}</svg><div class="c"></div>`;
     this.draw();
   },
   move(x, y) { this.rx = x; this.ry = y; const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy), g = (Math.atan2(dx, -dy) / RAD + 360) % 360, i = d < 30 * UI.u ? -1 : ED.findIndex(([a, b]) => (g >= a && g < b) || (g + 360 >= a && g + 360 < b)); if (i !== this.i) { this.i = i; this.draw(); return true; } return false; },

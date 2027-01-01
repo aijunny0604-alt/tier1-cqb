@@ -75,7 +75,7 @@ export const hud = {
     const Q = hud._rq; if (!v && Q && Q.length && performance.now() > (hud._rt || 0)) { const o = Q.shift(); hud._rt = performance.now() + Math.min(3500, o.ms * 0.6); hud.say(o); }
   },
   over(v) { if (hud._ov === v) return; hud._ov = v; $('#hud').classList.toggle('over', v); if (v) { $('#hint').classList.remove('on'); $('#hint')._w = ''; hud.leader(null); hud.clk(null); } }, // 판이 끝나면 명령 줄과 안내를 거둔다
-  low(v) { if (hud._lw !== v) { hud._lw = v; $('#hud').classList.toggle('low', v); } }, // 내 체력이 바닥: 가장자리에 옅은 붉은 테(고정)
+  low(v, hp) { if (hud._lw !== v) { hud._lw = v; $('#hud').classList.toggle('low', v); } const n = v && hp ? Math.ceil(hp) : 0; if (n && hud._lh !== n) $('#hud').dataset.hp = hud._lh = n; }, // 내 체력이 바닥: 가장자리에 옅은 붉은 테(고정)
   leader(t) { // 내가 쓰러진 동안 위쪽 가운데를 혼자 쓴다
     if (hud._ld === t) return; hud._ld = t; let e = $('#ldn'); if (!e) { e = document.createElement('div'); e.id = 'ldn'; $('#hud').appendChild(e); } $('#hud').classList.toggle('ldr', t != null); if (t != null) { e.innerHTML = `<b>리더 쓰러짐</b><span>${t}</span>`; $('#hint').classList.remove('on'); $('#hint')._w = ''; }
   },
@@ -124,7 +124,7 @@ export const hud = {
   // 문 줄. chip: F 하나짜리 칩, f: 지금 F 가 이 문에 먹는가
   door(d) {
     if (hud._pk) return; const el = $('#door'); if (!d) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
-    el.style.display = 'flex'; const key = d.chip ? 'c' + d.chip : `${d.f}${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key; if (d.chip) { el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.chip}</button>`; return; }
+    el.style.display = 'flex'; const key = d.chip ? 'c' + d.chip + (d.lk ? d.charges : '') : `${d.f}${d.locked}${d.open}${d.bangs}${d.charges}${d.act || 0}`; if (el.dataset.k === key) return; el.dataset.k = key; if (d.lk) { el.innerHTML = `<span class="ttl lk">${d.chip}</span>` + (d.charges > 0 ? `<button data-c="4"><kbd>4</kbd>${CMD.breach[0]}</button>` : '<button disabled>폭약 없음</button>'); return; } if (d.chip) { el.innerHTML = `<button data-c="0"><kbd>F</kbd>${d.chip}</button>`; return; }
     const b = (i, k, x = '') => `<button data-c="${i}"${d.act === i ? ' class="on"' : ''}><kbd>${i}</kbd><b>${CMD[k][0].replace('&', '&amp;')}</b><small>${CMD[k][1]}${x}</small></button>`;
     el.innerHTML = `<span class="ttl${d.locked ? ' lk' : ''}">${d.locked ? '잠긴 문' : d.open ? '열린 문' : '닫힌 문'}</span>${d.f ? `<button data-c="0"><kbd>F</kbd><b>${d.open ? '문 닫기' : '문 열기'}</b><small>내가 직접</small></button>` : ''}${b(1, 'stack')}${b(2, 'open')}${b(3, 'bang', ` <em>×${d.bangs}</em>`)}${b(4, 'breach', ` <em>×${d.charges}</em>`)}${d.open ? '' : b(5, 'mirror')}`;
   },
@@ -174,7 +174,7 @@ export const hud = {
     for (let k = 0; k < 4 && alive(); k++) {
       hud.squad(men(k)); hud.tags(men(3 - k)); hud.threats([{ x: 80, y: 200, a: 1 + k, d: 12, n: 1, fire: k & 1 }, { x: 200, y: 90, a: 2, d: 9, n: 3, hot: 1 }, { x: 300, y: 90, a: 3, d: 21, n: 1 }]); hud.compass(40 + k * 80);
       hud.weapon({ id: k & 1 ? 'g19' : 'mk18', name: '소총', ammo: k === 2 ? 3 : 24, mag: 30, mags: 4, reload: k === 1, bangs: k, team: 2, charges: 1, meds: 0, pills: k });
-      hud.door(k === 3 ? { chip: '문 열기' } : { f: 1, locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }); hud.low(k > 1); hud.clk([200, 100, 20, 19][k]); hud.leader(k === 3 ? '교신 점검' : null); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '따라오는 중', true); hud.prog(pg.fr, '해체', X, Y + 60);
+      hud.door(k === 3 ? { chip: '문 열기' } : k === 1 ? { chip: '잠긴 문', lk: 1, charges: 1 } : { f: 1, locked: k & 1, open: k === 2, bangs: 2, charges: 1, act: k }); hud.low(k > 1); hud.clk([200, 100, 20, 19][k]); hud.leader(k === 3 ? '교신 점검' : null); hud.order([{ n: '교신 & 점검', st: ['이동', '투척', '돌입'], cur: 1, sub: ' 1/3' }, { bad: '교신 점검' }, { n: '교신', st: ['이동', '완료'], cur: 2, done: true }, null][k], '따라오는 중', true); hud.prog(pg.fr, '해체', X, Y + 60);
       hud.radio(k & 1 ? '알파' : { n: 1, name: '대원' }, '교신 점검 ' + k); const d = $('#radio').lastChild; R.push(d); if (k) R[k - 1].classList.add('out');
       hud.banner(k & 1 ? '' : '교신 점검', '교신 점검'); hud.hint('교신 점검'); hud.hitmark(X + 40, Y, k & 1); hud.dmgDir(X, Y, 40 * k); hud.hurt(); hud.flash(k & 1 ? 0.5 : 1);
       await nap(230);
