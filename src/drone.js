@@ -377,6 +377,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   T.spotsAt = () => [...S.reds.filter((e) => !e.zed && spotted(e)), ...(S.z ? S.z.list.filter(spotted) : [])].map((e) => ({ x: e.x, z: e.z, z0: !!e.zed || !S.reds.includes(e) }));
   const near = () => { const p = P(); return p.down ? null : T.list.find((u) => !u.D.bot && (u.mode === 'idle' || u.k === 'rover' && u.mode === 'back') && hyp(u.x - p.x, u.z - p.z) < 1.35 && G.los(u.x, u.z, p.x, p.z)); };
   T.can = () => !!(B.pickable() || near());
+  T.what = () => { const u = B.pickable() || near(); return u ? { k: 'tech', u, x: u.x, z: u.z, n: u.mode === 'dead' ? `${u.D.n} 부품 떼기` : `${u.D.n} 챙기기`, y: 0.8 } : null; };
   T.use = () => { const u = B.pickable() || near(); if (!u) return false; if (u.mode === 'dead') { T.salvage(u, drop); return true; } X.gest(P(), 'grab'); stow(u); hud.banner('', `${u.D.n} 회수`); return true; };
   T.recall = () => { stop('win'); T.mateReset(); for (const u of T.list.slice()) if (u.mode !== 'dead') { drop(u); set(u.k, n(u.k) + 1); T.bat[u.k] = 1; } T.botReset(); T.ed.clear(); T.hand.put(1); T.bat.jam = T.bat.radar = 1; };
   T.clear = () => { stop('win'); T.cancel(); T.mateReset(); for (const u of T.list.slice()) drop(u); T.hand.put(1); T.bat = {}; T.botReset(); T.ed.clear(); };

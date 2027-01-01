@@ -145,6 +145,10 @@ export function makeConvoy(K) { // K: { S, G, F, X, R, save, C, lv, lvUp, lvLine
     if (gd.some((u) => u.alive && u.state === 'engage') && !v.hot) { v.hot = 1; } const c = stop(Rd.to, w ? A.d : 99); return [Math.min(v.hot ? VGO : VCUT, c), 'run', '봉쇄선 쪽으로 달린다'];
   }
   // ───────── F ─────────
+  V.what = () => { // use 가 할 일(같은 순서)
+    if (!on || !R.cv || p.cg) return null; const v = R.cv, g = gapTo(o, p.x, p.z), b = bits.filter((k) => !k.done).sort((a, c) => near(a, p.x, p.z) - near(c, p.x, p.z))[0], at = (q, n, y) => ({ k: 'cv', x: q[0], z: q[1], n, y }); if (b && near(b, p.x, p.z) < 1.55) return at([b.x, b.z], '밀어서 치우기', 1.1);
+    if (J.k === 'go' && v.st === 0 && g < 1.4) return at(world(o, 0, 0.6), '출발 신호', 2.7); return J.k === 'cut' && v.st === 3 && v.L.length && g < 1.35 && local(o, p.x, p.z)[1] < -0.9 ? at(world(o, 0, -3), '짐칸에서 꺼내기', 1.6) : null;
+  };
   V.use = (than = 1e9) => {
     if (!on || !R.cv || p.cg) return null; const v = R.cv, g = gapTo(o, p.x, p.z), hot = S.reds.some((e) => e.alive && !still(e) && (e.zed ? e.state !== 'idle' && near(e, p.x, p.z) < 7 : e.state === 'engage' && near(e, p.x, p.z) < 14));
     const b = bits.filter((k) => !k.done).sort((a, c) => near(a, p.x, p.z) - near(c, p.x, p.z))[0]; if (b && near(b, p.x, p.z) < 1.55) { shove(b); return true; }

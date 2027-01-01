@@ -15,7 +15,7 @@
 #stance{bottom:15rem;gap:.25rem}#stance b{min-width:0;margin:0 .25rem 0 0;font-size:var(--t0);font-weight:500;color:var(--mut)}#stance i{flex-direction:column;align-items:center;gap:.125rem;min-width:2.375rem;padding:.125rem .1875rem .1875rem;font-style:normal;opacity:.55}#stance svg{width:1.5rem;height:1.5rem}#stance u{font:500 var(--t0)/1 var(--f);letter-spacing:-.05em;text-decoration:none;white-space:nowrap}#stance kbd{margin-left:.25rem}#stance em{bottom:3.25rem}
 .card .top em::before{content:'체력';margin-right:.25rem;font:500 var(--t0)/1 var(--f);color:var(--mut)}#squad .card.down .top em::before{content:''}
 /* 가방 */
-.dl .qk{flex-direction:column;justify-content:flex-start;width:3.875rem;height:3.875rem;padding-top:.3125rem;direction:ltr}.dl .qk img{max-width:2.25rem;height:2rem}.dl .qk b{bottom:1.125rem}.dl .qk span{position:absolute;left:0;right:0;bottom:.1875rem;font-size:var(--t0);line-height:1.1;letter-spacing:-.06em;text-align:center;white-space:nowrap;color:#c6cbc7}.qk b::before,.qs b::before,.tl>b::before,.ams b::before{content:'×';margin-right:.03em;font-size:.85em}.dl .qk.no{opacity:1;background:rgba(14,17,19,.7);border-color:rgba(255,255,255,.08)}.dl .qk.no img{opacity:.3}.dl .qk.no span,.dl .qk.no kbd{color:#858c88!important}
+.qs b::before,.tl>b::before,.ams b::before{content:'×';margin-right:.03em;font-size:.85em}
 /* 대기실 */
 .gtag{display:inline-flex;flex-direction:column;align-items:center;gap:.125rem}.gtag small,.opc .gtag small{margin:0;font:500 var(--t0)/1 var(--f);color:var(--mut)}.opc.on .gtag small{color:#575c5a}
 .sup em{display:flex;flex-direction:column;align-items:center;gap:.1875rem}.sup em small{font:500 var(--t0)/1 var(--f);color:inherit}

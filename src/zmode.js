@@ -98,6 +98,10 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     sfx.loop('z:wind-loop', 0.16); sfx.loop('z:fire-loop', 0);
   }
   const need = () => Zm.items.filter((i) => i.k !== 'med' && !i.got);
+  function what() { // use 가 할 일(같은 순서)
+    if (X.fd()) return null; const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8); if (it) return { k: 'z', x: it.x, z: it.z, n: `${ITEMN[it.k]} 챙기기`, y: 1 };
+    const v = TOWN.van; return Math.abs(p.x - v.x) < 3.2 && Math.abs(p.z - v.z) < 5.7 && Zm.phase !== 'done' ? { k: Zm.phase === 'hold' ? 'busy' : 'van', x: v.x, z: v.z, n: Zm.phase === 'board' ? '밴 타고 탈출' : need().length ? '장갑 밴 살펴보기' : '밴 시동 걸기', y: 1.6 } : null;
+  }
   function use() { // F
     if (X.fd()) return false;
     const p = S.player, it = Zm.items.find((i) => !i.got && i.mesh.visible && hyp(i.x - p.x, i.z - p.z) < 1.8);
@@ -178,7 +182,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   const near2 = () => { const p = S.player, L = Zm.phase === 'collect' && need().length ? need() : [{ x: TOWN.van.x, z: TOWN.van.z + 4, k: 'van' }]; return L.slice().sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; };
   function objective() {
     if (X.fd()) return X.fd().objective();
-    const p = S.player, R = [], dd = (o) => `${Math.round(hyp(o.x - p.x, o.z - p.z))}m`; if (Zm.phase === 'collect') { for (const i of Zm.items) R.push(`${ITEMN[i.k]}${i.got ? '' : ` · ${i.name}`} <em>${i.got ? '확보' : i.k === 'med' ? '선택' : dd(i)}</em>`); if (!need().length) R.push(`장갑 밴 · 경찰서 옆 <em>${dd(TOWN.van)}</em>`); }
+    const R = []; if (Zm.phase === 'collect') { const M = Zm.items.filter((i) => i.k !== 'med'), g = M.length - need().length; R.push(need().length ? `물자 ${M.length}개를 모아 밴으로 탈출 <em>${g}/${M.length}</em>` : '장갑 밴으로 이동 · 경찰서 옆'); if (need().length) for (const i of M) R.push(`<span class="sub">${ITEMN[i.k]} · ${i.name}</span>${i.got ? '<em>확보</em>' : ''}`); for (const i of Zm.items) if (i.k === 'med' && !i.got) R.push('<span class="sub">의료 상자 (안 해도 됨)</span>'); }
     else if (Zm.phase === 'hold') R.push(`밴 예열 <em class="${Zm.hold < 15 ? '' : 'warn'}">0:${String(Math.ceil(Math.max(0, Zm.hold))).padStart(2, '0')}</em>`); else R.push('밴 탑승 <em>F</em>');
     R.push(`제압 <em>${Zm.kills}</em>`); if (Zm.combo >= 5) R.push(`연속 제압 <em>×${Zm.combo}</em>`); hud.objective(`<div class="on">도시 탈출</div>${R.map((t) => `<div class="ob">${t}</div>`).join('')}`);
     for (const i of Zm.items) i.tag.visible = false; hud.perk(Zm.offer);
@@ -190,6 +194,6 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   const noise = (x, z, R) => { for (const e of ZR) if (e.alive && e.state === 'idle' && hyp(e.x - x, e.z - z) < R) wake(e); };
   // 은신처에 들어오면 쫓던 무리가 흥미를 잃는다
   const calm = () => { Zm.queue = 0; for (const e of ZR) if (e.alive && e.state !== 'idle' && !(e.see && e.td < 6)) { e.state = 'idle'; e.wt = rnd(1, 4); e.at = -1; } };
-  return Object.assign(Zm, { list: ZR, safe, hits, remove, calm, setup, update, shoot, boom, hurt, use, choose, objective, mini, noise, goal: () => (X.fd() ? X.fd().goal() : near2()), horde, spawn, nAlive, result: () => ({ kills: Zm.kills, best: Zm.best, items: Zm.items.filter((i) => i.got).length, perks: Object.values(Zm.perks).reduce((a, b) => a + b, 0), bonus: Zm.score || 0 }), stop() { sfx.loop(null); } });
+  return Object.assign(Zm, { list: ZR, safe, hits, remove, calm, setup, update, shoot, boom, hurt, use, what, choose, objective, mini, noise, goal: () => (X.fd() ? X.fd().goal() : near2()), horde, spawn, nAlive, result: () => ({ kills: Zm.kills, best: Zm.best, items: Zm.items.filter((i) => i.got).length, perks: Object.values(Zm.perks).reduce((a, b) => a + b, 0), bonus: Zm.score || 0 }), stop() { sfx.loop(null); } });
 }
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], GR = Array.from({ length: 11 }, (_, i) => `z:groan-${i + 1}`);
