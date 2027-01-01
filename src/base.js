@@ -2,7 +2,7 @@
 import { ic } from './icons.js';
 import { sfx } from './audio.js';
 import { ROLE_PERK, xpNeed, squadOf, squadToggle, TECH } from './data.js';
-import { U, iconOf, CATN, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
+import { U, iconOf, sorted, tile, grid, chips, FL, dollPanel, gunPanel, bindBag, hideTip, drag, gearCmp, gunCmp } from './bag.js';
 import { DOLL, pic } from './doll.js';
 import { quick } from './quick.js';
 import { offer, hiPay, hiTh, better } from './farm.js';
@@ -10,6 +10,8 @@ import { forgeFx } from './forge_fx.js';
 import { lookOf, lookRows } from './looks.js';
 import { TOWN } from './town.js';
 import { NOTES, CHAP, WHO, KEEP, TALK, RECAP, NEXT, chapOf, nextMain } from './story.js';
+import { shopUI } from './shop_ui.js';
+import './shop.css';
 import { skillRows, freePicks, pickSkill } from './skills.js';
 import { REQS, reqOf, siteOf } from './folk.js';
 import { BASES } from './hq.js';
@@ -19,11 +21,10 @@ import { jobOf } from './convoy_data.js';
 import { priceOf, stockUp, askOf, lvOf } from './cargo_asks.js';
 import { UI, fitBox, cvDpr, cvFont } from './scale.js';
 import { drawOp, loadMap, gridRef, placeAt } from './opmap.js';
-import { growAll, isAuto, lockWhy, rpg, info, sell, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, often, QUESTS, openQ, mainState, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
+import { growAll, isAuto, lockWhy, rpg, info, add, take, RAR, RCOL, TIERS, tierOf, AMMO, AMMOS, CLS, PARTN, GSLOT, SETS, isGear, partKey, setPart, partText, upCost, upKey, MAXU, BLD, often, QUESTS, openQ, mainState, weaponOf, fits, shop, newGun, ammoKey, cnt } from './rpg.js';
 const $ = (s) => document.querySelector(s), won = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const gunSub = (e) => { const n = Object.values(e.m || {}).filter((v) => !['std', 'none', 'iron'].includes(v)).length; return `${RAR[e.q || 0]}${n ? ` · 부품 ${n}` : ''}`; };
 function row(e, attr, right, o = {}) { const i = info(e), q = i.q || 0; return `<button class="it q${q}${o.cls ? ' ' + o.cls : ''}" ${attr} style="--q:${RCOL[q]}" title="${i.d || ''}"><span class="im${i.cat === 'gun' ? ' g' : ''}"><img src="${iconOf(e)}" alt="" draggable="false" loading="lazy"></span><span class="tx"><b>${i.n}${e.n > 1 ? `<u>×${e.n}</u>` : ''}</b><small>${o.sub || (i.cat === 'gun' ? gunSub(e) : i.cat === 'part' ? `${i.slot} · ${i.d}` : i.d)}</small></span><em>${right ?? ''}</em></button>`; }
-const grp = (L, f) => { let c = ''; return sorted(L).map(([e, i]) => { const k = info(e).cat, h = k !== c ? `<div class="gh">${CATN[k]}</div>` : ''; c = k; return h + f(e, i); }).join(''); };
 // ───────── 작전 중 가방 ─────────
 let inv = null, key = '', got = '';
 export const invUI = {
@@ -54,8 +55,8 @@ export { iconOf };
 export const fieldSquad = (save) => squadOf(save, SQM);
 function baseHTML(save) {
   const R = rpg(save), lead = save.ops[0], sq = fieldSquad(save); if (qi < 0) { qi = R0(save); }
-  const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', forge: '정비대', shop: `보급 담당 · ${KEEP[at][0]}`, team: '작전 탁자' }[tab]}</h1>${tab === 'gear' || tab === 'forge' ? `<div class="gtb"><button class="${tab === 'gear' ? 'on' : ''}" data-b="tab" data-v="gear">장비</button><button class="${tab === 'forge' ? 'on' : ''}" data-b="tab" data-v="forge">강화</button></div>` : ''}<span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
-  return `<div class="base">${tabs}${{ quest, gear, forge, shop: store, team }[tab](save, R, sq, lead)}</div>`;
+  const tabs = `<div class="btabs"><h1>${{ quest: '의뢰 게시판', gear: '장비 보관함', forge: '정비대', team: '작전 탁자' }[tab]}</h1>${tab === 'gear' || tab === 'forge' ? `<div class="gtb"><button class="${tab === 'gear' ? 'on' : ''}" data-b="tab" data-v="gear">장비</button><button class="${tab === 'forge' ? 'on' : ''}" data-b="tab" data-v="forge">강화</button></div>` : ''}<span class="mny">${won(R.money)}</span><button class="lk2" data-b="close">닫기 <kbd>Esc</kbd></button></div>`;
+  return `<div class="base">${tabs}${{ quest, gear, forge, team }[tab](save, R, sq, lead)}</div>`;
 }
 // 의뢰 하나를 목표·적·준비물로 풀어 쓴다. 의뢰와 시민 부탁이 함께 쓴다
 function brief(q, R, ev) {
@@ -152,13 +153,11 @@ function baseBind(save, redraw) {
     move: (s, i, z, ev) => { const all = { shiftKey: true }; if (s === 'part') { const c = partKey(e.gun, i); if (z === 'eq') return; if (z === 'bag') { baseClick(save, { b: 'off', v: i }, {}); return go({ b: 'mv', v: R.stash.findIndex((y) => y.k === c) }, {}); } return go({ b: 'off', v: i }, ev); }
       if (s === 'st') return z === 'bag' ? go({ b: 'mv', v: i }, all) : wear(R.stash[+i] || { k: '' }) ? go({ b: 'st', v: i }, ev) : (sfx.fx('err'), 0); if (z === 'st') return go({ b: 'bg', v: i }, all); const x = R.bag[+i]; if (x && wear(x)) go({ b: 'st', v: stash(i, {}) }, ev); else if (x && x.k.startsWith('am:') && x.k.split(':')[1] === CLS[e.gun.w] && !who) go({ b: 'am', v: x.k.split(':')[2] }, ev); } }, (s, i) => { const x = s === 'st' ? R.stash[+i] : s === 'bag' ? R.bag[+i] : null; return x ? x.k : (sfx.fx('err'), ''); }));
 }
-// 방금 판 물건: 최근 것이 앞. v 는 하나 값
-function soldOne(R, o) { const L = R.sold || (R.sold = []), v = sell(o), h = L.find((q) => q.v === v && q.e.k === o.k && o.k !== 'gun'); if (h) { h.e.n += o.n; L.splice(L.indexOf(h), 1); L.unshift(h); } else L.unshift({ e: { ...o, f: 0 }, v }); if (L.length > 8) L.length = 8; }
-function store(save, R, sq, lead) {
-  const say = KEEP[at][1][chapOf(R)];
-  const L = sup ? stockUp(R, shop(R, lead.lvl)) : shop(R, lead.lvl), cut = sup ? lvOf(R, at ? 'post' : 'shop') : 0, told = cut && sup.word(at ? 'post' : 'shop');
-  return `<div class="bg2"><section class="bp"><div class="ph"><b>상점</b><span>${cut ? `들여온 물자로 값 ${Math.round(cut * 1.5)}% 내림` : '특가 물건은 밖에 다녀올 때마다 바뀝니다'}</span></div><p class="kp">${got || `“${told || say}”`}</p>${fixRows(R)}<div class="ls two">${grp(L, (x, i) => { const v = priceOf(R, x, at); return row(x, `data-b="buy" data-v="${i}"`, won(v), { cls: v > R.money ? 'dim' : x.one ? 'hot' : '', sub: TECH[x.k] && TECH[x.k].b }); })}</div></section>
-    <section class="bp"><div class="ph"><b>팔기</b>${R.stash.some((x) => info(x).cat === 'val') ? `<button class="lk2" data-b="sellv">팔 물건 모두 팔기 ${won(R.stash.filter((x) => info(x).cat === 'val').reduce((a, x) => a + sell(x) * x.n, 0))}</button>` : ''}</div><div class="ls">${grp(R.stash, (x, i) => row(x, `data-b="sell" data-v="${i}"`, won(sell(x)))) || '<p class="nt">보관함이 비어 있습니다</p>'}</div>${(R.sold || []).length ? `<div class="bk"><div class="sec">방금 판 물건<em>판 값에 되사기 · 밖에 나가면 비워짐</em></div><div class="ls">${R.sold.map((x, i) => row(x.e, `data-b="back" data-v="${i}"`, won(x.v), { cls: x.v > R.money ? 'dim' : '' })).join('')}</div></div>` : '<div class="ft">보관함에 있는 물건만 팔 수 있습니다</div>'}</section></div>`;
+// 상점은 shop.js(규칙)와 shop_ui.js(화면)가 맡는다
+const priceIn = (R) => (x) => priceOf(R, x, at);
+function shopCtx(save) {
+  const R = rpg(save), lead = save.ops[0]; if (sup) stockUp(R, shop(R, lead.lvl)); else shop(R, lead.lvl); const cut = sup ? lvOf(R, at ? 'post' : 'shop') : 0, told = cut && sup.word(at ? 'post' : 'shop');
+  return { R, pr: priceIn(R), icon: iconOf, name: `보급 담당 · ${KEEP[at][0]}`, say: told || KEEP[at][1][chapOf(R)], note: cut ? `들여온 물자로 값 ${Math.round(cut * 1.5)}% 내림` : '특가 물건은 밖에 다녀올 때마다 바뀝니다', fix: fixRows(R) };
 }
 function team(save, R) {
   DOLL.who = who; const o = save.ops[who], t = tierOf(o), nx = t > 1 ? TIERS[t - 1] : null, st = (T) => [`체력 +${T.hp}`, `정확도 +${Math.round((1 - T.sp) * 100)}%`, `이동 +${Math.round((T.mv - 1) * 100)}%`, `재장전 +${Math.round((1 - T.rl) * 100)}%`], au = isAuto(R, who), sq = fieldSquad(save);
@@ -187,11 +186,7 @@ function baseClick(save, d, ev) {
   else if (d.b === 'mv') { const x = R.stash[+v]; if (!x) return err(); if (x.k === 'gun') { R.stash.splice(+v, 1); R.bag.push({ ...x, f: 0 }); hand(x, 'move'); } else if (!toBag(R, x, all)) return err(); }
   else if (d.b === 'off') { const c = e.gun.m[v]; if (c && !plain[c]) { const x = { k: partKey(e.gun, v), n: 1 }; add(R.stash, x); setPart(e.gun, v); hand(x, 'off'); } }
   else if (d.b === 'bg') { const x = R.bag[+v]; if (x) { add(R.stash, { ...take(R.bag, x, all ? x.n : 1), f: 0 }); hand(x, 'move'); } }
-  else if (d.b === 'buy') { const L = R.shop.l, x = L[+v], c = priceOf(R, x, at); if (R.money < c) return err(); R.money -= c; const it = { ...x, m: x.m && { ...x.m } }; if (!it.m) delete it.m; delete it.one; const T = TECH[x.k], inB = /^(gun|am|use)$/.test(info(x).cat) && !(T && cnt(R.bag, x.k) >= T.cap); if (inB && it.k === 'gun') R.bag.push({ ...it, f: 0 }); else add(inB ? R.bag : R.stash, inB ? { ...it, f: 0 } : it); if (x.one) L.splice(+v, 1); hand(it, 'buy'); got = `<b>${info(x).n}</b> — ${inB ? '가방' : '보관함'}에 넣음${T ? ` · 가방 ${cnt(R.bag, x.k)}/${T.cap}대, 보관함 ${cnt(R.stash, x.k)}대` : ''}`; }
-  else if (d.b === 'mend') { if (!mend(R, v)) return err(); sfx.fx('perk'); }
-  else if (d.b === 'sell') { const x = R.stash[+v]; if (!x || !sell(x)) return err(); const o = take(R.stash, x, all ? x.n : 1); R.money += sell(o) * o.n; soldOne(R, o); hand(o, 'sell'); }
-  else if (d.b === 'back') { const L = R.sold || [], q = L[+v]; if (!q) return true; const n = all ? Math.min(q.e.n, Math.floor(R.money / Math.max(1, q.v))) : 1; if (n < 1 || R.money < q.v) return err(); R.money -= q.v * n; const o = q.e.k === 'gun' ? q.e : { ...q.e, n }; q.e = { ...q.e, n: q.e.n - n }; if (q.e.n < 1) L.splice(+v, 1); add(R.stash, { ...o, f: 0 }); hand(o, 'buy'); }
-  else if (d.b === 'sellv') { const o = R.stash.find((x) => info(x).cat === 'val'); if (o) hand(o, 'sell'); for (const x of R.stash.slice()) if (info(x).cat === 'val') { R.money += sell(x) * x.n; soldOne(R, take(R.stash, x, x.n)); } }
+  else if (d.b === 'mend') { if (!mend(R, v)) return err(); shopUI.say(got); sfx.fx('perk'); }
   return true;
 }
 // ───────── 지도 · 사건 파일 (M) ─────────
@@ -255,11 +250,11 @@ export const hqUI = { // api: { close, accept(q), drop(), sync() }
   seen(R) { if (sawGear) for (const e of R.stash) delete e.nw; sawGear = false; }, // 보관함을 보고 닫으면 새 물건 점을 지운다
   show(save, k, api) {
     at = api.at || 0; tab = k; got = ''; qi = R0(save); qr = null; live = api.live || (() => []); todo = api.todo || (() => null); sup = api.sup || null; if (k === 'gear' && !fieldSquad(save).includes(who)) who = 0; hq = $('#hq') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'hq' })); hq.style.display = 'block'; $('#hud').classList.add('hqon');
-    const draw = () => { const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab + (tab === 'team' && tm === 'lk' ? ' h-look' : ''); hq.innerHTML = baseHTML(save); drawSite($('#qmap')); if (sup) { askMap(sup); jobMap(); } baseBind(save, () => { api.sync(); draw(); }); const dl = tab === 'team' && $('#doll'); if (dl) dl.onpointerdown = (e) => { let x = e.clientX; dl.setPointerCapture(e.pointerId); dl.onpointermove = (v) => { DOLL.yaw -= (v.clientX - x) * 0.011; x = v.clientX; }; dl.onpointerup = dl.onpointercancel = () => { dl.onpointermove = null; }; }; hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
-    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'forge' && forgeFx.busy()) return; if (d.b === 'close') return api.close(); if (d.b === 'mlgo') { sfx.confirm(); return api.guide ? api.guide() : api.close(); } if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } if (d.b === 'xq') { qr = d.v; sfx.click(); return draw(); } if (d.b === 'vr') { roadPick(d.v); sfx.click(); return draw(); } if (d.b === 'vgo') { if (sup.cv.take(d.v, roadPick())) { sfx.confirm(); return api.close(); } sfx.fx('err'); return; } if (d.b === 'vdrop') { sup.cv.quit(); sfx.fx('back'); return draw(); } if (d.b === 'vpin') { sup.cv.route(); sfx.confirm(); return api.close(); } if (d.b === 'xgo') { if (sup.take(d.v)) { sfx.confirm(); draw(); } else sfx.fx('err'); return; } if (d.b === 'xdrop') { sup.quitAsk(d.v); sfx.fx('back'); return draw(); } if (d.b === 'xpin') { sup.route(askOf(d.v)); sfx.confirm(); return api.close(); } const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); if (d.b === 'forge' && forgeFx.start(hq, () => { if (hq && hq.style.display !== 'none' && tab === 'forge') draw(); })) return; forgeFx.stop(); draw(); if (/^lk0?$/.test(d.b) && api.look) api.look(who); };
-    this.fit(); addEventListener('resize', this.fit); draw();
+    const draw = () => { if (tab === 'shop') { hq.className = 'lobby h-shop'; return shopUI.draw(hq, shopCtx(save)); } const st = [...hq.querySelectorAll('.ls')].map((x) => x.scrollTop); hq.className = 'lobby h-' + tab + (tab === 'team' && tm === 'lk' ? ' h-look' : ''); hq.innerHTML = baseHTML(save); drawSite($('#qmap')); if (sup) { askMap(sup); jobMap(); } baseBind(save, () => { api.sync(); draw(); }); const dl = tab === 'team' && $('#doll'); if (dl) dl.onpointerdown = (e) => { let x = e.clientX; dl.setPointerCapture(e.pointerId); dl.onpointermove = (v) => { DOLL.yaw -= (v.clientX - x) * 0.011; x = v.clientX; }; dl.onpointerup = dl.onpointercancel = () => { dl.onpointermove = null; }; }; hq.querySelectorAll('.ls').forEach((x, i) => { x.scrollTop = st[i] || 0; }); };
+    hq.onclick = (e) => { const t = e.target.closest('[data-b]'); if (!t) return; const d = t.dataset; if (d.b === 'forge' && forgeFx.busy()) return; if (d.b === 'close') return api.close(); if (d.b === 'mlgo') { sfx.confirm(); return api.guide ? api.guide() : api.close(); } if (d.b === 'rdrop') { api.dropReq(d.v); sfx.fx('back'); return draw(); } if (d.b === 'quit') { api.drop(); sfx.fx('back'); return draw(); } if (d.b === 'xq') { qr = d.v; sfx.click(); return draw(); } if (d.b === 'vr') { roadPick(d.v); sfx.click(); return draw(); } if (d.b === 'vgo') { if (sup.cv.take(d.v, roadPick())) { sfx.confirm(); return api.close(); } sfx.fx('err'); return; } if (d.b === 'vdrop') { sup.cv.quit(); sfx.fx('back'); return draw(); } if (d.b === 'vpin') { sup.cv.route(); sfx.confirm(); return api.close(); } if (d.b === 'xgo') { if (sup.take(d.v)) { sfx.confirm(); draw(); } else sfx.fx('err'); return; } if (d.b === 'xdrop') { sup.quitAsk(d.v); sfx.fx('back'); return draw(); } if (d.b === 'xpin') { sup.route(askOf(d.v)); sfx.confirm(); return api.close(); } if (tab === 'shop' && shopUI.click(rpg(save), d, priceIn(rpg(save)), e, { hand, err: () => sfx.fx('err'), click: () => sfx.click(), sync: () => api.sync() })) return draw(); const r = baseClick(save, d, e); if (r && r.id) { api.accept(r); sfx.confirm(); return api.close(); } api.sync(); if (d.b === 'forge' && forgeFx.start(hq, () => { if (hq && hq.style.display !== 'none' && tab === 'forge') draw(); })) return; forgeFx.stop(); draw(); if (/^lk0?$/.test(d.b) && api.look) api.look(who); };
+    if (k === 'shop') { shopUI.open(rpg(save)); this.shopR = rpg(save); } this.fit(); addEventListener('resize', this.fit); draw();
   },
   fit() { fitBox(hq); },
-  hide() { forgeFx.stop(); if (hq) { hq.style.display = 'none'; hq.innerHTML = ''; } $('#hud').classList.remove('hqon'); removeEventListener('resize', this.fit); hideTip(); },
+  hide() { forgeFx.stop(); if (this.shopR) { shopUI.close(this.shopR); this.shopR = null; } if (hq) { hq.style.display = 'none'; hq.innerHTML = ''; } $('#hud').classList.remove('hqon'); removeEventListener('resize', this.fit); hideTip(); },
 };
 const R0 = (save) => { const R = rpg(save), i = QUESTS.findIndex((q) => q.id === R.cur), m = QUESTS.findIndex((q) => q.id === nextMain(R)), n = QUESTS.findIndex((q) => openQ(save, q) && !R.done[q.id]); return i >= 0 ? i : m >= 0 ? m : n >= 0 ? n : 0; };
