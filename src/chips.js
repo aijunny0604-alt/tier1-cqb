@@ -46,7 +46,7 @@ export class Chips {
     for (const p of D) p.im.instanceMatrix.needsUpdate = true;
   }
   // 둘레의 파편을 밀어낸다(발·폭발)
-  shove(x, z, r, vx, vy, vz, out = 0, max = 9) { let n = 0; for (const p of this.P) for (const c of p.c) { if (!c || c.y > 0.12) continue; const dx = c.x - x, dz = c.z - z, d = hyp(dx, dz); if (d > r) continue; if (++n > max) return; const k = 1 - d / r * 0.6; c.vx = vx * k * rnd(0.4, 1.1) + (d > 0.01 ? dx / d : 0) * out * k; c.vz = vz * k * rnd(0.4, 1.1) + (d > 0.01 ? dz / d : 0) * out * k; c.vy = vy * k * rnd(0.3, 1); c.b = 0; c.wx = rnd(-9, 9); c.wy = rnd(-6, 6); c.wz = rnd(-9, 9); if (!c.on) { c.on = true; this.live.push(c); } } }
+  shove(x, z, r, vx, vy, vz, out = 0, max = 9, flat = false) { let n = 0; for (const p of this.P) { if (flat && !p.d.flat && p.k !== 'card') continue; for (const c of p.c) { if (!c || c.y > 0.12) continue; const dx = c.x - x, dz = c.z - z, d = hyp(dx, dz); if (d > r) continue; if (++n > max) return; const k = 1 - d / r * 0.6; c.vx = vx * k * rnd(0.4, 1.1) + (d > 0.01 ? dx / d : 0) * out * k; c.vz = vz * k * rnd(0.4, 1.1) + (d > 0.01 ? dz / d : 0) * out * k; c.vy = vy * k * rnd(0.3, 1); c.b = 0; c.wx = rnd(-9, 9); c.wy = rnd(-6, 6); c.wz = rnd(-9, 9); if (!c.on) { c.on = true; this.live.push(c); } } } }
   // 발밑에 무엇이 얼마나 깔렸나
   under(x, z, r = 0.2) { const o = {}; for (const p of this.P) for (const c of p.c) if (c && c.y < 0.1 && Math.abs(c.x - x) < r && Math.abs(c.z - z) < r) o[p.k] = (o[p.k] || 0) + 1; return o; }
 }

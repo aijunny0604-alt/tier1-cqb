@@ -1,5 +1,6 @@
 // 메인 줄기: 의뢰 사이의 단계(만나기 · 살피기 · 전하기), '지금 할 일'과 길 안내, 장마다 달라지는 도시
 import * as THREE from 'three';
+import { hangCloth } from './cloth.js';
 import { TOWN, prop, squash } from './town.js';
 import { fitProp } from './assets.js';
 import { hangarProp } from './hangar.js';
@@ -122,7 +123,7 @@ function city(X, G, S, R, F) {
   function build() {
     const steel = M(0x3a4042, 0.6, 0.5), tarp = M(0x59604a, 0.95), trim = M(0x474d3b, 0.95), bulb = new THREE.MeshBasicMaterial({ color: 0xffdcae });
     // 의무 천막: 뒤쪽 침대 위로만 천을 쳐서 위에서도 사람이 보인다
-    set(0, [[33, 18], [34, 18], [36, 18], [37, 18], [37, 19]], (o) => { for (const x of [32.9, 35.5, 38.1]) { o.box(0.06, 2.1, 0.06, steel, x, 1.05, 17.6); o.box(0.06, 1.75, 0.06, steel, x, 0.87, 19.3); } o.box(5.4, 0.035, 1.85, tarp, 35.5, 1.95, 18.42, 0.19); for (const x of [32.85, 35.5, 38.15]) o.box(0.09, 0.05, 1.87, trim, x, 1.965, 18.42, 0.19); o.box(5.4, 0.2, 0.03, trim, 35.5, 1.68, 19.34); o.box(5.3, 1.2, 0.03, tarp, 35.5, 1.2, 17.58);
+    set(0, [[33, 18], [34, 18], [36, 18], [37, 18], [37, 19]], (o) => { for (const x of [32.9, 35.5, 38.1]) { o.box(0.06, 2.1, 0.06, steel, x, 1.05, 17.6); o.box(0.06, 1.75, 0.06, steel, x, 0.87, 19.3); } o.box(5.4, 0.035, 1.85, tarp, 35.5, 1.95, 18.42, 0.19); for (const x of [32.85, 35.5, 38.15]) o.box(0.09, 0.05, 1.87, trim, x, 1.965, 18.42, 0.19); for (const [w, h, d, m, y, z, k] of [[5.4, 0.2, 0.03, trim, 1.68, 19.34, 'flap'], [5.3, 1.2, 0.03, tarp, 1.2, 17.58, 'drape']]) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 30, k === 'flap' ? 1 : 5, 1), m); o.put(q, 35.5, z, 0, y); hangCloth(q, k); }
       o.put(cot(), 33.9, 18.55, 0); o.put(sc(hangarProp('crate'), 0.8), 37.3, 18.6, 0.1); o.put(card(0.5), 37.4, 19.5, 0.3); o.put(card(0.42), 37.25, 18.55, -0.3, 0.52); const s = plate('의무대', 1.7); s.rotation.x = -0.62; s.position.set(35.5, 1.86, 19.42); o.g.add(s); o.box(0.1, 0.12, 0.1, bulb, 34.3, 1.6, 19.3); o.box(0.1, 0.12, 0.1, bulb, 36.7, 1.6, 19.3); pool(o, 35.5, 20.3, 2.8); });
     // 1장 뒤: 경찰서 앞 등과 초소
     set(1, [[10, 22], [17, 23], [12, 24], [13, 24], [16, 24]], (o) => { for (const [x, z, a] of [[10.5, 22.5, 0.5], [17.5, 23.5, -0.5]]) { o.box(0.07, 2.2, 0.07, steel, x, 1.1, z); for (const r of [0, PI / 2]) o.box(0.7, 0.05, 0.07, steel, x, 0.04, z, 0, r); o.box(0.62, 0.26, 0.12, steel, x, 2.2, z, 0.5, a); o.box(0.52, 0.18, 0.02, bulb, x + Math.sin(a) * 0.07, 2.17, z + 0.07, 0.5, a); pool(o, x + Math.sin(a) * 0.9, z + 0.9, 2.6); }

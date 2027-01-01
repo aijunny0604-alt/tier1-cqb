@@ -161,7 +161,7 @@ export function makeMates(T, X, I) {
   }
   const VL = new THREE.Vector3(), VR = new THREE.Vector3(), VC = new THREE.Vector3();
   T.padPose = (u) => { const r = u.mesh.userData.rig, A = u.padW || (u.padW = { kind: 'pad', L: new THREE.Vector3(), R: new THREE.Vector3(), kn: 0.06, bend: 0, k: 0, knife: false, w: 0 }); bonePos(r, 'chest', VC); const t = S.time * 6; A.w = u.pad * u.pad * (3 - 2 * u.pad); A.L.set(VC.x + 0.124, VC.y - 0.17 + Math.sin(t) * 0.002, VC.z + 0.41); A.R.set(VC.x - 0.124, VC.y - 0.17 + Math.cos(t * 1.3) * 0.002, VC.z + 0.41); return A; };
-  T.padWarm = () => I.stage(padMesh()); // 손에 드는 조종기도 미리 한 번 그려 둔다
+  T.padMesh = () => padMesh(); T.padWarm = () => I.stage(padMesh()); // 손에 드는 조종기도 미리 한 번 그려 둔다
   T.pads = (dt) => { for (const u of S.blues) { const on = !u.down && u.alive && ((u.isPlayer && T.ctl) || (u.fly && (u.fly.st === 'up' || u.fly.st === 'fly'))) ? 1 : 0; if (!on && !u.pad) continue; u.pad = clamp((u.pad || 0) + (on ? 1 : -1) * dt / 0.55, 0, 1); const ud = u.mesh.userData, gun = ud.gun; if (!gun || !ud.rig || !gun.parent) continue; let o = ud.pad; if (!o) { if (u.pad < 0.4) continue; o = ud.pad = padMesh(); gun.parent.add(o); } o.visible = u.pad > 0.5; if (!o.visible) continue; { const v = V.find((q) => q.ok && q.u && q.u.by === u && !q.end); o.userData.scr.emissiveMap = v ? v.rt.texture : padTex(); } bonePos(ud.rig, 'haL', VL); bonePos(ud.rig, 'haR', VR); o.position.copy(VL).add(VR).multiplyScalar(0.5); o.position.y -= 0.062; o.position.z += 0.053; o.rotation.set(0.34, Math.atan2(VL.z - VR.z, -(VL.x - VR.x)) + PI, 0); } };
 
   // ───────── 멀티캠 창 ─────────

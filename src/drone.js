@@ -290,7 +290,7 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
     if (capB) capB.visible = !!on; if (!town || !!tops === !!on) return;
     if (on) { tops = []; for (const r of G.rooms) { if (r.outdoor) continue; for (const o of [r.top, r.fog]) if (o && o.visible) { tops.push([o, r]); o.visible = false; } } } else { for (const [o, r] of tops) if (!r.revealed) o.visible = true; tops = null; }
   }
-  const cabWarm = () => { if (capB || T.ctl) return null; cabBuild(); capB.visible = false; return stage(capB, 1); };
+  let cabW = 0; const cabWarm = () => { if (cabW || T.ctl) return null; cabW = 1; cabBuild(); capB.visible = false; return stage(capB, 1); };
   function cabBuild() {
     if (!capB) { const o = new THREE.Object3D(), w = X.walls(), g = new THREE.Group(), y = 0.86, ds = G.doors, nw = w.count, wg = w.geometry.clone(), at = new Map(), wm = new Map(), m = new THREE.InstancedMesh(wg, w.material.map((q) => { if (!wm.has(q)) wm.set(q, lowLit(q)); return wm.get(q); }), nw + ds.length), mt = new THREE.Matrix4(), v = new THREE.Vector3();
       for (const n of ['aP', 'aN', 'aO', 'aK']) { const a = w.geometry.attributes[n]; if (!a) continue; const k = a.itemSize, b = new Float32Array((nw + ds.length) * k); b.set(a.array.subarray(0, nw * k)); wg.setAttribute(n, new THREE.InstancedBufferAttribute(b, k)); }
@@ -392,6 +392,14 @@ export function makeTech(X) { // X: { S, G, scene, camera(), camT, keys, mouse, 
   const compile = (g, one) => { if (one && g.children.length) { const h = g; g = h.clone(false); g.matrixWorld = h.matrixWorld; } const R = X.R, o = R.getRenderTarget(); prT = prT || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); let q = null; try { R.setRenderTarget(prT); q = R.compileAsync(g, X.camera(), scene).catch(() => {}); } catch (e) { /* 처음 들 때 만든다 */ } R.setRenderTarget(o); const L = new Set(); g.traverse((m) => { if (m.isMesh) for (const i in m.material) if (m.material[i] && m.material[i].isTexture && m.material[i].image) L.add(m.material[i]); }); for (const t of L) R.initTexture(t); return q; };
   T.bk = T.nk = T.dk = 1; let bkT = 0, pkT = 0; const boost = () => { T.bk = (skill('dbat') ? 1.3 : 1) * (S.blues.some((b) => b.role === '드론병') ? 1.25 : 1); T.nk = skill('dhush') ? 0.65 : 1; T.dk = skill('dhard') ? 0.6 : 1; T.mk = skill('dmark') ? 10 : TECH.mark; };
   T.therm = makeThermal(T, X, { compile });
+  // 불러오는 화면이 떠 있는 동안 기체·로봇·실내 벽·조종 화면의 셰이더를 한꺼번에 맡긴다. 들어간 뒤의 나눠 그리기(stage)는 이미 만들어진 것을 쓴다
+  const preM = Promise.all([loadTech(), ...['dog', 'ugv'].filter((k) => T.count(k) > 0).map((k) => loadBot(k))]).catch(() => {});
+  T.pre = function* () {
+    let t0 = performance.now(); yield Promise.race([preM, nap(1000)]); T.preT = Math.max(0, 1000 - (performance.now() - t0)); t0 = performance.now(); /* 기다림은 여기와 prewarm 끝을 합쳐 1초까지. 남은 것은 들어간 뒤 나눠 그린다 */ const full = () => performance.now() - t0 > 12 && (t0 = performance.now(), true), P = [], keep = T.preK = [], put = (g) => { keep.push(g); P.push(compile(g)); };
+    for (const m of TECHK.filter((k) => !TECH[k].bot || T.count(k) > 0)) { for (const [q, t] of feedOf(m).soaks()) P.push(soak(X.R, q, t)); if (full()) yield; } P.push(soak(X.R, miniMat(), screenLike()));
+    for (const k of TECHK) { if (TECH[k].bot || !M[k]) continue; const g = body(k).g; if (k === 'fpv') g.add(noseKit()); put(g); if (full()) yield; }
+    for (const g of T.bot.shapes()) { if (g.then) yield g; else { put(g); if (full()) yield; } } if (!capB) { cabBuild(); capB.visible = false; } P.push(compile(capB)); P.push(compile(T.padMesh())); T.preW = Promise.all(P);
+  };
   T.hand = makeHand(T, X, { extra, compile, techMesh, skill });
   T.ed = makeEnemyDrones(T, X, { hitAt, covered, see, step, body, extra, skill, compile }); { const bb = T.bblast; T.bblast = (x, z, R, d) => { bb(x, z, R, d); if (T.ed.n) T.ed.blast(x, z, R, d); }; }
   UI.reset(); return T;

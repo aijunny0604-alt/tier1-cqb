@@ -4,7 +4,7 @@ import { skillHit } from './skills.js';
 import * as THREE from 'three';
 import { TOWN, SITES, prop } from './town.js';
 import { fireDrum } from './streetlife.js';
-import { getHorde, CLIP } from './horde.js';
+import { getHorde, CLIP, fallFit } from './horde.js';
 import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
 const PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), pick = (a) => a[(Math.random() * a.length) | 0];
@@ -47,7 +47,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   // ── 피해 ──
   function die(e, src, dx, dz, hard) {
     e.alive = false; e.dt = 0; e.lx = e.lz = 0; e.state = 'dead'; S.stats.kills++; Zm.kills++; if (src) src.kills++; const q = wrap(Math.atan2(dx, dz) - e.va), a = Math.abs(q);
-    HD.play(e, 'fall' + (hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
+    HD.play(e, 'fall' + fallFit(e, hard ? (a < PI / 2 ? 5 : 4) : a < PI / 4 ? 0 : a > PI * 0.75 ? 1 : q > 0 ? 2 : 3, (x, z) => X.solid(x, z) || !!(G.box && G.box(x, z, 0.02)), S.pr && S.pr.boxes), 0, 9); e.rate = 1; if (Math.random() < 0.4) vo('zdie', e, 0.12); const h = X.hear(e.x, e.z); if (h.d < 16) sfx.fall(Math.max(0.05, 0.36 - h.d / 40), h, 'concrete');
     Zm.combo = Zm.comboT > 0 ? Zm.combo + 1 : 1; Zm.comboT = 2.6; Zm.best = Math.max(Zm.best, Zm.combo); if (Zm.combo % 15 === 0) { hud.banner('', `연속 제압 ${Zm.combo}`); sfx.fx('combo'); Zm.score = (Zm.score || 0) + Zm.combo * 4; }
     if (X.fd()) { X.fd().onKill(e); return; }
     if ((e.kind === 'big' || Math.random() < 0.075) && S.sup.filter((s) => !s.got).length < 14) X.supDrop(e.kind === 'big' ? pick(['nade', 'plate', 'med']) : pick(['ammo', 'ammo', 'ammo', 'nade', 'pill', 'plate', 'med']), e.x, e.z);
@@ -121,7 +121,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
     if (Zm.lure) { if (!Zm.lure.flow) Zm.lure.flow = flood(lureCells(Zm.lure), new Int32Array(N)); if ((Zm.lure.t -= dt) <= 0) Zm.lure = null; }
     cell.clear(); for (const e of ZR) if (e.alive) { const k = key(e.x, e.z), a = cell.get(k); if (a) a.push(e); else cell.set(k, [e]); }
     for (let i = ZR.length - 1; i >= 0; i--) { const e = ZR[i];
-      if (!e.alive) { e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) remove(e); } continue; }
+      if (!e.alive) { if (e.dt < 0.5 && (e.fx || e.fz)) { const k = Math.min(dt, 0.5 - e.dt) * 2; e.x += e.fx * k; e.z += e.fz * k; } e.dt += dt; if (e.dt > 14) { e.y = -(e.dt - 14) * 0.3; if (e.dt > 15.6) remove(e); } continue; }
       const r = G.roomAt(e.x, e.z), hid = r && !r.outdoor && !r.revealed && !(r.peek > S.time); e.hide = hid; e.mesh.visible = !hid; e.stag = Math.max(0, e.stag - dt); e.lx *= Math.exp(-dt * 7); e.cd -= dt;
       if (e.brT > 0) { e.brT -= dt; e.hp -= dt * 26; if (Math.random() < dt * 14) S.FX.puff(e.x + rnd(-0.15, 0.15), rnd(0.7, 1.5), e.z + rnd(-0.15, 0.15), Math.random() < 0.6 ? 0xd9782e : 0x3a3632, 0.2, 0.35); if (e.hp <= 0) { die(e, e.brS, 0, 1, false); continue; } }
       if (e.vl) { const V = e.vl, t = V.t / V.Q.dur; if (e.an.n !== 'climb') HD.play(e, 'climb', 0, 6); e.an.t = V.t; e.rate = 0; e.y = (V.L.top - 0.9) * Math.max(0, Math.min(1, (t - 0.12) / 0.2, (0.92 - t) / 0.2)); continue; }
@@ -154,11 +154,12 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   function turn(e, a, r, dt) { const d = wrap(a - e.va), m = r * dt; e.va += Math.abs(d) < m ? d : Math.sign(d) * m; e.ang = e.va; }
   // 걸음: 발을 끄는 박자에 맞춰 울컥울컥 나아가고, 멀리 있을 때는 좌우로 비틀거린다
   function step(e, dx, dz, v, dt) {
-    const run = e.kind === 'run', far = Math.min(1, Math.max(0, ((e.td ?? 9) - 2.5) / 3)), n = v < 0.6 && run ? 'walk1' : e.clip, c = CLIP[n], ph = e.an.c === c ? e.an.t * c.fps / c.n : 0;
+    const run = e.kind === 'run', far = Math.min(1, Math.max(0, ((e.td ?? 9) - 2.5) / 3)), n = v < 0.6 && run ? 'walk1' : e.clip, c = CLIP[n], ph = e.an.c === c ? (e.gt ?? e.an.t) * c.fps / c.n : 0;
     if (e.stT > 0) e.stT -= dt; else if (!run && Math.random() < dt * 0.05) e.stT = 0.5; const tr = e.stT > 0 ? Math.sin(e.stT / 0.5 * PI) : 0; e.lx += (tr * 0.2 - e.lx) * Math.min(1, dt * 9) * (tr > 0 ? 1 : 0); // 가끔 발이 걸린다
     const a = Math.atan2(dx, dz) + Math.sin(S.time * e.wf * (run ? 2 : 1) + e.wv) * (run ? 0.16 : 0.34) * far, su = 1 + e.lu * (run ? 0.4 : 1) * Math.sin(ph * 4 * PI + 0.6);
     turn(e, a, run ? 6 : 3.4, dt); const x0 = e.x, z0 = e.z, f = Math.max(0.35, Math.cos(wrap(Math.atan2(dx, dz) - e.va))), s = v * f * su * (1 - 0.6 * tr), w = 0.55 * far; X.move(e, (dx * (1 - w) + Math.sin(e.va) * w) * s * dt, (dz * (1 - w) + Math.cos(e.va) * w) * s * dt); e.blk = hyp(e.x - x0, e.z - z0) < v * dt * 0.15;
-    HD.play(e, n, rnd(0, 2)); e.rate = Math.max(0.6, Math.min(run ? 2.1 : 1.75, v * (0.75 + 0.25 * su) / Math.max(0.2, c.v * e.sc)));
+    const same = e.an.c === c; HD.play(e, n, rnd(0, 2)); const rt = Math.max(0.6, Math.min(run ? 2.1 : 1.75, v * (0.75 + 0.25 * su) / Math.max(0.2, c.v * e.sc))); e.gt = (same && e.gt != null ? e.gt : e.an.t) + dt * rt; // 울컥거리는 박자는 그대로 두고, 다리는 실제로 나아간 만큼 돌린다
+    { const go = Math.min(4.5, hyp(e.x - (e.qx ?? x0), e.z - (e.qz ?? z0)) / (dt || 1)); e.qv = same && e.qv != null ? e.qv + (go - e.qv) * Math.min(1, dt * 22) : v; e.qx = e.x; e.qz = e.z; const f = Math.floor(e.an.t * c.fps) % c.n; e.rate = c.fv ? Math.max(0.25, Math.min(3, e.qv / (c.fv[f < 0 ? f + c.n : f] * e.sc))) : rt; }
   }
   function direct(dt) { // 무리 연출
     const n = nAlive(), T = S.time; if (Zm.queue > 0 && (Zm.qt -= dt) <= 0) { Zm.qt = 0.3; if (n < MAXA) { const sd = Zm.seed || (Zm.seed = [null, null]), q = (Zm.qi = (Zm.qi | 0) ^ 1); if (!sd[q] || Math.random() < 0.1) sd[q] = spot(14, 32); const s = sd[q]; // 두 방향에서 번갈아 온다
