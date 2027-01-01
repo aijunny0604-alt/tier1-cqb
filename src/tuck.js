@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const v3 = () => new THREE.Vector3(), PI = Math.PI, cl = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const _f = v3(), _p = v3(), _q = new THREE.Quaternion(), _x = v3(), UP = v3().set(0, 1, 0);
 let O = null, SY = 0, CY = 1, NEAR = null;
-const bad = (x, z) => { const X = O.x + x * CY + z * SY, Z = O.z - x * SY + z * CY; if (O.solid(X, Z)) return true; if (NEAR) for (let i = 0; i < NEAR.n; i++) { const a = X - NEAR.x[i], b = Z - NEAR.z[i]; if (a * a + b * b < 0.035) return true; } return false; };
+const bad = (x, z) => { const X = O.x + x * CY + z * SY, Z = O.z - x * SY + z * CY; if (O.solid(X, Z) || (O.car && O.car(X, Z, 0.02))) return true; if (NEAR) for (let i = 0; i < NEAR.n; i++) { const a = X - NEAR.x[i], b = Z - NEAR.z[i]; if (a * a + b * b < 0.035) return true; } return false; };
 // 몸 가운데 앞(x0,z0)에서 (x1,z1)까지 막히지 않은 거리
 const clear = (x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), n = Math.ceil(l / 0.045); for (let i = 0; i <= n; i++) if (bad(x0 + (dx * i) / n, z0 + (dz * i) / n)) return (l * Math.max(0, i - 1)) / n; return l; };
 const SIDE = [0.1, -0.1, 0.19], run = (x0, z0, x, z, dx, dz, L) => { const a = clear(x0, z0, x, z), A = Math.hypot(x - x0, z - z0); return a < A - 0.02 ? a - A : clear(x, z, x + dx * L, z + dz * L); };

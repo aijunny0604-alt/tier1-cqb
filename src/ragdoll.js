@@ -17,6 +17,7 @@ function touch(G, o, v, r, sy, cy) { // v(몸 좌표) 가 파고든 만큼을 N 
     else { if (fx < r && o.solid(wx - r, wz)) { px = r - fx; k = 1; } else if (fx > 1 - r && o.solid(wx + r, wz)) { px = 1 - r - fx; k = 1; } if (fz < r && o.solid(wx, wz - r)) { pz = r - fz; k = 1; } else if (fz > 1 - r && o.solid(wx, wz + r)) { pz = 1 - r - fz; k = 1; } }
   }
   if (G.in) { G.in = 0; if (k) N.set(px * cy - pz * sy, py, px * sy + pz * cy); return k; }
+  if (o.car) { const g = o.car.gap(wx, wz); if (g < r) { const gx = o.car.gap(wx + 0.02, wz) - o.car.gap(wx - 0.02, wz), gz = o.car.gap(wx, wz + 0.02) - o.car.gap(wx, wz - 0.02), l = Math.hypot(gx, gz), s = Math.min(0.03, r - g); if (l > 1e-6) { px += gx / l * s; pz += gz / l * s; k = 1; } } } // 세워 둔 트럭: 가까운 옆면 밖으로 민다
   for (const B of G.bx) {
     const qx = near(wx, B[0], B[1]), qy = near(v.y, B[2], B[3]), qz = near(wz, B[4], B[5]), dx = wx - qx, dy = v.y - qy, dz = wz - qz, d2 = dx * dx + dy * dy + dz * dz; if (d2 > r * r) continue;
     if (d2 > 1e-8) { const d = Math.sqrt(d2), s = Math.min(0.04, r - d) / d; px += dx * s; py += dy * s; pz += dz * s; k = Math.max(k, dy > d * 0.5 ? 2 : 1); if (G.on.indexOf(B) < 0) G.on.push(B); continue; }

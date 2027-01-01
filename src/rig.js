@@ -225,7 +225,7 @@ export function gunLand(o) {
   const s0 = Math.random() < 0.5 ? 1 : -1, r = Math.random(), sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), g = [o.gun.position.clone(), o.gun.quaternion.clone(), s0, r, new THREE.Vector3(-0.4 - 0.3 * r, 0, 0.3 * s0 + 0.15), 0.045], L = o.boxes ? o.boxes(o.x, o.z, 1.6) : [];
   for (let n = 0; n < 14; n++) {
     const s = n & 1 ? -s0 : s0, a = n < 2 ? 0 : n * 1.9, x = n < 2 ? -0.4 - 0.3 * r : Math.cos(a) * (0.3 + 0.03 * n), z = n < 2 ? 0.3 * s + 0.15 : Math.sin(a) * (0.3 + 0.03 * n), w = 0.9 * s + r; let h = -1, ok = true;
-    for (let k = -2; k <= 2 && ok; k++) { const lx = x + Math.sin(w) * 0.2 * k, lz = z + Math.cos(w) * 0.2 * k, wx = o.x + lx * cy + lz * sy, wz = o.z - lx * sy + lz * cy; if (o.solid && o.solid(wx, wz)) { ok = false; break; } let t = 0; for (const b of L) if (wx > b[0] - 0.05 && wx < b[1] + 0.05 && wz > b[4] - 0.05 && wz < b[5] + 0.05 && b[2] < 1.2) t = Math.max(t, b[3]); if (h < 0) h = t; else if (Math.abs(h - t) > 0.03) ok = false; }
+    for (let k = -2; k <= 2 && ok; k++) { const lx = x + Math.sin(w) * 0.2 * k, lz = z + Math.cos(w) * 0.2 * k, wx = o.x + lx * cy + lz * sy, wz = o.z - lx * sy + lz * cy; if ((o.solid && o.solid(wx, wz)) || (o.car && o.car(wx, wz, 0.05))) { ok = false; break; } let t = 0; for (const b of L) if (wx > b[0] - 0.05 && wx < b[1] + 0.05 && wz > b[4] - 0.05 && wz < b[5] + 0.05 && b[2] < 1.2) t = Math.max(t, b[3]); if (h < 0) h = t; else if (Math.abs(h - t) > 0.03) ok = false; }
     if (ok && h < 1.15) { g[2] = s; g[4].set(x, 0, z); g[5] = h + 0.045; g[6] = w; break; }
   }
   return g;
