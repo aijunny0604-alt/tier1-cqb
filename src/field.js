@@ -9,7 +9,7 @@ import { sym } from './kinds.js';
 import { invUI, hqUI, mapUI, talkUI, card, fieldSquad, iconOf } from './base.js';
 import { INTRO, TALK, ENDING, NOTES, FOLKS, chapOf } from './story.js';
 import { makeLine } from './main_line.js';
-import { saveGame, TECH, xpNeed } from './data.js';
+import { saveGame, TECH } from './data.js';
 import { skillMul, skillsOf, freePicks } from './skills.js';
 import { REQS, reqEv, FOLK, reqOf, THANKS, LOOKS } from './folk.js';
 import { buildHQ, STATIONS, BASES, inHQ } from './hq.js';
@@ -139,12 +139,12 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function openMain(now) { const q = QUESTS.find((x) => x.id === R.cur); if (!q || main()) return; for (const s of F.ev.filter((s) => s.b === q.b || (q.boss && s.b === 'deck'))) { if (!now && s.know && !s.req && s.state === 'open') X.radio('본부', `${BLD[s.b].n} 상황은 다른 팀이 정리했다.`); endEv(s); } const n = R.done[q.id] || 0, d = n ? hiEv(save, q) : questEv(R, q); placed(d, q.id, n, now); }
   // F.gain: 경험치를 주기 전과 뒤(완료 연출의 막대가 쓴다)
   const lvUp = (xp) => { const B = S.blues.map((b) => { const o = save.ops[b.idx]; return { i: b.idx, n: o.name, l: o.lvl, x: o.xp }; }); grant(save, save.ops.map((_, i) => i).filter((i) => !S.blues.some((b) => b.idx === i)), Math.round(xp / 2)); const U = grant(save, S.blues.map((b) => b.idx), xp); for (const r of B) { r.L = save.ops[r.i].lvl; r.X = save.ops[r.i].xp; } F.gain = { me: p.idx, L: B }; return U; };
-  // 레벨 상승과 새 의뢰를 한 줄로 묶는다
+  // 레벨 상승과 새 의뢰를 한 줄로 묶는다. main 이 있으면(완료 판) 레벨과 승급은 판이 이미 보여 주니 빼고, 다음 할 일을 크게 앞세운다
   const opened = () => QUESTS.filter((q) => openQ(save, q) && !R.done[q.id]).map((q) => q.id);
   function lvLine(U, was, main) {
-    const me = U.find((r) => r.idx === p.idx), up = me && me.up, nq = QUESTS.filter((q) => openQ(save, q) && !R.done[q.id] && !was.includes(q.id) && !isMain(q.id)), a = [];
-    if (me) a.push(`팀 레벨 ${me.lvl}`); else if (U.length) a.push(U.length > 1 ? `대원 ${U.length}명 레벨 상승` : `${U[0].name} 레벨 ${U[0].lvl}`); if (up) a.push(`${TIERS[me.tier].n} 승급`); if (U.some((r) => freePicks(save.ops[r.idx]))) a.push('새 기술 선택 가능');
-    if (nq.length) a.push(nq.length > 2 ? `새 의뢰 ${nq.length}건` : `새 의뢰: ${nq.map((q) => q.n).join(', ')}`); if (main) { const o = save.ops[p.idx], L = F.line.todo(); if (!me) a.unshift(`팀 레벨 ${o.lvl} · 다음 레벨까지 ${xpNeed(o.lvl) - o.xp}`); if (L) a.push(`다음: ${L.n}`); } return a.join(' · ');
+    const me = U.find((r) => r.idx === p.idx), up = me && me.up, nq = QUESTS.filter((q) => openQ(save, q) && !R.done[q.id] && !was.includes(q.id) && !isMain(q.id)), a = [], rw = main !== undefined;
+    if (!rw) { if (me) a.push(`팀 레벨 ${me.lvl}`); else if (U.length) a.push(U.length > 1 ? `대원 ${U.length}명 레벨 상승` : `${U[0].name} 레벨 ${U[0].lvl}`); if (up) a.push(`${TIERS[me.tier].n} 승급`); } if (U.some((r) => freePicks(save.ops[r.idx]))) a.push('새 기술 선택 가능');
+    if (nq.length) a.push(nq.length > 2 ? `새 의뢰 ${nq.length}건` : `새 의뢰: ${nq.map((q) => q.n).join(', ')}`); const L = main && F.line.todo(), t = a.join(' · '); return L ? `<b>다음: ${L.n}</b>${t ? `<small>${t}</small>` : ''}` : t;
   }
   const rewards = (L) => (L || []).map((e) => ({ src: iconOf(e), n: info(e).n + (e.n > 1 ? ` ×${e.n}` : ''), c: kin(e).c, k: kin(e).k, g: e.k === 'gun' }));
   function judge() {

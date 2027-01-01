@@ -184,7 +184,7 @@ export function makeZ(X) { // X: { S, G, scene, hear, damage, destroyDoor, blast
   }
   function mini(x, s, ox, oy) {
     const p = S.player; x.fillStyle = '#d8503f'; for (const e of ZR) if (e.alive && !e.hide && hyp(e.x - p.x, e.z - p.z) < 24) x.fillRect(ox + e.x * s - 1, oy + e.z * s - 1, 2, 2);
-    if (X.fd()) return; const k = 0.6 + 0.4 * Math.sin(S.time * 4); for (const i of Zm.items) if (!i.got) { x.fillStyle = i.k === 'med' ? KINDS.med.c : `rgba(255,181,46,${k})`; x.beginPath(); x.arc(ox + i.x * s, oy + i.z * s, 3.2, 0, 7); x.fill(); } x.strokeStyle = need().length ? '#c9c5b8' : `rgba(255,181,46,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
+    if (X.fd()) return; const k = 0.6 + 0.4 * Math.sin(S.time * 4); x.strokeStyle = need().length ? '#c9c5b8' : `rgba(255,181,46,${k})`; x.lineWidth = 1.5; x.strokeRect(ox + TOWN.van.x * s - 3, oy + TOWN.van.z * s - 5, 6, 10);
   }
   const noise = (x, z, R) => { for (const e of ZR) if (e.alive && e.state === 'idle' && hyp(e.x - x, e.z - z) < R) wake(e); };
   // 은신처에 들어오면 쫓던 무리가 흥미를 잃는다

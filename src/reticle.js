@@ -26,7 +26,7 @@ export function retFrame(dt, o) {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(u * q, 0, 0, u * q, cv.width / 2, cv.height / 2); x.lineCap = 'butt';
   const g = K.gap + K.bloom, c = K.hot > 0.5 ? '#ff6a4d' : '#f3f1ea', L = (o.kind === 'smg' ? 9 : o.kind === 'pistol' ? 8 : 12) + K.pop * 3, W = 2.1;
   if (o.rl != null) { // 재장전: 얇은 고리가 차오른다
-    two(() => { x.beginPath(); x.arc(0, 0, 15, 0, 7); x.stroke(); }, 1.6, 'rgba(243,241,234,.28)'); two(() => { x.beginPath(); x.arc(0, 0, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.rl); x.stroke(); }, 2.2, '#e0b45c');
+    two(() => { x.beginPath(); x.arc(0, 0, 15, 0, 7); x.stroke(); }, 1.6, 'rgba(243,241,234,.28)'); two(() => { x.beginPath(); x.arc(0, 0, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.rl); x.stroke(); }, 2.2, '#d9c79a');
   } else if (o.kind === 'shot') { // 산탄총: 실제로 퍼지는 폭을 감싸는 네 조각 호
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; two(() => { x.beginPath(); x.arc(0, 0, g + 4, a - 0.42, a + 0.42); x.stroke(); }, W + 0.3, c); }
   } else { for (const [a, b] of o.kind === 'pistol' ? [[1, 0], [-1, 0], [0, 1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) two(() => line(a * g, b * g, a * (g + L), b * (g + L)), W, c); }

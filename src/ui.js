@@ -28,20 +28,22 @@ const KEYS = [['WASD', '이동'], ['마우스', '조준 · 사격'], ['우클릭
 const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { const c = $('#hud').classList; return c.contains('bagon') || c.contains('hqon') || c.contains('eod') || $('#hud').style.display === 'none' || $('#pause').style.display === 'flex' || !!document.querySelector('.story:not(.off)'); };
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
-  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock(); RW.clear();
-  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = hud.shot; RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
+  const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock(); RW.clear(1);
+  if (R) { b.classList.add('on'); a.className = 'bb rwh on'; o.sh = Math.max(hud.shot, o.g0 + 0.5); if (!hud.war) { const h = $('#hint'); if (h.classList.contains('on')) { h._w = h.textContent; h.classList.remove('on'); } } RW.show(a, o.big, R, hud.war, (h) => { n.style.top = `calc(6.625rem - 20vh + ${h}px)`; }); return; } // 보상은 reward.js 가 차례로 보여 준다
   a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : ''); a.className = 'bb on'; b.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
-const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; RW.off(); };
+// 완료 판이 떠 있는 동안 도움말은 기다렸다가 나온다. 싸움 때문에 줄인 판이 못 보여 준 다음 할 일도 여기로
+const bnHint = (lv) => { const h = $('#hint'), t = [h._w, lv && lv.replace(/<\/b><small>/g, ' · ').replace(/<[^>]+>/g, '')].filter(Boolean).join(' · '); h._w = ''; if (t) hud.hint(t); };
+const bnOff = () => { const [b, a, n] = bnParts(), c = BN.cur, cut = RW.cut; a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; RW.off(); if (c && c.rew) bnHint(cut && c.rew.lv); };
 // 가방 따위에 가려진 동안에도 게임은 흐른다: 예사 글은 게임 시간으로 재서 제때 지우고, 의뢰·사건 결과는 남겨 둔다
 function bnTick() {
   const now = performance.now(), dt = Math.min(0.4, (now - BN.last) / 1000); BN.last = now; const c = BN.cur, w = BN.q[0], hid = bnHid(); RW.pause(hid); if (hid) { if (c && !c.p && hud.clock() - c.g0 > c.d) bnOff(); return; }
-  if (c && c.rew) { if (hud.shot > c.sh) RW.quick(); RW.rush(w && w.rew); if (RW.done) { bnOff(); BN.gap = 0.4; } return; }
+  if (c && c.rew) { if (hud.shot > c.sh && !RW.cut) { RW.quick(); bnHint(); } RW.rush(w && w.rew); if (RW.done) { bnOff(); BN.gap = 0.4; } return; }
   if (c) { BN.t += dt; if (BN.t >= c.d || (w && BN.t >= (w.rew ? 0.2 : w.p > c.p ? 1.1 : c.m))) { bnOff(); BN.gap = 0.35; } return; }
   if ((BN.gap -= dt) > 0) return; while (BN.q.length) { const o = BN.q.shift(); if (o.p || hud.clock() - o.g < 9) { bnShow(o); return; } }
   clearInterval(BN.iv); BN.iv = 0;
 }
-const bnClear = () => { RW.clear(); BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
+const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = 0; };
 
 // 자세 그림: 서기 · 앉기 · 엎드리기
 const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
@@ -112,7 +114,7 @@ export const hud = {
     let d = this._bs; if (!o) { if (d && d._on) { d._on = 0; d.classList.remove('on'); $('#hud').classList.remove('bs'); } return; }
     if (!d) { d = this._bs = document.createElement('div'); d.id = 'boss'; d.innerHTML = '<b></b><em></em><div><u></u><i></i><s></s><s></s><q></q></div>'; $('#hud').appendChild(d); d._q = ['b', 'em', 'u', 'i', 'q'].map((k) => d.querySelector(k)); }
     if (!d._on) { d._on = 1; d.classList.add('on'); $('#hud').classList.add('bs'); } const [b, e, u, i, q] = d._q, w = Math.max(0, Math.min(1, o.hp)) * 100, k = `${w.toFixed(1)}|${o.s}|${o.k == null ? '' : o.k.toFixed(3)}`; if (d._k === k) return; d._k = k; b.textContent = o.n; e.textContent = o.s || ''; u.style.width = i.style.width = w + '%'; q.style.display = o.k == null ? 'none' : ''; q.style.width = (o.k || 0) * 100 + '%'; },
-  hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
+  hint(t) { const h = $('#hint'); if (BN.cur && BN.cur.rew && !RW.cut) { h._w = t; return; } h.textContent = t; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 6500); },
   // 지금 있는 곳: 미니맵 아래에 늘 보이고, 새 방·구역에 들어서면 위쪽에 잠깐 뜬다
   place([a, b]) {
     const k = a + '|' + b, e = $('#plc'); if (e._k === k) { e._n = null; return; } if (e._n !== k) { e._n = k; return; } const first = !e._k; e._k = k; e._n = null; e.innerHTML = `<span>${a}</span>${b ? `<b>${b}</b>` : ''}`;
