@@ -58,7 +58,7 @@ export function opsMapHTML(m, code, name, tag, o) {
   const s = SITE[base(m.id)] || {}, L = level(m), lk = L.doors.filter((d) => d.d.locked).length, sw = (k, t) => `<span><i class="k ${k}"></i>${t}</span>`;
   return `<div class="omh"><b>${code}</b><strong>${name}</strong><span>${tag}</span><span>${s.w || ''}</span><em>대외비</em></div>
     <div class="mapw om"><canvas id="mmap"></canvas><div class="omz"><button data-omz="1" aria-label="확대">${ic('plus')}</button><button data-omz="-1" aria-label="축소"><svg viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg></button><button data-omz="0">전체</button></div><div class="omt"></div></div>
-    <div class="lg omg">${L.town ? sw('sp', '투입 지점') + sw('vn', '장갑 밴') + sw('zn', '물자 추정 건물') + sw('dr', '바깥문') + sw('wn', '창문') + sw('bl', '봉쇄선') : sw('sp', '대원 시작 자리') + sw('en', '진입로') + sw('dr', '문') + (lk ? sw(o.inside ? 'dr' : 'lk', o.inside ? '협조자가 연 문' : '잠긴 문') : '') + (kinds(m).length ? sw('zn', '추정 구역') : '')}${o.recon ? sw('fo', '정찰된 적') : ''}<span class="r">${L.town ? '' : '벽가의 작은 집기는 사진과 다를 수 있다'}</span></div>`;
+    <div class="lg omg">${L.town ? sw('sp', '투입 지점') + sw('vn', '장갑 밴') + sw('zn', '물자 추정 건물') + sw('dr', '바깥문') + sw('wn', '창문') + sw('bl', '봉쇄선') : sw('sp', '대원 시작 자리') + sw('en', '진입로') + sw('dr', '문') + (lk ? sw(o.inside ? 'dr' : 'lk', o.inside ? '협조자가 연 문' : '잠긴 문') : '') + (kinds(m).length ? sw('zn', '추정 구역') : '')}${o.recon ? sw('fo', '정찰된 적') : ''}<span class="r">${L.town ? '' : o.recon ? '정찰된 적과 벽가의 작은 집기는 그 뒤 옮겨졌을 수 있다' : '벽가의 작은 집기는 사진과 다를 수 있다'}</span></div>`;
 }
 let VW = {}, cur = null;
 const halo = (x, t, a, b, c, w) => { x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,9,11,.88)'; x.lineWidth = w; x.strokeText(t, a, b); x.fillStyle = c; x.fillText(t, a, b); };
@@ -71,7 +71,7 @@ export function opsMap(box, m, o = {}) {
   if (V.x == null) { V.x = town ? 48 : W / 2; V.z = view[1] + view[3] / 2; }
   function draw() {
     const dpr = cvDpr(cv), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w || !h) return; if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h;
-    const x = cv.getContext('2d'), ds = dpr * UI.u, mg = Math.round(18 * ds), vw = w - mg * 2, vh = h - mg * 2, s = Math.min(vw / view[2], vh / view[3]) * V.k, hx = vw / s / 2, hz = vh / s / 2, mid = (c, a, n, q) => (q * 2 >= n ? a + n / 2 : Math.max(a + q, Math.min(a + n - q, c))); V.x = mid(V.x, R[0], R[2], hx); V.z = mid(V.z, R[1], R[3], hz);
+    const x = cv.getContext('2d'), ds = dpr * UI.u, mg = Math.round(Math.max(18 * ds, cvFont(cv, 0) * dpr * 1.5)), vw = w - mg * 2, vh = h - mg * 2, s = Math.min(vw / view[2], vh / view[3]) * V.k, hx = vw / s / 2, hz = vh / s / 2, mid = (c, a, n, q) => (q * 2 >= n ? a + n / 2 : Math.max(a + q, Math.min(a + n - q, c))); V.x = mid(V.x, R[0], R[2], hx); V.z = mid(V.z, R[1], R[3], hz);
     const ox = mg + vw / 2 - V.x * s, oy = mg + vh / 2 - V.z * s, X = (a) => ox + a * s, Y = (b) => oy + b * s; g = { s: s / dpr, ox: ox / dpr, oy: oy / dpr, mg: mg / dpr };
     const fs = cvFont(cv, 1) * dpr * Math.min(1.35, Math.sqrt(V.k)), F = (k, b = 600) => { x.font = `${b} ${(fs * k).toFixed(1)}px ${FONT}`; }, cell = (f) => { x.save(); x.translate(ox, oy); x.scale(s, s); f(); x.restore(); };
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0c1012'; x.fillRect(0, 0, w, h); x.save(); x.beginPath(); x.rect(mg, mg, vw, vh); x.clip();
