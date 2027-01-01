@@ -1,6 +1,7 @@
 // 오디오: CC0 녹음 샘플 + 실내 잔향(컨볼루션) + 거리/벽 차폐 + 무전 음성 큐 + 상황별 BGM. 샘플이 없으면 합성음으로 대체.
 import { installFoley } from './foley.js';
 import { music } from './atmos.js';
+import { Voices, GSND, FAR, FIRST, count, distOf, kindOf, mixOf, soundOf, supOf } from './gunmix.js';
 export { music };
 let ctx = null, nbuf = null, master = null, out = null, rev = null, revL = null, deaf = null, duckG = null, musG = null, voG = null, gun = null; const bus = { music: null, musD: null, amb: null, ambD: null, gunA: null }; let lastMile = null; /* 끝단(음성 따로 보내기, 넘침 방지)을 잇는 함수. 첫 소리보다 먼저 부른다 */
 let vol0 = +(localStorage.getItem('tier1cqb.vol') ?? 0.8), mus0 = +(localStorage.getItem('tier1cqb.mus') ?? 0.5);
@@ -61,7 +62,7 @@ function play(names, vol = 1, rate = 1, o = {}) {
   node.connect(g); g.connect(o.dest || master);
   if (o.rev !== 0 && (!o.dest || o.dest === gun || o.wet)) { const sg = c.createGain(); sg.gain.value = vol * (o.rev ?? 0.22); node.connect(sg).connect(rev); }
   if (o.tail && revL) { const tg = c.createGain(); tg.gain.value = vol * o.tail; node.connect(tg).connect(revL); }
-  s.start(0, o.at || 0); if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
+  s.start(o.delay ? c.currentTime + o.delay : 0, o.at || 0); s.g = g; if (window.__snd) window.__snd.push([performance.now() | 0, list[pi], +vol.toFixed(3), o.lp || 0]); return s;
 }
 function noise(dur, freq, vol, type = 'lowpass', wet = 0) {
   if (held) return; const c = ac(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -80,6 +81,32 @@ function tone(freq, dur, vol, type = 'sine', to = freq, dest) {
   o.connect(g).connect(dest || master); o.start(); o.stop(c.currentTime + dur);
 }
 const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { if (window.__snd) (window.__sfxErr || (window.__sfxErr = [])).push(String(e)); } };
+// 총마다의 녹음(audio/own). 처음부터 쓰는 총은 foley.js 가 받고, 새 총은 모델을 만들 때(assets.js makeGun: 들 때·무기고에서 볼 때·작전에 누가 들고 나올 때) needGun 으로 받는다
+const gunNames = (id) => [...Array.from({ length: id === 'mp7' ? 0 : count.own }, (_, i) => `own-${id}-${i + 1}`), ...Array.from({ length: id === 'mp7' ? 0 : count.bod }, (_, i) => `bod-${id}-${i + 1}`), ...Array.from({ length: GSND[id][5] ? count.cyc : 0 }, (_, i) => `cyc-${id}-${i + 1}`), ...(id === 'spr4' ? ['blt-spr4-1', 'blt-spr4-2', 'blt-spr4-3', 'blt-spr4-4'] : [])], asked = {};
+const full = new Set(), pend = new Set(); let first = false;
+export const hasGun = (id) => full.has(id) || (!!GSND[id] && gunNames(id).every((n) => has('f:' + n)) && (id !== 'mp7' || has('f:own-supm-1')) && !!full.add(id)); // 그 총의 파일이 모두 있어야 제 소리로 낸다
+export const firstGuns = () => { first = true; }; // 처음 받는 묶음이 끝났다. 그 전에는 처음부터 쓰는 총을 따로 받지 않는다
+export const gunsReady = (ms = 4000) => (pend.size ? Promise.race([Promise.all(pend), new Promise((r) => setTimeout(r, ms))]) : Promise.resolve()); // 작전 준비 화면이 받고 있는 총소리를 잠깐 기다린다
+export async function needGun(ids) { // 못 받으면 같은 갈래 총의 소리로 나고, 5초 뒤부터 다시 받아 본다
+  await Promise.all([].concat(ids).filter((id) => GSND[id] && !hasGun(id) && !(asked[id] > performance.now()) && (first || !FIRST.includes(id))).map(async (id) => { asked[id] = performance.now() + 5000; const p = loadSounds(gunNames(id).filter((n) => !has('f:' + n)).map((n) => ({ name: 'f:' + n, url: `${import.meta.env.BASE_URL}assets/audio/own/${n}.ogg` }))); pend.add(p); try { await p; } finally { pend.delete(p); } }));
+}
+export const voices = new Voices(40); // 총소리 층이 한 번에 나는 수의 한도(내 총과 남의 총을 함께 센다)
+const V = (g, n) => SS('f:' + g, n);
+// 남의 총 한 발: 거리마다 층을 섞고, 소리가 오는 만큼 늦게 낸다. 여럿이 쏘면 앞 발의 울림과 먼 총의 곁 층부터 줄이고, 첫 타격 한 층은 늘 낸다
+function shotFar(w, vol, o) {
+  const sup = supOf(w), q = soundOf(w, hasGun), d = distOf(vol, o), m = mixOf(d, { muffled: o.muffled, vol, sup }), c = ac(), t = c.currentTime, lv = (o.muffled ? 0.5 : 1) * vol * 0.9 * (0.94 + Math.random() * 0.12) * (sup ? q.ms : q.m) * m.k;
+  if (!q.own && GSND[w.id]) needGun(w.id); const wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5, X = { lp: m.lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, delay: m.delay }, L = [];
+  if (sup) { L.push([V('own-sup' + q.sup, count.sup), q.sg, X]); if (q.sc && m.cyc > 0.05) L.push([V('cyc-' + q.id, count.cyc), q.sc * m.cyc, { ...X, rev: 0.04 }]); }
+  else {
+    if (m.near > 0.05) { L.push([V('own-' + q.id, count.own), q.a * m.near, { ...X, tail: o.muffled ? 0 : 0.22 }]); L.push([V('bod-' + q.id, count.bod), q.b * m.body, X]); }
+    if (m.far30 > 0.05) L.push([V('far30-' + q.far, count.far), q.fl * FAR[q.far + '30'] * m.far30, { ...X, lp: m.farLp }]); if (m.far60 > 0.05) L.push([V('far60-' + q.far, count.far), q.fl * FAR[q.far + '60'] * m.far60, { ...X, lp: m.farLp }]);
+    if (m.sub > 0.1 && !o.muffled) L.push([V('sub-' + q.sub, count.sub), q.s * m.sub, { ...X, rev: 0 }]); if (q.c && m.cyc > 0.1 && !o.muffled) L.push([V('cyc-' + q.id, count.cyc), q.c * m.cyc, { ...X, rev: 0.04 }]);
+  }
+  if (!sup && m.far30 + m.far60 > m.near) L.sort((a, b) => b[0][0].startsWith('f:far') - a[0][0].startsWith('f:far')); // 먼 총은 먼 총성이 첫 타격이다
+  const n = voices.admit(t, d, L.length); let got = 0;
+  for (const [names, g, x] of L.slice(0, n)) { const s = play(names, lv * g, 1, x); if (!s) continue; voices.add(t, d, m.delay + (names[0].startsWith('f:far') ? 1.2 : 0.5), { hit: t + m.delay, first: !got++, cut: () => { const e = c.currentTime; try { s.g.gain.cancelScheduledValues(e); s.g.gain.setTargetAtTime(0, e, 0.025); s.stop(e + 0.13); } catch (q) { /* 이미 끝난 소리 */ } } }); }
+  return n === 0 || got > 0;
+}
 // 총성: CC0 실사격 녹음(근거리 크랙 + 다른 거리 마이크의 몸통·꼬리 + 저역)을 총마다 3~4벌씩 겹쳐 만든 샘플 (guns/)
 const SHOT = { mk18: ['ar-1', 'ar-2', 'ar-3', 'ar-4'], hk416: ['ar-3', 'ar-4', 'ar-1', 'ar-2'], mp7: ['supp7-1', 'supp7-2', 'supp7-3', 'supp7-4'], sup: ['supr-1', 'supr-2', 'supr-3', 'supr-4'], marsl: ['ar-4', 'ar-1', 'ar-3', 'ar-2'], mpx: ['smg-1', 'smg-2', 'smg-3'], m1014: ['sg-2', 'sg-3', 'sg-1'], m870: ['sg-1', 'sg-2', 'sg-3'], g19: ['pist-1', 'pist-2', 'pist-3'], ak: ['akm-1', 'akm-2', 'akm-3', 'akm-4'], uzi: ['smg-1', 'smg-2', 'smg-3'], ak74m: ['akm-2', 'akm-3', 'akm-4', 'akm-1'], ak105: ['akm-3', 'akm-1', 'akm-2', 'akm-4'], ak12: ['akm-4', 'akm-2', 'akm-1', 'akm-3'], aksu: ['akm-1', 'akm-4', 'akm-3', 'akm-2'] };
 const PITCH = { marsl: 0.92, mpx: 1.08, m1014: 1.03, mk18: 1.0, hk416: 0.95, m870: 0.96, g19: 1.02, ak: 0.97, uzi: 1.0, ak74m: 1.08, ak105: 1.12, ak12: 1.05, aksu: 1.17 }, LEV = { marsl: 0.84, mpx: 0.7, m1014: 1.0, mk18: 0.82, hk416: 0.82, m870: 1.05, g19: 0.72, ak: 0.88, uzi: 0.72, mp7: 0.7, ak74m: 0.85, ak105: 0.87, ak12: 0.83, aksu: 0.92 };
@@ -145,9 +172,10 @@ export const sfx = {
   suspend: safe((on) => { const c = ac(); held = !!on; if (on) c.suspend(); else c.resume(); }), // 일시정지 동안 이어지는 소리까지 멈춘다
   // vol: 거리 감쇠(0~1), o.muffled: 벽 너머, o.own: 플레이어 본인 사격
   shot: safe((w, vol = 1, o = {}) => {
-    const sup = w.id === 'mp7' || !!w.sup, own = !!o.own, far = vol < 0.6, lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
-    const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[w.id] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
-    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[w.id], lv, PITCH[w.id] || 1, { lp, rev: wet, pan: o.pan, dest: o.bus || gun, wet: true, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
+    if (!o.own && has('f:own-mk18-1') && has('f:far30-r-1') && (!supOf(w) || has('f:own-supr-1')) && shotFar(w, vol, o)) return;
+    const sup = supOf(w), own = !!o.own, far = vol < 0.6, sid = SHOT[w.id] ? w.id : { r: 'mk18', m: 'mpx', p: 'g19', s: 'm870', d: 'marsl', g: 'hk416', l: 'm870' }[kindOf(w)], lp = o.muffled ? 650 + vol * 800 : far ? 2600 + vol * 11000 : 0; // 멀수록 고역이 먼저 사라진다
+    const lv = (o.muffled ? 0.5 : 1) * vol * (own ? 1.1 : 0.9) * (0.94 + Math.random() * 0.12) * (LEV[sid] || 0.8), wet = sup ? 0.1 : o.muffled ? 0.8 : 0.16 + (1 - vol) * 0.5;
+    if (!play(sup ? (w.id === 'mp7' ? SHOT.mp7 : SHOT.sup) : SHOT[sid], lv, PITCH[sid] || 1, { lp, rev: wet, pan: o.pan, delay: distOf(vol, o) / 343, dest: o.bus || gun, wet: true, tight: true, tail: o.muffled || sup ? 0 : 0.22 })) { if (w.noise < 10) noise(0.07, 2600, 0.12 * vol, 'bandpass'); else { noise(0.14, 1800, 0.42 * vol, 'lowpass', 0.5); tone(160, 0.09, 0.3 * vol, 'square', 50); } return; }
     if (own) { noiseTo(gun, 0.022, 5200, sup ? 0.05 : 0.1, 'highpass');  if (!sup) duck(w.pellets ? 0.4 : 0.62); } if ((!w.pellets || w.semi) && !o.muffled && (own || (sup && vol > 0.6))) play(w.pistol || w.id === 'g19' ? ['act-cyc-p-1', 'act-cyc-p-2'] : ['act-cyc-r-1', 'act-cyc-r-2', 'act-cyc-r-3'], own ? (sup ? 0.34 : 0.17) : 0.16 * vol, /^ak/.test(w.id) || w.semi ? 0.88 : w.noise < 13 ? 1.12 : 1, { rev: 0.04, dest: o.bus || gun, wet: true, pan: o.pan }); // 본인 총: 노리쇠 왕복음 + 주변 소리가 순간 눌린다
   }),
   // 총기 조작음: 애니메이션 키프레임과 같은 순간에 재생
@@ -260,7 +288,7 @@ export const core = { ctx: ac, buf, bus, play, ready: () => !!ctx && ctx.state =
 // 브라우저 자동재생 제한: 첫 입력 때 컨텍스트를 깨운다
 const wake = () => { try { ac(); } catch (e) { /* 무시 */ } };
 addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
-lastMile = installFoley({ sfx, play, has, SS, ac, safe, voiceOn: () => vBusy, nodes: () => ({ out, deaf, duckG, voG, gun, rev, gunA: bus.gunA }) }); // 내 총·장비·발·맞힌 소리는 foley.js 가 이어받는다
+lastMile = installFoley({ sfx, play, has, SS, ac, safe, hasGun, needGun, voices, voiceOn: () => vBusy, nodes: () => ({ out, deaf, duckG, voG, gun, rev, gunA: bus.gunA }) }); // 내 총·장비·발·맞힌 소리는 foley.js 가 이어받는다
 if (/[?&]bot/.test(location.search)) { window.__sfx = sfx; window.__voice = voice; }
 export const audioDebug = () => ({ ...music.debug(), ctx: ctx && ctx.state, bufs: Object.keys(buf).length, names: Object.keys(buf), vo: Object.keys(buf).filter((k) => k.startsWith('vo:')).length });
 // 첨단 장비의 이어지는 소리: 속도에 따라 높이가 달라지고, 크기가 0이 되면 멈춘다
