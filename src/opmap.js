@@ -1,10 +1,11 @@
 // 작전 지도: 도시를 실제로 위에서 찍은 사진 위에 좌표 격자·건물 외곽·표식을 얹는다. 큰 지도와 미니맵이 같은 바탕을 쓴다
 import { TOWN } from './town.js';
 import { BLD } from './rpg.js';
+import { KINDS, drawSym } from './kinds.js';
 import { BASES } from './hq.js';
 import { UI, cvDpr, cvFont } from './scale.js';
 import { PIN, drawPin, drawRoute } from './guide.js';
-export const PX = 16, GOLD = '#eca05a', GREEN = '#8cc09d', PAPER = '#e4e2d8', RED = '#e0705a';
+export const PX = 16, GOLD = KINDS.quest.c, GREEN = '#8cc09d', PAPER = '#e4e2d8', RED = '#e0705a';
 const W = TOWN.W, H = TOWN.H, FONT = '"Pretendard Variable",Pretendard,sans-serif', IMG = {}, WAIT = new Set();
 let asked = false;
 export function loadMap(cb) { // 사진 두 장: a 지붕까지 덮인 모습, b 지붕을 걷은 실내
@@ -48,14 +49,15 @@ export function drawOp(cv, o = {}) {
   const boxes = o.p ? [[X(o.p.x), Y(o.p.z), 11 * ds, 11 * ds]] : [], pinB = o.pin && boxes.push([X(o.pin.x), Y(o.pin.z) - 9 * ds, 9 * ds, 12 * ds]), put = (t, a, b, c, k, wt) => { if (a < L || a > L + vw || b < T || b > T + vh) return; F(k, wt); const tw = x.measureText(t).width / 2 + 3 * ds, th = fs * k * 0.72; a = Math.max(L + tw, Math.min(L + vw - tw, a)); for (let i = 0; i < 6; i++) { const q = boxes.find((v) => Math.abs(v[0] - a) < v[2] + tw && Math.abs(v[1] - b) < v[3] + th); if (!q) break; b = q[1] + q[3] + th + ds; } boxes.push([a, b, tw, th]); halo(x, t, a, b, c, 3.4 * ds); };
   for (const k in BLD) { // 사건이 있는 곳은 색 외곽과 옅은 덮개, 나머지는 흰 꺾쇠
     const B = BLD[k], e = EV[k]; if (B.out && !e) continue; const r = B.r, a = X(r[0] - (B.out ? 0 : 1)), b = Y(r[1] - (B.out ? 0 : 1)), bw = (r[2] - r[0] + (B.out ? 1 : 3)) * s, bh = (r[3] - r[1] + (B.out ? 1 : 3)) * s;
-    if (e) { const c = e.main ? GOLD : PAPER, hov = o.hov === 'ev' + k; x.fillStyle = e.main ? `rgba(236,140,70,${hov ? 0.3 : 0.17})` : `rgba(228,226,216,${hov ? 0.24 : 0.1})`; x.fillRect(a, b, bw, bh); x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = 4 * ds; x.strokeRect(a, b, bw, bh); x.strokeStyle = c; x.lineWidth = 1.8 * ds; x.strokeRect(a, b, bw, bh); }
+    if (e) { const c = e.main ? GOLD : PAPER, hov = o.hov === 'ev' + k; x.fillStyle = e.main ? `rgba(255,181,46,${hov ? 0.3 : 0.17})` : `rgba(228,226,216,${hov ? 0.24 : 0.1})`; x.fillRect(a, b, bw, bh); x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = 4 * ds; x.strokeRect(a, b, bw, bh); x.strokeStyle = c; x.lineWidth = 1.8 * ds; x.strokeRect(a, b, bw, bh); }
     else { x.strokeStyle = o.hov === 'bld' + k ? '#fff' : 'rgba(228,234,232,.6)'; x.lineWidth = (o.hov === 'bld' + k ? 2.4 : 1.3) * ds; brackets(x, a, b, bw, bh, Math.min(bw, bh) * 0.16); } }
   for (const b of BASES) { const r = b.r, a = X(r[0] - 1), t = Y(r[1] - 1), bw = (r[2] - r[0] + 3) * s, bh = (r[3] - r[1] + 3) * s; x.fillStyle = `rgba(110,190,140,${o.hov === 'base' + b.i ? 0.34 : 0.17})`; x.fillRect(a, t, bw, bh); x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = 3.6 * ds; x.strokeRect(a, t, bw, bh); x.strokeStyle = GREEN; x.lineWidth = 1.6 * ds; x.strokeRect(a, t, bw, bh); }
   if (o.path && o.path.length > 1) { x.save(); drawRoute(x, o.path, s, ox, oy, 2.5 * ds, o.t || 0); x.restore(); }
   const sy = big ? 11 * ds : 9 * ds;
   for (const k in EV) { const e = EV[k], r = BLD[k].r, a = X((r[0] + r[2] + 1) / 2), b = Y((r[1] + r[3] + 1) / 2); symbol(x, a, b - sy, (big ? 1.15 : 1) * ds, e.main ? GOLD : PAPER, e.z0 ? 'z' : e.crate ? 'c' : 'e', e.main); boxes.push([a, b - sy, 10 * ds, 9 * ds]); }
-  for (const k in EV) { const e = EV[k], r = BLD[k].r, a = X((r[0] + r[2] + 1) / 2), b = Y((r[1] + r[3] + 1) / 2); put(e.n, a, b + 7 * ds, e.main ? '#ffc48c' : '#fff', 1, 700); put(BLD[k].n, a, b + 7 * ds + fs * 1.3, 'rgba(228,226,216,.82)', 0.9, 500); }
+  for (const k in EV) { const e = EV[k], r = BLD[k].r, a = X((r[0] + r[2] + 1) / 2), b = Y((r[1] + r[3] + 1) / 2); put(e.n, a, b + 7 * ds, e.main ? '#ffd88c' : '#fff', 1, 700); put(BLD[k].n, a, b + 7 * ds + fs * 1.3, 'rgba(228,226,216,.82)', 0.9, 500); }
   for (const b of BASES) put(b.n, X(b.x), Y(b.z), '#b6e6c6', 1, 700);
+  for (const i of o.items || []) drawSym(x, i.k, X(i.x), Y(i.z), (i.k === 'quest' ? 15 : 12) * ds); // 눈으로 본 의뢰 물품과 기록
   for (const k in BLD) if (!BLD[k].out && !EV[k]) { const r = BLD[k].r; put(BLD[k].n, X((r[0] + r[2] + 1) / 2), Y((r[1] + r[3] + 1) / 2), 'rgba(236,238,234,.92)', 0.95, 600); }
   if (big) { F(0.95, 700); halo(x, '도심', X(35), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); halo(x, '항구 구역', X(113), Y(32.4), 'rgba(236,238,234,.5)', 3 * ds); put('봉쇄선', X(89), Y(32.4), '#ff9d86', 0.9, 600); }
   if (big && V.k >= 2.2 && o.G) for (const r of o.G.rooms) if (r.sub && !r.outdoor) put(r.sub, X(r.cx), Y(r.cz), 'rgba(214,226,224,.9)', 0.86, 500); // 확대하면 방 이름

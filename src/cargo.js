@@ -7,6 +7,7 @@
 //   받는 자리 더하기: C.sinks.push({ x, z, n, ok: (w, u) => 참, take: (w, u) => { … } }). take 를 부르기 전에 상자는 이미 사라진다. 트럭 짐칸도 이것으로 하면 F 와 대원 전하기가 그대로 된다
 //   표식 더하기: C.extra = (goal, L) => { … } (marks.js 의 goal 과 같다)
 // 글과 조건은 cargo_asks.js, 그림은 cargo_mesh.js, 화면은 cargo_ui.js
+import { KINDS } from './kinds.js';
 import * as THREE from 'three';
 import { sfx, techLoop } from './audio.js';
 import { hud } from './ui.js';
@@ -173,10 +174,10 @@ export function makeCargo({ S, G, F, X, R, save, lv, drop, ak, lvUp, lvLine, ope
   C.rows = () => C.cv.rows().concat(R.ask.on.map((o) => { const q = askOf(o.id), h = held(q.k); return `<span class="sub rq">${q.n} · ${h ? toOf(q).n : KIND[q.k].n + ' 상자'}</span><em>${o.n || 0}/${q.c}</em>`; }), R.sv && !R.sv.d && !F.inBase ? [`<span class="sub">버려진 물자 · ${siteOf().n}</span><em>${left().length}상자</em>`] : []);
   C.marks = (goal, O) => {
     C.cv.marks(goal, O);
-    const hold = p.cg && p.cg.c.k; for (const w of L) if (!w.u && w.m.visible) { const d = near(w.c, p.x, p.z), n = KIND[w.c.k].n + ' 상자', act = R.ask.on.some((o) => 'a:' + o.id === w.c.t); if (hold && !act) continue; if (act && !hold) goal(w.c.x, w.c.z, n, KIND[w.c.k].c, REACH, 0.55); else if (d < 12) O.push({ x: w.c.x, z: w.c.z, n, c: KIND[w.c.k].c, r: hold ? 0 : REACH, y: 0.55, q: 5 }); }
-    for (const o of R.ask.on) { const q = askOf(o.id), t = toOf(q); if (held(q.k)) goal(t.x, t.z, t.n + (near(p, t.x, t.z) < 2 && hold === q.k ? ' · 전하기' : ''), F.pin && F.pin.key === 'sup:' + q.id ? '#9fd0ff' : '#eca05a', hold === q.k ? 2 : 0, 1.7); }
+    const hold = p.cg && p.cg.c.k; for (const w of L) if (!w.u && w.m.visible) { const d = near(w.c, p.x, p.z), n = KIND[w.c.k].n + ' 상자', act = R.ask.on.some((o) => 'a:' + o.id === w.c.t); if (hold && !act) continue; if (act && !hold) goal(w.c.x, w.c.z, n, KINDS.quest.c, REACH, 0.55, 'quest'); else if (d < 12) O.push({ x: w.c.x, z: w.c.z, n, c: KIND[w.c.k].c, r: hold ? 0 : REACH, y: 0.55, q: 5 }); }
+    for (const o of R.ask.on) { const q = askOf(o.id), t = toOf(q); if (held(q.k)) goal(t.x, t.z, t.n + (near(p, t.x, t.z) < 2 && hold === q.k ? ' · 전하기' : ''), F.pin && F.pin.key === 'sup:' + q.id ? '#9fd0ff' : KINDS.quest.c, hold === q.k ? 2 : 0, 1.7); }
     if (hold && F.inBase) for (const s of SHELF) if (near(p, s.x, s.z) < 14) goal(s.rack[0], s.z - 0.9, R.sup[hold] >= CAP ? `${KIND[hold].n} 줄이 가득 참` : '선반에 넣기', '#8cc09d', 2.6, 1.4);
-    if (R.sv && !R.sv.d && !F.inBase && !hold) { const s = siteOf(); if (near(p, s.x, s.z) > 12) goal(s.x, s.z, '버려진 물자', '#cfcbbd', 0, 1.5); } if (air && air.land && !air.open) goal(air.x, air.z, '보급 상자', '#e0b45c', 1.7, 0.7); if (C.extra) C.extra(goal, O);
+    if (R.sv && !R.sv.d && !F.inBase && !hold) { const s = siteOf(); if (near(p, s.x, s.z) > 12) goal(s.x, s.z, '버려진 물자', '#cfcbbd', 0, 1.5); } if (air && air.land && !air.open) goal(air.x, air.z, '보급 상자', '#e4e2d8', 1.7, 0.7); if (C.extra) C.extra(goal, O);
   };
   C.places = () => { const O = C.cv.places().concat(R.ask.on.map((o) => { const q = askOf(o.id), s = held(q.k) ? null : srcOf(q), t = s || toOf(q); return { t: { k: 'pt', x: t.x, z: t.z, n: q.n, at: s ? `${KIND[q.k].n} 상자` : toOf(q).n, key: 'sup:' + q.id }, l: '부탁' }; })); if (R.sv && !R.sv.d) { const s = siteOf(); O.push({ t: { k: 'pt', x: s.x, z: s.z, n: '버려진 물자', at: s.n }, l: '회수' }); } return O; };
   // ───────── 선반 창 ─────────

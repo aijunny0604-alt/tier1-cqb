@@ -1,4 +1,5 @@
 // TIER ONE CQB — 코어 게임 루프: 월드, 전투, 분대 AI, 적 AI
+import { KINDS, kindOf } from './kinds.js';
 import { wheel } from './wheel.js';
 import { makeTactics } from './tactics.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -855,7 +856,7 @@ function supplies(mission, spot) {
   for (const kind of list) { const c = spot(4); if (c) addSup(kind, c); }
 }
 function addSup(kind, c) {
-  { const m = supMesh(kind), ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.36, 40), new THREE.MeshBasicMaterial({ color: kind === 'plate' ? 0xb9b59f : kind === 'ammo' || kind === 'nade' ? 0xe0b45c : 0x8cc09d, transparent: true, opacity: 0.45, depthWrite: false })), tag = label('F', '#d9d6cc'); ring.rotation.x = -PI / 2; ring.position.y = 0.025; tag.position.y = 0.62; tag.scale.set(0.2, 0.2, 1); tag.visible = false; m.rotation.y = rnd(0, PI * 2); m.add(ring, tag); m.position.set(c.x, 0, c.z); m.visible = !!(c.room && c.room.revealed); scene.add(m); if (c.room && !c.room.outdoor) (c.room.props = c.room.props || []).push(m); S.sup.push({ kind, x: c.x, z: c.z, mesh: m, tag, got: false }); }
+  { const m = supMesh(kind), ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.36, 40), new THREE.MeshBasicMaterial({ color: KINDS[kindOf({ k: kind })].c, transparent: true, opacity: 0.55, depthWrite: false })), tag = label('F', '#d9d6cc'); ring.rotation.x = -PI / 2; ring.position.y = 0.025; tag.position.y = 0.62; tag.scale.set(0.2, 0.2, 1); tag.visible = false; m.rotation.y = rnd(0, PI * 2); m.add(ring, tag); m.position.set(c.x, 0, c.z); m.visible = !!(c.room && c.room.revealed); scene.add(m); if (c.room && !c.room.outdoor) (c.room.props = c.room.props || []).push(m); S.sup.push({ kind, x: c.x, z: c.z, mesh: m, tag, got: false }); }
 }
 
 // 급한 때: 들켰거나 총성이 막 났으면 신호를 줄이고 바로 들어간다

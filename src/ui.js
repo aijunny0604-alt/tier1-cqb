@@ -9,6 +9,7 @@ import { WEAPONS, ARMORS, PRIMARIES, ROLE_PERK, ROLES, squadOf, squadLimit, squa
 import { modsOf } from './gunmods.js';
 import { gunsmith } from './gunsmith.js';
 import { ic } from './icons.js';
+import { sym } from './kinds.js';
 import { camp, picked, pointsLeft, supportOf, toggleSupport, injured, treat, leadTo } from './camp.js';
 import { player } from './replay.js';
 import './ui.css';
@@ -28,7 +29,7 @@ const BN = { q: [], cur: null, t: 0, gap: 0, last: 0, iv: 0 }, bnHid = () => { c
 const bnParts = () => { const b = $('#banner'); if (!b.firstChild) b.innerHTML = '<div class="bb"></div><div class="nb"></div>'; return [b, b.firstChild, b.lastChild]; };
 function bnShow(o) {
   const [b, a, n] = bnParts(), R = o.rew; BN.cur = o; BN.t = 0; o.g0 = hud.clock();
-  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt=""></i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
+  a.innerHTML = `<h2>${o.big}</h2>` + (o.small ? `<p>${o.small}</p>` : '') + (R ? `<div class="rwd"><small>${R.n || ''}</small><div class="rws">${R.it.map((e) => `<span class="ri${e.g ? ' g' : ''}" style="--q:${e.c}"><i><img src="${e.src}" alt="">${e.k ? sym(e.k) : ''}</i><b>${e.n}</b></span>`).join('')}<span class="rm"><b>$${R.m.toLocaleString('en-US')}</b>돈</span><span class="rm"><b>+${R.xp}</b>경험치</span>${R.cuffs ? `<span class="rm"><b>${R.cuffs}명</b>체포</span>` : ''}</div>${R.lv ? `<div class="rl">${R.lv}</div>` : ''}</div>` : '');
   a.classList.toggle('bnr', !!R); b.classList.add('on'); a.classList.add('on'); n.style.top = a.offsetTop + a.offsetHeight + 8 + 'px';
 }
 const bnOff = () => { const [b, a, n] = bnParts(); a.classList.remove('on'); b.classList.remove('on'); n.style.top = 0; BN.cur = null; };

@@ -5,6 +5,7 @@ import { sfx, music } from './audio.js';
 import { hud } from './ui.js';
 import { makeGuide, drawPin, drawRoute, PIN } from './guide.js';
 import { symbol, gridRef, GOLD, GREEN, PAPER } from './opmap.js';
+import { sym } from './kinds.js';
 import { invUI, hqUI, mapUI, talkUI, card, fieldSquad, iconOf } from './base.js';
 import { INTRO, TALK, ENDING, NOTES, FOLKS, chapOf } from './story.js';
 import { makeLine } from './main_line.js';
@@ -15,7 +16,7 @@ import { buildHQ, STATIONS, BASES, inHQ } from './hq.js';
 import { boxLoot, offer, claim, hiEv, bossTop, isTop, stock, ripe, left, newStock, FARD, BOSSTOP } from './farm.js';
 import { makeSupply, supplyMesh } from './supply.js';
 import { makeCargo } from './cargo.js';
-import { stow, growAll, rpg, issue, questEv, sideEv, grant, bank, info, add, take, cnt, ammoKey, AMMO, CLS, arOf, armed, isGear, partKey, setPart, TIERS, tierOf, FARX, FARLV, BLD, QUESTS, fits, openQ, RCOL, rollKill, rollRoom, rollRich, isMain, avgLv, newGun, GUNS } from './rpg.js';
+import { stow, growAll, rpg, issue, questEv, sideEv, grant, bank, info, add, take, cnt, ammoKey, AMMO, CLS, arOf, armed, isGear, partKey, setPart, TIERS, tierOf, FARX, FARLV, BLD, QUESTS, fits, openQ, kin, rollKill, rollRoom, rollRich, isMain, avgLv, newGun, GUNS } from './rpg.js';
 const SCI = FOLKS.find((f) => f.id === 'sci').look;
 const rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, W = TOWN.W, pickOf = (a) => a[(Math.random() * a.length) | 0];
 const inR = (r, x, z, p = 0) => x >= r[0] - p && x < r[2] + 1 + p && z >= r[1] - p && z < r[3] + 1 + p;
@@ -60,11 +61,12 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function purge(it) { it.got = it.dead = true; X.scene.remove(it.m); it.m.userData.gone = true; const r = G.roomAt(it.x, it.z), i = r && r.props ? r.props.indexOf(it.m) : -1; if (i >= 0) r.props.splice(i, 1); }
   const near = (R2 = 2.3) => F.items.filter((i) => !i.got && i.m.visible && hyp(i.x - p.x, i.z - p.z) < R2 && G.los(p.x, p.z, i.x, i.z)).sort((a, b) => (b.quest || 0) - (a.quest || 0) || hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z));
   const nm = (e) => info(e).n + (e.n > 1 ? ` ×${e.n}` : '');
+  const got = (e, t) => { const K = kin(e); hud.banner('', `<span class="gk${K.k === 'quest' ? ' qt' : ''}" style="--c:${K.c}">${sym(K.k)}${t}</span>`); }; // 줍기 알림: 갈래 기호와 색
   function pick(it, wear) {
     if (it.got) return false; const e = it.e; if (e.k.startsWith('note:')) { const id = e.k.slice(5); gone(it); if (!R.notes.includes(id)) { R.notes.push(id); const o0 = opened(), t = lvLine(lvUp(30 + F.line.noted(id)), o0); if (t) hud.hint(t); } saveGame(save); if (botOn()) hud.banner('', `기록 · ${info(e).n}`); else openMap(id); return true; }
-    if (e.k === 'crate') { const s = it.ev; if (s) { s.got = (s.got || 0) + 1; X.radio(p.call, e.nm ? `${e.nm} 확보.` : '의약품 상자 확보.'); if (s.z0 && s.got === s.crate - 1) S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); } gone(it); return true; }
+    if (e.k === 'crate') { const s = it.ev; if (s) { s.got = (s.got || 0) + 1; X.radio(p.call, e.nm ? `${e.nm} 확보.` : '의약품 상자 확보.'); got(e, `${info(e).n} ${s.got}/${s.crate}`); if (s.z0 && s.got === s.crate - 1) S.z.horde(16, 0.35, '소리를 듣고 무리가 몰려온다'); } gone(it); return true; }
     if (TECH[e.k] && S.tech && !S.tech.room(e.k)) { hud.banner('', `${info(e).n} — 더 들 수 없다 (최대 ${TECH[e.k].cap}대)`); return false; }
-    add(F.bag, { ...e, f: e.f0 ? e.f || 0 : e.n }); gone(it); hud.banner('', nm(e)); F.dirty = 1; return true;
+    add(F.bag, { ...e, f: e.f0 ? e.f || 0 : e.n }); gone(it); got(e, nm(e)); F.dirty = 1; return true;
   }
   const qOf = (e) => (e.k === 'crate' || e.k.startsWith('note') ? 0 : info(e).q || 0), hand = (e, how) => sfx.hand(e, how, qOf(e));
   function gone(it) { took(it); purge(it); X.gest(p, 'grab'); sfx.pick(it.e, 0.4, { q: qOf(it.e) }); F.dirty = 1; }
@@ -143,7 +145,7 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
     if (me) a.push(`팀 레벨 ${me.lvl}`); else if (U.length) a.push(U.length > 1 ? `대원 ${U.length}명 레벨 상승` : `${U[0].name} 레벨 ${U[0].lvl}`); if (up) a.push(`${TIERS[me.tier].n} 승급`); if (U.some((r) => freePicks(save.ops[r.idx]))) a.push('새 기술 선택 가능');
     if (nq.length) a.push(nq.length > 2 ? `새 의뢰 ${nq.length}건` : `새 의뢰: ${nq.map((q) => q.n).join(', ')}`); if (main) { const o = save.ops[p.idx], L = F.line.todo(); if (!me) a.unshift(`팀 레벨 ${o.lvl} · 다음 레벨까지 ${xpNeed(o.lvl) - o.xp}`); if (L) a.push(`다음: ${L.n}`); } return a.join(' · ');
   }
-  const rewards = (L) => (L || []).map((e) => ({ src: iconOf(e), n: info(e).n + (e.n > 1 ? ` ×${e.n}` : ''), c: RCOL[info(e).q || 0], g: e.k === 'gun' }));
+  const rewards = (L) => (L || []).map((e) => ({ src: iconOf(e), n: info(e).n + (e.n > 1 ? ` ×${e.n}` : ''), c: kin(e).c, k: kin(e).k, g: e.k === 'gun' }));
   function judge() {
     for (const s of F.ev.slice()) { if (s.state !== 'open') continue; const at = S.blues.some((b) => !b.down && inR(s.r, b.x, b.z)); if (at) { s.in = 1; s.know = true; if (s.main && !s.said) { s.said = 1; talk((TALK[s.q.id] || {}).b); } }
       if (s.z0 && s.in && !s.hw && s.u.filter((u) => !u.alive).length > s.u.length * 0.25) { s.hw = 1; const T = hard(s); S.z.horde(Math.round((s.main ? 8 : 2) + 16 * T), 0.35 + 0.35 * T, '총소리에 바깥 무리가 몰려온다'); } // 둥지를 건드리면 바깥에서도 몰려온다
@@ -257,9 +259,8 @@ export function makeField(X) { // X: { S, G, scene, save, label, makeRed, makeCi
   function mini(x, s, ox, oy) { // 미니맵: 길, 사건·거점 외곽, 화면 밖 목표는 가장자리에
     const c = x.canvas, P = F.pin, bot = P ? 40 : 0, k = 0.55 + 0.45 * Math.sin(S.time * 4), box = (r, col, w) => { const a = ox + (r[0] - 1) * s, b = oy + (r[1] - 1) * s, u = (r[2] - r[0] + 3) * s, v = (r[3] - r[1] + 3) * s; x.strokeStyle = 'rgba(5,8,10,.7)'; x.lineWidth = w + 2.4; x.strokeRect(a, b, u, v); x.strokeStyle = col; x.lineWidth = w; x.strokeRect(a, b, u, v); };
     const edge = (o, m) => { const a = ox + o.x * s, b = oy + o.z * s, u = Math.max(m, Math.min(c.width - m, a)), v = Math.max(m, Math.min(c.height - m - bot, b)); return [u, v, a !== u || b !== v]; };
-    for (const v of F.ev) if (v.know && v.state === 'open') { x.fillStyle = v.main ? `rgba(236,140,70,${0.1 + 0.12 * k})` : 'rgba(228,226,216,.08)'; x.fillRect(ox + (v.r[0] - 1) * s, oy + (v.r[1] - 1) * s, (v.r[2] - v.r[0] + 3) * s, (v.r[3] - v.r[1] + 3) * s); box(v.r, v.main ? GOLD : PAPER, 2); } for (const b of BASES) box(b.r, GREEN, 2);
+    for (const v of F.ev) if (v.know && v.state === 'open') { x.fillStyle = v.main ? `rgba(255,181,46,${0.1 + 0.12 * k})` : 'rgba(228,226,216,.08)'; x.fillRect(ox + (v.r[0] - 1) * s, oy + (v.r[1] - 1) * s, (v.r[2] - v.r[0] + 3) * s, (v.r[3] - v.r[1] + 3) * s); box(v.r, v.main ? GOLD : PAPER, 2); } for (const b of BASES) box(b.r, GREEN, 2);
     if (P && guide.path.length > 1) drawRoute(x, guide.path, s, ox, oy, 4.4, S.time);
-    for (const i of F.items) if (!i.got && i.quest && i.m.visible) { x.fillStyle = GREEN; x.fillRect(ox + i.x * s - 3, oy + i.z * s - 3, 6, 6); }
     { const [a, b, o] = edge(homeB(), 16); if (o) { x.fillStyle = 'rgba(5,8,10,.85)'; x.fillRect(a - 9, b - 9, 18, 18); x.fillStyle = GREEN; x.fillRect(a - 6, b - 6, 12, 12); } }
     for (const v of F.ev) if (v.know && v.state === 'open') { const [a, b] = edge(v, 18); symbol(x, a, b, v.main ? 1.45 : 1.15, v.main ? GOLD : PAPER, v.z0 ? 'z' : v.crate ? 'c' : 'e', v.main); }
   }
