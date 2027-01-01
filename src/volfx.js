@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const KIND = {
   expl: { url: 'expl', W: 5.6, T: 2.6, cz: 1.2, tint: [0.36, 0.325, 0.3], fire: 1, al: 0.9, slow: 1.9, life: 5.6 },
-  bang: { url: 'bang', W: 4.6, T: 2.4, cz: 0.7, tint: [0.74, 0.75, 0.76], fire: 0.75, white: 0.8, al: 0.78, slow: 2.6, life: 6 },
+  bang: { url: 'bang', W: 4.6, T: 2.4, cz: 0.7, tint: [0.5, 0.51, 0.53], fire: 0.95, white: 0.8, fd: 0.065, al: 0.4, slow: 2.2, life: 4.6 },
   dust: { url: 'dust', W: 7, T: 2.2, cz: 0.25, tint: [0.5, 0.46, 0.4], fire: 0, slow: 1.6, life: 3.6 },
 };
 const M = 40, CELL = 0.3, SPAN = M * CELL, tex = {};
@@ -33,7 +33,7 @@ export class VolFX {
     if (o.solid) this.mask(s, x, z, o.solid); else { s.mt.image.data.fill(255); s.mt.needsUpdate = true; } s.m.renderOrder = kind === 'dust' ? 8 : 9; this.step(s, 0); s.m.visible = true;
   }
   step(s, dt) { const K = s.K, u = s.u; s.t += dt * s.sp; const t = s.t; if (t > K.life) { s.m.visible = false; s.K = null; return; } const a = 0.7, ts = t < a ? t : a + (K.T - a) * (1 - Math.exp(-(t - a) / K.slow)), f = 64 * Math.pow(ts / K.T, 1 / 1.75) - 0.6;
-    u.uF.value = Math.max(0, Math.min(62.99, f)); u.uSz.value = K.W * s.k * (1 + 0.07 * Math.max(0, t - a)); u.uA.value = s.al * Math.min(1, (K.life - t) / 2.2); u.uE.value = K.fire; }
+    u.uF.value = Math.max(0, Math.min(62.99, f)); u.uSz.value = K.W * s.k * (1 + 0.07 * Math.max(0, t - a)); u.uA.value = s.al * Math.min(1, (K.life - t) / 2.2); u.uE.value = K.fire * (K.fd ? Math.exp(-t / K.fd) : 1); } // fd: 불빛이 식는 시간(섬광탄은 번쩍하고 바로 옅은 연기만 남는다)
   update(dt) { for (const s of this.s) if (s.K) this.step(s, dt); }
   clear() { for (const s of this.s) { s.m.visible = false; s.K = null; } }
 }
