@@ -2,7 +2,6 @@
 // 얼굴마다 광대·콧등·관자놀이까지의 거리를 재서 테 뒤쪽과 끈을 거기에 맞춘다. 그래서 살이 뚫고 나오거나 뜨지 않는다
 import * as THREE from 'three';
 import { injectGI } from './gi.js';
-import { nvgMat } from './nvg.js';
 import { share } from './mem_free.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // 대원마다 하나씩: 짙은 회색(햇빛), 호박색(어둑한 곳에서 또렷하게), 투명
@@ -40,7 +39,7 @@ function sheet(S) {
 }
 // 끈과 다리: 위에서 본 볼록한 둘레를 따라 팽팽하게 당긴 길. row(θ) 마다 바깥에서 재서 물체 위에 얹는다
 function taut(hit, sg, p0, a1, n, yOf, off, wide) {
-  const cz = 0.008, a0 = Math.atan2(abs(p0[0]), p0[2] - cz), pt = [[abs(p0[0]), p0[2] - cz]]; for (let i = 1; i <= 60; i++) { const a = a0 + (a1 - a0) * i / 60, y = yOf(i / 60), r = 0.35 - min(...(wide ? [-0.006, -0.003, 0, 0.003, 0.006] : [0]).map((e) => hit(sg * sin(a) * 0.35, y + e, cz + cos(a) * 0.35, -sg * sin(a), -cos(a)))); if (r > 0.04 && r < 0.3 && (wide || a < 1.22)) pt.push([sin(a) * (r + off), cos(a) * (r + off)]); else if (i === 60) pt.push([sin(a) * 0.081, cos(a) * 0.081]); }
+  const cz = 0.008, a0 = Math.atan2(abs(p0[0]), p0[2] - cz), pt = [[abs(p0[0]), p0[2] - cz]]; let rp = 0.13; for (let i = 1; i <= 60; i++) { const a = a0 + (a1 - a0) * i / 60, y = yOf(i / 60); let r = 0.35 - min(...(wide ? [-0.006, -0.003, 0, 0.003, 0.006] : [0]).map((e) => hit(sg * sin(a) * 0.35, y + e, cz + cos(a) * 0.35, -sg * sin(a), -cos(a)))); if (wide) { if (a > 2.62) r = min(r, rp + 0.006); else if (r > 0.04 && r < 0.3) rp = r; } /* 헬멧 뒤 주머니 밑으로 지나간다 */ if (r > 0.04 && r < 0.3 && (wide || a < 1.22)) pt.push([sin(a) * (r + off), cos(a) * (r + off)]); else if (i === 60) pt.push([sin(a) * 0.081, cos(a) * 0.081]); }
   const h = []; for (const p of pt) { while (h.length > 1) { const a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) h.pop(); else break; } h.push(p); }
   const L = [0]; for (let i = 1; i < h.length; i++) L.push(L[i - 1] + hypot(h[i][0] - h[i - 1][0], h[i][1] - h[i - 1][1])); const out = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, dx = sin(a), dz = cos(a); let r = hypot(...h[0]), l = 0; for (let k = 1; k < h.length; k++) { const A = h[k - 1], B = h[k], ex = B[0] - A[0], ez = B[1] - A[1], d = dx * ez - dz * ex; if (abs(d) < 1e-9) continue; const u = (A[0] * ez - A[1] * ex) / d, v = (A[0] * dz - A[1] * dx) / d; if (v >= -1e-4 && v <= 1.0001 && u > 0) { r = u; l = L[k - 1] + v * (L[k] - L[k - 1]); break; } } out.push({ x: sg * dx * r, z: cz + dz * r, y: yOf(i / n), l }); } return out;
 }
@@ -102,8 +101,8 @@ export function eyewear(who, helm, half, gear, face, head) {
   const k = (helm ? 'g' : 's') + (half ? 'half' : who) + (helm ? '' : face.length); if (!geos[k]) { const f = face.slice(); f.half = half; geos[k] = build(helm ? 'gog' : 'spec', f, head); }
   return [[geos[k][0], hard(FRAME[gear] ? gear : 'same'), true], [geos[k][1], glass(half ? 'dim' : LENS[who] || 'smoke'), false]];
 }
-// 고글 위로 내리는 투시경: 렌즈에 닿지 않게 비켜 내린다
-export const nvgOver = (m) => mats['n' + m.uuid] || (mats['n' + m.uuid] = Object.assign(nvgMat(m.clone(), 1), { name: m.name, userData: { ...m.userData } }));
+
+
 // 진입 준비 때 셰이더를 만들어 두는 견본(뼈 하나짜리)
 let demo = null;
 export function eyeWarm() { if (!demo) { const b = new THREE.Bone(), sk = new THREE.Skeleton([b, b, b]); demo = [hard('black'), glass('smoke')].map((m) => { const p = pot(); p.I.push(p.v(0, 0, 0, 0, 0, 0), p.v(0.01, 0, 0, 0, 0, 0), p.v(0, 0.01, 0, 0, 0, 0)); const s = new THREE.SkinnedMesh(p.geo(), m); s.add(b); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; return s; }); } return demo; }

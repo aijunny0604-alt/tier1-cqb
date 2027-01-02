@@ -6,9 +6,7 @@ TIER ONE CQB — 에셋 크레딧 / Asset credits
 - AK-47 (wood) — Billy Jackman (Sketchfab @billyjackman3d) — https://sketchfab.com/3d-models/ak-47-game-ready-assault-rifle-weapon-dc58144409534abbb60970638d171f9f
 - Uzi (stock folded) — creationwasteland (Sketchfab @creationwasteland) — https://sketchfab.com/3d-models/uzi-fde60adc8aff4c61b6a8bea1f9e0743f
 - Remington 870 Police Magnum (pistol-grip stock) — 8sianDude (Sketchfab @haoliu95) — https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb
-- Operator uniform, boots, gloves (resimulated, retextured, kitbash) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
-- Quad night-vision goggles — VassKacsoHunor (CC BY 4.0) — https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e
-- Military Character Kit: helmet, headset, carrier, pouches, packs, belt, holster (refitted, rebaked, recoloured) — britdawgmasterfunk (CC BY 4.0) — https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d
+- Operator bone layout (rest pose only; the uniform, gear and body are new own work, 2027-01) — deymar (CC BY 4.0) — https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3
 - Balaclava militant body (recoloured, new clothing added on top) — DJMaesen (Sketchfab @bumstrum) — https://sketchfab.com/3d-models/enemy1-b7fc02917e0348f49f5290aaa34cafdb
 - Civilian man in grey suit — manoeldarochadeoliveira (Sketchfab @manoeldarochadeoliveira) — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
 
@@ -250,8 +248,8 @@ Fonts:
 - akmag.glb — "AK-47 AK-74 Magazine" by Socksthecat — https://sketchfab.com/3d-models/ak-47-ak-74-magazine-5a424090cdee4ccb88a2f015e155f7e4
 - smgmag.glb — "UMP-45 Magazine" by ferrarif340 — https://sketchfab.com/3d-models/ump-45-magazine-b67e9376cef249ed9c4d4644157f7f9d
 
-== 시민과 대원 얼굴 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
-https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명 + 대원 얼굴 8개)
+== 시민 (2026-12-26) == Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
+https://github.com/microsoft/Microsoft-Rocketbox · public/assets/models/v2/civ (시민 20명)
 뼈 이름을 바꾸고 표정 뼈를 머리로 합쳤으며, 걷기 동작을 옮기고 텍스처를 줄임. MIT 전문: public/assets/models/v2/civ/LICENSE.txt
 대원 얼굴 8개는 여러 얼굴을 섞고 모양을 새로 다듬었으며, 눈·머리카락·수염·흉터를 새로 만들고 피부를 다시 구움(특정 인물을 본뜨지 않음). 복면·목토시·모자는 자체 제작
 
@@ -318,6 +316,11 @@ public/assets/audio/own 의 own-*, bod-*, cyc-*, blt-*, sub-*, far30-*, far60-*,
 - 파열·몸통·저역·먼 총성·골목 꼬리 — The Free Firearm Sound Library — https://opengameart.org/content/the-free-firearm-sound-library (CC0): 1911, 1917, AK-47, AR-15, Arisaka, Bersa, CD, Carl Gustav M45, Marlin 336, Model 12, Model 1894, Mosin Nagant, Mossberg, Nova, PPSh, SKS, Savage 10, Smith & Wesson 642, Tikka, Walther PPQ
 - FSD50K 중 CC0 음원(이름 뒤 숫자는 Freesound 번호): Jon285 49512 (DE-50·RSH-12 파열) / qubodup 162361 (GL-06) / AugustSandberg 231245 (MK17 몸통) / moosegravy 431831 (SPR-4 몸통) / 1histori 401609 (소음기 가스) / toiletrolltube 180753, 180764, 180772 (골목 울림)
 - 노리쇠(cyc-*, blt-*) — "Gun Reload Sounds" SpringySpringo, joaken (https://opengameart.org/content/gun-reload-sounds) / "Handgun Reload Sound Effect" zer0_sol (https://opengameart.org/content/handgun-reload-sound-effect) / "Shotgun Reload Sound Effects" zer0_sol (https://opengameart.org/content/shotgun-reload-sound-effects, CC0. audio/weapons 의 shotgun-rack·shotgun-shell-load 도 이 묶음) / M249 탄띠는 이미 위에 적힌 CC0 탄피 녹음(steps/br-tick)
+
+== 대원 얼굴 8개 (2027-01-02) == public/assets/models/v2/chars/op_heads.glb, op_heads_hi.glb. 아래 두 자료를 섞어 모양과 살결을 새로 만듦(실존 인물 아님)
+- ICT-FaceKit — MIT License, Copyright (c) 2020 USC Institute for Creative Technologies — https://github.com/ICT-VGL/ICT-FaceKit
+- Microsoft Rocketbox Avatar Library — MIT License, Copyright (c) 2020 Microsoft — https://github.com/microsoft/Microsoft-Rocketbox
+MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 == 표면 무늬(차선, 컨테이너) (2027-01-02) == 모두 ambientCG(https://ambientcg.com), CC0. 1K 그림에서 필요한 칸만 뽑아 합치고 줄임
 public/assets/textures/surf

@@ -225,20 +225,18 @@
   "modified": "re-oriented, scaled to metres, origin moved, textures resized to <=1024 WebP (EXT_texture_webp); loose props removed"
  },
  {
-  "path": "assets/models/v2/chars/operator_t2.glb",
+  "path": "assets/models/v2/chars/operator_t3.glb",
+  "key": "operator_t2",
   "kind": "operator",
-  "name": "Tier One operator (combat uniform, high-cut helmet, carrier, role pouches)",
-  "tris": 62000,
+  "name": "Tier One operator (simulated uniform, role gear, helmet, goggles)",
+  "tris": 105000,
   "rigged": true,
   "boneNaming": "mixamorig",
-  "license": "CC-BY 4.0",
-  "author": "deymar, VassKacsoHunor, britdawgmasterfunk",
+  "license": "own work on a CC-BY 4.0 bone layout",
+  "author": "own work; bone layout deymar; animations Quaternius (CC0)",
   "source": [
-   "https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3",
-   "https://sketchfab.com/3d-models/quad-night-vision-goggle-632dac677c02447abf205f503c50613e",
-   "https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d"
-  ],
-  "modified": "uniform resimulated from the original body, gear refitted, decimated, rebaked as neutral base + region masks, retargeted CC0 animations"
+   "https://sketchfab.com/3d-models/5999a2d0e5c14de5b74fa139329d36f3"
+  ]
  },
  {
   "path": "assets/models/v2/chars/enemy_thug.glb",
@@ -556,12 +554,15 @@
   "modified": "bones renamed, face bones merged into head, walk clips retargeted, textures resized"
  },
  {
-  "path": "assets/models/v2/civ/heads.glb",
+  "path": "assets/models/v2/chars/op_heads.glb",
+  "key": "heads",
   "kind": "heads",
-  "name": "Business_Male_02, Male_Adult_09, Police_Male_07, Police_Male_06, Business_Male_06, Business_Male_04, Male_Adult_10, Male_Adult_05",
+  "name": "Operator faces o1-o8 (game mesh; close-up mesh in op_heads_hi.glb)",
   "license": "MIT",
-  "author": "Microsoft (Microsoft-Rocketbox)",
-  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
-  "modified": "heads only: reshaped, blended, new eyes and hair, aged and weathered skin, fitted to the operator model"
+  "author": "USC Institute for Creative Technologies (ICT-FaceKit), Microsoft (Microsoft-Rocketbox)",
+  "source": [
+   "https://github.com/ICT-VGL/ICT-FaceKit",
+   "https://github.com/microsoft/Microsoft-Rocketbox"
+  ]
  }
 ]

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { injectGI } from './gi.js';
 const v = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 // 무늬 방식(uCm): 0 얼룩 1 디지털 2 호랑이 줄 3 단색 4 각진 조각
-const DYN = `uniform vec3 uCam[5]; uniform float uCm;
+export const DYN = `uniform vec3 uCam[5]; uniform float uCm;
   vec3 camo(vec3 q){ if (uCm > 2.5 && uCm < 3.5) return uCam[0] * (.94 + .12 * fn3(q * 7.));
     if (uCm > 3.5) { vec2 u = vec2(q.x * 1.0 + q.z * .8, q.y * .82) * 11.; vec3 r = uCam[0]; for (int k = 0; k < 4; k++) { vec2 w = u * (.62 + float(k) * .3) + float(k) * 7.31; w += vec2(w.y * .57, -w.x * .22); vec2 i = floor(w), f = fract(w); float s = step(f.x, f.y); vec3 h = vec3(i, s + float(k) * 3.); if (fh(h) > .64) r = uCam[k + 1 > 4 ? 4 : k + 1]; } return r; }
     if (uCm > .5 && uCm < 1.5) q = (floor(q * 78.) + .5) / 78.; vec3 p = q * vec3(5.2, 7.5, 5.2); if (uCm > 1.5) { p = q * vec3(3.2, 21., 3.2); p.y += fn3(q * 6.) * 6.5; } p += (fn3(p * 1.7) - .5) * 1.3;
@@ -16,7 +16,7 @@ export const CAMO = { // 바탕, 중간1, 중간2, 어두움, 밝은 점
 const TX = {}; for (const k of ['rip', 'cord', 'knit', 'wool', 'crease']) { const t = TX[k] = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; }
 export const loadFabric = (base) => Promise.all(Object.keys(TX).map((k) => new THREE.ImageLoader().loadAsync(`${base}textures/fabric/${k}.webp`).then((im) => { TX[k].image = im; TX[k].needsUpdate = true; }).catch((e) => console.warn('천 텍스처 로드 실패', k, e))));
 const KIND = { 1: ['rip', 8.5, 1, 0.55], 2: ['knit', 8.0, 0.8, 0.7], 3: ['cord', 9.0, 0.5, 0.7], 4: ['wool', 9.0, 0.42, 0.5] }; // 천, 1 m당 반복 수, 구김 세기, 올 세기
-const FN = `
+export const FN = `
   float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float fn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }
   // 세 방향에서 비춰 섞는다 → 이음선 없이 몸을 감싼다. 결과: xyz=모델 공간 기울기, w=명암

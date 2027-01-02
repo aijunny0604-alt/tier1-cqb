@@ -1,8 +1,8 @@
 // 대원 의상: 전투복 무늬·재단, 장비 색, 헬멧, 얼굴 가리개, 투시경, 장갑, 전투화, 어깨 패치, 배낭. 대원마다 따로 저장된다
 import * as THREE from 'three';
-import { fabric } from './fabric.js';
+import { opMat } from './opmat.js';
 import { lodPick } from './lod.js';
-import { FACE, BODY, SKIN, setHead } from './faces.js';
+import { FACE, BODY, SKIN, SKK, setHead } from './faces.js';
 const v3 = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 // 무늬: [이름, 방식, 다섯 색]  (방식은 fabric.js uCm)
 export const PAT = {
@@ -38,18 +38,19 @@ const MC = new Map(), pal = (id) => { const p = PAT[id] || PAT.green, a = p[2].m
 const solid = (hex) => ({ uCam: { value: Array(5).fill(v3(hex)) }, uCm: { value: 3 } });
 function make(key, base, fn) { const k = base.uuid + key; if (!MC.has(k)) { const m = fn(base.clone()); m.name = base.name; m.userData = { ...base.userData }; MC.set(k, m); } return MC.get(k); }
 const main = (id) => v3(PAT[id] ? PAT[id][2][PAT[id][1] === 3 ? 0 : 1] : COL[id] ?? 0x4a5040), mul = (a, k) => a.clone().multiplyScalar(k), cam = (id) => (PAT[id] ? pal(id) : solid(COL[id] ?? 0x4a5040));
-// 회색으로 구운 바탕에 색을 입힌다. 그림의 부위 마스크: 빨강 = 무늬나 장비 색, 초록 = 끈·신축 원단(g), 파랑 = 플라스틱·덧댐(b)
-const kit = (c, p, { g = null, b, weave = 3, st = 0.8, env = 0.25, skull = 0 }) => { const t = c.emissiveMap; c.emissiveMap = null; c.color.setRGB(1, 1, 1); c.metalness = 0; c.envMapIntensity = env; c.side = THREE.DoubleSide; return fabric(c, { weave, fit: 'opkit', cr: 0.35, u: { ...p, tMk: { value: t }, uG: { value: g || new THREE.Vector3(-1, 0, 0) }, uBl: { value: b }, uKt: { value: new THREE.Vector2(st, skull) } } }); };
+// 회색으로 구운 바탕에 색을 입힌다(opmat.js). 부위 마스크: 빨강 = 무늬나 장비 색, 초록 = 끈·신축 원단(g), 파랑 = 플라스틱·덧댐(b)
 export function dress(mesh, look, rig, night, hd) { // 모델의 부위별 재질을 의상대로 바꾼다 (같은 선택끼리는 재질을 함께 쓴다)
   const L = look, gid = L.gear === 'same' ? L.uni : L.gear, hid = L.helm === 'same' ? L.uni : L.helm, hh = hid === 'std' ? 'tan' : hid, fid = L.face === 'std' ? 'olive' : L.face, roll = /roll/.test(L.cut), shirt = /^sh/.test(L.cut);
   mesh.traverse((o) => {
     if (!o.isMesh || !o.material) return; const b = o.userData.lk0 || o.material, n = b.name || ''; if (!/_op$|__/.test(n)) return; o.userData.lk0 = b; let m = b;
-    if (/^uniform/.test(n)) { m = make(`u${L.uni}${shirt ? 1 : 0}`, b, (c) => kit(c, pal(L.uni), { g: shirt ? main(L.uni) : null, b: mul(main(L.uni), 0.72), weave: 1, st: 1, env: 0.22, skull: -2 })); if (n !== 'uniform_op') o.visible = (n === 'uniform_roll_op') === roll; }
-    else if (/^skin/.test(n)) { o.visible = roll; m = make(`s${L.who}`, b, (c) => { c.emissiveMap = null; c.envMapIntensity = 0.3; c.color.set(SKIN[L.who] ?? 0x7d5a48).multiplyScalar(2); return c; }); }
-    else if (/^gear/.test(n)) m = make(`g${gid}`, b, (c) => kit(c, cam(gid), { g: mul(main(gid), 0.82), b: mul(main(gid), 0.7) }));
-    else if (/^(mask|gaiter)/.test(n)) m = make(`f${fid}`, b, (c) => { const k = fid === 'skull' ? v3(0x232527) : main(fid); c.normalScale.set(0.6, 0.6); return kit(c, solid('#' + new THREE.Color(k.x, k.y, k.z).getHexString()), { g: k, b: k, weave: 2, st: 1.2, env: 0.2, skull: fid === 'skull' && !/neck/.test(n) ? 1 : 0 }); });
-    else if (/^(helm|cap|hset)/.test(n)) { const hs = /^hset/.test(n), cap = /^cap/.test(n); m = make(`h${hs ? gid : hh}`, b, (c) => (hs ? kit(c, solid(0x343a2c), { g: v3(0x2d3227), b: v3(0x2f3329), st: 0.2, env: 0.35 }) : kit(c, cam(hh), { g: mul(main(hh), 0.7), b: mul(main(hh), 0.62), st: cap ? 0.9 : 0.15, env: cap ? 0.22 : 0.35, skull: cap ? 0 : -1 }))); }
-    else if (/^glove|^boots/.test(n)) { const id = /^glove/.test(n) ? L.glove : L.boot; if (id !== 'std') m = make(`b${id}`, b, (c) => { c.color.set({ black: 0x3a3a3c, tan: 0xe8d2a4, green: 0x8d9a74, brown: 0x8a6446 }[id]); return c; }); }
+    if (/^uniform/.test(n)) { m = make(`u${L.uni}${shirt ? 1 : 0}`, b, (c) => opMat(c, pal(L.uni), { g: shirt ? main(L.uni) : null, b: mul(main(L.uni), 0.72), env: 0.25 })); if (n !== 'uniform_op') o.visible = (n === 'uniform_roll_op') === roll; }
+    else if (/^skin/.test(n)) { o.visible = roll; m = make(`s${L.who}`, b, (c) => { c.emissiveMap = null; c.metalness = 0; c.metalnessMap = null; c.envMapIntensity = 0.3; c.color.setRGB(...(SKIN[L.who] || SKIN.o1)).multiplyScalar(2 * SKK); return c; }); }
+    else if (/^gear/.test(n)) m = make(`g${gid}`, b, (c) => opMat(c, cam(gid), { g: mul(main(gid), 0.82), b: mul(main(gid), 0.7) }));
+    else if (/^(mask|gaiter)/.test(n)) m = make(`f${fid}`, b, (c) => { const k = fid === 'skull' ? v3(0x232527) : main(fid); return opMat(c, { uCam: { value: Array(5).fill(k) }, uCm: { value: 3 } }, { g: k, b: k, k: 1.2, env: 0.2, skull: fid === 'skull' && !/neck/.test(n) ? 1 : 0 }); });
+    else if (/^hset/.test(n)) m = make('hs', b, (c) => opMat(c, solid(0x343a2c), { g: v3(0x2d3227), b: v3(0x2f3329), env: 0.4 }));
+    else if (/^(helm|cap)/.test(n)) m = make(`h${hh}`, b, (c) => opMat(c, cam(hh), { g: mul(main(hh), 0.7), b: mul(main(hh), 0.62), env: 0.35 }));
+    else if (/^nvg/.test(n)) { const go = L.eye === 'on' && !/bite|heavy/.test(hd) ? 1 : 0; m = make(`n${go}`, b, (c) => opMat(c, solid(0x343a2c), { g: v3(0x2d3227), b: v3(0x2f3329), env: 0.5, nv: go })); }
+    else if (/^(glove|boots)/.test(n)) { const id = /^glove/.test(n) ? L.glove : L.boot; m = make(`b${n[0]}${id}`, b, (c) => { const h = { black: 0x26272a, tan: 0x8d7a58, green: 0x4a5040, brown: 0x4e3625 }[id] || (/^glove/.test(n) ? 0x6b6148 : 0x8d7458); return opMat(c, solid(h), { b: mul(v3(h), 0.42), env: 0.28 }); }); }
     o.material = m;
     if (/^nvg/.test(n)) { o.visible = night || L.nv !== 'off'; const g = o.geometry.userData.own || o.geometry; if (L.nv === 'dual') { if (!g.userData.g2) { const p = g.attributes.position, h = g.userData.g2 = lodPick(g, (a, d, e) => Math.max(Math.abs(p.getX(a)), Math.abs(p.getX(d)), Math.abs(p.getX(e))) < 0.056); h.userData.own = g; } o.geometry = g.userData.g2; } else o.geometry = g; }
   });
