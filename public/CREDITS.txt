@@ -318,3 +318,9 @@ public/assets/audio/own 의 own-*, bod-*, cyc-*, blt-*, sub-*, far30-*, far60-*,
 - 파열·몸통·저역·먼 총성·골목 꼬리 — The Free Firearm Sound Library — https://opengameart.org/content/the-free-firearm-sound-library (CC0): 1911, 1917, AK-47, AR-15, Arisaka, Bersa, CD, Carl Gustav M45, Marlin 336, Model 12, Model 1894, Mosin Nagant, Mossberg, Nova, PPSh, SKS, Savage 10, Smith & Wesson 642, Tikka, Walther PPQ
 - FSD50K 중 CC0 음원(이름 뒤 숫자는 Freesound 번호): Jon285 49512 (DE-50·RSH-12 파열) / qubodup 162361 (GL-06) / AugustSandberg 231245 (MK17 몸통) / moosegravy 431831 (SPR-4 몸통) / 1histori 401609 (소음기 가스) / toiletrolltube 180753, 180764, 180772 (골목 울림)
 - 노리쇠(cyc-*, blt-*) — "Gun Reload Sounds" SpringySpringo, joaken (https://opengameart.org/content/gun-reload-sounds) / "Handgun Reload Sound Effect" zer0_sol (https://opengameart.org/content/handgun-reload-sound-effect) / "Shotgun Reload Sound Effects" zer0_sol (https://opengameart.org/content/shotgun-reload-sound-effects, CC0. audio/weapons 의 shotgun-rack·shotgun-shell-load 도 이 묶음) / M249 탄띠는 이미 위에 적힌 CC0 탄피 녹음(steps/br-tick)
+
+== 표면 무늬(차선, 컨테이너) (2027-01-02) == 모두 ambientCG(https://ambientcg.com), CC0. 1K 그림에서 필요한 칸만 뽑아 합치고 줄임
+public/assets/textures/surf
+- mask.webp: PaintedMetal006(벗겨진 칠의 높이), SurfaceImperfections015(얼룩), Leaking012A(흘러내린 자국)
+- chip_n.webp: PaintedMetal006 법선 / grav_n.webp: Gravel043 법선 / rust_c.webp: Rust009 색
+- 컨테이너의 회사 이름과 번호는 이 게임에서 지어낸 것이며 실제 회사와 관계없음(글자는 코드로 그림)
