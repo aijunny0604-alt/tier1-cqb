@@ -6,6 +6,7 @@ import { A, texMat, fitProp } from './assets.js';
 import { loadSounds } from './audio.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { roadPaint, loadSurf } from './surface.js';
 import { roof, roofMat, roofUnit, blockUnits } from './rooftop.js';
 import { furnCells } from './rooms.js';
 import { WINS, streetFloor, streetLife, lampPosts, signals, drum, carPaint, Lot } from './streetlife.js';
@@ -72,7 +73,7 @@ export const SITES = { fuel: [[15, 48, '정비소'], [8, 54, '정비소'], [15, 
 export const Z = { m: {}, ready: null };
 const MODELS = ['car_sedan', 'car_suv', 'car_wagon', 'car_pickup', 'car_minivan', 'car_hatch', 'covered_car', 'van', 'concrete_road_barrier_02', 'street_lamp_02', 'trashbag', 'utility_box_01', 'old_tyre', 'metal_jerrycan_green', 'portable_generator', 'medical_box', 'vintage_radio_transceiver'];
 export function loadZ(onProg) {
-  if (Z.ready) return Z.ready; const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), B = 'assets/', jobs = [];
+  if (Z.ready) return Z.ready; const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), B = 'assets/', jobs = [loadSurf()];
   for (const n of MODELS) jobs.push(gl.loadAsync(`${B}models/z/${n}.glb`).then((g) => { Z.m[n] = norm(g.scene, n); }).catch((e) => console.warn('좀비 에셋', n, e)));
   for (const [n, size] of Object.entries({ asphalt: 4, pavement: 2.6, grass: 3.2, brick: 2 })) { const t = A.tex[n] = { size }; for (const k of ['color', 'normal', 'roughness', 'ao']) jobs.push(tl.loadAsync(`${B}textures/${n}/${n}-${k}.jpg`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 16; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }).catch(() => {})); }
   jobs.push(loadSounds([...Array.from({ length: 11 }, (_, i) => `groan-${i + 1}`), 'wind-loop', 'fire-loop', 'siren-far', 'crow', 'car-start', 'car-alarm'].map((n) => ({ name: 'z:' + n, url: `${B}audio/z/${n}.ogg` }))));
@@ -82,7 +83,7 @@ export function loadZ(onProg) {
 const gotO = {}; // 실내 작전의 바깥 풍경: 쓰는 모델·바닥 질감만 받는다
 export function loadOut(models, texs) {
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), B = 'assets/', one = (k, f) => gotO[k] || (gotO[k] = f());
-  return Promise.all([...models.map((n) => one(n, () => Z.m[n] ? 0 : gl.loadAsync(`${B}models/z/${n}.glb`).then((g) => { Z.m[n] = Z.m[n] || norm(g.scene, n); }).catch((e) => console.warn('바깥 에셋', n, e)))),
+  return Promise.all([loadSurf(), ...models.map((n) => one(n, () => Z.m[n] ? 0 : gl.loadAsync(`${B}models/z/${n}.glb`).then((g) => { Z.m[n] = Z.m[n] || norm(g.scene, n); }).catch((e) => console.warn('바깥 에셋', n, e)))),
     ...Object.entries({ asphalt: 4, pavement: 2.6, grass: 3.2, brick: 2 }).filter(([n]) => texs.includes(n)).map(([n, size]) => one('t:' + n, () => { if (A.tex[n]) return 0; const t = { size }; return Promise.all(['color', 'normal', 'roughness', 'ao'].map((k) => tl.loadAsync(`${B}textures/${n}/${n}-${k}.jpg`).then((x) => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; t[k] = x; }))).then(() => { A.tex[n] = A.tex[n] || t; }); }))]);
 }
 // 모델 정렬: 긴 축을 Z로 돌리고 바닥 중심을 원점으로 옮긴다
@@ -123,10 +124,6 @@ export function facade(m) { // 벽돌 외벽 + 창문·셔터 + 옥상 띠
         float dr = smoothstep(.55, .85, n21(vec2(u * 5., 1.))) * smoothstep(3.2, 1.6, y) ; k *= 1. - .28 * dr; k = mix(k, k * vec3(.45, .42, .38), smoothstep(.7, 0., y + fb(vec2(u, y) * 2.) * .4 - .2)); if (y > 3.1) k = vec3(.2, .185, .165) * (.8 + .4 * n21(vec2(u * 8., y))); diffuseColor.rgb = k; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gR >= 0.) roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'if (gR < 0.) {\n#include <normal_fragment_maps>\n}'); }; m.customProgramCacheKey = () => 'facade'; return m;
 }
-function paint(m) { // 닳은 도로 도색
-  m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp = position.xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vPp;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= smoothstep(.62, .4, fb(vPp * 2.6) * .75 + n21(vPp * 26.) * .3) * .82; diffuseColor.rgb *= .75 + .35 * n21(vPp * 9.);'); }; m.customProgramCacheKey = () => 'roadPaint'; return m;
-}
 export { roof, roofMat, roofUnit };
 
 export function* buildTown(scene, G) {
@@ -143,7 +140,7 @@ export function* buildTown(scene, G) {
     for (let i = 0; i < 7; i++) { q(37.6, 29.2 + i, 39.8, 29.75 + i); q(49.2, 29.2 + i, 51.4, 29.75 + i); q(41.2 + i, 25.6, 41.75 + i, 27.8); q(41.2 + i, 37.2, 41.75 + i, 39.4); }
     q(36.7, 32.8, 37, 35.8); q(52, 29.2, 52.3, 32.2); q(41.2, 24.6, 44.2, 24.9); q(44.8, 40.1, 47.8, 40.4);
     for (let i = 0; i < 6; i++) { q(20.6 + i * 3.2, 39.2, 20.7 + i * 3.2, 44); if (i < 1 || i > 5) q(20.6 + i * 3.2, 57, 20.7 + i * 3.2, 60.6); } for (let i = 0; i < 4; i++) q(29.2 + i * 3, 3.6, 29.3 + i * 3, 9);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const m = new THREE.Mesh(g, paint(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); m.receiveShadow = true; add(m); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const m = new THREE.Mesh(g, roadPaint(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); m.receiveShadow = true; add(m); }
   yield; // 연석
   { const L = [], gr = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? 0 : T.g[x + z * W] > 4 ? 0 : T.g[x + z * W]); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (gr(x, z) === 1) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (gr(x + a, z + b) > 1) L.push([x + 0.5 + a * 0.57, z + 0.5 + b * 0.57, a]);
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (gr(x, z) === 3) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (gr(x + a, z + b) === 2) L.push([x + 0.5 + a * 0.54, z + 0.5 + b * 0.54, a, 0.5]);

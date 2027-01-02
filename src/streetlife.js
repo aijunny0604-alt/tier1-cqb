@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A } from './assets.js';
 import { injectGI } from './gi.js';
 import { NOISE } from './dress.js';
+import { decalPaint } from './surface.js';
 import { newTag, table } from './tag.js';
 import { leafy } from './surf.js';
 const PI = Math.PI, W = 158, H = 64;
@@ -281,7 +282,7 @@ export function streetLife(G, add, X) { // X: { T: TOWN, CARS, TREE }
     // 항구: 안전선, 지게차 길, 갈매기 배설물, 그물
     for (let z = 2; z < 62; z += 4) if (z < 28 || z > 32) D.put('haz', 139.25, z + 2, 4, 0.3, PI / 2, 0.009); for (let z = 2; z < 62; z += 4) D.put('line', 134.35, z + 2, 4, 0.14, PI / 2, 0.009, 0xb0b0b0); for (const z of [24.2, 26.4]) for (let x = 92; x < 132; x += 4) D.put('line', x + 2, z, 4, 0.12, 0, 0.009, 0x9a9a9a); D.put('haz', 102.5, 23.25, 3.2, 0.34, 0, 0.01); D.put('haz', 113.2, 15.5, 2.6, 0.3, PI / 2, 0.01); D.put('haz', 125.5, 22.3, 2.4, 0.3, 0, 0.01);
     for (let i = 0; i < 46; i++) { const deck = i % 4 === 3; D.put(i % 2 ? 'gull' : 'gull2', deck ? rr(144, 153) : rr(138.2, 139.6) - (i % 5 === 0 ? 3 : 0), deck ? rr(19, 51) : rr(2, 62), rr(0.5, 0.9), rr(0.5, 0.9), rr(0, 6), deck ? 0.006 : 0.014, 0x9c9c9c); } for (const [x, z, a] of [[137.4, 13.6, 0.4], [136.2, 52, 1.2], [152, 22.4, 1.4], [135.4, 40.6, 2]]) { D.put('net', x, z, 1.9, 0.95, a, 0.015); D.put('net', x + 0.2, z + 0.1, 1.6, 0.8, a + 0.8, 0.017); }
-    add(D.done()); }
+    add(decalPaint(D.done(0.5))); }
   // 콘크리트 마당의 웅덩이 (차도·보도는 바닥 셰이더가 직접 그린다)
   { const t = canvas(256, 256, (x) => { const n = (a) => 78 + 14 * Math.sin(a * 2 + 1) + 11 * Math.sin(a * 3 + 2) + 6 * Math.sin(a * 5); x.filter = 'blur(5px)'; x.fillStyle = '#fff'; for (const [k, o] of [[1.22, 0.35], [1, 0.8]]) { x.globalAlpha = o; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.283, r = n(a) * k; x[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.86); } x.fill(); } }), D = quads(t, { color: 0x15171a, roughness: 0.42, opacity: 0.62, envMapIntensity: 0.6 });
     for (const [x, z, w, h, a] of [[29.6, 25, 2.2, 1.5, 0.4], [36.6, 21, 1.6, 1.1, 2], [23.6, 44.6, 2, 1.3, 1], [33.6, 45.4, 2.4, 1.4, 0.3], [6, 59.2, 2.4, 1.5, 0.2], [29, 60.2, 2, 0.9, 0], [67.6, 12, 1.8, 1.2, 1.4], [94.6, 25.2, 2.8, 1.7, 0.2], [111, 24.9, 2.2, 1.4, 1], [130, 25.6, 2.5, 1.5, 0.4], [114.8, 9, 1.6, 2.2, 0], [106.4, 43.6, 2, 1.3, 0.7], [117, 48.8, 1.5, 2.2, 0], [136.8, 9, 2, 2.6, 0.2], [137.6, 24.4, 1.8, 2.3, 0.4], [136.2, 38.8, 2.3, 1.7, 0.4], [135.6, 58.6, 2.4, 1.6, 0.6], [103, 58.4, 2, 1.3, 0.3], [130, 59.6, 2.6, 1.5, 0]]) { D.put(null, x, z, w, h, a, 0.01); D.put(null, x + w * 0.42, z + h * 0.3, w * 0.45, h * 0.45, a + 2, 0.01); } add(D.done(1)); }

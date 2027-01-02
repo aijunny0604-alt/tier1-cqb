@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { texMat } from './assets.js';
 import { injectGI, yardLights } from './gi.js';
 import { NOISE } from './dress.js';
+import { containerSurf } from './surface.js';
 import { doorMesh } from './theme.js';
 import { loadOut, prop, facade, roof, trees, hedges, roofUnit } from './town.js';
 import { roofSeat } from './rooftop.js';
@@ -47,8 +48,7 @@ let cGeo = null; export function containerGeo() {
   b(0.05, H - 0.2, W - 0.2, L / 2 - 0.05, H / 2, 0); for (const z of [-0.8, -0.35, 0.35, 0.8]) P.push(new THREE.CylinderGeometry(0.025, 0.025, H - 0.25, 6).translate(L / 2 + 0.01, H / 2, z)); b(0.02, H - 0.25, 0.02, L / 2 - 0.02, H / 2, 0);
   return (cGeo = mergeGeometries(P.map((g) => (g.index ? g.toNonIndexed() : g))));
 }
-export function contMat() { const m = boxM(0xffffff, 0.62, 0.25); m.onBeforeCompile = (sh) => { injectGI(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYw = (instanceMatrix * vec4(position, 1.)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vYw;\n${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 p = vec2(vYw.x + vYw.z, vYw.y); float r = fb(p * 1.3 + vYw.z), d = fb(vec2(p.x * 7., p.y * .6)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .72) * (.34 + .26 * d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .07, .035) * (.6 + .7 * d), smoothstep(.6, .72, r) * .85); }'); }; m.customProgramCacheKey = () => 'yardc'; return m; }
+export const contMat = () => containerSurf(boxM(0xffffff, 0.62, 0.25));
 
 export function buildYard(scene, G, id, ST) {
   id = id.replace('_h', ''); if (!NEED[id]) return null; sd = 7; const W = G.W, H = G.H, B = [0, 0, W, H], o = new THREE.Object3D(), L = [], T = [], TR = [], RK = [], HG = [], TU = [], BX = [], CN = [], blob = [], wet = id === 'terminal' ? 1 : id === 'blackout' ? 0.35 : 0.12;
