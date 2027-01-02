@@ -61,7 +61,7 @@ export function makeShade(X) {
   // ── 길 위에 곱하는 판 ──
   const x1 = X.x1 || W, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.03, 0, x1, 0.03, 0, x1, 0.03, H, 0, 0.03, H], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
   const pu = { a: { value: A.texture }, b: { value: B.texture }, k: { value: new THREE.Vector2(0, 0) }, wh: { value: new THREE.Vector2(W, H) } }, mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: pu, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; uniform vec2 wh; void main(){ v = position.xz / wh; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 v; uniform sampler2D a, b; uniform vec2 k; void main(){ float n = 1. - textureLod(a, v, 1.5).r, f = 1. - textureLod(a, v, 3.4).r, c = 1. - min(.9, n * .35 + f * 1.25); gl_FragColor = vec4(vec3(mix(1., c, k.x) * (1. - texture2D(b, v).r * k.y)), 1.); }' }));
+    fragmentShader: 'varying vec2 v; uniform sampler2D a, b; uniform vec2 k; void main(){ float n = 1. - textureLod(a, v, 1.5).r, f = 1. - textureLod(a, v, 3.4).r, c = 1. - min(.9, n * .42 + f * 1.6); gl_FragColor = vec4(vec3(mix(1., c, k.x) * (1. - texture2D(b, v).r * k.y)), 1.); }' }));
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 0.9; mesh.userData.noLod = true; scene.add(mesh); // 핏자국(1)보다 먼저
 
   // ── 다시 굽기 줄 ──

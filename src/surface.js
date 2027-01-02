@@ -26,9 +26,9 @@ const HEAD = `uniform sampler2D uMask, uRust, uChipN, uGravN, uTag;
 vec3 xN(vec3 n, vec2 uv, vec3 t, float k){ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, n), b = cross(n, q0), T = a * s0.x + b * s1.x, Bt = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(Bt, Bt)), s = d == 0. ? 0. : inversesqrt(d); t = t * 2. - 1.; t.xy *= k; return normalize(T * t.x * s + Bt * t.y * s + n * t.z); }
 `;
 // 닳은 길바닥 칠: p 는 세계 좌표(m), ye 는 노란 칠(더 닳는다)
-const WORN = `vec2 wornPaint(vec2 p, float ye, out vec3 tone){ vec3 a = texture2D(uMask, p / 2.1).rgb, b = texture2D(uMask, p / 7.3 + .4).rgb; float gr = texture2D(uGravN, p / 1.1).r, c = texture2D(uMask, p / .9 + .2).g;
+const WORN = `vec2 wornPaint(vec2 p, float ye, out vec3 tone){ vec3 a = texture2D(uMask, mix(p / 2.1, mat2(.8, -.6, .6, .8) * p / 3.3 + .27, ye)).rgb, b = texture2D(uMask, p / 7.3 + .4).rgb; float gr = texture2D(uGravN, p / 1.1).r, c = texture2D(uMask, p / .9 + .2).g;
   float track = .5 + .5 * cos((p.x > 40. && p.x < 49. ? p.x - 44.5 : p.y - 32.5) * 6.2832 / 1.75); // 바퀴가 지나는 자리가 더 닳는다
-  float big = texture2D(uMask, p / 19. + .13).g, h = a.r * .8 + b.g * .28 - track * .06 * (1. - ye) - ye * (.03 + .11 * smoothstep(.5, .3, big)), keep = smoothstep(.16, .26, h), fine = smoothstep(.30, .52, c * .6 + abs(gr - .5) * 1.2 + .18 * keep);
+  float big = texture2D(uMask, p / 19. + .13).g, h = a.r * .8 + b.g * .28 - track * .06 * (1. - ye) - ye * (.03 + .11 * smoothstep(.5, .3, big)), keep = smoothstep(.16 - .05 * ye, .26 + .06 * ye, h), fine = smoothstep(.30, .52, c * .6 + abs(gr - .5) * 1.2 + .18 * keep);
   tone = vec3(.52 + .5 * b.g + .16 * a.g) * mix(vec3(1.), vec3(.62, .58, .52), smoothstep(.35, .75, b.b) * .5); return vec2(mix(.16 - .08 * ye, .84 - .1 * ye, keep) * mix(.72 - .1 * ye, 1., fine), keep); }
 `;
 const mark = (m, key) => { m.userData.surf = key; m.customProgramCacheKey = () => key; return m; };
@@ -64,12 +64,12 @@ export function containerSurf(m) {
       vec3 pc = diffuseColor.rgb; float lu = dot(pc, vec3(.33)); pc = mix(vec3(lu), pc, .82); pc *= .95 * (.62 + .9 * g); pc = mix(pc, pc * .5 + vec3(.075, .08, .082), top ? .35 : .1); // 바랜 칠
       float nm = mod(id * 3. + 1., 8.), no = mod(id * 7. + 2., 16.), T = 0.; vec4 rn = vec4(0., nm / 8., .5, .125), rc = vec4(.5, no / 16., .5, .0625);
       if (top) T = tag(vec2(vL.x, -vL.z), vec2(1.55, .62), vec2(2.5, .36), rc) * .8; else if (an.z > .5) { vec3 cd = vCl - vL; cd *= max(0., 1.22 - abs(vL.z)) / max(abs(cd.z), .8); vec2 p = vec2((vL.x + cd.x) * sign(vLn.z), vL.y + min(cd.y, .2)); // 골진 면에서도 글자가 반듯해 보이게 맨 바깥 면에 얹는다
-       T = max(tag(p, vec2(-.75, 1.42), vec2(3.5, .875), rn), tag(p, vec2(1.95, 2.02), vec2(1.7, .2125), rc)); } else if (vLn.x > .7) T = tag(vec2(-vL.z, vL.y), vec2(.58, 2.02), vec2(.95, .119), rc);
+       T = max(tag(p, vec2(-.75, 1.42), vec2(3.5, .875), rn), tag(p, vec2(1.72, 1.98), vec2(2.3, .46), rc)); } else if (vLn.x > .7) T = tag(vec2(-vL.z, vL.y), vec2(.42, 1.98), vec2(1.4, .28), rc);
       pc = mix(pc, (lu > .3 ? vec3(.05, .065, .08) : vec3(.52, .51, .47)) * (.6 + .7 * g), T * (.62 + .3 * smoothstep(.2, .5, a.r))); // 회사 이름과 번호
       if (top) { float bg = texture2D(uMask, cU * .21 + .6).g, wt = b.g * .6 + bg * .5; pc *= 1. - .34 * smoothstep(.40, .56, wt); pc = mix(pc, vec3(dot(pc, vec3(.33))) * 1.5 + .012, smoothstep(.035, .0, abs(wt - .41)) * .4); } // 고였다 마른 물때
       vec3 ru = texture2D(uRust, cU * 1.7).rgb; ru = mix(vec3(dot(ru, vec3(.33))), ru, .62) * vec3(.30, .27, .25) * (.6 + .9 * g); float halo = smoothstep(.29, .2, h) * (1. - cR);
       pc = mix(pc, pc * vec3(.75, .5, .36), halo * .75); if (!top) pc = mix(pc, vec3(.13, .07, .04), smoothstep(.55, .95, str) * .4 * smoothstep(0., .5, vL.y));
-      cD = (top ? .25 + .6 * groove : .2 * low) * smoothstep(.25, .6, g); diffuseColor.rgb = mix(mix(pc, ru, cR), vec3(.085, .078, .066) * (.7 + .6 * g), cD * .7); diffuseColor.rgb *= 1. - .45 * smoothstep(.25, .0, vL.y) * (top ? 0. : 1.); }`)
+      cD = (top ? .25 + .6 * groove : .2 * low) * smoothstep(.25, .6, g); diffuseColor.rgb = mix(mix(pc, ru, cR), vec3(.085, .078, .066) * (.7 + .6 * g), cD * .7); if (!top) diffuseColor.rgb *= (1. - .45 * smoothstep(.25, .0, vL.y)) * (1. - .38 * smoothstep(1.9, .7, vL.y)); } // 아래쪽은 조금 어둡게: 앞에 선 사람이 묻히지 않는다`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(.42 + .25 * texture2D(uMask, cU).g, .92, max(cR, cD)), .2, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = .1 * (1. - cR);')
       .replace('#include <normal_fragment_maps>', 'normal = xN(normal, cU, texture2D(uChipN, cU).rgb, .9);'); }; return mark(m, 'yardc2');
 }
