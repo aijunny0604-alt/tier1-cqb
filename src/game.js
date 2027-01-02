@@ -45,7 +45,9 @@ import { buildHangar, titleShot, SPOTS } from './hangar.js';
 import { recoilOf } from './action.js';
 import { crowd } from './tuck.js';
 import { warmGrip, createRig, updateRig, rigHit, rigNudge, rigKick, gunLand, rigReady, gesture, bangModel, shellModel, bonePos } from './rig.js';
-import { A, makeChar, suitTint, playAnim, fitProp, makeGun, texMat, poseArms, gripArms } from './assets.js';
+import { A, makeChar, suitTint, playAnim, fitProp, makeGun, texMat, poseArms, gripArms, loadFaces } from './assets.js';
+import { bigTex, bigState, plateWarm } from './opmat.js';
+import { faceRefresh, faceFree } from './faces.js';
 
 const WALLH = 1.5, PI = Math.PI;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -129,7 +131,7 @@ export function init(canvas) {
   hud.onCmd = (c) => { if (S && S.state === 'play' && !S.paused) doorCmd(c); };
   hud.clock = () => (S ? S.time : 0); hud.onPause = (a) => { if (!S) return; const s = S; if (a !== 'resume' && s.fd) { hud.pause(false); hud.show(false); sfx.suspend(false); sfx.loop(null); s.fd.quit(); s.state = 'end'; s.onAbort(); } else if (a === 'resume') setPause(false); else if (a === 'restart') { s.ldHold = true; sfx.suspend(false); sfx.loop(null); sfx.heart(false); hud.pause(false); (hud.onRetry || startMission)(s.mission, s.save, s.onEnd, s.onAbort); } else if (a === 'abort') { hud.pause(false); hud.show(false); s.onAbort && s.onAbort(); } };
   requestAnimationFrame(loop);
-  window.__cqb = { memStat, gunPicBusy, lobbyArmor, techMesh, gunEnds: () => lobbyGunEnds(), sync: () => syncSquad(S.blues.map((b) => b.idx)), icon: (e) => lootMesh(e, { sup: supMesh, gun: (g) => newGun(g.w) }), H: { getHorde, CLIP }, gm: { attachMods, DEF_MODS }, gp: { PARTS }, LOD, GFX, gpuStat, newGun: (w) => newGun(w), get S() { return S; }, get G() { return G; }, get L() { return L; }, stepLobby(dt) { updateLobby(dt); }, THREE, makeGun, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgDrop(e) { dropGun(e); }, dbgBlast(fb, dx = 3, dz = 0, sz = 1.7, dir) { const p = S.player; blast(p.x + dx, p.z + dz, fb ? 0xffffff : 0xffc27a, fb ? 2.4 : sz, dir); const h = hear(p.x + dx, p.z + dz); if (fb) sfx.bang(h); else sfx.boom({ ...h, kind: sz > 4 ? 'big' : dir !== undefined ? 'breach' : 'frag' }); }, jolt: joltNow, camA, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, get GFX() { return GFX; }, shot() { if (S) giUpdate(renderer, giDyn()); postRender(renderer, scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, draw() { if (S) { S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; const D = giDyn(); giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); nvStep(1 / 60, !!S.nv, !!S.mission.night); lasers(); } postRender(renderer, scene, camera); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
+  window.__cqb = { memStat, bigState, FLIP, gunPicBusy, lobbyArmor, techMesh, gunEnds: () => lobbyGunEnds(), sync: () => syncSquad(S.blues.map((b) => b.idx)), icon: (e) => lootMesh(e, { sup: supMesh, gun: (g) => newGun(g.w) }), H: { getHorde, CLIP }, gm: { attachMods, DEF_MODS }, gp: { PARTS }, LOD, GFX, gpuStat, newGun: (w) => newGun(w), get S() { return S; }, get G() { return G; }, get L() { return L; }, stepLobby(dt) { updateLobby(dt); }, THREE, makeGun, keys, mouse, manual: false, get cam() { return camera; }, get scene() { return scene; }, get R() { return renderer; }, dbgDrop(e) { dropGun(e); }, dbgBlast(fb, dx = 3, dz = 0, sz = 1.7, dir) { const p = S.player; blast(p.x + dx, p.z + dz, fb ? 0xffffff : 0xffc27a, fb ? 2.4 : sz, dir); const h = hear(p.x + dx, p.z + dz); if (fb) sfx.bang(h); else sfx.boom({ ...h, kind: sz > 4 ? 'big' : dir !== undefined ? 'breach' : 'frag' }); }, jolt: joltNow, camA, dbgDown() { const p = S.player; p.inv = 0; p.armor = 0; damage(p, 999, S.reds[0] || p); }, audio: audioDebug, get GFX() { return GFX; }, shot() { if (S) giUpdate(renderer, giDyn()); postRender(renderer, scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, draw() { if (S) { S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; const D = giDyn(); giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); nvStep(1 / 60, !!S.nv, !!S.mission.night); lasers(); } postRender(renderer, scene, camera); }, step(dt) { if (S && !S.paused) update(dt); } }; // step: 봇이 창 상태와 무관하게 시간을 진행
 }
 
 // ───────────────────────── 모델 ─────────────────────────
@@ -391,7 +393,7 @@ import { DOLL, drawDoll, snapOp, warmOp, PORT as PIX } from './doll.js';
 import { gunSrc, heldSrc, gunPicStep, gunPicBusy } from './gunpic.js';
 // 장면에 없는 대원도 화면에 보여 준다: 모습이 바뀔 때만 새로 만든다
 function opMesh(save, i, eq) { const o = save.ops[i], m = makeModel('blue', '', o.weapon); attachGear(m, { role: o.role, idx: i + 1, armor: o.armor, look: o.look, eq }); lowReady(m); for (let k = 0; k < 30; k++) updateRig(m.userData.rig, 1 / 30, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, aim: 0, hands: 'gun', reload: null, gun: m.userData.gun, wid: o.weapon }); return m; }
-let snapT = {}, snapW = Promise.resolve(); const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); const id = snapT[i] = setTimeout(() => { snapW = snapW.then(async () => { if (snapT[i] !== id) return; const m = opMesh(save, i, null); await warmOp(renderer, scene.environment, m); if (snapT[i] === id) snapOp(renderer, scene.environment, m, i); }).catch((e) => console.warn('초상 실패', e)); }, ms); };
+let snapT = {}, snapW = Promise.resolve(); const snapQ = (save, i, ms = 350) => { clearTimeout(snapT[i]); const id = snapT[i] = setTimeout(() => { snapW = snapW.then(async () => { if (snapT[i] !== id) return; await loadFaces(); const m = opMesh(save, i, null); await warmOp(renderer, scene.environment, m); if (snapT[i] === id) snapOp(renderer, scene.environment, m, i); }).catch((e) => console.warn('초상 실패', e)); }, ms); };
 export const snapAll = (save, all) => save.ops.forEach((o, i) => { if ((o.look || all) && !PIX['op' + i]) snapQ(save, i, 1200 + i * 260); });
 const bench = {}; function benchMesh(save, i) { const e = rpg(save).eq[i], o = save.ops[i], k = JSON.stringify([i, o.look, o.role, wornKey(e), e.gun.w]); if (bench.k !== k) { if (bench.m) scene.remove(bench.m); bench.k = k; bench.m = opMesh({ ops: save.ops.map((q, n) => (n === i ? { ...q, weapon: e.gun.w, armor: arOf(e).look } : q)) }, i, e); bench.m.visible = false; } if (bench.m.parent !== scene) scene.add(bench.m); return bench.m; }
 import { evCase } from './loot.js';
@@ -406,7 +408,8 @@ import { retShot, retDry, retFrame, foeFrame, foeClear } from './reticle.js';
 import { makeFoes, ROLE } from './foes.js';
 export const startMission = (...a) => runNow(missionSteps(...a));
 // 작전 준비 전체. st: 불러오기 화면 뒤에서 여러 화면에 나눠 하는 중(그동안 그리기·조작을 멈춘다)
-export function* missionSteps(mission, save, onEnd, onAbort, st = false) {
+export function* missionSteps(mission, save, onEnd, onAbort, st = false) { bigTex(renderer, false); faceFree(); // 가까이용 큰 그림은 돌려놓고 들어간다
+ 
   if (S && S.tech) S.tech.dispose(); if (S && S.eod) S.eod.close(); setGrade(mission.id.replace('_h', '')); cineClear();
   L = null; retire(scene); scene = new THREE.Scene(); camera.fov = 40; camera.near = 0.5; camera.far = 200; camera.updateProjectionMatrix(); G = new Grid(mission.rows); const team = squadOf(save, mission); if (mission.zombie || mission.town) townRooms(G); else { const f = PLACE[mission.id.replace('_h', '')]; if (f) for (const r of G.rooms) { const [floor, theme, pal] = f(r, r.cells.length); Object.assign(r, { floor, theme, pal }); } nameRooms(G, mission.id.replace('_h', '')); } if (!mission.zombie && !mission.town) scatter(Math.max(0, team.length - 4));
   joltClear();
@@ -497,7 +500,7 @@ function* prewarm(st) {
   if (st) { const L = []; scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) { yield* lodPre(o); yield; } } lodify(scene); yield 0.62; if (S.obj.bombs && S.obj.bombs.length) warmEod(); yield;
   const hid = [], tmp = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
   const add = (g, m) => { const x = new THREE.Mesh(g, m); scene.add(x); tmp.push(x); };
-  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); tmp.push(...S.pr.warm()); for (const b of [...eyeWarm(), bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
+  hole(-50, 0.5, -50); decal(-50, -50, 0x240404, 0.1); S.FX.warm(); S.FX.update(1e-4, camera, renderer.domElement.height, null); S.FX.gun.warm(); S.blood.warm(); tmp.push(...S.pr.warm()); for (const b of [...eyeWarm(), plateWarm(), bangModel(), shellModel(), new THREE.Mesh(chemGeo, chemMat)]) { b.position.set(0, -50, 0); scene.add(b); tmp.push(b); } // 연기·불꽃은 갱신을 한 번 돌려야 그리기 개수가 생겨 실제로 예열된다
  
   if (st) yield* programsReady(S.giW); giUpdate(renderer, giDyn()); if (st) { yield* gpuDone(renderer); yield* textureSteps(renderer, scene, 0.62, 0.75); yield 0.75; yield* compileSteps(renderer, scene, camera, () => !PX.on && GFX.q ? postTarget(renderer) : null, 0.75, 0.92); yield* textureSteps(renderer, scene, 0.92, 0.94); if (S.tech && S.tech.preW && S.tech.preT > 0) yield Promise.race([S.tech.preW, new Promise((r) => setTimeout(r, S.tech.preT))]); yield 0.94; } else try { if (!PX.on && GFX.q) renderer.setRenderTarget(postTarget(renderer)); renderer.compile(scene, camera); renderer.setRenderTarget(null); scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t && t.isTexture && t.image) renderer.initTexture(t); } }); } catch (e) { console.warn('prewarm', e); }
   if (!PX.on) { // 숨은 적·장비까지 한 번 실제로 그려 정점·뼈·그림자 셰이더를 미리 올린다 (교전 중 첫 등장 멈춤 방지)
@@ -1744,7 +1747,7 @@ function present(dt) {
   autoRes(dt, !S.paused && !window.__cqb.manual && S.time > 1); S.fr = (S.fr || 0) + 1; if (S.sun) { S.sun.shadow.autoUpdate = false; if (S.fr & 1) S.sun.shadow.needsUpdate = true; } // 천장 조명 그림자는 두 프레임에 한 번
   nvStep(dt, !!S.nv, !!S.mission.night); lasers(); { const css = NV.on.value > 0.5 && (GFX.q === 0 || PX.on) ? `grayscale(1) brightness(${S.mission.night ? 4 : 1.6}) sepia(1) hue-rotate(65deg) saturate(3)` : ''; if (S.css !== css) renderer.domElement.style.filter = S.css = css; }
   if (window.__cqb.view) window.__cqb.view(camera); // 촬영·점검용 근접 카메라
-  gpuBegin(renderer); { const D = giDyn(); S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); } /* 섬광의 반사광은 꺼진 뒤 바로 사라지게 */ if (S.tech && S.tech.draw(dt)) { /* 드론 영상이 화면을 대신한다 */ } else if (PX.on) pxRender(); else postRender(renderer, scene, camera); if (S.tech) S.tech.pip(dt); if (S.fd && (S.fd.open || S.fd.hq)) { const b = DOLL.unit || (S.fd.hq ? S.blues.find((q) => q.idx === DOLL.who) : S.player); const dm = b ? b.mesh : S.fd.hq === 'team' && DOLL.on ? benchMesh(S.save, DOLL.who) : null; if (dm) drawDoll(renderer, scene, dm, S.sun); else DOLL.on = !!document.getElementById('doll'); } gpuEnd(renderer);
+  if (S.fd) { const o = !!(S.fd.open || S.fd.hq) && GFX.q > 0; if (o && !S.fdB) faceRefresh(scene); if (o !== !!S.fdB) { S.fdB = o; bigTex(renderer, o); } } /* 가방을 여는 동안만 큰 그림 */ gpuBegin(renderer); { const D = giDyn(); S.mzD = S.mzS > 0.02 ? 1 : (S.mzD || 0) * 0.9; giUpdate(renderer, D, S.mzS > 0.02 ? flashBodies() : [], S.mzS > 0.02 ? 0.06 : S.mzD > 0.15 ? 1 : 0); } /* 섬광의 반사광은 꺼진 뒤 바로 사라지게 */ if (S.tech && S.tech.draw(dt)) { /* 드론 영상이 화면을 대신한다 */ } else if (PX.on) pxRender(); else postRender(renderer, scene, camera); if (S.tech) S.tech.pip(dt); if (S.fd && (S.fd.open || S.fd.hq)) { const b = DOLL.unit || (S.fd.hq ? S.blues.find((q) => q.idx === DOLL.who) : S.player); const dm = b ? b.mesh : S.fd.hq === 'team' && DOLL.on ? benchMesh(S.save, DOLL.who) : null; if (dm) drawDoll(renderer, scene, dm, S.sun); else DOLL.on = !!document.getElementById('doll'); } gpuEnd(renderer);
 }
 // 준비실에 있는 동안 총과 대원의 간략화·그림 올리기를 한 화면에 하나씩 끝내 두어 작전에 들어갈 때 덜 멈춘다
 let IW = null;
@@ -1768,7 +1771,7 @@ function loop(t) {
 }
 
 // ───────────────────────── 준비실(로비) 3D 씬 ─────────────────────────
-export function startLobby(save) { setGrade(); cineClear(); NV.on.value = 0; NV.blk.value = 0; NV.want = false; NV.t = 9; FLIP.value.set(1.15, 0); renderer.domElement.style.filter = ''; if (GFX.s < 1) { GFX.s = 1; GFX.changed = true; }
+export function startLobby(save) { setGrade(); cineClear(); NV.on.value = 0; NV.blk.value = 0; NV.want = false; NV.t = 9; FLIP.value.set(0, 0); renderer.domElement.style.filter = ''; if (GFX.s < 1) { GFX.s = 1; GFX.changed = true; }
   music.set('menu'); music.ambience(true, 'distant-city'); giStop();
   S = null; retire(scene); scene = new THREE.Scene(); setEnv(0.32); camera.fov = 30; camera.near = 0.3; camera.far = 200; camera.updateProjectionMatrix();
   L = { save, ops: [], focus: 0, t: 0, hg: buildHangar(scene) };
@@ -1827,14 +1830,14 @@ export function startGallery(save) {
   });
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 6, 8); scene.add(key); scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 }
-export function lobbyArmor(i, o) { snapQ({ ops: { [i]: o } }, i); if (L) attachGear(L.ops[i].mesh, { role: o.role, idx: i + 1, armor: o.armor, look: o.look }); }
+export function lobbyArmor(i, o) { snapQ({ ops: { [i]: o } }, i); if (L) attachGear(L.ops[i].mesh, { role: o.role, idx: i + 1, armor: o.armor, look: o.look, eq: o.eq }); }
 // 기지 장비 화면: 대원 모델에 도시 임무 장비를 입힌다. null 이면 작전용 장비로 되돌린다
 export function lobbyFocus(i) { if (L) L.focus = i; }
 export function lobbyGun(i, wid, mods) { if (L) { setGun(L.ops[i].mesh, wid); lowReady(L.ops[i].mesh); attachMods(L.ops[i].mesh.userData.gun, wid, mods); } }
 function lowReady(mesh) { const g = mesh.userData.gun; if (g && g.userData.v2) { g.position.set(-0.06, 1.14, 0.3); g.rotation.set(0.5, 0.75, 0); } else if (g) { g.position.set(0.1, 1.08, 0.24); g.rotation.set(0, -1.25, 0); g.children[0].rotation.z = -0.5; } }
 function poseLobby(m, dt, aim, over) { const d = m.userData, p = d.lp || (d.lp = { x: m.position.x, z: m.position.z }); const o = { x: p.x, z: p.z, yaw: m.rotation.y, vx: 0, vz: 0, aim, hands: d.gun ? 'gun' : 'free', reload: null, gun: d.gun, wid: d.gun ? d.gun.userData.wid : null, ...over }; p.x += o.vx * dt; p.z += o.vz * dt; o.x = p.x; o.z = p.z; if (over && over.kick) { rigKick(d.rig, { id: d.gun.userData.wid, mods: d.gun.userData.md }, d.gun); over.kick = 0; } updateRig(d.rig, dt, o); }
 function updateLobby(dt) {
-  L.t += dt; const f = L.ops[L.focus], solo = L.view === 'team'; L.hg.step(L.t, dt);
+  L.t += dt; const f = L.ops[L.focus], solo = L.view === 'team'; if (!L.hi && (solo || DOLL.on || L.t > 9)) { const q = L; q.hi = 1; loadFaces().then(() => { if (L === q) { faceRefresh(scene); bigTex(renderer, GFX.q > 0); } }); } /* 가까이용 얼굴과 큰 그림은 대원을 들여다볼 때, 첫 화면에서는 한숨 돌린 뒤에 받는다 */ L.hg.step(L.t, dt);
   L.ops.forEach((o, i) => { const ch = o.mesh.userData.ch; if (!o.mesh.userData.rig) { if (ch) { ch.mixer.update(dt); if (ch.soldier || ch.arms) poseArms(ch, o.mesh.quaternion, 'low'); } return; }
     const me = solo && i === L.focus || DOLL.on && i === DOLL.who, k = me ? 'stand' : o.q.k, ov = {}, ry = me ? o.q.vy ?? o.q.ry : o.q.ry, gn = o.mesh.userData.gun; o.mesh.rotation.y += angDiff(ry, o.mesh.rotation.y) * Math.min(1, dt * 4); if (k === 'kneel') ov.kneel = 1; else if (k === 'watch') ov.aim = 0.18;
     if ((k === 'sling' || k === 'talk') && gn) { ov.hands = 'free'; const b = Math.sin(L.t * 1.5 + i) * 0.004; gn.position.set(0.02, 1.2 + b, 0.235); gn.rotation.set(1.12, 0.25, 0.5); } // 총은 멜빵에 걸고 손은 내린 자세
