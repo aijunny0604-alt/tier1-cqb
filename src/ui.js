@@ -51,8 +51,8 @@ function bnTick() {
 }
 const bnClear = () => { RW.clear(); $('#hint')._w = ''; BN.q.length = 0; BN.cur = null; BN.gap = 0; const [b, a, n] = bnParts(); b.classList.remove('on'); a.classList.remove('on'); n.classList.remove('on'); n.style.top = ''; };
 
-// 자세 그림: 서기 · 앉기 · 엎드리기
-const STN = ['<circle cx="12" cy="4" r="2.2"/><path d="M12 7.5v7M12 9l5 2.2M12 14.5l-3 7M12 14.5l3 7"/>', '<circle cx="11" cy="7" r="2.2"/><path d="M11 10.5l-1 5.5M11 12l6 1.4M10 16l5.5.6V21.5M10 16l-1.6 5.5H4.5"/>', '<circle cx="17" cy="13" r="2.2"/><path d="M14.4 15.4L8 18.4 2 19.6M14.4 15.4l2 4 5-.6"/>'];
+// 자세 그림(st_0~2.webp): 실제 대원 모델의 옆모습을 찍어 만든 것
+const STN = ['서기', '앉기', '엎드리기'];
 // 일시 정지 창 안에서 음량 자리와 조작표를 바꿔 보여 준다
 const pauseSet = (v) => { $('#pause').classList.toggle('st', v); $('#hud').classList.toggle('pst', v); if (v) $('#pause .pset').innerHTML = setHTML({ back: 1 }); };
 export const hud = {
@@ -115,7 +115,7 @@ export const hud = {
     el.querySelector('.wn').textContent = o.name; const am = el.querySelector('.am'); am.className = 'am' + (o.reload ? ' rl' : o.ammo <= o.mag * 0.25 ? ' lo' : ''); am.innerHTML = o.reload ? '재장전' : `${o.ammo}<small><u>탄창</u>${o.mags}</small>`; if (hg) { am.className = 'am' + (hg[2] < 25 ? ' lo' : ''); am.innerHTML = `<small><u>배터리</u></small>${hg[2]}<small>%</small>`; el.querySelector('.wn').textContent = hg[1]; }
     const n = Math.min(o.mag, 45); el.querySelector('.rd').innerHTML = hg ? '' : Array.from({ length: n }, (_, i) => `<i${i < n - Math.round((o.reload ? 0 : o.ammo) / o.mag * n) ? ' class="x"' : ''}></i>`).join('');
     el.querySelector('.tcr').innerHTML = `<span class="tac${o.lt ? ' on' : ''}">${ic('tlight')}라이트<kbd>E</kbd></span>${o.lz < 0 ? '' : `<span class="tac lz${o.lz ? ' on' : ''}">${ic('tlaser')}레이저<kbd>B</kbd></span>`}<span class="nv${o.nv ? ' on' : ''}">${ic('nvg')}야간 투시경<kbd>N</kbd></span>`;
-    let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = '<b>자세</b>' + STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><svg viewBox="0 0 24 24">${d}</svg><u>${['서기', '앉기', '엎드리기'][i]}</u></i>`).join('') + `<kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
+    let s = $('#stance'); if (!s) { s = document.createElement('div'); s.id = 'stance'; el.parentNode.insertBefore(s, el.nextSibling); } const sk = o.st + '|' + o.ex; if (s._k !== sk) { s._k = sk; s.className = 'x' + (o.ex || 0); s.innerHTML = '<b>자세</b>' + STN.map((d, i) => `<i class="${i === o.st ? 'on' : ''}"><img src="${UI}st_${i}.webp" alt=""><u>${d}</u></i>`).join('') + `<kbd>Space</kbd>${o.ex ? `<em>${['', '은폐', '들킬 위험', '발각', '엄폐'][o.ex]}</em>` : ''}`; }
   },
   perk(o) { // 강화 선택: 문 명령 줄 자리를 함께 쓴다
     const el = $('#door'), k = o ? o.map((p) => p.id).join() : ''; if ((hud._pk || '') === k) return; hud._pk = k; el.dataset.k = ''; if (!o) { el.style.display = 'none'; return; }
